@@ -187,3 +187,23 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
 
+## Ergänzende Speicherinventur – Decoder, Radio und statische Daten (2026-12-21)
+
+- [x] FTX-Monitor-Allokationen in `monitor.c` verfolgt: FFT-/Waterfall-Arbeitsdaten werden explizit in PSRAM angefordert; Cleanup erfolgt über `monitor_free()`.
+- [x] Teilinitialisierungs-Cleanup im FTX-Monitor geprüft; fehlgeschlagene Initialisierung führt in `FtxDecoder::begin()` ebenfalls zu `monitor_free()`.
+- [x] Bedingten `WATERFALL_USE_PHASE`-Pfad mit zusätzlichem `malloc()` für iFFT-Arbeitsdaten als konfigurationsabhängig/offen dokumentiert.
+- [x] Temporäre Stackpuffer beim FTX-Decoding sowie 256-Einträge-Histogramm (1 KiB) erfasst.
+- [x] RTTY-Decoder: feste namespaceweite DSP-/Ring-/Textpuffer ohne eigene dynamische Allokation oder Task geprüft.
+- [x] FM-Audio-FFT: dauerhaft vorhandene Memberpuffer der globalen Instanz erfasst.
+- [x] FM-Audio-FFT: `processFrame()` mit 512er Real-/Imaginär-Arrays (zusammen 4096 Byte Float-Daten) plus Zeilenpuffer als Stack-Spitzenbedarf dokumentiert.
+- [x] Globale FileManager-Eintragsliste mit 24 festen Einträgen als statischen Speicher erfasst.
+- [x] RadioCore-Member `TunerDriver` und `RadioSnapshot` sowie fehlende globale Snapshot-Instanz bestätigt.
+- [x] TunerDriver: Hardware-/I²C-/SI4735-Start synchron in `begin()`; keine eigene Task-/Timer-/Heap-Erzeugung im geprüften Adapter.
+- [x] OsStatus- und MenuSSB-Module auf offensichtliche Ressourcen-/Lifecycle-Nebenwirkungen geprüft.
+- [ ] `WATERFALL_USE_PHASE` in der tatsächlichen Zielkonfiguration verifizieren.
+- [ ] Stack-HWM des Loop-Kontexts bei FM-FFT und FTX-Decode messen.
+- [ ] Externe SI4735-/LovyanGFX-/Netzwerkbibliotheksquellen der tatsächlichen Version prüfen.
+- [ ] Restliche globale Instanzen und indirekte Bibliotheks-/Treiberressourcen abschließend inventarisieren.
+
+**Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
+
