@@ -283,3 +283,55 @@ Bluetooth ist aktuell **kein erkennbarer Mini_OS-Worker-Kandidat** und wird desh
 - ATS Mini Dev `ats-mini/BleMode.h` — Blob `96d2ba21efa513f742c81d4d341d117c86312f02`
 
 **Status:** Statischer Quellcode-Abgleich. Keine Codeänderung, kein Build, keine Actions, kein Flash.
+
+
+## 9. Vertiefte Unterfunktionsanalyse – Zwischenstand (2026-12-21)
+
+Diese Prüfung verfolgt die in der Bootsequenz genannten Aufrufe eine Ebene tiefer. Sie ist weiterhin Teil von Phase 1; die Gesamtinventur ist ausdrücklich **nicht abgeschlossen**.
+
+### 9.1 Mini_OS – geprüfte Unterfunktionen
+
+| Funktion | Tatsächlicher Ablauf / Ressourcen | Worker-/Lifecycle-Befund |
+|---|---|---|
+| `StorageDiscovery::begin()` | Prüft DATA-Partitionen an den erwarteten Adressen, akzeptiert nur eine deklarierte Partition mit Label `littlefs`, mountet ohne Formatierung und sucht rekursiv nach Anchor-Dateien (maximale Tiefe 4). Bei Treffer wird `/RDS` angelegt und `organizeRootLogos()` ausgeführt. | Kein eigener Task/Timer. Mount-/Dateisystemarbeit läuft synchron beim Boot. |
+| `organizeRootLogos()` | Legt `/logos` an, sammelt Root-PNG-Kandidaten in `std::vector<String>` (max. 64), kopiert über einen 512-Byte-Stackpuffer in temporäre Dateien, prüft Bytezahl und installiert per Rename/Backup. Sucht anschließend alte PI-Varianten und entfernt sie. | Kein eigener Worker. Temporäre dynamische Strings/Vektoren und Dateisystemobjekte können den Heap-Spitzenbedarf beim Boot erhöhen; tatsächlicher Peak ist noch zu messen. |
+| `SettingsStore::begin()` | Öffnet Preferences im Namespace `settings` auf der dedizierten NVS-Partition `settings`. | Kein eigener Task. Der Preferences-Handle bleibt im aktuellen Bootpfad geöffnet; ein Aufruf von `end()` im normalen Ablauf wurde bisher nicht festgestellt. |
+| `DisplayDriver::begin()` | Initialisiert Display, Rotation, Helligkeit und Theme; versucht anschließend einen 16-Bit-PSRAM-Sprite über `createSprite()` anzulegen. Bei Fehlschlag wird direkt auf das Display gerendert. | Kein eigener Task. Der erfolgreiche Sprite ist eine dauerhaft gehaltene PSRAM-Reservierung des globalen DisplayDriver-Objekts. |
+| `RadioCore::begin()` / `TunerDriver::begin()` | Tunerstart erfolgt synchron: Audio-Mute/Amp-Pins setzen, Radio-LDO aktivieren, I²C-Pins konfigurieren, SI4735-Adresse erkennen, Radio-Setup und FM-Konfiguration durchführen. | In den geprüften Startpfaden kein eigener Task/Timer. Hardware-/Tunerinitialisierung läuft im Setup-Kontext. |
+| `WifiClient::begin()` | Deaktiviert Persistenz/Auto-Reconnect, registriert einmalig zwei WiFi-Event-Callbacks, öffnet Preferences und lädt Netzwerke/News-Konfiguration. Setzt danach `started_ = false`; WLAN bleibt beim Boot offline. | Kein eigener Task im Modul. Event-Callbacks sind registriert, Funkstart erfolgt erst über `ensureStarted()`. |
+| `WifiClient::ensureStarted()` / `startDataWorkers()` / `suspend()` | `ensureStarted()` aktiviert WLAN-Modus und Webserver bei Bedarf. `startDataWorkers()` startet News und Wetter lazy. `suspend()` stoppt Scanner, TCP-Remote, mDNS, Webserver und WLAN. | **Bestätigt:** Suspend beendet News-/Weather-Worker nicht. Diese bleiben eine offene Lifecycle-Abhängigkeit. |
+| `TcpRemoteService::begin()` | Bindet Radio-, Memory-, Display-, Settings- und Encoder-Zeiger; Server-/Client-Verarbeitung erfolgt später über `update()`. | Kein eigener Task/Timer im geprüften Modul. |
+| `StationLogoClient::begin()` / `update()` | `begin()` legt einen Mutex an. `update()` reserviert ein `LookupJob` mit `new(std::nothrow)` und startet `stationLogo` über `xTaskCreate(..., 8192, ..., nullptr)`. Der Worker führt Lookup aus, setzt `busy_ = false` und löscht sich selbst. | Kurzlebiger Worker ohne gespeichertes Task-Handle oder Completion-Semaphor. Fehler beim Taskstart räumt das Job-Objekt auf. Die globale Objektinstanz überlebt den Lookup; parallele Starts und Fehler-/Synchronisationspfade bleiben gesondert zu prüfen. |
+| `MemoryManager::begin()` | Setzt den Manager einmalig aktiv, protokolliert Reset-Grund und erstellt einen Startbericht. Modul-/Allokations-Tabellen und Snapshot-Puffer sind statisch angelegt; `statsMux` ist ein statischer Port-Mux. Periodische Berichte erfolgen über `update()` aus dem Loop. | Kein eigener Task/Timer. `uxTaskGetStackHighWaterMark(nullptr)` misst in diesem Bericht den jeweils aufrufenden Task (Boot-/Loop-Kontext), nicht automatisch alle Worker-Stacks einzeln. |
+
+### 9.2 ATS Mini Dev – geprüfte Unterfunktionen
+
+| Funktion | Tatsächlicher Ablauf / Ressourcen | Worker-/Lifecycle-Befund |
+|---|---|---|
+| `diskInit()` | Prüft Storage-Version in Preferences. Bei erzwungenem Reset oder fehlgeschlagenem Mount wird LittleFS beendet/formatiert und erneut gemountet; danach wird die Storage-Version geschrieben. | Kein eigener Task. **Wichtiger Unterschied:** ATS kann beim fehlgeschlagenen Mount formatieren; Mini_OS führt in `StorageDiscovery` ausdrücklich keinen Formatversuch aus. |
+| `logosInit()` | Legt `/logos` an, prüft den Verzeichnistyp und sammelt Root-PNGs in einem `std::vector<String>`; `splash.png` bleibt erhalten. Root-Dateien werden verschoben, vorhandene Ziele nicht überschrieben. | Kein eigener Task. Kandidatenvektor ist im Gegensatz zu Mini_OS nicht auf 64 Einträge begrenzt. |
+| `dabLogoBegin()` | Ruft `begin()` auf der globalen `globalDabLogoClient`-Instanz auf; dort wird ein Mutex erstellt und der Logo-Storage-Status gelesen. | Noch kein Lookup-Task beim Begin. Spätere Lookups starten jedoch ebenfalls einen kurzlebigen `stationLogo`-Task mit 8192 Stack-Einheiten, dynamischem Job-Objekt, ohne gespeichertes Handle/Completion. **ATS ist hier kein Lifecycle-Vorbild gegenüber Mini_OS.** |
+| `memoriesInit()` | Erstellt einen statischen Mutex via `xSemaphoreCreateMutexStatic` und reserviert den Memory-Array dynamisch über `ps_calloc`. | Kein eigener Task. PSRAM-Array bleibt als globale Speicherressource bestehen; Fehler-Rollback bei fehlgeschlagener Array-Allokation ist gesondert zu bewerten. |
+| `patchesInit()` | Erstellt einen dynamischen Mutex, entfernt temporäre Patchdateien der Slots 1–3 und setzt eine ungültige Auswahl auf Default zurück (inkl. Settings-Speicherung). | Kein eigener Task. Spätere Patch-Uploads/Anwendung besitzen eigene Heap-/Mutex-Pfade; diese sind noch nicht vollständig inventarisiert. |
+| `netInit()` | Führt zuerst `netStop()` aus, registriert WiFi-Event-Callbacks einmalig und aktiviert je nach Modus AP/STA. Bei Verbindungsmodus folgen Verbindung und bis zu zehn NTP-Versuche mit je 500 ms Wartezeit. Außer bei `NET_SYNC` wird `webInit()` aufgerufen und mDNS gestartet. | Netzwerkstart ist teilweise synchron/blockierend. `webInit()` startet einen `AsyncWebServer`; dessen asynchrone Netzwerk-/Callback-Infrastruktur ist zusätzlicher Laufzeitaufwand und nicht mit einem im Anwendungscode explizit erzeugten FreeRTOS-Worker gleichzusetzen. Bei `NET_OFF` wird WiFi nicht aktiviert. |
+| `initVfo()` | Aufruf ist in `setup()` vorhanden. Eine lokale Definition konnte in den bisher geprüften ATS-Quellen nicht gefunden werden. | **Offen:** Definition bzw. externe Abhängigkeit lokalisieren, bevor VFO-Initialisierung und mögliche Ressourcen-/Callback-Nebenwirkungen bewertet werden. |
+
+### 9.3 Konsequenzen für die weitere Inventur
+
+- Mini_OS und ATS unterscheiden sich bei Storage-Fehlerpfaden deutlich: Mini_OS entdeckt und mountet ohne Formatierung; ATS kann LittleFS formatieren und erneut mounten.
+- Beide StationLogoClient-Implementierungen erzeugen einen kurzlebigen Worker ohne Handle/Completion. Der ATS-Code darf hier nicht als Verbesserung angenommen werden.
+- Mini_OS' vorhandene MemoryManager-Berichte liefern derzeit keinen automatischen Stack-High-Water-Mark pro Worker. Für Phase 5 ist eine gezielte Task-Auflistung bzw. workerbezogene Messung erforderlich.
+- Die asynchrone Infrastruktur des ATS-Webservers und die WiFi-/mDNS-Initialisierung müssen in der tatsächlichen Aktivitätslandkarte getrennt von expliziten Anwendungs-Tasks geführt werden.
+- `initVfo()` bleibt bis zur Lokalisierung der Definition offen.
+
+### 9.4 Status dieser Prüfrunde
+
+- [x] Mini_OS StorageDiscovery und Logo-Organisation bis in die Implementierung verfolgt.
+- [x] Mini_OS SettingsStore, DisplayDriver, RadioCore/TunerDriver, WifiClient, TcpRemoteService, StationLogoClient und MemoryManager vertieft geprüft.
+- [x] ATS diskInit, logosInit, dabLogoBegin, memoriesInit, patchesInit und netInit vertieft geprüft.
+- [x] ATS StationLogoClient mit Mini_OS verglichen; gleicher Grundtyp eines kurzlebigen Tasks ohne Completion festgestellt.
+- [ ] ATS `initVfo()`-Definition bzw. externe Abhängigkeit lokalisieren.
+- [ ] Weitere globale Konstruktoren, Timer, Callback-Lebensdauern und alle restlichen Module beider Projekte prüfen.
+- [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
+
+**Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
