@@ -99,3 +99,16 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [x] Dokumentiert: ATS AsyncWebServer und dessen asynchrone Laufzeitinfrastruktur in der Boot-/Aktivitätslandkarte berücksichtigen.
 
 **Phase 1 bleibt offen.** Keine Codeänderung, kein Build, keine Actions, kein Flash. Weitere Module, globale Konstruktoren, Timer/Callbacks und aktive Dienste nach Boot müssen noch geprüft werden.
+
+
+## Ergänzende Modul-Inventur – Interrupts und Mutexes (2026-12-21)
+
+- [x] BootDiagnostics: dynamischen Log-Mutex und synchronen Dateizugriff geprüft.
+- [x] EncoderInput: zwei GPIO-Interrupts, globalen Instanzzeiger und Loop-Ereignisverarbeitung geprüft.
+- [x] CwDecoderService: Mutex und AudioCapture-Subscriber-Lifecycle geprüft; kein eigener Task.
+- [x] FmAudioFftService: Subscriber-Callback und FFT-Verarbeitung im Loop geprüft; kein eigener Task.
+- [x] WifiScanner: asynchronen Treiberscan ohne eigenen Modul-Task eingeordnet.
+- [x] FileManager, LittleFsStore sowie ClockService, PerformanceManager, PartitionDiagnostics, MoonCalendar, BandManager, ScanService, SeekService, FrequencyKeypad und ThemeManager auf offensichtliche Task-/Timer-/Allokationsmuster geprüft.
+- [ ] Indirekte Bibliotheks-/Treiber-Tasks und Callback-Lebensdauern abschließend erfassen.
+
+**Phase 1 bleibt offen.** Keine Codeänderung, kein Build, keine Actions, kein Flash.
