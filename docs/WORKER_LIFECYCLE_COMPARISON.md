@@ -564,3 +564,20 @@ Die bisherige pauschale Decoder-Speicherinventur wird anhand des bestätigten Mi
 - [ ] Nach der späteren Migration die übernommenen Decoder im Mini_OS-Kontext neu verifizieren.
 
 **Wichtig:** Diese Entscheidung ändert den Analyseumfang, nicht die bereits bestätigte Reihenfolge der Stabilitätsarbeit und Migration. Keine Decoder-Codeänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Decoder-Matrix abgeschlossen – Analyseumfang angepasst (2026-12-21)
+
+Die vollständige Dateibaum-Gegenüberstellung ist in `docs/DECODER_MATRIX.md` dokumentiert.
+
+- [x] Mini_OS-Decoderbestand auf `dev/first-build-preparation` erfasst: CW, FT8/FT4 (FTX), RTTY-DSP-Kern.
+- [x] ATS-Mini-Dev-Bestand auf `development` erfasst: CW, FT8/FT4 (FTX), RTTY, NAVTEX und WEFAX.
+- [x] Gemeinsame Decoder CW, FTX und RTTY als spätere Migrationskandidaten markiert.
+- [x] ATS-only NAVTEX/WEFAX nicht als Mini_OS-exklusive Decoder eingestuft.
+- [x] SSTV/PSK31 als nicht aktive Decoder im geprüften Zielbestand eingeordnet; sie stehen nur als mögliche spätere Erweiterungen bzw. Referenzmaterial im Repository.
+- [x] Im geprüften Mini_OS-Quellbaum keinen Mini_OS-exklusiven Decoder gefunden.
+- [ ] Aktive ATS-CW-Backend-Verknüpfung und RTTY-Service-/Audiointegration beim späteren Datei-Mapping bestätigen.
+
+**Folge:** Die Detailanalyse der alten Mini_OS-CW-/FTX-/RTTY-Decoder wird nicht als Reparaturarbeit fortgeführt. Bereits dokumentierte Befunde bleiben Migrationshinweise. Die Phase-1-Inventur läuft mit den übrigen Mini_OS-Modulen, globalen Ressourcen, Bibliotheks-/Treiber-Nebenwirkungen und Boot-Lifecycle weiter.
+
+**Nicht betroffen:** `FmAudioFftService` ist ein eigener Audio-/Display-Service; dessen Stackbedarf bleibt im Stabilitätsaudit. Keine Firmwareänderung, kein Build, keine Actions, kein Flash.
