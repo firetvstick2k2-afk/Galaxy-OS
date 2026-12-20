@@ -245,3 +245,41 @@ Noch **nicht umgesetzt**. Zunächst nur die geplante Reihenfolge:
 - ATS Mini Dev: https://github.com/firetvstick2k2-afk/ats-mini-dev/tree/development
 - ESP-IDF FreeRTOS Task-Erzeugung und dynamische Stack-/TCB-Allokation: https://docs.espressif.com/projects/esp-idf/en/release-v5.2/esp32/api-reference/system/freertos_idf.html
 - ESP-IDF FreeRTOS Task-Löschung und kooperative Lifecycle-Hinweise: https://docs.espressif.com/projects/esp-idf/en/v4.4.4/esp32/api-guides/freertos-smp.html
+
+
+## 0b. Bluetooth-/BLE-Abgleich (2026-12-21)
+
+**Anlass:** Der Nutzer weist darauf hin, dass Bluetooth praktisch nicht genutzt wird und vermutet, dass Mini_OS Bluetooth möglicherweise gar nicht integriert hat.
+
+### Mini_OS – bisheriger Befund
+
+- In der zentralen Firmware-Datei `firmware/ats-mini-os/ats-mini-os.ino` gibt es keinen Bluetooth- oder BLE-Startaufruf und keinen Bluetooth-Header in der Include-Liste.
+- Die rekursive Dateiliste des Branches `dev/first-build-preparation` enthält keine Bluetooth-/BLE-spezifisch benannten Quell- oder Headerdateien.
+- Im geprüften `setup()` ist kein Gegenstück zu ATS `bleInit()` erkennbar.
+- Das ist ein belastbarer Hinweis darauf, dass Bluetooth derzeit **nicht als eigener Firmware-Dienst in den sichtbaren Mini_OS-Bootpfad integriert ist**. Es ist aber noch keine vollständige Aussage darüber, ob die zugrunde liegende ESP32-/Arduino-Plattform Bluetooth-Funktionen grundsätzlich mitkompiliert oder ob irgendein allgemeiner Framework-Baustein Bluetooth indirekt initialisiert. Dafür müssten Build-Konfiguration und alle Abhängigkeiten abschließend geprüft werden.
+
+### ATS Mini Dev – tatsächlicher BLE-Pfad
+
+Quellstand `ats-mini/BleMode.cpp`, Blob `ebda9d6a0528b7bfa3a599ddf089dda98b5b2bda`:
+
+- `bleInit(bleMode)` ruft zuerst `bleStop()` auf und beendet damit einen zuvor gestarteten BLE-UART- oder BLE-HID-Dienst.
+- Bei `BLE_UNPAIR_ALL` wird der BLE-Store bei Bedarf initialisiert, gelöscht, der Controller deaktiviert und der Modus auf `BLE_OFF` gesetzt.
+- Bei einem Modus ungleich `BLE_OFF` wird der BLE-Controller aktiviert.
+- `BLE_ADHOC` startet `BLESerial.begin(RECEIVER_NAME)` (BLE-UART-Peripherie).
+- `BLE_HID` startet `BLEHid.begin(RECEIVER_NAME)` (BLE-HID-Central).
+- `BLE_OFF` startet keinen BLE-Dienst; ein bereits initialisierter Controller wird deaktiviert.
+- Die tatsächliche Funkaktivität in ATS hängt somit vom übergebenen `bleModeIdx` ab. Der bloße Aufruf von `bleInit()` bedeutet nicht automatisch, dass BLE dauerhaft aktiv sendet.
+
+### Bewertung für den Stabilitätsvergleich
+
+Bluetooth ist aktuell **kein erkennbarer Mini_OS-Worker-Kandidat** und wird deshalb nicht als Umbauaufgabe aufgenommen. Der ATS-BLE-Code ist ein eigener, modusabhängiger Funkpfad; er ist nicht mit den Audio-/Decoder-/News-/Weather-Workern gleichzusetzen. Falls Mini_OS Bluetooth nicht verwendet, gibt es keinen Grund, diesen Funktionsumfang für den Lifecycle-Umbau zu übernehmen.
+
+### Geprüfte Quellstände
+
+- Mini_OS `firmware/ats-mini-os/ats-mini-os.ino` — Blob `688820a6686f8d09967bdab81a30ea33bad00dbb`
+- Mini_OS `firmware/ats-mini-os/sketch.yaml` — Blob `75185f748d97ae36c3fb0714b9911ac0e1915e8c`
+- ATS Mini Dev `ats-mini/ats-mini.ino` — Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`
+- ATS Mini Dev `ats-mini/BleMode.cpp` — Blob `ebda9d6a0528b7bfa3a599ddf089dda98b5b2bda`
+- ATS Mini Dev `ats-mini/BleMode.h` — Blob `96d2ba21efa513f742c81d4d341d117c86312f02`
+
+**Status:** Statischer Quellcode-Abgleich. Keine Codeänderung, kein Build, keine Actions, kein Flash.
