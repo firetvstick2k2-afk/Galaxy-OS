@@ -171,3 +171,19 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 - [ ] Tatsächlich aktive Tasks und Dienste nach abgeschlossenem Boot erfassen.
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
+
+## Ergänzung: Externe Bibliotheken und Manifestvergleich (2026-12-21)
+
+- [x] Mini_OS-Manifest `firmware/ats-mini-os/sketch.yaml` geprüft: ESP32-Plattform 3.3.12 ist festgelegt; ein expliziter `libraries:`-Block mit Bibliotheksversionen fehlt.
+- [x] ATS-Manifest `ats-mini/sketch.yaml` geprüft: PU2CLR SI4735 2.1.8, LovyanGFX 1.2.32, Async TCP 3.5.0, ESP Async WebServer 3.12.1, NTPClient 3.2.1 und ArduinoJson 7.4.2 sind explizit festgelegt.
+- [x] ATS `Network.cpp` erneut geprüft: globale Objekte `WiFiMulti`, `AsyncWebServer`, `WiFiUDP` und `NTPClient` bestätigt.
+- [x] ATS `SI4735_fixed` geprüft: eigene Klasse ohne eigenen Konstruktor; Konstruktorverhalten der externen Basisklasse bleibt offen.
+- [x] Dokumentiert, dass externe Bibliotheksquellen nicht vollständig im Repository liegen und interne Allokationen/Tasks/Timer deshalb nicht aus den lokalen Deklarationen abgeleitet werden dürfen.
+- [ ] Tatsächlich aufgelöste Mini_OS-Library-Versionen aus der Nutzer-Buildumgebung erfassen; ChatGPT startet dafür keinen Build.
+- [ ] Externe Bibliotheksquellen in exakt den verwendeten Versionen prüfen, sobald verfügbar.
+- [ ] Restliche globale Objekte und indirekte Memberkonstruktoren vervollständigen.
+- [ ] `initVfo()`-Definition lokalisieren.
+- [ ] Aktive Tasks/Dienste nach abgeschlossenem Boot vollständig erfassen.
+
+**Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
+
