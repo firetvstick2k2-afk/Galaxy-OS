@@ -112,3 +112,31 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [ ] Indirekte Bibliotheks-/Treiber-Tasks und Callback-Lebensdauern abschließend erfassen.
 
 **Phase 1 bleibt offen.** Keine Codeänderung, kein Build, keine Actions, kein Flash.
+
+
+## Übergeordnetes Stabilitätsziel – Speicher- und Ressourcenverhalten (Nutzerbestätigung 2026-12-21)
+
+**Leitbild:** Das Speicher- und Ressourcenverhalten von Mini_OS soll sich langfristig an den in der Praxis stabil laufenden ATS Mini Dev / Stock-Firmware-Referenzmechanismen orientieren. Ziel ist nicht das blinde Kopieren einzelner Funktionen, sondern eine nachvollziehbare Übernahme der bewährten Prinzipien für Worker-Lebenszyklen, Ressourcenbesitz, Synchronisation, Allokation und Freigabe.
+
+**Wichtige Einordnung:** Die höhere Stabilität von ATS Mini Dev ist eine Nutzerbeobachtung und ein wertvoller Referenzbefund. Ein kausaler Nachweis, dass die Unterschiede ausschließlich oder überwiegend durch Speicherverwaltung/Worker-Lifecycle verursacht werden, liegt noch nicht vor. Auch Hardware, Bibliotheken, Konfiguration, Treiber und Laufzeitverhalten können beitragen.
+
+### Verbindliche Qualitätsziele für den Vergleich
+
+- [ ] Für jeden Worker klarer Besitzer, Startbedingung, Stop-Bedingung und eindeutiger Lebenszyklus.
+- [ ] Keine dauerhaft laufenden Worker ohne nachgewiesenen Bedarf.
+- [ ] Ressourcen (Queues, Mutexes, Semaphoren, Puffer, PSRAM-Blöcke) erst nach bestätigtem Ende aller Nutzer freigeben.
+- [ ] Start/Stop/Resume idempotent und gegen parallele Aufrufe sowie Race Conditions abgesichert.
+- [ ] Fehler- und Timeout-Pfade dürfen keine gemeinsam genutzten Ressourcen vorzeitig freigeben.
+- [ ] Heap-/PSRAM-Allokationen, Fragmentierung und Spitzenbedarf messen statt vermuten.
+- [ ] Stack-Größen und High-Water-Marks pro relevantem Task erfassen.
+- [ ] Nach Boot und nach WLAN-Suspend/Resume die tatsächlich aktiven Tasks und Dienste nachvollziehbar erfassen.
+- [ ] ATS-Referenzmechanismen nur übernehmen, wenn sie im Mini_OS-Hardware-/API-Kontext technisch passend sind.
+
+### Nachweisstrategie
+
+1. Phase 1 (Inventur) vollständig abschließen, ohne Firmware-Code zu ändern.
+2. Danach gezielte Lifecycle-Umbauten gemäß den bestätigten Phasen durchführen.
+3. In der späteren Messphase Task-Anzahl, Stack-HWM, freien internen Heap, größten freien Heap-Block, PSRAM-Belegung und Lifecycle-Ereignisse vor/nach Start und Stop erfassen.
+4. Stabilitätsaussagen erst nach reproduzierbaren Nutzer-Hardwaretests und dokumentierten Messwerten treffen. Keine Builds/Actions durch ChatGPT starten; Builds bleiben beim Nutzer.
+
+Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen, sondern das gesamte Speicher- und Ressourcenverhalten von Mini_OS systematisch an die Stabilitätsprinzipien von ATS Mini Dev annähern.**
