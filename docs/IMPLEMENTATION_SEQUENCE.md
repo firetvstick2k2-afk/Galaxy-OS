@@ -153,3 +153,21 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 - [ ] Tatsächlich aktive Dienste und Tasks nach abgeschlossenem Boot vollständig erfassen.
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
+
+
+## Konstruktor-Audit – Fortschritt 2026-12-21
+
+- [x] Mini_OS: PerformanceManager, ClockService, EiBiService, RadioCore/TunerDriver, MemoryService, ScanService, SeekService, DisplayDriver, SettingsStore, EncoderInput und FrequencyKeypad auf sichtbare Konstruktor-Ressourcen geprüft.
+- [x] Mini_OS: AudioCapture-, CW- und FTX-Ressourcenstart von globaler Konstruktion getrennt; Tasks/Queues/Mutexes entstehen in expliziten Startpfaden.
+- [x] Mini_OS: Display-Sprite-Framebuffer wird erst in `DisplayDriver::begin()` angefordert.
+- [x] Mini_OS: WifiClient registriert WiFi-Callbacks und öffnet Preferences erst in `begin()`; WLAN bleibt zunächst offline.
+- [x] Mini_OS: News-/Weather-Worker starten erst über explizite `begin()`-Pfade; News besitzt zusätzlich namespaceweite globale Status-/Mux-Variablen.
+- [x] ATS: Rotary-Konstruktor konfiguriert GPIO-Pins bereits vor `setup()`; ButtonTracker-Konstruktor liest `millis()`.
+- [x] ATS: LGFX-Konstruktor konfiguriert Bus/Panel; Display-Init und Sprite-Framebuffer folgen erst in `setup()`.
+- [x] ATS: globale Netzwerkobjekte (WiFiMulti, AsyncWebServer, WiFiUDP, NTPClient) dokumentiert; Bibliotheksinterne Ressourcen bleiben offen.
+- [ ] Externe Bibliothekskonstruktoren und indirekte Memberkonstruktoren auf Heap-/Timer-/Task-Nebenwirkungen prüfen.
+- [ ] Restliche globale Mini_OS-/ATS-Objekte abschließend inventarisieren.
+- [ ] `initVfo()`-Definition lokalisieren.
+- [ ] Tatsächlich aktive Tasks und Dienste nach abgeschlossenem Boot erfassen.
+
+**Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
