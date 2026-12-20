@@ -140,3 +140,16 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 4. Stabilitätsaussagen erst nach reproduzierbaren Nutzer-Hardwaretests und dokumentierten Messwerten treffen. Keine Builds/Actions durch ChatGPT starten; Builds bleiben beim Nutzer.
 
 Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen, sondern das gesamte Speicher- und Ressourcenverhalten von Mini_OS systematisch an die Stabilitätsprinzipien von ATS Mini Dev annähern.**
+
+
+## Ergänzende globale Objektinventur – Fortschritt 2026-12-21
+
+- [x] ATS-Hauptdatei: globale Hardware-/UI-Objekte (`Rotary`, `ButtonTracker`, `LGFX`, `LGFX_Sprite`, `SI4735_fixed`) erfasst.
+- [x] ATS-Netzwerkmodul: globale `WiFiMulti`-/`WiFiUDP`-Objekte, String-Felder und zur Laufzeit registrierte WiFi-Callbacks erfasst.
+- [x] Mini_OS-Hauptdatei: globale Service-Instanzen vor `setup()` erfasst; ihre Konstruktor-Nebenwirkungen bleiben zu prüfen.
+- [x] `initVfo()`-Aufruf in ATS bestätigt; in den bisher geprüften lokalen Quelldateien und der Repository-Code-Suche keine Definition gefunden.
+- [ ] Konstruktoren und indirekte Bibliotheks-/Treiber-Nebenwirkungen der globalen Objekte prüfen.
+- [ ] `initVfo()` in verbleibenden Quelldateien oder externen Abhängigkeiten lokalisieren.
+- [ ] Tatsächlich aktive Dienste und Tasks nach abgeschlossenem Boot vollständig erfassen.
+
+**Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
