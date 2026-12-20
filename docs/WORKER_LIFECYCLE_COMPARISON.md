@@ -543,3 +543,24 @@ Befund:
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
 
+
+
+## Verbindliche Präzisierung: Decoder-Inventur nach Migrationsziel (Nutzerentscheidung 2026-12-21)
+
+Die bisherige pauschale Decoder-Speicherinventur wird anhand des bestätigten Migrationsziels eingegrenzt:
+
+- Decoder, die bereits in `firetvstick2k2-afk/ats-mini-dev` (Branch `development`) vorhanden sind und später durch die ATS-Mini-Dev-Version ersetzt werden sollen, erhalten in Mini_OS **keine weitere tiefgehende Altimplementierungs-Analyse**. Die bisher erfassten Befunde bleiben als Bestands-/Migrationsnotizen erhalten, werden aber nicht weiter als Reparaturziel verfolgt.
+- Decoder, die Mini_OS besitzt, ATS Mini Dev jedoch nicht, bleiben vollständig im Stabilitätsaudit. Für sie sind Speicherbelegung, Heap-/PSRAM-Allokationen, Stack-Bedarf, Tasks/Worker, Synchronisation, Start-/Stop-Pfade und Ressourcenfreigabe weiterhin zu untersuchen.
+- Nach der Übernahme der ATS-Mini-Dev-Decoder wird deren tatsächlicher Mini_OS-Integrationspfad erneut geprüft: AudioCapture-Anbindung, Schnittstellen/Hardwareabhängigkeiten, Task- und Ressourcen-Lifecycle, Stack-/Heap-/PSRAM-Verhalten sowie Fehler- und Shutdown-Pfade.
+- Die geplante Übernahme bedeutet keine ungeprüfte Annahme, dass jede Datei ohne Anpassung kompatibel ist. Ziel bleibt eine möglichst vollständige 1:1-Übernahme der Decoderimplementierungen; notwendige Mini_OS-Integrationsanpassungen werden separat dokumentiert.
+- Keine parallele alte/neue Decoderimplementierung und kein Fallback auf die alte Decoderlogik.
+
+### Konsequenz für die laufende Phase-1-Inventur
+
+- [x] Analyseumfang für Decoder anhand der ATS-Mini-Dev-Migrationsabdeckung neu festgelegt.
+- [ ] Decoder-Matrix Mini_OS vs. ATS Mini Dev vervollständigen und jeden Decoder eindeutig als „wird migriert“ oder „bleibt Mini_OS-exklusiv und wird auditiert“ markieren.
+- [ ] Nur Mini_OS-exklusive Decoder weiter tiefgehend analysieren.
+- [ ] Bereits untersuchte gemeinsame Decoderbefunde als Migrationshinweise erhalten; keine zusätzliche Altcode-Reparaturanalyse ohne konkreten Integrationsgrund.
+- [ ] Nach der späteren Migration die übernommenen Decoder im Mini_OS-Kontext neu verifizieren.
+
+**Wichtig:** Diese Entscheidung ändert den Analyseumfang, nicht die bereits bestätigte Reihenfolge der Stabilitätsarbeit und Migration. Keine Decoder-Codeänderung, kein Build, keine GitHub Actions, kein Flash.
