@@ -361,3 +361,47 @@ Diese Prüfung verfolgt die in der Bootsequenz genannten Aufrufe eine Ebene tief
 - [x] WifiScanner-Treiber-Asynchronität von eigenem Task unterschieden.
 - [x] FileManager und weitere kleine System-/Radio-Module auf Task-/Timer-Muster geprüft.
 - [ ] Alle indirekten Bibliotheks-/Treiber-Tasks und Callback-Registrierungen abschließend erfassen.
+
+
+## 9.6 Globale Initialisierung vor `setup()` und offene ATS-VFO-Auflösung (2026-12-21)
+
+### ATS Mini Dev – globale Objekte und Netzwerkmodul
+
+Die globale Initialisierung wurde anhand von `ats-mini/ats-mini.ino` und `ats-mini/Network.cpp` weiter eingegrenzt:
+
+| Ort | Globale/statische Objekte oder Zustände | Einordnung |
+|---|---|---|
+| `ats-mini.ino` | `Rotary encoder`, `ButtonTracker pb1`, `LGFX tft`, `LGFX_Sprite spr(&tft)`, `SI4735_fixed rx` | Hardware-/UI-Objekte werden vor `setup()` konstruiert. Die tatsächlichen Konstruktor-Nebenwirkungen (Heap, Mutex, Treiberstart, Timer) müssen in den jeweiligen Klassen bzw. Bibliotheken noch verifiziert werden. |
+| `ats-mini.ino` | Mehrere globale Zeit-/Statuswerte, darunter Initialisierungen mit `millis()` | Das sind zunächst gespeicherte Zeitmarken, keine eigenständigen Software-Timer. Der Wert wird bereits während globaler Initialisierung abgefragt; tatsächliche Laufzeitwirkung ist im Kontext des Plattformstarts zu beurteilen. |
+| `Network.cpp` | `WiFiMulti wifiMulti`, `WiFiUDP ntpUDP`, globale `String`-Loginfelder und zahlreiche statische Status-/Request-Variablen | Zusätzliche globale Netzwerkobjekte und globale String-Objekte. Ihre Konstruktoren sowie die Bibliotheks-internen Ressourcen sind noch zu prüfen. |
+| `Network.cpp` | WiFi-Event-Callbacks werden in `netInit()` registriert; Registrierung wird über einen einmaligen Status geschützt | Callback-Registrierung erfolgt zur Laufzeit in der Netzwerkinitialisierung, nicht allein durch die globale Deklaration. |
+
+### Mini_OS – globale Service-Instanzen
+
+Die zentrale Datei `firmware/ats-mini-os/ats-mini-os.ino` enthält vor `setup()` globale Instanzen unter anderem von `PerformanceManager`, `ClockService`, `EiBiService`, `RadioCore`, `MemoryService`, `ScanService`, `SeekService`, `DisplayDriver`, `SettingsStore`, `EncoderInput`, `FrequencyKeypad`, `AudioCaptureService`, `CwDecoderService`, `FtxDecoderService`, `FmAudioFftService`, `WifiClient`, `TcpRemoteService`, `NewsService`, `WeatherService` und `StationLogoClient`.
+
+Diese Instanzen bestehen grundsätzlich über die gesamte Firmware-Laufzeit. Die globale Deklaration allein beweist jedoch weder, dass ihre Konstruktoren Ressourcen reservieren, noch dass Worker gestartet werden. Für die endgültige Bewertung sind die jeweiligen Konstruktoren und die von ihnen aufgerufenen Bibliotheks-/Treiberkonstruktoren zu prüfen. Insbesondere ist zu unterscheiden zwischen:
+- bloßer Initialisierung von Memberwerten,
+- dynamischen Allokationen bzw. Mutex-/Queue-Erzeugung im Konstruktor,
+- Hardware-/Treiberinitialisierung,
+- Callback-/Timer-Registrierung,
+- tatsächlichem Start eines FreeRTOS-Tasks.
+
+### Offener Punkt: ATS `initVfo()`
+
+Der Aufruf `initVfo()` ist in `setup()` von `ats-mini.ino` vorhanden. In der Hauptdatei sowie den zusätzlich geprüften Dateien `Common.h`, `Utils.cpp`, `Storage.cpp`, `Memories.cpp`, `Patches.cpp`, `Rotary.cpp` und `Button.cpp` wurde keine Definition gefunden. Auch die GitHub-Code-Suche für das Repository lieferte keinen Treffer.
+
+Das ist noch kein Beweis für eine fehlende Implementierung: Möglich bleiben eine andere, noch nicht geprüfte Quelldatei, ein generiertes/externes Include oder eine Bibliotheksabhängigkeit. Bis die Definition eindeutig lokalisiert ist, bleiben VFO-Initialisierung und mögliche Nebenwirkungen offen. Keine Änderung am ATS-Repository.
+
+### Status dieser Prüfrunde
+
+- [x] Globale Objektdeklarationen in der ATS-Hauptdatei erfasst.
+- [x] Globale Netzwerkobjekte und einmalige WiFi-Callback-Registrierung in `Network.cpp` erfasst.
+- [x] Globale Service-Instanzen in der Mini_OS-Hauptdatei erfasst.
+- [x] `initVfo()`-Aufruf bestätigt und zusätzliche lokale Suchstellen ohne Definition geprüft.
+- [ ] Konstruktor-Nebenwirkungen der globalen ATS- und Mini_OS-Objekte bis zu den Bibliotheks-/Treiberklassen prüfen.
+- [ ] `initVfo()` in allen verbleibenden Quelldateien/externen Abhängigkeiten eindeutig lokalisieren.
+- [ ] Callback-, Timer- und Task-Erzeugung durch globale Konstruktoren bzw. Bibliotheken vollständig ausschließen oder dokumentieren.
+- [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
+
+**Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
