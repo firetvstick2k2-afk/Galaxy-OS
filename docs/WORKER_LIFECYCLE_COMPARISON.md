@@ -466,3 +466,34 @@ Die zentralen Service-Header und Implementierungen wurden auf explizite Konstruk
 - [ ] Aktive Tasks/Dienste nach abgeschlossenem Boot vollständig erfassen.
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
+
+## Externe Bibliotheken und Build-Manifest – Fortschritt 2026-12-21
+
+### Manifestvergleich
+
+- Mini_OS `firmware/ats-mini-os/sketch.yaml`, Blob `75185f748d97ae36c3fb0714b9911ac0e1915e8c`: Das Manifest pinnt die ESP32-Plattform auf `esp32:esp32 3.3.12`, enthält aber keinen expliziten `libraries:`-Block.
+- ATS Mini Dev `ats-mini/sketch.yaml`, Blob `36ff02e8ff01b07ac52f90b1873ea266eefd0ed1`: Neben derselben ESP32-Plattform sind die Bibliotheken samt Versionen explizit aufgeführt: PU2CLR SI4735 2.1.8, LovyanGFX 1.2.32, Async TCP 3.5.0, ESP Async WebServer 3.12.1, NTPClient 3.2.1 und ArduinoJson 7.4.2.
+
+**Einordnung:** Im Mini_OS-Manifest ist die Bibliotheksauflösung nicht in derselben Weise reproduzierbar festgehalten wie in ATS Mini Dev. Daraus folgt nicht, dass Mini_OS diese Bibliotheken nicht verwendet oder dass zur Laufzeit andere Versionen geladen werden; die tatsächlich verwendete Auflösung muss anhand der Build-Umgebung bzw. eines späteren Nutzer-Builds verifiziert werden. Keine Build-Aktion wurde gestartet.
+
+### Externe Konstruktoren – Quellcodegrenze
+
+- ATS `ats-mini/Network.cpp`, Blob `90a305d8dba225ab33745bb99184b76273b97fb0`: globale Objekte `WiFiMulti wifiMulti`, `AsyncWebServer server(80)`, `WiFiUDP ntpUDP` und `NTPClient ntpClient(ntpUDP, "pool.ntp.org")` sind bestätigt. Ihre Deklarationen allein belegen keine internen Heap-Allokationen, Timer oder Taskstarts.
+- ATS `ats-mini/SI4735-fixed.h`, Blob `fa21c926849e76cfe322753c6130c7e391df3a2f`: `SI4735_fixed` erbt von `SI4735`; die Datei enthält keinen eigenen Konstruktor. Das Verhalten der externen Basisklasse bleibt daher ungeprüft.
+- Die in ATS `sketch.yaml` genannten Bibliotheken sind nicht als vollständige Bibliotheksquellen in diesem Repository eingebettet. Für LovyanGFX, ESP Async WebServer/Async TCP, WiFiUDP/WiFiMulti, NTPClient und PU2CLR SI4735 können interne Konstruktor-Allokationen und versteckte Laufzeit-Tasks/Timer anhand des Repository-Quellstands daher nicht abschließend beurteilt werden.
+- Mini_OS verwendet im Hauptprogramm ebenfalls LovyanGFX und den SI4735-Treiber über seine Integrationsmodule. Sein Manifest enthält keine expliziten Bibliotheksversionen; auch hier ist eine Aussage über konkrete Bibliotheksimplementierungen ohne aufgelöste Dependency-Quellen nicht belastbar.
+
+### Konsequenz für die Inventur
+
+- [x] Manifest beider Projekte verglichen; fehlende explizite Library-Pins im Mini_OS-Manifest dokumentiert.
+- [x] Globale ATS-Netzwerkobjekte anhand der vollständigen `Network.cpp`-Datei erneut bestätigt.
+- [x] SI4735-Ableitung und fehlenden eigenen Konstruktor in `SI4735_fixed` bestätigt.
+- [x] Grenze der statischen Prüfung bei externen Bibliotheksquellen ausdrücklich festgehalten.
+- [ ] Tatsächlich aufgelöste Mini_OS-Bibliotheksversionen aus der lokalen Build-Umgebung bzw. einem vom Nutzer ausgeführten Build erfassen, ohne selbst einen Build zu starten.
+- [ ] Externe Bibliotheksquellen/Quellarchive in exakt den verwendeten Versionen beschaffen oder einsehen und Konstruktor-/Task-/Timer-Verhalten gezielt prüfen.
+- [ ] Restliche globale Objekte und indirekte Memberkonstruktoren in beiden Projekten vervollständigen.
+- [ ] `initVfo()`-Definition weiter lokalisieren; bislang nur Aufruf bekannt.
+- [ ] Tatsächlich aktive Tasks/Dienste nach vollständigem Boot abschließend erfassen.
+
+**Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
+
