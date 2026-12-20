@@ -227,3 +227,18 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Integrationsprüfung der übernommenen Decoder nach der Migration durchführen.
 
 **Die übrige Phase-1-Inventur bleibt bestehen.** Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Decoder-Matrix und Rückkehr zur allgemeinen Inventur (2026-12-21)
+
+- [x] `docs/DECODER_MATRIX.md` mit dem aktuellen Decoderbestand beider Zielbranches erstellt.
+- [x] CW, FT8/FT4 (FTX) und RTTY als gemeinsame spätere Migrationskandidaten markiert.
+- [x] NAVTEX und WEFAX als ATS-only-Bestand erfasst; kein Mini_OS-Audit daraus abgeleitet.
+- [x] Im geprüften Mini_OS-Quellbaum keinen Mini_OS-exklusiven Decoder gefunden.
+- [x] Tiefgehende Altcode-Analyse der gemeinsamen Mini_OS-Decoder beendet; vorhandene Erkenntnisse bleiben Migrationshinweise.
+- [ ] Phase-1-Inventur mit den übrigen Mini_OS-Modulen, globalen Objekten, Bibliotheks-/Treiber-Nebenwirkungen und aktiven Boot-Diensten fortsetzen.
+- [ ] `WATERFALL_USE_PHASE`-Prüfung der alten Mini_OS-FTX-Implementierung aus dem aktiven Audit streichen; bei Bedarf erst im Rahmen der späteren Migration/Integration wieder aufgreifen.
+- [ ] FM-Audio-FFT-Stackbedarf separat im Mini_OS-Audit weiterverfolgen; er ist kein Teil des Decoder-Austauschs.
+- [ ] Externe Bibliotheksquellen der tatsächlich verwendeten Versionen, übrige globale Ressourcen, `initVfo()` und tatsächliche aktive Dienste nach Boot weiter untersuchen.
+
+**Nächster Arbeitsschritt:** Allgemeine Phase-1-Inventur an der zuletzt offenen Stelle fortsetzen; keine Decoder-Altcode-Reparaturen vorziehen. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
