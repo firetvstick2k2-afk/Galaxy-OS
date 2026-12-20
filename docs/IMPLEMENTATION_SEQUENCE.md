@@ -207,3 +207,23 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
 
+
+
+## Verbindliche Decoder-Audit-Regel – nach ATS-Mini-Dev-Abdeckung (Nutzerentscheidung 2026-12-21)
+
+Die Phase-1-Inventur unterscheidet ab sofort strikt zwischen zwei Gruppen:
+
+1. **In ATS Mini Dev vorhandene Decoder:** Die alten Mini_OS-Implementierungen werden nicht weiter tiefgehend auf Speicher-/Lifecycle-Fehler untersucht, da sie später möglichst vollständig 1:1 durch die ATS-Mini-Dev-Implementierungen ersetzt werden. Vorhandene Erkenntnisse bleiben als Migrationshinweise dokumentiert. Keine zusätzliche Reparaturarbeit an Decoder-Altcode ohne konkreten Integrationsgrund.
+2. **Nur in Mini_OS vorhandene Decoder:** Diese müssen vollständig auditiert werden (Speicher, Stack, Heap/PSRAM, Tasks, Worker-Lifecycle, Synchronisation, Start/Stop, Fehlerpfade und Ressourcenfreigabe), da sie nach aktuellem Plan erhalten bleiben.
+
+Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext erneut geprüft. Dabei geht es um Integration und tatsächliches Laufzeitverhalten, nicht um eine erneute vollständige Analyse der ersetzten Altimplementierungen. Die 1:1-Übernahme ist das Ziel; notwendige Integrationsanpassungen werden dokumentiert. Alte und neue Decoder laufen nicht parallel; es gibt keinen Fallback auf die alte Decoderlogik.
+
+### Aufgabenanpassung
+
+- [x] Neue verbindliche Regel zur Decoder-Inventur aufgenommen.
+- [ ] Decoder-Matrix Mini_OS/ATS Mini Dev erstellen bzw. vervollständigen.
+- [ ] Gemeinsame Decoder als spätere Migrationskandidaten markieren und deren Altcode-Detailanalyse beenden.
+- [ ] Mini_OS-exklusive Decoder identifizieren und vollständig weiter untersuchen.
+- [ ] Integrationsprüfung der übernommenen Decoder nach der Migration durchführen.
+
+**Die übrige Phase-1-Inventur bleibt bestehen.** Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
