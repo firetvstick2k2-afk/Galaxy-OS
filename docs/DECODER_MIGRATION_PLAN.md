@@ -25,8 +25,8 @@ Die alten Mini_OS-Decoder gelten damit als zu ersetzender Bestand. Maßgeblich s
 
 ## Vorgehen
 
-- [ ] Vollständige Decoder-Inventur in ATS Mini Dev auf `development` erstellen.
-- [ ] Vollständige Decoder-Inventur in Mini_OS auf `dev/first-build-preparation` erstellen.
+- [x] Vollständige Decoder-Inventur in ATS Mini Dev auf `development` erstellen (siehe `docs/DECODER_MATRIX.md`).
+- [x] Vollständige Decoder-Inventur in Mini_OS auf `dev/first-build-preparation` erstellen (siehe `docs/DECODER_MATRIX.md`).
 - [ ] Für jeden Decoder eine Zuordnung erstellen: ATS-Quelldateien, Mini_OS-Gegenstücke, zusätzliche Header/Quellen, Bibliotheken und Ressourcen.
 - [ ] Abhängigkeiten und Integrationsunterschiede ermitteln (Audio-Capture, Hardwarezugriff, PSRAM, Menüs/UI, Konfiguration, zentrale Schleife).
 - [ ] Vor jeder Änderung den aktuellen vollständigen Dateiinhalt und Blob-SHA aus dem Zielbranch abrufen.
