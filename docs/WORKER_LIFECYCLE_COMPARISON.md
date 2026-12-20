@@ -581,3 +581,19 @@ Die vollständige Dateibaum-Gegenüberstellung ist in `docs/DECODER_MATRIX.md` d
 **Folge:** Die Detailanalyse der alten Mini_OS-CW-/FTX-/RTTY-Decoder wird nicht als Reparaturarbeit fortgeführt. Bereits dokumentierte Befunde bleiben Migrationshinweise. Die Phase-1-Inventur läuft mit den übrigen Mini_OS-Modulen, globalen Ressourcen, Bibliotheks-/Treiber-Nebenwirkungen und Boot-Lifecycle weiter.
 
 **Nicht betroffen:** `FmAudioFftService` ist ein eigener Audio-/Display-Service; dessen Stackbedarf bleibt im Stabilitätsaudit. Keine Firmwareänderung, kein Build, keine Actions, kein Flash.
+
+
+## Decoder-Matrix – abgeschlossene Bestandsaufnahme (2026-12-21)
+
+Siehe `docs/DECODER_MATRIX.md` für die vollständige Gegenüberstellung. CW, FTX und RTTY sind in beiden Repositories vorhanden und werden später migriert. NAVTEX und WEFAX sind im ATS-Mini-Dev-Bestand vorhanden, wurden im geprüften Mini_OS-Quellbaum aber nicht gefunden. Damit gibt es aktuell keinen Mini_OS-exklusiven Decoder, der eine zusätzliche tiefe Altcode-Stabilitätsanalyse benötigt.
+
+Die alte Mini_OS-Decoderanalyse wird nicht weiter vertieft. Die bereits erfassten Erkenntnisse bleiben als Migrationshinweise bestehen. Der separate `FmAudioFftService` bleibt weiterhin Teil des allgemeinen Mini_OS-Audits.
+
+## ATS `initVfo()` – erneute Repository-Suche (2026-12-21)
+
+- [x] Rekursiven ATS-Mini-Dev-Dateibaum nach Pfadnamen mit `vfo` durchsucht; kein passender Dateipfad gefunden.
+- [x] Code-Suche nach `initVfo`, `initVfo()` und `initVfo definition` ohne Treffer abgeschlossen.
+- [ ] Funktionsdefinition bzw. externe Einbindung weiterhin lokalisieren.
+- [ ] Allgemeine Phase-1-Inventur mit globalen Instanzen, Bibliotheks-/Treiberressourcen und aktiven Boot-Diensten fortsetzen.
+
+**Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.**
