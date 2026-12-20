@@ -6,7 +6,7 @@
 
 ## Aktuell gültige Reihenfolge
 
-- [ ] **1. Vollständige Modul-Inventur:** Alle bisher nicht geprüften Mini_OS-Module auf eigene FreeRTOS-Tasks, Timer, Software-Timer, Callbacks, asynchrone Worker und dynamisch gehaltene Ressourcen untersuchen. Dazu insbesondere FM-Panorama, WiFiScanner, TcpRemoteService, FileManager und weitere noch nicht geprüfte Module. Fundstellen, Start-/Stop-Pfade und Datei-SHAs dokumentieren.
+- [ ] **1. Vollständige Modul-Inventur (läuft):** Alle bisher nicht geprüften Mini_OS-Module auf eigene FreeRTOS-Tasks, Timer, Software-Timer, Callbacks, asynchrone Worker und dynamisch gehaltene Ressourcen untersuchen. Dazu insbesondere FM-Panorama, WiFiScanner, TcpRemoteService, FileManager und weitere noch nicht geprüfte Module. Fundstellen, Start-/Stop-Pfade und Datei-SHAs dokumentieren.
 - [ ] **2. Audio-Capture:** Den AudioCaptureService nach dem bewährten Lifecycle-Prinzip aus ATS Mini Dev umbauen: bedarfsgerechter Start beim ersten Subscriber und kontrollierte Selbstbeendigung, wenn keine Subscriber mehr vorhanden sind. Race Conditions beim gleichzeitigen Subscribe/Shutdown absichern.
 - [ ] **3. FTX:** FTX-Worker mit kooperativem Stop-Request, Queue-Wakeup, Completion-Synchronisation und sicherer Ressourcenfreigabe versehen. Ressourcen bei nicht bestätigtem Worker-Ende nicht voreilig löschen.
 - [ ] **4. Weather und News:** Beide Worker mit kontrolliertem Shutdown und sicherer Wiederstartbarkeit ausstatten. WLAN-Suspend/Resume und die tatsächliche Abhängigkeit der Dienste berücksichtigen.
@@ -26,7 +26,7 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - Keine GitHub Actions und keine Builds starten. Builds und Hardwaretests führt der Nutzer selbst durch.
 - Keine Stabilität oder erfolgreiche Tests behaupten, bevor diese tatsächlich durch Nutzer-Build und Gerätetest bestätigt sind.
 
-## Fortschrittsprotokoll
+## Inventur-Zwischenstand (2026-12-21)\n\n- [x] Zentrale Hauptschleife und bisher bekannte Worker-Services als Ausgangsbasis geprüft.\n- [x] FM-Audio-FFT, FM-Panorama, Live-Panorama, WiFiScanner, TcpRemoteService, FileManager, StorageDiscovery und EiBiService auf eigene Tasks/Timer bzw. Loop-Verarbeitung geprüft.\n- [x] Zusätzlichen kurzlebigen Task `stationLogo` in StationLogoClient entdeckt und im Lifecycle-Audit ergänzt.\n- [ ] Übrige Module/Quell- und Headerdateien vollständig auf weitere Task-Erzeugung, Timer, Callback-Lebensdauer und asynchrone Ressourcen prüfen.\n- [ ] StationLogoClient-Task auf Objektlebensdauer, parallele Starts und Fehler-/Ressourcenpfade vertieft prüfen.\n\n## Fortschrittsprotokoll
 
 - [x] Reihenfolge der nächsten Arbeiten vom Nutzer bestätigt.
 - [x] Decoder-1:1-Austausch als spätere Zielvorgabe festgehalten, ohne die aktuelle Reihenfolge zu ändern.
