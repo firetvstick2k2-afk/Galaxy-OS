@@ -221,9 +221,9 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 ### Aufgabenanpassung
 
 - [x] Neue verbindliche Regel zur Decoder-Inventur aufgenommen.
-- [ ] Decoder-Matrix Mini_OS/ATS Mini Dev erstellen bzw. vervollständigen.
-- [ ] Gemeinsame Decoder als spätere Migrationskandidaten markieren und deren Altcode-Detailanalyse beenden.
-- [ ] Mini_OS-exklusive Decoder identifizieren und vollständig weiter untersuchen.
+- [x] Decoder-Matrix Mini_OS/ATS Mini Dev erstellen bzw. vervollständigen (`docs/DECODER_MATRIX.md`).
+- [x] Gemeinsame Decoder als spätere Migrationskandidaten markieren und deren Altcode-Detailanalyse beenden.
+- [x] Mini_OS-exklusive Decoder identifizieren; im geprüften Quellbaum aktuell keine gefunden.
 - [ ] Integrationsprüfung der übernommenen Decoder nach der Migration durchführen.
 
 **Die übrige Phase-1-Inventur bleibt bestehen.** Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
@@ -237,8 +237,18 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Im geprüften Mini_OS-Quellbaum keinen Mini_OS-exklusiven Decoder gefunden.
 - [x] Tiefgehende Altcode-Analyse der gemeinsamen Mini_OS-Decoder beendet; vorhandene Erkenntnisse bleiben Migrationshinweise.
 - [ ] Phase-1-Inventur mit den übrigen Mini_OS-Modulen, globalen Objekten, Bibliotheks-/Treiber-Nebenwirkungen und aktiven Boot-Diensten fortsetzen.
-- [ ] `WATERFALL_USE_PHASE`-Prüfung der alten Mini_OS-FTX-Implementierung aus dem aktiven Audit streichen; bei Bedarf erst im Rahmen der späteren Migration/Integration wieder aufgreifen.
+- [x] `WATERFALL_USE_PHASE`-Prüfung der alten Mini_OS-FTX-Implementierung aus dem aktiven Audit herausgenommen; bei Bedarf erst im Rahmen der späteren Migration/Integration wieder aufgreifen.
 - [ ] FM-Audio-FFT-Stackbedarf separat im Mini_OS-Audit weiterverfolgen; er ist kein Teil des Decoder-Austauschs.
 - [ ] Externe Bibliotheksquellen der tatsächlich verwendeten Versionen, übrige globale Ressourcen, `initVfo()` und tatsächliche aktive Dienste nach Boot weiter untersuchen.
 
 **Nächster Arbeitsschritt:** Allgemeine Phase-1-Inventur an der zuletzt offenen Stelle fortsetzen; keine Decoder-Altcode-Reparaturen vorziehen. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Fortsetzung Phase 1 – gezielte Suche nach `initVfo()` (2026-12-21)
+
+- [x] ATS-Mini-Dev-Dateibaum auf `development` erneut rekursiv nach Pfaden mit `vfo` durchsucht; kein entsprechend benannter Quell-/Headerpfad gefunden.
+- [x] GitHub-Code-Suche nach `initVfo`, `initVfo()` und `initVfo definition` im ATS-Mini-Dev-Repository ausgeführt; keine Treffer erhalten.
+- [ ] Definition von `initVfo()` weiterhin lokalisieren; mögliche externe/indirekte Einbindung oder nicht indexierte Quelldatei bleibt offen.
+- [ ] Danach übrige globale Instanzen, indirekte Bibliotheks-/Treiberressourcen und tatsächlich aktive Dienste nach Boot weiter inventarisieren.
+
+**Einordnung:** Die Suche ist kein Beweis, dass die Funktion nicht existiert; die Definition ist mit den verfügbaren Repository-Suchen noch nicht gefunden. Keine Codeänderung, kein Build, keine Actions, kein Flash.
