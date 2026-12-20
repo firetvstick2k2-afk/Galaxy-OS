@@ -60,3 +60,18 @@ Die alten Mini_OS-Decoder gelten damit als zu ersetzender Bestand. Maßgeblich s
 ## Aktueller Stand
 
 Es wurden durch diese Dokumentation noch keine Decoder-Code-Dateien verändert. Es wurde kein Build und keine GitHub Action gestartet und kein Gerät geflasht.
+
+
+## Decoder-Matrix – Bestandsaufnahme (2026-12-21)
+
+Die detaillierte Gegenüberstellung liegt in `docs/DECODER_MATRIX.md`.
+
+- [x] Aktuellen Mini_OS-Bestand erfasst: CW, FT8/FT4 (FTX), RTTY-DSP-Kern.
+- [x] ATS-Mini-Dev-Bestand erfasst: CW, FT8/FT4 (FTX), RTTY, NAVTEX und WEFAX.
+- [x] CW, FTX und RTTY als gemeinsame Migrationskandidaten festgelegt.
+- [x] NAVTEX/WEFAX als ATS-only-Bestand markiert.
+- [x] Im geprüften Mini_OS-Quellbaum keinen Mini_OS-exklusiven Decoder gefunden.
+- [ ] Aktive ATS-CW-Backend-Verknüpfung und RTTY-Service-/Audiointegration beim späteren Mapping abschließend verifizieren.
+- [ ] Datei-für-Datei-Mapping samt vollständigen Blob-SHAs und Abhängigkeiten erst vor der tatsächlichen Migration erstellen.
+
+Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisherige Reihenfolge der Stabilitätsarbeit bleibt bestehen; die allgemeine Phase-1-Inventur wird jetzt außerhalb der gemeinsamen Decoder-Altimplementierungen fortgesetzt.
