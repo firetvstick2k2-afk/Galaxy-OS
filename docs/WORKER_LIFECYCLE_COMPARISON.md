@@ -32,6 +32,73 @@ Mini_OS weist dagegen in den geprüften Pfaden mehrere dauerhaft laufende Worker
 
 Das ist ein klarer Architekturunterschied. Die ATS-Mini-Dev-Implementierung ist ein sinnvoller Referenzansatz, sollte aber nicht blind kopiert werden: Stop-Synchronisation, Task-Ownership, Race Conditions und Fehlerpfade müssen jeweils geprüft werden.
 
+## 0. Boot- und Startsequenz: erster Vergleich
+
+**Zusätzlicher Prüfauftrag des Nutzers:** Nicht nur Worker während des Betriebs vergleichen, sondern auch vollständig erfassen, was beim OS-Start initialisiert bzw. gestartet wird und in welcher Reihenfolge. Dieser Abschnitt ist ein erster, noch nicht vollständiger Vergleich der beiden zentralen `setup()`-Funktionen. Die aufgerufenen Unterfunktionen und deren indirekte Task-/Treiberstarts müssen noch bis in die jeweiligen Module verfolgt werden.
+
+### Mini_OS – beobachtete Reihenfolge in `setup()`
+
+Quellstand `firmware/ats-mini-os/ats-mini-os.ino`, Blob `688820a6686f8d09967bdab81a30ea33bad00dbb`, Zeilen 317–427:
+
+1. Serielle Schnittstelle starten, 250 ms warten, PerformanceManager initialisieren.
+2. SystemClock initialisieren.
+3. StorageDiscovery mountet/prüft LittleFS; SettingsStore initialisiert NVS.
+4. BootDiagnostics und MemoryManager initialisieren; erste Speicher-Messmarke schreiben.
+5. News-Cache-Verzeichnisse `/Extra/News` bei verfügbarem Storage vorbereiten.
+6. Reset-Grund und Heap-/Largest-Block-/Min-Free-Werte protokollieren.
+7. EiBi-Service, FileManager und StationLogoClient initialisieren.
+8. Encoder initialisieren; Display-/CPU-/Patch-Einstellungen aus Settings lesen.
+9. Display initialisieren, Theme/Layout setzen und FM-Audio-FFT als Display-Service verbinden.
+10. Memory-Messmarke nach Display-Initialisierung.
+11. Memories initialisieren; Radio/Tuner starten und zahlreiche Empfangseinstellungen laden/anwenden.
+12. News- und Weather-Service an WifiClient binden; TCP-Remote-Service initialisieren und ebenfalls anbinden.
+13. WifiClient initialisieren. Der Code dokumentiert ausdrücklich: WLAN bleibt beim Boot offline; tatsächlicher Start erfolgt bei Layout-/Feature-Bedarf.
+14. Setup-Ende mit Heap-, Largest-Block-, Min-Free- und Loop-Stack-Werten protokollieren.
+
+**Wichtig:** Audio-Capture und digitale Decoder werden laut Kommentar nicht in `setup()` gestartet, sondern bedarfsgesteuert. News-/Weather-Worker werden ebenfalls nicht direkt hier gestartet; WifiClient startet sie später über `startDataWorkers()`, wenn Konfiguration und Netzwerkbedingungen passen.
+
+### ATS Mini Dev – beobachtete Reihenfolge in `setup()`
+
+Quellstand `ats-mini/ats-mini.ino`, Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`, Zeilen 196–322:
+
+1. Zeitzone auf UTC setzen und TZ-Daten initialisieren; serielle Schnittstelle starten.
+2. Encoder-Pins als Eingänge mit Pull-up konfigurieren.
+3. Verstärker zunächst deaktivieren, Audio-Mute setzen, Power-On-Pin aktivieren und 100 ms warten.
+4. I²C starten.
+5. Backlight-PWM initialisieren und zunächst ausschalten.
+6. TFT initialisieren, Rotation setzen, Hintergrund zeichnen und PSRAM-Sprite konfigurieren/erzeugen.
+7. Falls Encoder-Taste beim Start gehalten wird: NVS löschen, Storage mit Reset-Pfad initialisieren, Reset-Anzeige ausgeben und auf Loslassen warten.
+8. Storage normal initialisieren; Logos migrieren/vorbereiten und DAB-Logo-Service starten.
+9. PSRAM prüfen und Memories initialisieren; bei Fehler bleibt das Gerät in einer Fehlerschleife.
+10. I²C-Tuner-Geschwindigkeit setzen, SI4732-Adresse erkennen und Tuner initialisieren; bei fehlendem Tuner Fehlerschleife.
+11. Preferences, Memories und Banddaten laden bzw. bei ungültigen Daten initialisieren.
+12. Verstärker aktivieren, Patches initialisieren, VFO initialisieren, Lautstärke und Seek-Timeout setzen.
+13. Splashscreen anzeigen, Bildschirm zeichnen und Backlight aktivieren.
+14. Encoder-Interrupts registrieren.
+15. Netzwerk initialisieren (`netInit(wifiModeIdx)`) und BLE initialisieren (`bleInit(bleModeIdx)`).
+
+### Erste Unterschiede – noch keine Wertung
+
+| Bereich | Mini_OS | ATS Mini Dev |
+|---|---|---|
+| Frühe Hardware-Pins | In der sichtbaren `setup()`-Sequenz keine vergleichbare explizite GPIO-/Mute-/Amp-Sequenz; Teile können in Display-/Radio-Treibern stecken und müssen dort geprüft werden. | GPIOs, Amp, Mute, Power-On und I²C explizit früh initialisiert. |
+| Display | DisplayDriver wird nach Settings-/Storage-Initialisierung gestartet. | TFT und PSRAM-Sprite werden sehr früh initialisiert, vor Storage und Tuner. |
+| Storage | StorageDiscovery, SettingsStore und BootDiagnostics/MemManager vor Radio. | Disk/Logo-Initialisierung vor PSRAM-/Tuner-/Preferences-Schritten. |
+| Tuner | Radio wird nach Display und Memories initialisiert. | Tuner-Erkennung und Setup vor Preferences-/Patch-/VFO-Abschluss. |
+| Audio/Decoder | Audio-Capture und digitale Decoder ausdrücklich on-demand. | Audio-/Decoder-Initialisierung aus den jeweiligen Modulaufrufen und späteren Betriebsfunktionen noch vollständig nachverfolgen. |
+| Netzwerk | WifiClient `begin()` lädt Konfiguration und hält Funk zunächst aus; späterer Start on-demand. | `netInit()` und `bleInit()` werden am Ende von `setup()` aufgerufen; tatsächliche Funkaktivität hängt von den Modi und den Unterfunktionen ab und muss noch geprüft werden. |
+| Boot-Diagnostik | Explizite Reset-/Heap-/Largest-Block-/Stack-Messpunkte bereits in Setup/Loop. | In der sichtbaren Setup-Funktion kein vergleichbar granularer Heap-/Stack-Stufenbericht; Web-Diagnose-Log wird gestartet. |
+
+**Vorläufige Beobachtung:** Mini_OS initialisiert bereits früh viele System-/Service-Objekte, hält WLAN aber bewusst aus und startet Audio-/Decoder-Worker bei Bedarf. ATS Mini Dev initialisiert Hardware und Display früh und ruft Netzwerk-/BLE-Initialisierung am Ende des Bootpfads auf. Ob daraus tatsächlich mehr dauerhaft aktive Tasks oder mehr Speicherverbrauch resultiert, lässt sich erst nach Prüfung der aufgerufenen Unterfunktionen und Treiber feststellen.
+
+### Noch zu verfolgen
+
+- [ ] ATS: `diskInit()`, `logosInit()`, `dabLogoBegin()`, `memoriesInit()`, `patchesInit()`, `initVfo()`, `netInit()` und `bleInit()` bis zu allen indirekten Task-/Timer-/Treiberstarts verfolgen.
+- [ ] Mini_OS: `StorageDiscovery::begin()`, `SettingsStore::begin()`, `DisplayDriver::begin()`, `RadioCore::begin()`, `WifiClient::begin()`, `TcpRemoteService::begin()`, `StationLogoClient::begin()` und `MemoryManager::begin()` vollständig auf Nebenwirkungen prüfen.
+- [ ] Globale Objekte/Konstruktoren auf Arbeit vor `setup()` prüfen.
+- [ ] Statische/global reservierte Buffer, PSRAM-Sprites, Queues, Mutexes, Semaphoren, Timer und Treiber-Callbacks in beiden Projekten inventarisieren.
+- [ ] Ermitteln, welche Services nach Boot tatsächlich aktiv sind, welche nur bereitstehen und welche erst bei Benutzeraktion starten.
+
 ## 1. Task-Inventar Mini_OS
 
 | Modul / Worker | Erzeugung | Verhalten beim Verlassen / Idle | Befund |
@@ -41,7 +108,8 @@ Das ist ein klarer Architekturunterschied. Die ATS-Mini-Dev-Implementierung ist 
 | CwDecoderService | Kein eigener Task | Subscriber von AudioCapture; `exit()` setzt inaktiv und unsubscribed. Der Audio-Worker bleibt aktiv. | Kein eigener Worker |
 | NewsService / `NewsFeed` | `xTaskCreatePinnedToCore(newsWorker,...)` | `newsWorker` läuft in `for(;;)`, pollt Status und wartet 250 ms. In der geprüften Schnittstelle kein Stop-/Exit-Pfad. | **Persistenter Worker** |
 | WeatherService / `WeatherWorker` | `xTaskCreatePinnedToCore(taskEntry,..., 12288,...,&taskHandle_,0)` | `taskLoop()` läuft in `for(;;)`; in der geprüften Implementierung kein Stop-Flag/Stop-Pfad und kein Task-Ende. | **Persistenter Worker** |
-| StationLogoClient / `stationLogo` | Bei neuem Lookup dynamisch per `xTaskCreate(..., 8192, ..., nullptr)` gestartet; `LookupJob` wird dynamisch angelegt. | Task führt Lookup aus, setzt `busy_=false` und löscht sich selbst mit `vTaskDelete(nullptr)`. Kein Task-Handle/Completion-Semaphor; `logoMutex_` und `logoData_` leben über den Lookup hinaus. | **Kurzlebiger zusätzlicher Worker; Lebensdauer des Client-Objekts muss länger als Lookup sein** |\n| WifiClient | Kein eigener FreeRTOS-Task in den geprüften Pfaden | `suspend()` stoppt Scanner, TCP-Remote, mDNS, Webserver und WLAN. Startet Datenworker separat lazy; suspend ruft deren Stop nicht auf. | Lifecycle teilweise, Datenworker bleiben |
+| StationLogoClient / `stationLogo` | Bei neuem Lookup dynamisch per `xTaskCreate(..., 8192, ..., nullptr)` gestartet; `LookupJob` wird dynamisch angelegt. | Task führt Lookup aus, setzt `busy_=false` und löscht sich selbst mit `vTaskDelete(nullptr)`. Kein Task-Handle/Completion-Semaphor; `logoMutex_` und `logoData_` leben über den Lookup hinaus. | **Kurzlebiger zusätzlicher Worker; Lebensdauer des Client-Objekts muss länger als Lookup sein** |
+| WifiClient | Kein eigener FreeRTOS-Task in den geprüften Pfaden | `suspend()` stoppt Scanner, TCP-Remote, mDNS, Webserver und WLAN. Startet Datenworker separat lazy; suspend ruft deren Stop nicht auf. | Lifecycle teilweise, Datenworker bleiben |
 
 ### Mini_OS-Quellstände geprüft
 
@@ -76,7 +144,22 @@ Das ist ein klarer Architekturunterschied. Die ATS-Mini-Dev-Implementierung ist 
 - `ats-mini/src/weather/WeatherService.cpp` — `7b327b8a5d30e54cd6e0f72dfdae83f18224a685`
 - Zentrale Schleife: `ats-mini/ats-mini.ino` — Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`
 
-## 2a. Weitere geprüfte Mini_OS-Module (Inventur-Zwischenstand)\n\n| Modul | Gefundener Ablauf | Task-/Timer-Befund |\n|---|---|---|\n| `FmAudioFftService` | Subscriber von AudioCapture; `enter()`/`exit()` registrieren bzw. entfernen Callback. FFT wird in `update()` aus dem Hauptloop berechnet. | Kein eigener Task und kein FreeRTOS-Timer im geprüften Quelltext. Callback-Lebensdauer hängt am AudioCapture-Subscriber-Vertrag. |\n| `FmPanoramaService` | Nichtblockierende Zustandsmaschine; `tick()` prüft `millis()` und wartet zwischen Tuner-Schritten. | Kein eigener Task/Timer; zeitgesteuerte Arbeit im Hauptloop. |\n| `FmLivePanoramaService` | Steuert `FmPanoramaService` über `tick()` und einen `restartAtMs_`-Zeitpunkt; wiederholt Scans mit kurzer Pause. | Kein eigener Task/Timer; wiederholte Zustandsmaschine im Hauptloop. |\n| `WifiScanner` | Nutzt `WiFi.scanNetworks(true, ...)` und fragt Ergebnis über `scanComplete()` in `update()` ab. | Asynchroner WLAN-Treiber-Scan, aber kein selbst erstellter FreeRTOS-Task im Modul. `stop()` ruft `scanDelete()`. |\n| `TcpRemoteService` | Server/Client werden über `update()` im Hauptloop bedient; `stop()` schließt Client und Server. | Kein eigener Task/Timer im geprüften Quelltext. Zeitsteuerung über `millis()` für Listen-Retry, Statusausgabe und verzögertes Speichern. |\n| `FileManager` | Synchrone LittleFS-Dateioperationen; Kopieren in 512-Byte-Blöcken, Verzeichnisiteration. | Kein eigener Task/Timer; Schleifen laufen im Aufruferkontext. |\n| `StorageDiscovery` | Synchroner, begrenzter Verzeichnis-/Partitionsscan; Root-Logo-Organisation beim Start. | Kein eigener Task/Timer; rekursive Dateisuche ist auf Tiefe 4 begrenzt, Kandidatenliste auf 64 Einträge. Nutzt dynamische `std::vector<String>` in der Logo-Organisation. |\n| `EiBiService` | Download und Lookup werden inkrementell über `update()` bedient; HTTP-Timeout ist gesetzt. | Kein eigener Task/Timer im geprüften Quelltext. HTTP- und Dateiarbeit läuft im Hauptloop-Aufrufkontext; Download-Status wird über Flags geführt. |\n\n**Zwischenbefund:** Zusätzlich zu den bereits bekannten persistenten Audio-/FTX-/News-/Weather-Workern existiert mindestens ein weiterer kurzlebiger FreeRTOS-Worker in `StationLogoClient`. Die genannten FM-, WLAN-Scan-, TCP- und Dateimodule verwenden dagegen im geprüften Stand überwiegend nichtblockierende Zustandsmaschinen bzw. synchrone Aufruferkontexte statt eigener Tasks.\n\n## 3. Besonders relevante Unterschiede
+## 2a. Weitere geprüfte Mini_OS-Module (Inventur-Zwischenstand)
+
+| Modul | Gefundener Ablauf | Task-/Timer-Befund |
+|---|---|---|
+| `FmAudioFftService` | Subscriber von AudioCapture; `enter()`/`exit()` registrieren bzw. entfernen Callback. FFT wird in `update()` aus dem Hauptloop berechnet. | Kein eigener Task und kein FreeRTOS-Timer im geprüften Quelltext. Callback-Lebensdauer hängt am AudioCapture-Subscriber-Vertrag. |
+| `FmPanoramaService` | Nichtblockierende Zustandsmaschine; `tick()` prüft `millis()` und wartet zwischen Tuner-Schritten. | Kein eigener Task/Timer; zeitgesteuerte Arbeit im Hauptloop. |
+| `FmLivePanoramaService` | Steuert `FmPanoramaService` über `tick()` und einen `restartAtMs_`-Zeitpunkt; wiederholt Scans mit kurzer Pause. | Kein eigener Task/Timer; wiederholte Zustandsmaschine im Hauptloop. |
+| `WifiScanner` | Nutzt `WiFi.scanNetworks(true, ...)` und fragt Ergebnis über `scanComplete()` in `update()` ab. | Asynchroner WLAN-Treiber-Scan, aber kein selbst erstellter FreeRTOS-Task im Modul. `stop()` ruft `scanDelete()`. |
+| `TcpRemoteService` | Server/Client werden über `update()` im Hauptloop bedient; `stop()` schließt Client und Server. | Kein eigener Task/Timer im geprüften Quelltext. Zeitsteuerung über `millis()` für Listen-Retry, Statusausgabe und verzögertes Speichern. |
+| `FileManager` | Synchrone LittleFS-Dateioperationen; Kopieren in 512-Byte-Blöcken, Verzeichnisiteration. | Kein eigener Task/Timer; Schleifen laufen im Aufruferkontext. |
+| `StorageDiscovery` | Synchroner, begrenzter Verzeichnis-/Partitionsscan; Root-Logo-Organisation beim Start. | Kein eigener Task/Timer; rekursive Dateisuche ist auf Tiefe 4 begrenzt, Kandidatenliste auf 64 Einträge. Nutzt dynamische `std::vector<String>` in der Logo-Organisation. |
+| `EiBiService` | Download und Lookup werden inkrementell über `update()` bedient; HTTP-Timeout ist gesetzt. | Kein eigener Task/Timer im geprüften Quelltext. HTTP- und Dateiarbeit läuft im Hauptloop-Aufrufkontext; Download-Status wird über Flags geführt. |
+
+**Zwischenbefund:** Zusätzlich zu den bereits bekannten persistenten Audio-/FTX-/News-/Weather-Workern existiert mindestens ein weiterer kurzlebiger FreeRTOS-Worker in `StationLogoClient`. Die genannten FM-, WLAN-Scan-, TCP- und Dateimodule verwenden dagegen im geprüften Stand überwiegend nichtblockierende Zustandsmaschinen bzw. synchrone Aufruferkontexte statt eigener Tasks.
+
+## 3. Besonders relevante Unterschiede
 
 ### Audio-Capture
 
@@ -134,14 +217,18 @@ Noch **nicht umgesetzt**. Zunächst nur die geplante Reihenfolge:
 
 ## 7. Offene Fragen / nächste Arbeit
 
-- [ ] Restliche Quellmodule und Header noch systematisch gegen Task-/Timer-/Callback-Muster prüfen; bisherige Inventur ist ein Zwischenstand, kein vollständiger Abschluss.\n- [ ] `StationLogoClient`: Objekt-Lebensdauer während Lookup, parallele Updates, Mutex-/Logo-Puffer-Freigabe und Fehlerpfade genauer prüfen.\n- [ ] `StorageDiscovery`: Spitzenbedarf durch `std::vector<String>` und Dateisystem-Operationen bewerten.
+- [ ] Restliche Quellmodule und Header noch systematisch gegen Task-/Timer-/Callback-Muster prüfen; bisherige Inventur ist ein Zwischenstand, kein vollständiger Abschluss.
+- [ ] `StationLogoClient`: Objekt-Lebensdauer während Lookup, parallele Updates, Mutex-/Logo-Puffer-Freigabe und Fehlerpfade genauer prüfen.
+- [ ] `StorageDiscovery`: Spitzenbedarf durch `std::vector<String>` und Dateisystem-Operationen bewerten.
 - [ ] Prüfen, ob News-/Weather-Worker durch globale Singleton-Instanzen oder WifiClient-Lifecycle mehrfach gestartet werden können.
 - [ ] Prüfen, ob die in Mini_OS genutzten Stack-Größen in Bytes der verwendeten ESP-IDF-/Arduino-Core-Version entsprechen und ob High-Water-Mark-Daten verfügbar sind.
 - [ ] Reset-Logs des Nutzers mit den MemoryManager-Messungen korrelieren, sobald verfügbar.
 
 ## 8. Durchgeführte Arbeiten und Status
 
-- [x] Mini_OS-Start-/Loop-Datei und zentrale Worker-Dateien geprüft.\n- [x] Erste zusätzliche Modulgruppe geprüft: FM-FFT, FM-Panorama, Live-Panorama, WiFiScanner, TcpRemoteService, FileManager, StorageDiscovery, EiBiService und StationLogoClient.\n- [x] Zusätzlichen kurzlebigen `stationLogo`-FreeRTOS-Worker identifiziert und dokumentiert.
+- [x] Mini_OS-Start-/Loop-Datei und zentrale Worker-Dateien geprüft.
+- [x] Erste zusätzliche Modulgruppe geprüft: FM-FFT, FM-Panorama, Live-Panorama, WiFiScanner, TcpRemoteService, FileManager, StorageDiscovery, EiBiService und StationLogoClient.
+- [x] Zusätzlichen kurzlebigen `stationLogo`-FreeRTOS-Worker identifiziert und dokumentiert.
 - [x] Mini_OS Audio-, CW-, FTX-, News-, Weather-, WifiClient- und MemoryManager-Lifecycle geprüft.
 - [x] ATS Mini Dev Audio-, FTX-, NAVTEX-, RTTY- und Weather-Lifecycle als Referenz geprüft.
 - [x] Relevante Blob-SHAs und Branches für die geprüften Dateien festgehalten.
