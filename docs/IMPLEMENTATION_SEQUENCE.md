@@ -54,3 +54,15 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [ ] Nutzer-Build und Hardwaretests ausgewertet.
 
 **Aktueller technischer Stand:** Noch keine Codeänderungen aus dieser Arbeitsreihenfolge. Kein Build, keine Actions, kein Flash.
+
+
+## Erweiterung: Bluetooth-/BLE-Abgleich (2026-12-21)
+
+- [x] Mini_OS-Hauptdatei auf Bluetooth-/BLE-Header und explizite Startaufrufe geprüft: kein entsprechender Eintrag gefunden.
+- [x] Rekursive Dateiliste von Mini_OS geprüft: keine Bluetooth-/BLE-spezifisch benannten Quell- oder Headerdateien gefunden.
+- [x] ATS-Aufruf `bleInit(bleModeIdx)` und Implementierung in `BleMode.cpp` geprüft.
+- [x] ATS-BLE-Modi dokumentiert: BLE-Off, BLE-UART/Ad-hoc, BLE-HID und Unpair-All; tatsächliche Aktivität ist modusabhängig.
+- [x] Bluetooth vorläufig als nicht vorhandenen eigenen Mini_OS-Bootdienst und nicht als aktuelle Lifecycle-Umbauaufgabe eingeordnet.
+- [ ] Build-Konfiguration und sämtliche Abhängigkeiten abschließend prüfen, bevor eine Aussage über vollständig fehlende Bluetooth-Unterstützung auf Plattform-/Framework-Ebene getroffen wird.
+
+**Hinweis:** Der Nutzer verwendet Bluetooth kaum. Es wird keine BLE-Funktion in Mini_OS ergänzt und keine bestehende Funktion entfernt. Der Audit bleibt auf den vorhandenen Quellstand beschränkt.
