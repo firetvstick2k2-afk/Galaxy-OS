@@ -405,3 +405,64 @@ Das ist noch kein Beweis für eine fehlende Implementierung: Möglich bleiben ei
 - [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
+
+
+## 9.7 Konstruktor-Nebenwirkungen globaler Objekte – erste Detailrunde (2026-12-21)
+
+### Mini_OS: globale Services und Ressourcen erst bei explizitem Start
+
+Die zentralen Service-Header und Implementierungen wurden auf explizite Konstruktoren sowie Task-/Mutex-/Queue-/Timer-Erzeugung geprüft. Für die folgenden Klassen ist in den geprüften Dateien kein eigener Konstruktor mit sichtbarer Ressourcen- oder Worker-Erzeugung deklariert; die Ressourcen entstehen stattdessen in den expliziten `begin()`-/Aktivierungspfaden:
+
+| Globale Instanz / Klasse | Vor `setup()` bzw. Konstruktorbefund | Tatsächlicher Ressourcenstart |
+|---|---|---|
+| `PerformanceManager`, `ClockService`, `EiBiService` | Kein expliziter ressourcenbehafteter Konstruktor in den geprüften Headern. | CPU-Policy, Zeit-/Schedule-Verarbeitung und HTTP-Download werden über `begin()`/`update()` bzw. Download-Anforderung aktiviert. `EiBiService::begin()` prüft zunächst nur Storage/Dateiverfügbarkeit. |
+| `RadioCore` / `TunerDriver` | `RadioCore` enthält einen normalen `TunerDriver`-Member; keine sichtbare Konstruktor-Hardwareinitialisierung. | Hardware-/I²C-/SI4735-Initialisierung erfolgt erst in `RadioCore::begin()` → `TunerDriver::begin()`. |
+| `MemoryService`, `SettingsStore` | Keine explizite Konstruktorinitialisierung von Preferences/Storage in den geprüften Klassen. | NVS-/Preferences-Handles werden in `begin()` geöffnet. `SettingsStore::end()` existiert als expliziter Freigabepfad; die tatsächliche Nutzung ist separat nachzuverfolgen. |
+| `ScanService`, `SeekService`, `FrequencyKeypad` | Keine eigene Task-/Timer-/Heap-Erzeugung in den geprüften Klassen; Zustände sind Member. | Scan/Seek laufen als Zustandsmaschinen über Start-/Tick-/Update-Aufrufe, nicht als eigene Worker-Tasks. |
+| `EncoderInput` | Kein sichtbarer Konstruktor mit Interruptregistrierung. | GPIO-Interrupts werden erst in `EncoderInput::begin()` registriert; Ereignisse werden anschließend im Loop verarbeitet. |
+| `DisplayDriver` | Die globale Instanz enthält ein `Device`-Objekt und ein `LGFX_Sprite`-Objekt, das auf das Device verweist. Der Sprite-Konstruktor allein belegt noch keinen Framebuffer. Der eingebettete benutzerdefinierte `LGFX`-Konstruktor konfiguriert Bus-/Panel-Strukturen, startet aber nicht sichtbar den Displaybus. | Hardware-Init erfolgt in `DisplayDriver::begin()`; dort werden Display initialisiert und der 16-bit-PSRAM-Sprite via `createSprite()` reserviert. Bei Fehlschlag wird direkt gerendert. |
+| `AudioCaptureService` | Statische `portMUX_TYPE`-Initialisierung und festes Subscriber-Array; keine dynamische Queue/Mutex-/Task-Erzeugung im Konstruktor/Header. | Audio-Task wird erst über `begin()` erzeugt. Subscriber-Start/Stop-Lifecycle bleibt ein späteres Umbauthema. |
+| `CwDecoderService` | Kein sichtbarer ressourcenbehafteter Konstruktor. | Decoder-Mutex und Decoderinitialisierung entstehen in `begin()`; Audio-Subscription erfolgt im Aktivierungspfad. |
+| `FtxDecoderService` | Member-Handles starten als null; Decoder-/Result-Puffer sind Member bzw. feste Arrays. | Queue, zwei Mutexes und Task werden in `begin()` erzeugt; Decoderinitialisierung/Subscription folgt im `enter()`-Pfad. |
+| `WifiClient` | Kein sichtbarer ressourcenbehafteter Konstruktor; globale Instanz allein startet WLAN nicht. | WiFi-Event-Callbacks werden erst in `WifiClient::begin()` einmalig registriert; Preferences werden dort geöffnet. WLAN bleibt laut Bootpfad zunächst offline. |
+| `NewsService` | Keine explizite Worker-Konstruktorlogik; zusätzlich existieren namespaceweite Zustandsvariablen, `portMUX_TYPE`-Muxes und ein `workerInstance`-Zeiger. | Worker wird erst über `NewsService::begin()` erzeugt. Die namespaceweiten Statusvariablen sind jedoch global und nicht an eine einzelne Objektinstanz gebunden – wichtig für Instanz-/Wiederstartanalyse. |
+| `WeatherService` | Kein sichtbarer Workerstart im Konstruktor; Einstellungen werden erst bei Bedarf geladen. | `begin()` lädt Einstellungen und startet nur bei gültiger Postleitzahl den Task. Der Preferences-Handle in `loadSettings()` ist lokal und wird nach dem Lesen explizit geschlossen. |
+
+**Wichtige Einordnung:** Die Prüfung deckt die sichtbaren Klassenimplementierungen ab. Implizite Compiler-Konstruktoren, Memberkonstruktoren aus Arduino-/ESP-IDF-/LovyanGFX-Bibliotheken und deren interne Allokationen können ohne Bibliotheksquellcode bzw. Messung nicht vollständig ausgeschlossen werden.
+
+### ATS Mini Dev: tatsächliche globale Konstruktor-Nebenwirkungen
+
+| Globales Objekt | Sichtbarer Konstruktorbefund | Einordnung |
+|---|---|---|
+| `Rotary encoder` | `Rotary::Rotary(...)` ruft bereits im Konstruktor `pinMode()` für beide Encoderpins auf und initialisiert den Zustand. | **Hardware-GPIO-Konfiguration vor `setup()`**. Kein eigener Task/Timer und keine sichtbare dynamische Allokation im Konstruktor. Plattform-/Arduino-Init-Reihenfolge als gesonderten Prüfpunkt festhalten. |
+| `ButtonTracker pb1` | Konstruktor ruft `reset()`; dieses setzt Zustände und liest `millis()`. | Früher Zeitstempel im globalen Konstruktor; kein Task/Timer/Heap-Worker. Bedeutung des frühen `millis()`-Werts ist gering, aber dokumentiert. |
+| `LGFX tft` | Benutzerdefinierter Konstruktor konfiguriert Bus- und Panel-Objekte und verbindet sie. Kein sichtbarer Busstart oder Display-Framebuffer im Konstruktor. | Hardwareinitialisierung erfolgt später durch `tft.init()` in `setup()`. Bibliotheksinterne Konstruktor-Allokationen sind nicht abschließend verifiziert. |
+| `LGFX_Sprite spr(&tft)` | Sprite-Objekt wird global mit Gerätezeiger konstruiert. | Framebuffer wird erst später über `createSprite()` in `setup()` reserviert (PSRAM angefordert). |
+| `SI4735_fixed rx` | Abgeleitete Klasse ohne eigenen Konstruktor in der geprüften Headerdatei. | Hardware-/I²C-Setup erfolgt erst im Setup-Pfad. Konstruktorverhalten der externen SI4735-Basisklasse bleibt bibliotheksabhängig. |
+| Netzwerkobjekte | `WiFiMulti wifiMulti`, `AsyncWebServer server(80)`, `WiFiUDP ntpUDP`, `NTPClient ntpClient(ntpUDP,...)` sind globale Objekte in `Network.cpp`. | Sie werden vor `setup()` konstruiert. Sichtbarer eigener Taskstart ist in den Deklarationen nicht vorhanden; interne Allokationen/Registrierungen der externen Bibliotheken sind noch nicht verifiziert. Der AsyncWebServer ist eine wichtige asynchrone Laufzeitkomponente, sobald `webInit()` ihn startet. |
+| globale Login-`String`s | `loginUsername` und `loginPassword` werden global leer initialisiert. | Keine sichtbare Nutzdatenallokation im Initialwert; spätere String-Zuweisungen können Heap belegen. |
+
+### Neue Lifecycle-Hinweise
+
+- Die globale Mini_OS-`DisplayDriver`-Instanz hält bereits das Display-/Sprite-Objekt über die gesamte Laufzeit; der große Sprite-Framebuffer wird aber erst im expliziten Display-`begin()` angefordert.
+- Mini_OS AudioCapture-/FTX-/CW-/News-/Weather-Ressourcen werden nicht allein durch die globale Deklaration gestartet. Ihre Erzeugung liegt in expliziten Aktivierungspfaden. Das löst nicht die bereits bekannten Probleme mit Worker-Stop/Completion.
+- ATS besitzt mindestens zwei klar sichtbare globale Konstruktor-Nebenwirkungen: GPIO-Konfiguration im Rotary-Konstruktor und `millis()`-Abfrage im ButtonTracker-Konstruktor.
+- ATS erzeugt außerdem globale Netzwerkobjekte einschließlich `AsyncWebServer`; die tatsächlichen internen Bibliothekskosten bleiben zu verifizieren. Deshalb darf aus dem sichtbaren Quellcode allein kein pauschaler Speicherverbrauch abgeleitet werden.
+
+### Status dieser Prüfrunde
+
+- [x] Mini_OS-Serviceklassen auf explizite Konstruktoren und offensichtliche Task-/Queue-/Mutex-Erzeugung geprüft.
+- [x] AudioCapture-, CW- und FTX-Ressourcenpfade zwischen globaler Konstruktion und `begin()` getrennt.
+- [x] DisplayDriver-Device-/Sprite-Lebensdauer bis zur PSRAM-Allokation in `begin()` verfolgt.
+- [x] WifiClient-Callbackregistrierung und Preferences-Start als Laufzeitaktion identifiziert.
+- [x] News-/Weather-Workerstart von globaler Objektkonstruktion getrennt.
+- [x] ATS Rotary-Konstruktor: GPIO-Konfiguration vor `setup()` festgestellt.
+- [x] ATS ButtonTracker-Konstruktor: `millis()`-Abfrage dokumentiert.
+- [x] ATS LGFX-Konstruktor: Bus-/Panel-Konfiguration von späterem `tft.init()` getrennt.
+- [x] ATS globale Netzwerkobjekte einschließlich AsyncWebServer/NTPClient erfasst.
+- [ ] Externe Bibliothekskonstruktoren (LovyanGFX, AsyncWebServer, WiFiUDP/WiFiMulti/NTPClient, SI4735) auf interne Allokationen/Timer/Tasks prüfen.
+- [ ] Restliche Mini_OS- und ATS-Objekte sowie indirekte Memberkonstruktoren vervollständigen.
+- [ ] `initVfo()`-Definition weiter lokalisieren.
+- [ ] Aktive Tasks/Dienste nach abgeschlossenem Boot vollständig erfassen.
+
+**Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
