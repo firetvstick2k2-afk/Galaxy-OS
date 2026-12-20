@@ -335,3 +335,29 @@ Diese Prüfung verfolgt die in der Bootsequenz genannten Aufrufe eine Ebene tief
 - [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
+
+
+## 9.5 Weitere Mini_OS-Module – Interrupts, Mutexes und Loop-Verarbeitung (2026-12-21)
+
+| Modul | Tatsächlicher Befund | Lifecycle-/Ressourcenbewertung |
+|---|---|---|
+| `BootDiagnostics` | `begin()` erstellt bei Bedarf einen dynamischen FreeRTOS-Mutex. Die Logdatei wird synchron geöffnet/geschrieben; Schreibzugriffe nehmen den Mutex mit Timeout. | Kein eigener Task/Timer. Der Mutex ist eine zusätzliche dauerhaft gehaltene Ressource. |
+| `EncoderInput` | `begin()` registriert zwei GPIO-Interrupts (A/B). ISR-Handler greifen über einen globalen Zeiger auf die globale Encoder-Instanz zu; Ereignisse werden anschließend in `update()` im Loop verarbeitet. | Zwei Hardware-Interrupt-Callbacks, kein eigener FreeRTOS-Task/Timer. Callback-/Objektlebensdauer ist an die globale Instanz gebunden. |
+| `CwDecoderService` | Erstellt beim ersten `begin()` einen Mutex, initialisiert den Decoder und registriert sich beim gemeinsamen AudioCaptureService. `exit()` unsubscribed; kein eigener Task. | Mutex bleibt nach `exit()` bestehen; CW hängt am Audio-Capture-Worker. Subscriber-Kontext und Mutex-Lebensdauer sind relevant. |
+| `FmAudioFftService` | Registriert einen AudioCapture-Callback. Sample-Ringbuffer, Waterfall und geglättete Bins sind Service-Member; FFT-Berechnung läuft in `update()`/ `processFrame()` im Hauptloop. | Kein eigener Task/Timer; Callback wird beim Exit entfernt. |
+| `WifiScanner` | Verwendet den asynchronen WLAN-Treiberscan und pollt dessen Status über `update()`; `stop()` beendet/entfernt den Scan. | Kein selbst erzeugter Task im Modul; Treiberinterne Asynchronität bleibt als Plattformverhalten zu unterscheiden. |
+| `FileManager` | `begin()` übernimmt nur den Storage-Ready-Status. Dateiliste, Kopieren, Verschieben und Löschen erfolgen synchron; Kopieren nutzt einen lokalen 512-Byte-Puffer und temporäre Datei. | Kein eigener Task/Timer. Dateioperationen und dynamische `String`-Pfade laufen im Aufruferkontext. |
+| `LittleFsStore` | Kleine Mount-Hilfsfunktion mit `LittleFS.begin(false,...)`; keine Task-/Timer-Erzeugung. | Kein eigener Worker. Aufruf-/Nutzungsstellen werden im weiteren globalen Abhängigkeitscheck noch abgeglichen. |
+| `ClockService`, `PerformanceManager`, `PartitionDiagnostics`, `MoonCalendar`, `BandManager`, `ScanService`, `SeekService`, `FrequencyKeypad`, `ThemeManager` | In den geprüften Implementierungen keine Treffer für FreeRTOS-Task-/Software-Timer-Erzeugung, dynamische `new`-/malloc-Allokation oder eigene Callback-Registrierung. | Vorläufig kein eigener Worker-Kandidat; verbleibende indirekte Treiber-/Bibliotheksnebenwirkungen werden im Gesamtcheck berücksichtigt. |
+
+**Hinweis zu Zeitfunktionen:** Die Nutzung von `millis()` oder `esp_timer_get_time()` zur Zeitmessung ist nicht automatisch ein FreeRTOS- oder ESP-Software-Timer. In den geprüften Audio-/Loop-Pfaden wurde dadurch kein zusätzlicher Timer-Callback-Worker angelegt.
+
+### Ergänzte Prüfpunkte
+
+- [x] BootDiagnostics-Mutex und synchronen Dateizugriff geprüft.
+- [x] Encoder-GPIO-Interrupts und globalen Callback-Zeiger geprüft.
+- [x] CW-Mutex und Subscriber-Lifecycle geprüft.
+- [x] FM-FFT-Callback und Loop-basierte Berechnung geprüft.
+- [x] WifiScanner-Treiber-Asynchronität von eigenem Task unterschieden.
+- [x] FileManager und weitere kleine System-/Radio-Module auf Task-/Timer-Muster geprüft.
+- [ ] Alle indirekten Bibliotheks-/Treiber-Tasks und Callback-Registrierungen abschließend erfassen.
