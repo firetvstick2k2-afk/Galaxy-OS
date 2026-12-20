@@ -66,3 +66,36 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [ ] Build-Konfiguration und sämtliche Abhängigkeiten abschließend prüfen, bevor eine Aussage über vollständig fehlende Bluetooth-Unterstützung auf Plattform-/Framework-Ebene getroffen wird.
 
 **Hinweis:** Der Nutzer verwendet Bluetooth kaum. Es wird keine BLE-Funktion in Mini_OS ergänzt und keine bestehende Funktion entfernt. Der Audit bleibt auf den vorhandenen Quellstand beschränkt.
+
+
+## Vertiefte Unterfunktionsprüfung – Fortschritt 2026-12-21
+
+### Mini_OS
+
+- [x] `StorageDiscovery::begin()` inkl. Partitionserkennung, Mount ohne Formatierung, Anchor-Suche und Logo-Organisation verfolgt.
+- [x] `SettingsStore::begin()` und NVS-Handle-Verhalten geprüft.
+- [x] `DisplayDriver::begin()` inkl. dauerhaftem PSRAM-Sprite und Fallback geprüft.
+- [x] `RadioCore::begin()` bis `TunerDriver::begin()` verfolgt; synchroner Hardware-/I²C-Start, kein eigener Worker im geprüften Pfad.
+- [x] `WifiClient::begin()`, `ensureStarted()`, `startDataWorkers()` und `suspend()` geprüft. WLAN bleibt zunächst offline; News-/Weather-Worker werden lazy gestartet, aber durch Suspend nicht beendet.
+- [x] `TcpRemoteService::begin()` geprüft; Verarbeitung über den Hauptloop.
+- [x] `StationLogoClient::begin()` und Lookup-Worker geprüft; kurzlebiger Task ohne Handle/Completion.
+- [x] `MemoryManager::begin()` geprüft; vorhandene Stack-HWM-Ausgabe bezieht sich auf den aufrufenden Task.
+
+### ATS Mini Dev
+
+- [x] `diskInit()` geprüft: Formatierungs-/Remount-Fallback bei Mountfehler bzw. Force.
+- [x] `logosInit()` geprüft: dynamischer Root-PNG-Kandidatenvektor und Migration.
+- [x] `dabLogoBegin()` bis zur globalen StationLogoClient-Instanz verfolgt.
+- [x] `memoriesInit()` geprüft: statischer Mutex plus dynamische PSRAM-Allokation.
+- [x] `patchesInit()` geprüft: Mutex, Bereinigung temporärer Dateien und ungültige Patchauswahl.
+- [x] `netInit()` geprüft: WiFi-Modus, synchroner Verbindungs-/NTP-Pfad, AsyncWebServer und mDNS.
+- [ ] `initVfo()`-Definition bzw. externe Abhängigkeit lokalisieren.
+
+### Neue Erkenntnisse / Risiken
+
+- [x] Dokumentiert: Mini_OS formatiert LittleFS in `StorageDiscovery` nicht; ATS besitzt einen Formatierungs-Fallback.
+- [x] Dokumentiert: ATS StationLogoClient verwendet ebenfalls einen kurzlebigen Task ohne gespeichertes Handle/Completion; er ist dafür kein Lifecycle-Vorbild.
+- [x] Dokumentiert: MemoryManager misst Stack-HWM aktuell für den Aufrufer, nicht automatisch für alle Worker.
+- [x] Dokumentiert: ATS AsyncWebServer und dessen asynchrone Laufzeitinfrastruktur in der Boot-/Aktivitätslandkarte berücksichtigen.
+
+**Phase 1 bleibt offen.** Keine Codeänderung, kein Build, keine Actions, kein Flash. Weitere Module, globale Konstruktoren, Timer/Callbacks und aktive Dienste nach Boot müssen noch geprüft werden.
