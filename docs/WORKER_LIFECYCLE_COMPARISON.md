@@ -497,3 +497,49 @@ Die zentralen Service-Header und Implementierungen wurden auf explizite Konstruk
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
 
+## Ergänzende Speicherinventur – Decoder, Radio und statische Daten (2026-12-21)
+
+### FTX-Engine: konkrete Heap-/PSRAM-Pfade
+
+Quellstände:
+- `src/digital/ftx/FtxDecoder.cpp` — Blob `08d9375c4a0ae8fec8afcd8e53f80a24cb41ad80`
+- `src/digital/ftx/ft8_lib/common/monitor.c` — Blob `521f38b793e08bcadf0573736c76d73c1c270ffc`
+- `src/digital/ftx/ft8_lib/common/monitor.h` — Blob `719a9e9d1b7d23bc62f7c21ea0f2aaaad4748265`
+
+Befund:
+- `FtxDecoder::begin()` setzt zuerst den Monitor zurück und ruft anschließend `monitor_init()` auf. Die Initialisierung reserviert mehrere große Datenblöcke explizit in PSRAM: FFT-Fenster, letzte Frame-Daten, Zeitdaten, Frequenzdaten, FFT-Arbeitsbereich und Waterfall-Magnituden.
+- Der FFT-Arbeitsbereich und die Waterfall-Daten werden ebenfalls explizit mit `heap_caps_malloc(..., MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)` angefordert. Für `last_frame` wird `heap_caps_calloc` verwendet.
+- Unter `WATERFALL_USE_PHASE` existiert zusätzlich ein normaler `malloc()`-Pfad für `ifft_work`; ob dieser Build-Schalter im Zielbuild aktiv ist, wurde hier nicht nachgewiesen.
+- `FtxDecoder::end()` ruft `monitor_free()` auf. Der Cleanup gibt Waterfall, FFT-Arbeitsbereich, Frame-, Fenster-, Zeit- und Frequenzpuffer frei. Bei fehlgeschlagener Teilinitialisierung ruft `begin()` ebenfalls `monitor_free()` auf und setzt den Monitor zurück.
+- `decodeSlot()` legt zusätzlich Kandidaten-, Nachrichten-, Status-, Text- und Tonpuffer lokal auf dem aufrufenden Task-Stack an. Auch `estimateNoisePower()` besitzt ein lokales Histogramm mit 256 `uint32_t`-Einträgen (1 KiB Nutzdaten). Stack-HWM muss deshalb nicht nur den Worker, sondern auch den tatsächlichen Aufrufkontext beim Decode erfassen.
+
+**Lifecycle-Relevanz:** FTX besitzt sowohl große, dynamisch angeforderte PSRAM-Ressourcen als auch temporären Stackbedarf im Decode-Aufruf. Die spätere Shutdown-Phase muss weiterhin sicherstellen, dass `monitor_free()` erst nach bestätigtem Ende aller Zugriffe erfolgt. Die bloße Existenz eines Cleanup-Pfads beweist noch nicht, dass die Service-Task-Synchronisation bereits korrekt ist.
+
+### Weitere statische und globale Speicherbereiche
+
+- `RttyDecoder.cpp`, Blob `42ecfc4bf975f81c074b3f92b665b8c3aa725d53`: Decoderzustand liegt in namespaceweiten festen Variablen. Dazu gehören zwei `Tone`-Instanzen mit festen Ringpuffern sowie ein statischer Textpuffer. Im geprüften Modul keine dynamische Allokation, kein eigener Task und kein Timer. Die Daten belegen dauerhaft statischen Speicher, auch wenn RTTY nicht aktiv decodiert.
+- `FmAudioFftService.h`, Blob `5355bedb049f1eab7b808a4afe13ca0fcb3c46db`: feste Memberpuffer für 512 Samples, 64×64 Waterfall-Werte und 64 geglättete Bins. Da `fmAudioFft` global im Hauptprogramm liegt, sind diese Puffer statisch über die Laufzeit vorhanden; sie werden nicht erst beim Eintritt dynamisch angelegt.
+- `FmAudioFftService.cpp`, Blob `276df868f2f9696e4011f79cae6b19498eefdf3f`: `processFrame()` reserviert `real[512]` und `imag[512]` lokal auf dem aufrufenden Stack (zusammen 4096 Byte Float-Daten), zusätzlich einen 64-Byte-Zeilenpuffer. Das ist ein relevanter Stack-Spitzenbedarf im Loop-Aufrufkontext, kein Heap-Block.
+- Hauptdatei `ats-mini-os.ino`, Blob `688820a6686f8d09967bdab81a30ea33bad00dbb`: globale feste UI-/Dateimanager-Zustände; insbesondere `FileManager::Entry fmEntries[FileManager::MAX_ENTRIES]` mit 24 Einträgen. `FileManager::Entry` enthält feste Namens-/Pfadfelder und Größe; diese Liste ist kein dynamischer Heap-Container.
+- `RadioCore.h`, Blob `a1030f88dd861a3f1e48f99acb2c7fb122205d9e`: `RadioCore` besitzt `TunerDriver` und `RadioSnapshot` als direkte Member. `RadioSnapshot.cpp` bestätigt ausdrücklich, dass keine globale Snapshot-Instanz existiert. Die Daten gehören der globalen `RadioCore`-Instanz.
+- `TunerDriver.h/.cpp`, Blobs `06604753bcbee34896653ab6c733b58991442f39` / `1753b49c7db593db80ef214ede19fb24c8aa3923`: `TunerDriver::begin()` führt synchron GPIO-, I²C- und SI4735-Hardwareinitialisierung aus; im geprüften Adapter kein eigener Task, Timer oder dynamischer Puffer. Der Member `TunerSI4735` erbt jedoch von der externen `SI4735`-Bibliothek; deren Basisklassenkonstruktor bleibt ohne Dependency-Quellcode ungeprüft.
+- `OsStatus`- und `MenuSSB`-Module verwenden einfache Status-/Label-/Änderungstabellen; im geprüften Code keine Tasks, Timer oder dynamischen Allokationen.
+
+### Neue Prüfpunkte / Einordnung
+
+- [x] FTX-PSRAM-Allokationen und Cleanup-Pfad in `monitor.c` konkret verfolgt.
+- [x] Zusätzlichen bedingten `malloc()`-Pfad unter `WATERFALL_USE_PHASE` als ungeklärt markiert, nicht als aktiven Leak bewertet.
+- [x] Temporären FTX-Decode-Stackbedarf und 1-KiB-Histogramm dokumentiert.
+- [x] RTTY-Festpuffer und namespaceweiten Decoderzustand als dauerhaften statischen Speicher eingeordnet.
+- [x] FM-FFT-Memberpuffer und lokalen Stack-Spitzenbedarf dokumentiert.
+- [x] Globale feste FileManager-Eintragsliste erfasst.
+- [x] RadioCore-Memberbesitz und fehlende globale RadioSnapshot-Instanz bestätigt.
+- [x] TunerDriver-Hardwarestart als synchronen Pfad eingeordnet; externe SI4735-Basisklasse bleibt offen.
+- [x] OsStatus- und MenuSSB-Module auf offensichtliche Task-/Timer-/Allokationspfade geprüft.
+- [ ] Prüfen, ob `WATERFALL_USE_PHASE` in der tatsächlichen Zielkonfiguration aktiviert ist; falls ja, den iFFT-Cleanup-Pfad gesondert bewerten.
+- [ ] Stack-HWM des Loop-Kontexts bei FM-FFT und FTX-Decode messen.
+- [ ] Exakte SI4735-/LovyanGFX-/Netzwerkbibliotheksquellen der Zielversion prüfen.
+- [ ] Weitere globale Instanzen und alle indirekten Bibliotheks-/Treiberressourcen vollständig inventarisieren.
+
+**Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
+
