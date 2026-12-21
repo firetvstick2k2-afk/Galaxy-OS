@@ -475,3 +475,7 @@ Neue Datei: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 ### 15.1 Page-15-Layout-Auswahlzähler korrigiert
 
 Die bestehende LW/MW/KW-Layoutseite rendert fünf Positionen (Zurück plus vier Layouts) und besitzt vier Layout-IDs. Der Encoder-Rotationszähler war auf sechs Positionen gesetzt und erlaubte eine nicht gerenderte, nicht ausführbare Auswahl. Dieser Zähler wurde auf fünf korrigiert. Die vier Layoutoptionen und ihre IDs bleiben unverändert.
+
+### 15.2 Page-12/MenuSSB-Überlappung
+
+Die Prüfung des aktuellen Hauptsketches zeigt: `MenuSSB::kPage` hat den Wert 12 und kollidiert mit der BFO-Seite. Die BFO-Auswahlzweige für die zwei aktuell möglichen Positionen stehen vor dem späteren MenuSSB-Zweig. Der MenuSSB-Zweig ist damit im geprüften Encoderpfad nicht erreichbar. Die bestehende MenuSSB-Klasse bleibt bis zu einer separaten vollständigen Referenz-/Cleanup-Prüfung unangetastet. Für die neue Menüarchitektur ist Page 12 ausschließlich als bestehende BFO-Seite zu behandeln.
