@@ -32,6 +32,7 @@
 #include "src/audio/AudioCaptureService.h"
 #include "src/cw/CwDecoderService.h"
 #include "src/digital/ftx/FtxDecoderService.h"
+#include "src/digital/ftx/FtxLogService.h"
 
 namespace {
 constexpr uint32_t SERIAL_BAUD = 115200;
@@ -58,6 +59,8 @@ FrequencyKeypad frequencyKeypad;
 AudioCaptureService audioCapture;
 CwDecoderService cwDecoder;
 FtxDecoderService ftxDecoder;
+FtxLogService ftxLog;
+FtxUiState ftxUiState;
 FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
@@ -68,6 +71,7 @@ NewsService newsService;
 WeatherService weatherService;
 StationLogoClient stationLogoClient;
 uint32_t lastStatusMs = 0;
+uint32_t lastFtxLogUpdateMs = 0;
 uint32_t lastObservedFmFrequencyKHz = DEFAULT_FM_FREQUENCY_KHZ;
 uint32_t fmFrequencyChangedAtMs = 0;
 bool fmFrequencySavePending = false;
@@ -203,7 +207,23 @@ bool tuneDecoderPreset(uint8_t presetIndex) {
     static_cast<unsigned>(preset.modulation));
   return true;
 }
-bool startDecoderPreset(uint8_t presetIndex) {
+uint8_t ftxPresetCount(uint8_t presetDecoder) {
+  const DecoderKind wanted = presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
+  uint8_t count = 0;
+  for (uint8_t i = 0; i < kDecoderFrequencyPresetCount; ++i)
+    if (kDecoderFrequencyPresets[i].decoder == wanted) ++count;
+  return count;
+}
+uint8_t ftxPresetIndexAt(uint8_t presetDecoder, uint8_t selection) {
+  const DecoderKind wanted = presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
+  for (uint8_t i = 0; i < kDecoderFrequencyPresetCount; ++i) {
+    if (kDecoderFrequencyPresets[i].decoder != wanted) continue;
+    if (selection == 0) return i;
+    --selection;
+  }
+  return 0xFF;
+}
+bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Original) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
   if (lastDecoderPreviewSelection != static_cast<int16_t>(presetIndex + 1) && !tuneDecoderPreset(presetIndex)) return false;
@@ -218,7 +238,8 @@ bool startDecoderPreset(uint8_t presetIndex) {
   if (preset.decoder == DecoderKind::FT8 || preset.decoder == DecoderKind::FT4) {
     const FtxMode mode = preset.decoder == DecoderKind::FT4 ? FtxMode::FT4 : FtxMode::FT8;
     suspendWifiForDecoder();
-    const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), false, audioCapture, FtxEngine::Original);
+    const bool offlineSignalSync = settingsStore.ftxOfflineSync() && mode == FtxMode::FT8 && engine == FtxEngine::Original;
+    const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), offlineSignalSync, audioCapture, engine);
     if (!entered) restoreWifiAfterDecoder();
     menuOpen = true; menuPage = 41; menuSelection = 0;
     lastDecoderPreviewSelection = -1;
@@ -320,6 +341,8 @@ void setup() {
   systemClock.begin();
   const bool storageReady = StorageDiscovery::begin();
   const bool settingsReady = settingsStore.begin();
+  settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
+  ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.bootLogEnabled(true));
   MemoryManager::begin();
   MemoryManager::logStage("STORAGE_AND_SETTINGS_READY");
@@ -479,9 +502,52 @@ void loop() {
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
           if(menuPage==41) {
-            int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 5;
-            if (next < 0) next += 5;
-            menuSelection = static_cast<uint8_t>(next);
+            if (menuSelection == 0 && !ftxUiState.autoScroll) {
+              FtxDecodedMessage messages[FtxDecoderService::kResultCapacity] = {};
+              const size_t count = ftxDecoder.copyResults(messages, FtxDecoderService::kResultCapacity);
+              const int maxOffset = count > 4 ? static_cast<int>(count - 4) : 0;
+              const int next = constrain(static_cast<int>(ftxUiState.messageScrollOffset) + rotationDelta, 0, maxOffset);
+              ftxUiState.messageScrollOffset = static_cast<uint8_t>(next);
+            } else {
+              int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 5;
+              if (next < 0) next += 5;
+              menuSelection = static_cast<uint8_t>(next);
+            }
+          }
+          else if(menuPage==42) {
+            int16_t next = (static_cast<int16_t>(ftxUiState.actionSelection) + rotationDelta) % 12;
+            if (next < 0) next += 12;
+            ftxUiState.actionSelection = static_cast<uint8_t>(next);
+            menuSelection = ftxUiState.actionSelection;
+          }
+          else if(menuPage==43) {
+            const uint8_t count = ftxPresetCount(ftxUiState.presetDecoder);
+            if (count) {
+              int16_t next = (static_cast<int16_t>(ftxUiState.presetSelection) + rotationDelta) % count;
+              if (next < 0) next += count;
+              ftxUiState.presetSelection = static_cast<uint8_t>(next);
+              menuSelection = ftxUiState.presetSelection;
+            }
+          }
+          else if(menuPage==44) {
+            const uint8_t nextVolume = static_cast<uint8_t>(constrain(
+              static_cast<int>(radio.volume()) + rotationDelta, 0, 63));
+            if (radio.setVolume(nextVolume)) {
+              volumeSavePending = true;
+              lastObservedVolume = radio.volume();
+              volumeChangedAtMs = millis();
+            }
+          }
+          else if(menuPage==45) {
+            const uint8_t pos = ftxUiState.qthCursor;
+            const char* chars = pos < 2 ? "ABCDEFGHIJKLMNOPQR" :
+              (pos < 4 ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWX");
+            const int count = static_cast<int>(strlen(chars));
+            const char* current = strchr(chars, ftxUiState.qthLocator[pos]);
+            int index = current ? static_cast<int>(current - chars) : 0;
+            index = (index + rotationDelta) % count;
+            if (index < 0) index += count;
+            ftxUiState.qthLocator[pos] = chars[index];
           }
           else if(menuPage==23 && scanner.state()!=ScanService::State::Running && scanner.count()>0) {
             const uint16_t selected=nextSpectrumPeak(scanner,static_cast<uint16_t>(menuSelection),rotationDelta>0?1:-1);
@@ -644,17 +710,86 @@ void loop() {
         } else if (menuPage == 24) {
           if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
          } else if (menuPage == 41) {
-          menuPage = 28;
-          menuSelection = ftxDecoder.mode() == FtxMode::FT4 ? 2 :
-            (ftxDecoder.engine() == FtxEngine::Experimental ? 1 : 0);
+          menuPage = 42;
+          ftxUiState.actionSelection = 0;
+          menuSelection = 0;
+        } else if (menuPage == 42) {
+          const uint8_t action = ftxUiState.actionSelection;
+          if (action == 0) {
+            menuPage = 28;
+            menuSelection = ftxDecoder.mode() == FtxMode::FT4 ? 2 :
+              (ftxDecoder.engine() == FtxEngine::Experimental ? 1 : 0);
+          } else if (action == 1 || action == 2) {
+            ftxUiState.presetDecoder = action == 2 ? 1 : 0;
+            ftxUiState.presetSelection = 0;
+            menuPage = 43;
+            menuSelection = 0;
+          } else if (action == 3) {
+            const bool nextOfflineSync = !settingsStore.ftxOfflineSync();
+            if (settingsStore.saveFtxOfflineSync(nextOfflineSync)) {
+              ftxUiState.offlineSync = nextOfflineSync;
+              if (ftxDecoder.active() && ftxDecoder.mode() == FtxMode::FT8 &&
+                  ftxDecoder.engine() == FtxEngine::Original) {
+                const bool entered = ftxDecoder.enter(FtxMode::FT8, wifi.isOff(),
+                  systemClock.synchronized(), nextOfflineSync, audioCapture, FtxEngine::Original);
+                if (!entered) restoreWifiAfterDecoder();
+              }
+            }
+          } else if (action == 4) {
+            menuPage = 44;
+          } else if (action == 5) {
+            ftxUiState.qthCursor = 0;
+            menuPage = 45;
+          } else if (action == 6) {
+            ftxUiState.autoScroll = !ftxUiState.autoScroll;
+            if (ftxUiState.autoScroll) ftxUiState.messageScrollOffset = 0;
+          } else if (action == 7) {
+            ftxDecoder.clearResults();
+            ftxUiState.messageScrollOffset = 0;
+          } else if (action == 8) {
+            if (ftxLog.enabled()) ftxLog.stop();
+            else if (!ftxLog.begin()) BootDiagnostics::write("[FTX][LOG] LittleFS unavailable; logging not started");
+          } else if (action == 9) {
+            menuPage = 41;
+            menuSelection = static_cast<uint8_t>((menuSelection + 1) % 5);
+          } else if (action == 10) {
+            menuPage = 41;
+          } else if (action == 11) {
+            ftxDecoder.exit();
+            ftxLog.stop();
+            restoreWifiAfterDecoder();
+            menuPage = 0;
+            menuSelection = 20;
+          }
+        } else if (menuPage == 43) {
+          const uint8_t presetIndex = ftxPresetIndexAt(ftxUiState.presetDecoder, ftxUiState.presetSelection);
+          if (presetIndex != 0xFF) {
+            FtxEngine engine = ftxDecoder.active() ? ftxDecoder.engine() : FtxEngine::Original;
+            if (ftxUiState.presetDecoder) engine = FtxEngine::Original;
+            if (!startDecoderPreset(presetIndex, engine))
+              BootDiagnostics::printf("[FTX] preset start failed index=%u", static_cast<unsigned>(presetIndex));
+          }
+        } else if (menuPage == 44) {
+          menuPage = 42;
+        } else if (menuPage == 45) {
+          if (ftxUiState.qthCursor < 5) {
+            ++ftxUiState.qthCursor;
+          } else if (settingsStore.saveFtxQthLocator(ftxUiState.qthLocator)) {
+            ftxUiState.qthCursor = 0;
+            menuPage = 42;
+            BootDiagnostics::printf("[FTX] QTH locator saved: %s", ftxUiState.qthLocator);
+          } else {
+            BootDiagnostics::write("[FTX] QTH locator invalid or could not be saved");
+          }
         } else if (menuPage == 28) {
           const uint8_t selected = static_cast<uint8_t>(menuSelection % 3);
           const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
           const FtxEngine selectedEngine = selected == 1
             ? FtxEngine::Experimental : FtxEngine::Original;
           suspendWifiForDecoder();
+          const bool offlineSignalSync = settingsStore.ftxOfflineSync() && selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
           const bool entered = ftxDecoder.enter(selectedMode,
-            wifi.isOff(), systemClock.synchronized(), false, audioCapture, selectedEngine);
+            wifi.isOff(), systemClock.synchronized(), offlineSignalSync, audioCapture, selectedEngine);
           if (!entered) restoreWifiAfterDecoder();
           else { menuPage = 41; menuSelection = 0; }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
@@ -1009,7 +1144,13 @@ void loop() {
           else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=11; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=10; }
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
-          else if (menuPage == 28 || menuPage == 41) { ftxDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
+          else if (menuPage == 41) { ftxDecoder.exit(); ftxLog.stop(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
+          else if (menuPage == 42) { menuPage = 41; }
+          else if (menuPage == 43 || menuPage == 44 || menuPage == 45) { menuPage = 42; }
+          else if (menuPage == 28) {
+            if (ftxDecoder.active()) menuPage = 42;
+            else { menuPage = 0; menuSelection = 20; }
+          }
           else if (decoderCategoryForPage(menuPage) >= 0) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; }
           else if (sliderAdjustmentActive) {
             closeMenuToRadio("slider adjustment finished with long press");
@@ -1084,6 +1225,10 @@ void loop() {
   updateVolumePersistence();
   cwDecoder.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
+  if (millis() - lastFtxLogUpdateMs >= 500) {
+    lastFtxLogUpdateMs = millis();
+    ftxLog.update(ftxDecoder);
+  }
   const RadioSnapshot& currentSnapshot = radio.snapshot();
   const bool decoderWaterfallSelected = currentSnapshot.modulation == RadioModulation::FM
     ? display.fmLayout() == 4 : display.amLayout() == 4;
@@ -1153,7 +1298,10 @@ void loop() {
     if (offset < 0) offset += span;
     displaySnapshot.frequencyKHz = minimum + static_cast<uint32_t>(offset);
   }
-  display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized());
+  ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
+  ftxUiState.volume = radio.volume();
+  ftxUiState.logging = ftxLog.enabled();
+  display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState);
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
   const uint32_t now=millis();
   if(now-lastStatusMs>=2000) {
