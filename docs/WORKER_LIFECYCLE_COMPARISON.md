@@ -800,3 +800,21 @@ Die Inventur fand keine weiteren direkten Anwendungstaskstarts in den geprüften
 Dieser Befund wird nicht durch eine Sofortreparatur der alten Mini_OS-Decoder verfolgt: Gemeinsame Decoder sollen später gemäß Migrationsplan durch die ATS-Mini-Dev-Version ersetzt werden. Die effektive Compile-Konfiguration und die Ressourcenfreigabe der migrierten Version müssen dann ausdrücklich geprüft werden.
 
 **Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.**
+
+
+## Phase 1 – Ressourcenbesitz und Speichertracking
+
+Die Taskinventur wird um die tatsächlichen Queue-, Mutex- und RAM-Besitzer ergänzt:
+
+- **AudioCaptureService:** Vier feste Subscriber-Slots im Objekt, keine dynamische Subscriberliste. Der Capture-Worker bleibt dauerhaft aktiv; bei null Subscriber wartet er 25 ms und prüft erneut.
+- **FtxDecoderService:** Queue mit Tiefe 160 und zwei Mutexen werden einmalig in `begin()` angelegt. `exit()` deaktiviert den Decoder, entfernt den Subscriber, setzt die Queue zurück und beendet die Decoderpuffer; der Queue-Worker, die Queue und die Mutexobjekte bleiben bestehen. Phase 3 muss deshalb Stop, Wakeup, Completion und Ressourcenfreigabe gemeinsam lösen.
+- **StationLogoClient:** Der einmalig angelegte Mutex und der aktuelle Logo-Puffer sind langlebige Objektressourcen. Der Cache ist auf 220000 Byte begrenzt, wird bevorzugt in PSRAM und bei Bedarf in internem RAM abgelegt. Ein vorheriger Cache wird bei erfolgreichem Ersatz freigegeben. Der Lookup-Task selbst ist kurzlebig.
+- **News/Weather:** Die Worker sind langlebig; HTTP-/String-/JSON-Puffer entstehen temporär in ihren jeweiligen Ausführungskontexten.
+
+### MemoryManager – was die vorhandene Instrumentierung bereits leistet
+
+`MemoryManager` besitzt 64 feste Allocation-Tracking-Slots und 12 Modul-Slots. Er protokolliert explizit über seinen Wrapper angelegte Puffer, SRAM-/PSRAM-Belegung, größten freien Block, Fragmentierungsindikatoren und Mindestwerte. Die Tracking-Tabelle ist keine vollständige Heap-Aufzeichnung: Arduino-Strings, Parser-/HTTP-Interna, direkte Heap-Caps-Allokationen und FreeRTOS-Queues/Semaphore werden nicht automatisch als Modulallokationen erfasst. Der Stack-HWM-Aufruf erfasst nur den aktuell reportenden Task, nicht alle Worker gleichzeitig.
+
+Der optionale `WATERFALL_USE_PHASE`-Pfad in der alten Mini_OS-FTX-Monitorimplementierung besitzt eine nicht freigegebene `ifft_work`-Allokation. Im aktuellen Repository-Buildprofil ist das Makro weder in `sketch.yaml` noch in den Workflow-Compilerflags definiert; die betroffene Variante erscheint deshalb derzeit inaktiv. Bei abweichenden lokalen Buildflags bleibt die Freigabe ein Pflichtprüfpunkt.
+
+Details und aktuelle Blob-SHAs: `docs/DEPENDENCY_AUDIT.md`.
