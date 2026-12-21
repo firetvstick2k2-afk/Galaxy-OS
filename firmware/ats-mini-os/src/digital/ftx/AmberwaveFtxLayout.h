@@ -1,6 +1,6 @@
 #pragma once
 #include <LovyanGFX.hpp>
-#include "../radio/RadioSnapshot.h"
+#include "../../radio/RadioSnapshot.h"
 #include "AmberwaveFtxPresentation.h"
 
 enum class AmberwaveFtxView : uint8_t {
