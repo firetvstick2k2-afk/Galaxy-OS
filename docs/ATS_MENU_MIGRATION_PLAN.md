@@ -300,3 +300,9 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Erst danach Controller/Router und Renderer in getrennten kleinen Änderungen integrieren.
 
 **Grenze dieses Schritts:** Die neue Header-Datei ist noch nicht eingebunden; bestehende Laufzeitpfade und Firmwaredateien bleiben unverändert. Keine Actions, Builds, Flash- oder Hardwaretests.
+## Settings-Erweiterungen sauber untergliedert (2026-12-21)
+
+- [x] Fünf eigene Settings-Unterkategorien für Mini_OS-Erweiterungen festgelegt: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
+- [x] Die ATS-Settings-Reihenfolge bleibt davon unberührt; Mini_OS-Erweiterungen werden erst danach als eigene Untermenüs ergänzt.
+- [x] Stabile Kategorie-Entry-IDs und Commands ergänzt.
+- [ ] Eltern-/Zurückpfade und die genaue Position der Erweiterungs-Untermenüs in der Definitionstabelle festlegen.
