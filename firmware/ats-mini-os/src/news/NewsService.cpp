@@ -36,7 +36,8 @@ void logNewsResources(const char* stage) {
 }
 portMUX_TYPE snapshotMux = portMUX_INITIALIZER_UNLOCKED;
 portMUX_TYPE configMux = portMUX_INITIALIZER_UNLOCKED;
-bool workerRunning = false;
+volatile bool workerRunning = false;
+volatile bool workerStopRequested = false;
 bool refreshRequested = false;
 bool workerWifiConnected = false;
 uint32_t lastAttemptMs = 0;
@@ -303,6 +304,13 @@ void newsWorker(void*) {
   logNewsResources("worker_start");
   NewsService* service=workerInstance;
   for(;;) {
+    if (workerStopRequested) {
+      BootDiagnostics::write("[NEWS][TASK] stop requested; worker releasing task stack");
+      workerInstance = nullptr;
+      workerRunning = false;
+      vTaskDelete(nullptr);
+      return;
+    }
     bool connected=false, requested=false;
     portENTER_CRITICAL(&configMux);
     connected=workerWifiConnected; requested=refreshRequested; refreshRequested=false;
@@ -316,9 +324,11 @@ void newsWorker(void*) {
         NewsService::Snapshot fresh;
         fresh.fetchedAtMs=millis();
         for(uint8_t i=0;i<NewsService::MAX_FEEDS && fresh.count<NewsService::MAX_HEADLINES;i++) {
+          if (workerStopRequested) break;
           if(cfg.urls[i][0]) { const uint8_t before=fresh.count; if(!fetchOne(cfg.urls[i],i,fresh) && fresh.count==before) loadCachedFeed(i,fresh); }
           vTaskDelay(pdMS_TO_TICKS(20));
         }
+        if (workerStopRequested) continue;
         if(fresh.count) {
           fresh.hasData=true; fresh.stale=false;
           service->publish(fresh);
@@ -359,11 +369,18 @@ NewsService::Snapshot NewsService::snapshot() const { Snapshot copy; portENTER_C
 bool NewsService::begin() {
   BootDiagnostics::write("[NEWS] begin entered");
   if(workerRunning) { BootDiagnostics::write("[NEWS] worker already running"); return true; }
+  workerStopRequested = false;
   workerInstance=this;
   if(xTaskCreatePinnedToCore(newsWorker,"NewsFeed",TASK_STACK_WORDS,nullptr,TASK_PRIORITY,nullptr,TASK_CORE)==pdPASS) { workerRunning=true; BootDiagnostics::write("[NEWS] worker task created"); return true; }
   BootDiagnostics::write("[NEWS] ERROR: worker task creation failed");
   return false;
 }
+void NewsService::stop() {
+  if (!workerRunning) return;
+  workerStopRequested = true;
+  BootDiagnostics::write("[NEWS][TASK] cooperative stop requested");
+}
+bool NewsService::running() const { return workerRunning; }
 void NewsService::update(bool wifiConnected) {
   portENTER_CRITICAL(&configMux); workerWifiConnected=wifiConnected; portEXIT_CRITICAL(&configMux);
 }
