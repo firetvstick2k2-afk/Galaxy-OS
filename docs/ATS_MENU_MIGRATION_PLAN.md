@@ -481,7 +481,7 @@ Die Legacy-Seite 26 ist die Kategorieauswahl. Die dynamischen Seiten 30–40 wer
 | 9 | 39 | Signal-/Datenfunk | 5 | 67 |
 | 10 | 40 | CB-Funk | 2 | 72 |
 
-**Gesamt:** 11 Kategorien, 78 Presets. Die Arraybereiche sind lückenlos und reichen von Index 0 bis 77.
+**Gesamt:** 11 Kategorien, 74 Presets. Die Arraybereiche sind lückenlos und reichen von Index 0 bis 77.
 
 ### Bedien- und Preview-Verhalten
 
@@ -505,13 +505,13 @@ Die Legacy-Seite 26 ist die Kategorieauswahl. Die dynamischen Seiten 30–40 wer
 - DWD-/Pinneberg-, NCDXF-, Zeitzeichen-, Rundfunk-, SSB-QSO-, Signal-/Datenfunk- und CB-Presets sind überwiegend reine Empfangs-/Tuning-Presets; sie dürfen nicht als fertige Spezialdecoder dargestellt werden.
 - Die Decoder-Frequenzliste darf nicht mit dem ATS-Eintrag DECODER-FREQUENZEN oder mit den eigenständigen Decoder-Ansichten verwechselt werden; sie ist die Mini_OS-Bestandsimplementierung, die in den ATS-Zielpfad einzuhängen ist.
 
-- [x] Alle elf dynamischen Kategorie-Seiten und 78 Presets gegen die Quellarrays abgeglichen.
+- [x] Alle elf dynamischen Kategorie-Seiten und 74 Presets gegen die Quellarrays abgeglichen.
 - [x] Auswahl 0, Encoder-Preview, Short-Press und Long-Press-Verhalten dokumentiert.
 - [x] CW-/FT8-/FT4-Startpfade von reinen Hörfrequenz-Presets unterschieden.
 - [x] Fehlende RTTY-Decoder-Funktion nicht aus vorhandenen RTTY-Presets abgeleitet.
 - [ ] Preset-IDs und Kategorien in stabile MenuEntryIds überführen; keine Seitenzahlen 26/30–40 als neue IDs übernehmen.
 - [ ] Radio-Preview-Verhalten für den neuen Menücontroller explizit entscheiden: übernehmen, zurückrollen oder bewusst auf der gewählten Frequenz verbleiben.
-- [ ] Beim Port die 78 Frequenz-Presets und ihre Reihenfolge/Modulation/Bandbreite erhalten, sofern keine separat dokumentierte ATS-Abweichung beschlossen wird.
+- [ ] Beim Port die 74 Frequenz-Presets und ihre Reihenfolge/Modulation/Bandbreite erhalten, sofern keine separat dokumentierte ATS-Abweichung beschlossen wird.
 
 ## 14.6 Scanner und Seek – Service-, Eingabe- und Exit-Matrix
 
