@@ -273,12 +273,29 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [x] Visuelle Richtung festgelegt: Deep Space, Satellitenschüsseln, Electric Royal Blue/Neonblau, keine Cyan-/Türkis-Akzente.
 - [x] Bootgrafik für das ATS-Mini-Panel auf 320 × 170 Pixel vorbereitet; PNG-Original und RGB565 Little Endian Export lokal bereitgestellt.
 - [x] Zielverzeichnis in korrekter Kleinschreibung angelegt: `firmware/ats-mini-os/assets/` (über `.gitkeep`, da Git leere Verzeichnisse nicht versioniert).
-- [ ] Nutzer lädt `galaxy_os_boot_320x170_rgb565_le.bin` in `firmware/ats-mini-os/assets/` hoch.
-- [ ] Nach Upload Dateipfad, Größe und Inhalt prüfen; anschließend BootSplash-Modul und Anzeigeintegration planen.
+- [x] Nutzer-Upload geprüft: `firmware/ats-mini-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
+- [x] Upload-Pfad und Dateigröße geprüft; BootSplash-Modul und Anzeigeintegration bleiben offen.
 - [ ] Bootpause mit kleinem, mittigem `CLICK TO START` am unteren Displayrand implementieren; Encoder-Klick startet den Übergang in die Hauptoberfläche.
 - [ ] Startup-Lifecycle prüfen: keine blockierende Verzögerung und keine unnötig verzögerte sicherheits-/systemrelevante Initialisierung. Logo bis zum bewussten Start sichtbar halten; kein automatischer Timeout gemäß Nutzerwunsch.
 - [ ] Dokumentieren und prüfen, dass bestehende Display-, Radio-, Bootdiagnose- und Speicherpfade unverändert korrekt funktionieren.
 
-**Sicherheits-/Scope-Hinweis:** Bislang wurde ausschließlich das Verzeichnis mit einem Platzhalter angelegt. Noch keine Bild-Binärdatei, kein BootSplash-Code, keine Display- oder Encoderlogik und keine Boot-/Partitionskonfiguration geändert. Die bestehende Verzeichnisstruktur `firmware/ats-mini-os/Assets/` (Großschreibung) wurde nicht verändert.
+**Sicherheits-/Scope-Hinweis:** Das RGB565-Bild liegt im kleingeschriebenen `assets/`-Verzeichnis. BootSplash-Code, Display- und Encoderlogik sind noch nicht geändert. Die bestehende Verzeichnisstruktur `firmware/ats-mini-os/Assets/` (Großschreibung) wurde nicht verändert. Boot-/Partitionskonfiguration bleibt unangetastet.
 
 - [x] Nutzer-Upload geprüft: `firmware/ats-mini-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
+
+
+### Dual-Boot-Kennung – GALAXY OS 1.0 (21.12.2026)
+
+- [x] ATS-Referenzprojekt `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, lesend geprüft.
+- [x] Referenzmechanismus identifiziert: Der GNBD ATS Mini Dual-Boot-Manager liest `project_name` und `version` aus dem ESP-IDF-App-Deskriptor `esp_app_desc_t`; die interne Radio-Firmware-Konstante `VER_APP` ist dafür nicht maßgeblich.
+- [x] Referenzdatei `ats-mini/mini_os_app_desc.cpp` geprüft. Sie definiert ein starkes Symbol `esp_app_desc` im Abschnitt `.rodata_desc`, das den schwachen Arduino-ESP32-Standarddeskriptor überschreibt.
+- [x] Entsprechende Datei für GALAXY OS erstellt: `firmware/ats-mini-os/galaxy_os_app_desc.cpp`.
+- [x] Deskriptorwerte festgelegt: `project_name = "GALAXY OS"`, `version = "1.0"`.
+- [x] ESP-IDF-Kompatibilitätsfelder (Magic Word, IDF-Version, eFuse-Revisionsgrenzen und MMU-Page-Size) nach Referenz beibehalten.
+- [x] Commit: `a851fda4292678621d6dec517f3acfcf35cd3a64` – `feat(boot): identify GALAXY OS 1.0 in dual-boot manager`.
+- [ ] Prüfen, ob der Dual-Boot-Manager GALAXY OS / 1.0 nach einem Nutzer-Build im APP-Slot korrekt anzeigt.
+- [ ] Build/Link-Verifikation durch den eingerichteten Workflow abwarten; keine Actions manuell starten.
+- [ ] BootSplash-Modul, Anzeigeintegration und Encoder-gesteuerten Startdialog implementieren.
+- [ ] Kaltstart, Anzeige der Versionskennung und CLICK TO START auf Hardware prüfen.
+
+**Wichtig:** Der App-Deskriptor ändert weder Partitionen noch Bootloader, Slot-Offsets oder Dual-Boot-Manager. Die Änderung ist auf die Identität des App-Images begrenzt. Build- und Hardwarewirkung sind noch nicht verifiziert.
