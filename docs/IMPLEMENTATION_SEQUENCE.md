@@ -1388,3 +1388,6 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 
 
 **MEM-10 – ATS-Abgleich (2026-12-21):** ATS `WeatherService` verwendet `workerStopped_` als Completion-Signal. `taskEntry()` gibt das Semaphore nach `taskLoop()` frei; `stop()` wartet mit `portMAX_DELAY`, bevor es den Taskzustand bereinigt und zurückkehrt. `fetchJson()` prüft `stopRequested_` vor dem Request sowie nach GET und Body-Lesen. Mini_OS hat derzeit keine gleichwertige Completion-Barriere. Der ATS-Timeout beträgt 3 Sekunden, Mini_OS 8 Sekunden; der Timeout wird nicht automatisch übernommen. News bleibt Mini_OS-spezifisch und braucht eine eigene Completion-Strategie.
+
+
+**Zusätzlicher Aufrufkontext:** `suspendWifiForDecoder()` wird synchron beim Eintritt in eine Decoder-Session aufgerufen und ruft `wifi.suspend()` direkt auf. Eine Completion-Wartephase würde daher den Decoder-Start verzögern. Vor Implementierung müssen maximale Wartezeit, HTTP-/DNS-Timeouts und Abbruchlatenz so festgelegt werden, dass kein unbegrenztes Warten entsteht und der Decoder danach zuverlässig starten kann.
