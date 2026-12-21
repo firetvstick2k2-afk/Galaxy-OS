@@ -467,3 +467,16 @@ This is fixed resident RAM and stack-copy pressure, not an unnecessary FreeRTOS 
 - [ ] Evaluate a bounded/double-buffered snapshot handoff to reduce large copies inside critical sections and on the main-loop stack; preserve renderer snapshot lifetime and concurrency safety.
 
 **Scope guard:** No News parser, worker lifecycle, queue, decoder/audio, DSP, FFT/waterfall, PSRAM, partition or boot code was changed. No source optimization is claimed yet; this is a documented candidate pending measurements and a safe design.
+
+### MEM-11 – implementation: single News configuration owner
+
+- [x] Removed the persistent duplicate `NewsService::Configuration` member from `WifiClient`; the four 192-byte URL buffers are no longer stored twice in the two global service objects.
+- [x] `WifiClient::loadNewsConfig()` now builds a temporary configuration and publishes it to the attached `NewsService` after settings are loaded. If NVS is unavailable, the default disabled configuration is still applied.
+- [x] The setup attachment order is preserved: a service attached before `WifiClient::begin()` receives the loaded configuration during begin; a service attached later reloads configuration when Preferences are ready.
+- [x] The web setup page reads a configuration snapshot from `NewsService` only when the page is requested. Saving News settings writes the new configuration directly to the service.
+- [x] Verified both `WifiClient.h` and `WifiClient.cpp` contain no remaining `newsConfig_` member/reference.
+- [ ] Check the newest automatic GitHub Actions run from the repository Actions overview; do not start a workflow manually.
+- [ ] Validate that the web page still displays saved values, saving settings updates the worker configuration, and News remains disabled/unstarted when configured off.
+- [ ] Measure exact `sizeof(NewsService::Configuration)` with the target toolchain; the change removes one persistent object containing four 192-byte URL buffers plus scalar metadata, but no exact byte saving is claimed before ABI measurement.
+
+**Scope:** Only duplicated News configuration ownership was changed. News parser, worker/task lifecycle, snapshot structure/copying, network behavior, decoder/audio, DSP, FFT/waterfall, PSRAM, partition and bootloader paths remain unchanged.
