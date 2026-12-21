@@ -1,0 +1,96 @@
+# ATS Mini Dev – vollständige Menü-Migration nach Mini_OS
+
+**Projekt:** `firetvstick2k2-afk/Mini_OS`  
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development` (ausschließlich lesend)  
+**Priorität:** Vom Nutzer am 2026-12-21 bestätigt – vor der weiteren Decoder-Portierung zuerst das vollständige ATS-Menüsystem angleichen.
+
+## Ziel
+
+Mini_OS erhält zuerst die vollständige Menüstruktur und Menüführung des ATS Mini Dev. Das Ergebnis soll hinsichtlich Inhalt und Verhalten so nah wie technisch möglich 1:1 sein: Hauptmenü, Reihenfolge, Untermenüs, Programmemenü, Decoder-Kategorien, RF-Monitor-Untermenüs, Einstellungsmenüs, Ordner-/Listenstruktur, Navigation, Auswahlzustände, Rücksprungverhalten, Beschriftungen, Schriftarten, Farben, Icons und Bildschirmaufbau.
+
+Die bereits vorhandenen Mini_OS-Menüs werden nicht einfach zusätzlich neben die ATS-Menüs gestellt. Ziel ist ein konsistentes Menüsystem ohne doppelte Einträge, konkurrierende Navigation oder ungenutzte Alt-Menüpfade.
+
+## Verifizierte ATS-Referenzbasis
+
+Referenzbranch-Head zum Audit: `f018c5181657a5199d897a88bc505a9ba48509d3`.
+
+- `ats-mini/Menu.h` – Menü-Command-IDs und Seiten-/Menümodi. Blob: `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`.
+- `ats-mini/Menu_german.cpp.src` – deutsche Menütexte, Hauptmenü-Reihenfolge, Einstellungsmenü, Programme-Menü, Decoder-Kategorien und Auswahlzustände. Blob: `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- `ats-mini/XXLMenuIcons.h` – Menü-Icon-Bitmapdaten und Zuordnung. Blob: `05faec25d8e249e1530c50eac2ba49e9310340b7`.
+- `ats-mini/Display.h` – ATS-Display-/Canvas-Grundlage. Blob: `c26f839c645fd073aa461d563d0be41899754e3a`.
+- `ats-mini/src/DecoderMenuUi.h` – Decoder-Menü-UI-Baustein; zusätzlich zur allgemeinen Menüführung relevant.
+
+Im ATS sind unter anderem eigene Menükommandos für Decoder-Frequenzen, FT8/FT4, RTTY, CW, Decoder-Untermenü, Programme, RF-Monitor, Amberwave-FTX, WEFAX, NAVTEX, EiBi On Air, Wetter und Mondkalender definiert. Das Programmemenü enthält derzeit DECODER, RF-MONITOR, CW TRAINER, HF BANDMONITOR, FM-DX, EiBi ON AIR, WETTERBERICHT und MONDKALENDER. Die vollständigen Listen und Zustände müssen direkt aus dem Referenzstand übernommen und während der Migration erneut abgeglichen werden; diese Zusammenfassung ersetzt keinen vollständigen Quellvergleich.
+
+## Ausgangslage Mini_OS
+
+- `firmware/ats-mini-os/src/display/DisplayDriver.cpp` enthält bereits ein Full-Screen-Menü mit schwarzem Hintergrund, blauem Rahmen, cyanfarbener Schrift und großer Orbitron-Schrift.
+- Das ist jedoch nicht gleichbedeutend mit vollständiger ATS-Menüparität: Die aktuelle Mini_OS-Hauptmenüliste, Seiten-IDs, Auswahl-/Navigationslogik und Untermenüstruktur sind weiterhin eigenständig.
+- Die Mini_OS-Hauptmenüliste enthält derzeit eigene Einträge und Platzhalter (z. B. mit Stern markierte spätere Funktionen). Diese müssen mit dem ATS-Referenzmenü abgeglichen werden, nicht blind übernommen oder ungeprüft entfernt werden.
+- Die FT8/FT4-Menüoberflächen sind bereits integriert und gelten laut Nutzer als fertig. Sie werden bei der Menü-Migration nicht neu begonnen; ihre Einbindung wird nur auf die neue gemeinsame Menüführung abgestimmt.
+
+## Verbindliche Reihenfolge
+
+### Phase A – Referenzaufnahme und Menü-Matrix
+- [ ] Vollständigen ATS-Menübaum aus `Menu.h`, `Menu_german.cpp.src`, den zugehörigen Draw-/Display-Funktionen und Navigation-Handlern erfassen.
+- [ ] Hauptmenü exakt in ATS-Reihenfolge dokumentieren.
+- [ ] Alle Untermenüs und deren Reihenfolge erfassen: Radio, Einstellungen, UI-Layouts, Programme, Decoder, Decoder-Frequenzkategorien, RF-Monitor, Spektrum und weitere vorhandene Seiten.
+- [ ] Für jeden Menüpunkt Command-ID, Auswahlzustand, Encoder-Drehung, Klick, Long-Press/Zurück, Seiteneintritt und Seitenaustritt dokumentieren.
+- [ ] ATS-Optik vollständig erfassen: Schriftdateien/-familien, Größen, Farben, Rahmen, Icons, Abstände, Zeilenfenster, Auswahlmarkierung, Scrollverhalten, Status-/Footerbereiche und Vollbild-/Popup-Typen.
+- [ ] Eine Gegenüberstellung ATS ↔ Mini_OS mit Status `identisch`, `abweichend`, `fehlt`, `hardwareabhängig` erstellen.
+
+### Phase B – Mini_OS-Menüarchitektur vorbereiten
+- [ ] ATS-Menümodell und Zustandsführung in die Mini_OS-Architektur übertragen.
+- [ ] ATS-Command-IDs/Seitenlogik so abbilden, dass keine Kollision mit bestehenden Mini_OS-Seiten entsteht.
+- [ ] Bestehende Mini_OS-Services und Hardwareadapter weiterverwenden, wo sie technisch besser oder erforderlich sind.
+- [ ] Keine ATS-Globals, Pins, Hardwareinitialisierung oder Netzwerk-/Audio-Nebenwirkungen ungeprüft übernehmen.
+- [ ] Navigation und Darstellung von fachlicher Menüaktion trennen, damit Decoder später ohne Sondermenüs an ihre ATS-Positionen angebunden werden können.
+
+### Phase C – Menüdarstellung und Navigation
+- [ ] ATS-Hauptmenü inklusive vollständiger Reihenfolge und Texte übernehmen.
+- [ ] Sämtliche Untermenüs inklusive Reihenfolge, Auswahlfenster und Rücksprungverhalten übernehmen.
+- [ ] Programmemenü und seine Untermenüs vollständig übernehmen.
+- [ ] Decoder-Menü und Decoder-Kategorien vollständig übernehmen; FT8/FT4 bleibt funktional erhalten.
+- [ ] Schriftarten, Größen, Farben, Rahmen, Icons und Layoutdetails so originalgetreu wie möglich übernehmen.
+- [ ] Vollbildseiten und Popup-Menüs entsprechend ihrem ATS-Verhalten unterscheiden; nicht pauschal jede ATS-Seite in ein Full-Screen-Menü umwandeln.
+- [ ] Bedienabläufe mit dem Mini_OS-Encoder und vorhandenen Eingabe-APIs verbinden.
+
+### Phase D – Integration und Bereinigung
+- [ ] Jeden ATS-Menüpunkt mit einer konkreten Mini_OS-Aktion oder einem bewusst dokumentierten Status verbinden.
+- [ ] Nicht unterstützte Funktionen sichtbar und ehrlich als nicht verfügbar kennzeichnen; keine toten oder irreführenden Menüpunkte.
+- [ ] Doppelte Mini_OS-Menüpfade und veraltete Platzhalter erst entfernen, wenn die ATS-Entsprechung vollständig integriert und geprüft ist.
+- [ ] Bestehende Mini_OS-Funktionen, die im ATS-Menü nicht vorkommen, nur nach bewusster Entscheidung in eine passende Kategorie übernehmen; keine Funktion stillschweigend verlieren.
+- [ ] Decoder-Ports erst nach abgeschlossenem Menüfundament weiterführen: CW → RTTY → NAVTEX → WEFAX. FT8/FT4 nicht erneut portieren.
+
+### Phase E – Verifikation
+- [ ] Statischer Abgleich aller ATS-Menüeinträge und Untermenüs gegen die Mini_OS-Menü-Matrix.
+- [ ] Statischer Abgleich der Menü-Command-IDs, Navigation und Handler.
+- [ ] Prüfen, dass jede sichtbare Auswahl eine definierte Aktion hat oder eindeutig als nicht verfügbar markiert ist.
+- [ ] Nutzerseitiger Build und Hardwaretest von Hauptmenü, allen Untermenüs, Encoder-Drehung, Klick, Zurück/Long-Press und Displaydarstellung.
+- [ ] Abweichungen und Restarbeiten in dieser Datei abhaken und dokumentieren.
+
+## Abgrenzungen und Schutzregeln
+
+- ATS-Referenzrepository bleibt vollständig read-only.
+- Änderungen ausschließlich in `firetvstick2k2-afk/Mini_OS`, Branch `dev/first-build-preparation`.
+- Vor jeder Codeänderung vollständigen aktuellen Dateiinhalt und Blob-SHA abrufen.
+- Vorhandene bessere Mini_OS-Lösungen bleiben erhalten; ATS ist Referenz, kein Grund für unnötige Regressionen.
+- Keine Änderung an Package/Application-ID, Lizenzsystem, Bootloader, Recovery, Partitionen, Slots, Offsets oder `FlashSize=8M`.
+- Decoderkern, DSP, FFT-/Waterfall-Renderpfad, Audio-/Radio-Hardwarepfade und Netzwerk-Lifecycle nicht im Zuge der reinen Menüangleichung verändern.
+- Keine GitHub Actions, keine Builds, kein Flash und keine Hardwaretests durch ChatGPT. Der Nutzer führt Builds und Gerätetests selbst aus.
+- Keine Build- oder Test-Erfolge behaupten, solange sie nicht vom Nutzer bestätigt wurden.
+
+## Fortschrittsprotokoll
+
+- [x] Nutzerentscheidung dokumentiert: vollständiges ATS-Menüsystem zuerst, Decoder-Portierung danach.
+- [x] ATS-Menü-Command-Header, deutsche Menüdefinitionen und Icon-Mapping als Referenz identifiziert.
+- [x] Mini_OS-Ausgangslage bestätigt: bereits ATS-inspirierte Full-Screen-Darstellung, aber eigene Menüstruktur und Navigation.
+- [ ] Vollständige Menü-Matrix ATS ↔ Mini_OS erstellt.
+- [ ] Menüarchitektur und Command-Mapping umgesetzt.
+- [ ] Hauptmenü und alle Untermenüs 1:1 angeglichen.
+- [ ] Programme-/Decoder-/RF-Monitor-Menü vollständig angeglichen.
+- [ ] Statische Prüfung abgeschlossen.
+- [ ] Nutzerseitiger Build und Hardwaretest bestätigt.
+
+**Aktueller Status:** Plan und Priorität dokumentiert. Noch keine Menü-Codeänderung. Kein Build, keine GitHub Actions, kein Flash.
