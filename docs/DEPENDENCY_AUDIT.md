@@ -464,3 +464,16 @@ Die Paketzuordnung wurde bis zum konkreten ESP-IDF-Commit verifiziert: Arduino-E
 - [x] `.github/workflows/ats-mini-os-first-compile.yml` – Blob `77e75c59c4ed65ec34e7f1aec6845037b41438ff` – setzt `compiler.cpp.extra_flags` nur für Include-Pfade; kein `-DWATERFALL_USE_PHASE`.
 - [x] Im geprüften Projekt-Buildprofil ist das Makro daher nicht explizit aktiviert; der `ifft_work`-Pfad ist nach aktuellem Repository-Stand voraussichtlich inaktiv. Eine tatsächliche Präprozessor-/Buildbestätigung wird ausdrücklich nicht behauptet.
 - [ ] Falls ein späterer Build oder eine lokale Konfiguration `WATERFALL_USE_PHASE` doch aktiviert, muss `monitor_free()` vor Nutzung korrigiert bzw. die Ressource anderweitig sicher freigegeben werden.
+
+
+## ATS Mini Dev – offene Auflösung des VFO-Initialisierungspfads
+
+Beim Rückverfolgen des ATS-Aufrufs wurde Folgendes bestätigt:
+
+- [x] `ats-mini/ats-mini.ino` – Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`: `initVfo()` wird in `setup()` direkt nach `patchesInit()` und vor der anschließenden Wartezeit/Volume-/Seek-Konfiguration aufgerufen.
+- [x] `ats-mini/Menu.h` – Blob `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`: deklariert `void initVfo();` und stellt den zugehörigen VFO-Zustand (`vfos`, `vfoIdx`, `vfoInitialized`) bereit.
+- [x] Naheliegende ATS-Implementierungsdateien und Header wurden auf eine Funktionsdefinition geprüft; in den bisher untersuchten Kandidaten wurde kein Funktionskörper `initVfo()` gefunden.
+- [ ] Definition/Implementierung und sämtliche Seiteneffekte weiter lokalisieren. Bis dahin keine Annahme darüber treffen, welche Hardware-, Speicher-, Timer- oder Taskressourcen dieser Startschritt berührt.
+- [ ] Für die spätere Mini_OS-Übernahme nicht nur den Aufruf kopieren: zuerst tatsächliche VFO-Initialisierungslogik, Persistenz-/Restore-Reihenfolge und Abhängigkeiten belegen.
+
+**Status:** Aufruf und Deklaration sind bestätigt; Implementierung bleibt ein offener Quellpfad. Dies ist ein Analysepunkt, kein Auftrag zur Änderung von ATS Mini Dev oder Mini_OS.
