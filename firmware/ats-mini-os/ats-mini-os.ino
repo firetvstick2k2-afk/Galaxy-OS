@@ -242,9 +242,9 @@ void quickMenuSelect() {
   sliderAdjustmentActive = false;
   atsSettingsReturnActive = false;
   switch (quickMenuSelection) {
-    case 0: // Decoder
-      menuPage = 26;
-      menuSelection = 0;
+    case 0: // Decoder submenu; first actionable ATS entry follows the Back row.
+      menuPage = 47;
+      menuSelection = 1;
       lastDecoderPreviewSelection = -1;
       break;
     case 1: // Volume

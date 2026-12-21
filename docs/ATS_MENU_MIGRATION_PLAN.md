@@ -1025,7 +1025,7 @@ Die ATS-Referenzfunktionen drawRadioMenuPopup und drawSettingsPopup wurden gefun
 - [x] ATS reference verified: long-press on the normal radio screen opens a separate Quick Menu overlay; encoder rotation changes its selection and a short press dispatches the selected action.
 - [x] Mini_OS opens the Quick Menu on long press when no full-screen menu, BFO adjustment or frequency-cursor interaction owns the encoder.
 - [x] The active radio layout remains visible behind the centered overlay.
-- [x] Six supported entries are wired to existing Mini_OS routes: Decoder (page 26), Volume (page 1 slider), Band (page 8), Modulation (page 16), Keypad (page 19), Settings (page 49).
+- [x] Six supported entries are wired to existing Mini_OS routes: Decoder (page 47, first action), Volume (page 1 slider), Band (page 8), Modulation (page 16), Keypad (page 19), Settings (page 49).
 - [x] Encoder rotation, short-press selection and long-press dismissal are handled before normal tuning/menu input.
 - [x] Queued frequency steps are committed before the overlay opens.
 - [x] WEFAX is intentionally omitted because a Mini_OS WEFAX runtime is not yet ported.

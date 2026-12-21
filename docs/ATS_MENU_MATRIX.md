@@ -807,7 +807,7 @@ The previously open “RadioSidebar während des Empfangs” task is clarified: 
 
 - [x] Quick Menu overlay implemented in Mini_OS with theme-aware panel colors.
 - [x] Rotation wraps through six supported entries; short press opens the selected action; long press dismisses the overlay.
-- [x] Supported routes: Decoder → page 26; Volume → page 1 slider; Band → page 8; Modulation → page 16; Keypad → page 19; Settings → page 49.
+- [x] Supported routes: Decoder → page 47 (first action; routes to page 26); Volume → page 1 slider; Band → page 8; Modulation → page 16; Keypad → page 19; Settings → page 49.
 - [x] WEFAX excluded until a Mini_OS WEFAX runtime is available.
 - [x] Overlay is painted after the regular radio layout; signal/audio/decoder/waterfall code remains untouched.
 - [ ] Device test all entry routes and confirm overlay redraw behavior on each radio layout.
