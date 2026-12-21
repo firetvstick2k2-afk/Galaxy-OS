@@ -1,7 +1,7 @@
 # Aktuelle Übergabe – Mini_OS Memorymanagement & Startup-Audit
 
 **Stand:** 21.12.2026  
-**Repository:** https://github.com/firetvstick2k2-afk/Mini_OS  
+**Repository:** https://github.com/firetvstick2k2-afk/Galaxy-OS  
 **Arbeitsbranch:** `dev/first-build-preparation`  
 **Letzter GALAXY-OS-Code-Commit:** `6d8dee77842a3cdb610650b395058363857ca080`  
 **Commit:** `feat(boot): add non-blocking GALAXY OS start gate`  
@@ -398,3 +398,20 @@ Commit:
 Commits:
 - [x] `e7e001478b456406f286c4b7480c46d15c4b3db1` – Restore des ursprünglichen EmberWave-Layouts.
 - [x] `cece9c83079170080d9483243e6230909215322c` – einheitliche Menüschrift und kompakter rechter Footer.
+
+
+## Repository-Umbenennung und Compile-Fehlerbehebung (22.12.2026)
+
+- [x] Repository wurde vom Nutzer in `firetvstick2k2-afk/Galaxy-OS` umbenannt.
+- [x] Arbeitsbranch bleibt unverändert: `dev/first-build-preparation`; `main` wurde nicht bearbeitet.
+- [x] Neue Repository-URL und Actions-Runs unter `Galaxy-OS` verifiziert.
+- [x] Run #162 (`50928718019`) und Run #163 (`50928727098`) geprüft; beide schlagen im Compile-Schritt fehl.
+- [x] Beide Logs zeigen denselben Compilerfehler in `src/display/DisplayDriver.cpp`: `showBandRange was not declared in this scope` bei der Auswahl der Menüschrift.
+- [x] Ursache: `showBandRange` wurde in `drawMenu()` erst nach seiner ersten Verwendung deklariert.
+- [x] Deklaration vor die erste Verwendung verschoben; sonstige Menülogik unverändert.
+- [x] Fix committed: `f1616f704cfcd09a3794a154e12e9022442ad2a5` – `fix(build): declare band range state before menu font selection`.
+- [ ] Automatisch durch den Commit ausgelösten Compile-Run abwarten und prüfen; keine Actions manuell starten.
+- [ ] Bei erfolgreichem Compile App-Slot-Limitprüfung und Firmware-Binary-Vorbereitung ebenfalls verifizieren.
+- [ ] Nutzer erstellt anschließend den eigenen Build und prüft Decoder-Menüschrift sowie EmberWave-Originaldarstellung auf Hardware.
+
+Hinweis: Der Repository-Name war nicht die Ursache des roten Builds. Die Compile-Fehlerstelle war eine Reihenfolge-/Scope-Ungenauigkeit in `drawMenu()`. Warnungen aus EmberWave (`snprintf`-Formattypen) und Encoder-IRAM-Attributen sind im Log vorhanden, waren aber nicht der build-stoppende Fehler dieses Runs und werden getrennt bewertet.
