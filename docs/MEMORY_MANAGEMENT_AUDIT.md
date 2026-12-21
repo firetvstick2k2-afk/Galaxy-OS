@@ -568,3 +568,14 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Measure exact static tracker footprint with the target toolchain before deciding whether any diagnostic-table reduction is worthwhile.
 
 **Assessment:** MemoryManager is an intentional diagnostic subsystem, not an optional worker. Its fixed tracking tables are retained for reliable allocation accounting; changing their capacity before runtime evidence risks rejecting valid feature allocations. No MemoryManager source change was made.
+
+
+## MEM-15 – Weather snapshot resident-state assessment (2026-12-21)
+
+- [x] Confirmed `WeatherService` is a global service object and its compact `Snapshot` stores the current conditions plus five daily forecast summaries and weekday labels.
+- [x] Confirmed the Weather worker is not started at setup; it is started only after Wi-Fi/data services are available and a valid postal code is configured.
+- [x] Confirmed the snapshot is retained after worker stop so the UI can continue to show the last successful weather result as stale data; the weather screen consumes it on menu page 18.
+- [x] Reviewed the snapshot fields: three short text fields, scalar measurements, five compact `Day` records and five short weekday labels. This is materially smaller than the 12 × 192-byte News headline payload.
+- [ ] Exact target ABI size and loop-stack high-water remain to be measured with the target toolchain/runtime.
+
+**Assessment:** Keep the Weather snapshot embedded for now. Its compact cached state is useful across worker stops, and converting it to tracked dynamic storage would add lifetime/failure complexity for a comparatively small saving. Revisit only if target measurements show meaningful internal-RAM pressure. No Weather source change was made.
