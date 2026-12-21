@@ -252,3 +252,21 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Danach übrige globale Instanzen, indirekte Bibliotheks-/Treiberressourcen und tatsächlich aktive Dienste nach Boot weiter inventarisieren.
 
 **Einordnung:** Die Suche ist kein Beweis, dass die Funktion nicht existiert; die Definition ist mit den verfügbaren Repository-Suchen noch nicht gefunden. Keine Codeänderung, kein Build, keine Actions, kein Flash.
+
+
+## Fortsetzung Phase 1 – globale Objekte und Netzwerk-Bootpfad (2026-12-21)
+
+- [x] ATS globale Hardware-/UI-Objekte erneut anhand der aktuellen Branch-Dateien geprüft: Rotary, ButtonTracker, LGFX/TFT, Sprite und SI4735-Instanz.
+- [x] Neue Konstruktor-Nebenwirkung bestätigt: Rotary konfiguriert GPIO-Pins und Pull-ups bereits vor `setup()`.
+- [x] ButtonTracker-Konstruktor mit `millis()`-Initialisierung vor `setup()` dokumentiert.
+- [x] Globale ATS-Netzwerkobjekte `WiFiMulti`, `AsyncWebServer`, `WiFiUDP` und `NTPClient` sowie globales `Preferences prefs` erfasst.
+- [x] ATS-Netzwerkpfad weiter verfolgt: `netInit()` stoppt zuerst vorherige Netzwerkinfrastruktur, registriert den Power-Level-Callback nur einmal, verbindet je nach Modus synchron, versucht NTP-Synchronisierung und startet für Nicht-`NET_SYNC` den AsyncWebServer sowie mDNS.
+- [x] Modusabhängigkeit festgehalten: `NET_OFF` startet keinen Webserver; `NET_SYNC` trennt nach Zeitabgleich und startet ebenfalls keinen Webserver/mDNS-Dienst.
+- [x] `initVfo()`-Aufrufkontext eingegrenzt: direkt nach `patchesInit()`, vor Lautstärke-/Seek-Konfiguration und Splashscreen.
+- [ ] `initVfo()`-Definition oder externe Einbindung weiterhin lokalisieren.
+- [ ] Exakte externe Bibliotheksquellen auf Konstruktor-, Task-, Timer- und Callback-Nebenwirkungen prüfen.
+- [ ] Restliche globale Mini_OS-/ATS-Instanzen vervollständigen und tatsächlich aktive Dienste nach Boot bestimmen.
+
+**Dokumentationsverweis:** Details, Quellstände und Einordnung stehen in `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Fortsetzung Phase 1 – globale ATS-Objekte und Netzwerk-Bootpfad“.
+
+**Status:** Ausschließlich statische Analyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
