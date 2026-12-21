@@ -319,3 +319,15 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
 
 **Status:** Ausschließlich statische Quellcodeanalyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – WebServer-/HTTPClient-Ausführungskontext (2026-12-21)
+
+- [x] Arduino-ESP32 3.3.12 `WebServer`-/`NetworkServer`-Implementierung geprüft.
+- [x] Mini_OS-Webserver verarbeitet Anfragen synchron über `WifiClient::update()` und `server_.handleClient()`; kein eigener Anwendungstask in den geprüften Implementierungen.
+- [x] `HTTPClient`-Requestpfad als synchron klassifiziert; News-/Weather-Anfragen laufen im Kontext ihrer jeweiligen Mini_OS-Serviceworker.
+- [ ] Socket-/lwIP-/WiFi-Treiberinterne Tasks und deren Shutdown weiter prüfen.
+
+**Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
+
+**Status:** Statische Analyse und Dokumentation; keine Firmwareänderung, kein Build, keine Actions, kein Flash.
