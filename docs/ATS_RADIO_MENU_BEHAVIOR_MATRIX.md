@@ -355,3 +355,147 @@ Vorgeschlagene Reihenfolge:
 
 **Konsequenz:** Der erste Adapter-Pilot darf nicht allein aufgrund gleicher Beschriftung gewählt werden. Vorher müssen sichtbare Semantik, Eingabeverhalten, dynamische Auswahl und Rücksprungverhalten für den konkreten Eintrag abgeglichen sein.
 
+## 14.3 Vollständige Command-/Legacy-Zuordnung und Pilotentscheidung
+
+**Prüfstand 2026-12-21:** Modell-IDs und tatsächliche Legacy-Klickpfade erneut verglichen. Dies ist ein statischer Quelltextabgleich, kein Hardwaretest.
+
+### A. Hauptmenü-Befehle
+
+| ATS Entry / Command | Bestehender Mini_OS-Pfad | Bewertung |
+|---|---|---|
+| `MainVolume / OpenVolume` | Seite 1, Auswahl 1 | Vorhandener Lautstärke-Slider; passend |
+| `MainKeypad / OpenKeypad` | Seite 19 | Frequenz-Keypad vorhanden; ATS-Keypad-Semantik noch nicht einzeln verglichen |
+| `MainBand / OpenBand` | Seite 8 | BandManager-Auswahl vorhanden; passend |
+| `MainModulation / OpenModulation` | Seite 16 | Modulationsauswahl vorhanden; band-/frequenzabhängig |
+| `MainBfo / OpenBfo` | Seite 12, Auswahl 1; ergänzend `MenuSSB::kPage` | BFO-Einstellung vorhanden; zwei bestehende Bedienpfade |
+| `MainSteps / OpenSteps` | Seite 9 | Schrittweiten-Auswahl vorhanden |
+| `MainSeek / StartSeek` | Seite 24 | SeekService vorhanden; eigener Start/Stop-Pfad |
+| `MainScan / OpenScanner` | Seite 23 | ScanService vorhanden; eigener Start/Stop-/Ergebnis-Pfad |
+| `MainMemory / OpenMemory` | Seite 22 | MemoryService vorhanden; 99 Slots, Recall/Save/Rename |
+| `MainSquelch / OpenSquelch` | Seite 25 | Squelch-Auswahl vorhanden; gemeinsam mit weiteren RX-Optionen |
+| `MainBandwidth / OpenBandwidth` | Seite 7 | Modulationsabhängige Bandbreite vorhanden |
+| `MainFrequencyLine / OpenFrequencyLine` | Kein gleichwertiger Pfad | `PortPending`; nicht mit Frequenz-Keypad gleichsetzen |
+| `MainAgcAttenuation / OpenAgcAttenuation` | Seite 11 (AGC/Soft-Mute/AVC) und Seite 25 (ATT) | Verwandte Funktionen vorhanden, aber kein einzelner gleichwertiger Dialog; Entry-ID muss Unterbereich bestimmen |
+| `MainAutoVolume / OpenAutoVolume` | Kein nachgewiesener Auto-Volume-Pfad | Nicht mit AVC auf Seite 11 gleichsetzen; Port-/Semantikprüfung offen |
+| `MainSoftMute / OpenSoftMute` | Seite 11, Auswahl 6–9 | Soft-Mute-Stufen vorhanden |
+| `MainDualRx / OpenDualRx` | Kein aktiver gleichwertiger Pfad | `PortPending`; Platzhalter nicht als Implementierung werten |
+| `MainVfoAB / OpenVfoAB` | Kein aktiver gleichwertiger Pfad im aktuellen Sketch-Menü | `PortPending`; VFO-Platzhalter nicht als Implementierung werten |
+| `MainVhfSpectrum / OpenVhfSpectrum` | Kein gleichwertiger Pfad | `PortPending`; Scanner/Seek nicht als Spektrum-Ersatz werten |
+| `MainAllBandSpectrum / OpenAllBandSpectrum` | Kein gleichwertiger Pfad | `PortPending` |
+| `MainUiLayouts / OpenUiLayouts` | Seiten 13 → 14/15 | Vorhandene Layout-Gruppenlogik; Seite 13 hat einen Handler, wird im aktuellen Hauptmenü aber nicht über `targetPages` aufgerufen |
+| `MainProgrammes / OpenProgrammes` | Kein gemeinsames Programme-Menü | ATS-Parent-Menü neu zu routen; einzelne Mini_OS-Programme liegen derzeit direkt im Hauptmenü |
+| `MainSettings / OpenSettings` | Seite 5 | Vorhandenes Mini_OS-Einstellungsmenü, aber nicht deckungsgleich mit den 22 ATS-Einstellungen |
+| `MainBack / Back` | Seite 0, Auswahl 0 → `closeMenuToRadio()` | Eindeutiger, risikoarmer Pilotkandidat |
+
+### B. PROGRAMME, DECODER und RF-MONITOR
+
+| ATS Command | Bestehender Mini_OS-Pfad | Bewertung |
+|---|---|---|
+| `OpenDecoderMenu` | Seite 26 und dynamische Kategorie-Seiten 30+ | Decoder-Kategorien vorhanden; Struktur nicht identisch mit ATS-Decoder-Untermenü |
+| `OpenRfMonitorMenu` | Kein nachgewiesener RF-Monitor-Unterbau | FM-Panorama ist kein belegter Ersatz |
+| `OpenCwTrainer` | Kein CW-Trainer-Pfad | PortPending |
+| `OpenHfBandMonitor` | Kein gleichwertiger Bandmonitor | EiBi-Download ist kein Ersatz |
+| `OpenFmDx` | Kein gleichwertiger FM-DX-Pfad | PortPending |
+| `OpenEibiOnAir` | Seite 5, Auswahl 8 lädt EiBi-Datei | Kein Stationsbrowser; nicht gleichsetzen |
+| `OpenWeather` | Seite 18 | Wetteransicht vorhanden |
+| `OpenMoonCalendar` | Seite 20 | Mondkalender vorhanden |
+| `OpenDecoderFrequencies` | Decoder-Kategorien / Preset-Start | Kein separater direkter Entry-Handler nachgewiesen; genaue Zuordnung offen |
+| `OpenCwDecoder` | Seite 21 | CW-Decoder vorhanden |
+| `OpenRttyDecoder` | Kein RTTY-Decoder nachgewiesen | PortPending |
+| `OpenFt8Original` | Seite 28 (Modus/Engine), danach Seite 41 (Decoderansicht) | FT8/FT4-Pfad vorhanden; ATS-Entry muss Modus/Engine-Kontext beachten |
+| `OpenFt8Amberwave` | Kein gleichwertiger Amberwave-View nachgewiesen | Nicht mit vorhandenem FT8-Original-View gleichsetzen |
+| `OpenNavtexDecoder` | Kein NAVTEX/SITOR-B-Pfad | PortPending |
+| `OpenRfWaterfall`, `OpenRfSignalHistory`, `OpenRfBandMonitor` | Kein gleichwertiger RF-Monitor-Handler | PortPending |
+
+### C. UI-Layouts und Einstellungen
+
+| ATS Command / Entry | Bestehender Mini_OS-Pfad | Bewertung |
+|---|---|---|
+| `OpenUiDesigns` | Seite 13 (Gruppe), Seite 14 (FM), Seite 15 (AM/KW/MW/LW) | Layout-Funktionen vorhanden; Kontext und Rücksprung müssen explizit abgebildet werden |
+| `SelectUiLayout` | Seite 14 Auswahl 1–5; Seite 15 Auswahl 1–4 | Vorhandene Auswahl- und Persistenzpfade |
+| `SetBrightness` | Seite 2, Auswahl 1 | Vorhandener Slider |
+| `OpenDateTime` | Kein manueller Editor nachgewiesen | NTP-Synchronisation ist kein gleichwertiger Datum-/Zeit-Editor |
+| `SetUtcOffset` | Seite 5, Auswahl 5 ist nur statischer UTC-Hinweis | Kein konfigurierbarer Offset nachgewiesen |
+| `SetSleep`, `SetSleepMode` | Kein Pfad nachgewiesen | PortPending |
+| `OpenThemes` | Seite 2, Auswahl 3 → Seite 10 | Vorhanden |
+| `SetMenuZoom`, `SetScrollDirection`, `SetRdsText` | Kein Pfad nachgewiesen | PortPending |
+| `SetFmStereo`, `SetFmRegion` | Seite 25, Auswahl 16–18 bzw. 13–15 | Vorhandene Auswahl- und Persistenzpfade |
+| `Calibrate` | Kein gleichwertiger Pfad nachgewiesen | PortPending |
+| `OpenDspPatches` | Seite 3, Auswahl 7 → Seite 27 | Vorhandene DSP-Patch-Profile |
+| `LoadEibiSchedule` | Seite 5, Auswahl 8 | EiBi-Download vorhanden; nicht mit EiBi ON AIR gleichsetzen |
+| `UpdateFirmware`, `ConfigureUsbPort`, `ConfigureTcpPort`, `ConfigureBluetooth` | Kein passender Handler nachgewiesen | PortPending |
+| `OpenWifiSettings` | Seite 5, Auswahl 9 → Seite 4 | WLAN-Modi vorhanden |
+| `OpenAbout` | Kein ATS-About-Handler nachgewiesen | PortPending |
+| `ToggleDiagnosticLog` | Kein sicher gleichwertiger ATS-Diagnose-Log-Handler | Boot-Log auf Seite 5 Auswahl 10 ist separat zu bewerten |
+| `OpenFileManager` | Seite 5, Auswahl 4 → Seite 6 | Dateimanager vorhanden |
+| `OpenCpuProfile` | Seite 5, Auswahl 2 → Seite 17 | CPU-Profil vorhanden |
+| `OpenSystemInfo` | Seite 5, Auswahl 3 | Aktuell als „später“ beschrifteter Platzhalter |
+| `OpenWifiModes` | Seite 5, Auswahl 9 → Seite 4 | WLAN-Modus-Auswahl vorhanden |
+| `OpenNtpSettings` | Seite 4 enthält NTP-Synchronisationsoption | Teilpfad vorhanden; NTP-Einzelkonfiguration noch nicht nachgewiesen |
+| `OpenRadioReceptionExtras` | Seite 25 | Mehrere RX-Optionen vorhanden; Entry-ID muss den jeweiligen Unterbereich unterscheiden |
+| `ToggleBootLog` | Seite 5, Auswahl 10 | Boot-Log-Toggle mit Persistenz vorhanden |
+
+### D. Navigations- und Seitenmapping
+
+| Legacy-Seite | Bedeutung | ATS-Bezug / Einschränkung |
+|---:|---|---|
+| 0 | Legacy-Hauptmenü | `MenuId::Main`; sichtbare Reihenfolge ist nicht ATS-Reihenfolge |
+| 1 | Lautstärke | `MainVolume` |
+| 2 | Anzeige / Helligkeit / Theme-Einstieg | Helligkeit und Theme-Pfad |
+| 3 | Radio-Untermenü | Sammelmenü für Modulation, Band, Bandbreite, Steps, Empfang, BFO, DSP-Patch |
+| 4 | WLAN-Modi | Mini_OS-Erweiterung |
+| 5 | Mini_OS-Einstellungen | Nicht positionsgleich mit ATS `Settings` |
+| 6 | Dateimanager | Mini_OS-Spezialansicht |
+| 7 | Bandbreite | `MainBandwidth` |
+| 8 | Bandwahl | `MainBand` |
+| 9 | Schrittweite | `MainSteps` |
+| 10 | Themes | `OpenThemes` |
+| 11 | AGC / Soft-Mute / AVC | mehrere getrennte ATS-Befehle; nicht als ein Command routen |
+| 12 | BFO-Menü | `MainBfo` |
+| 13 | Layout-Gruppe | Kandidat für `UiLayouts`; im aktuellen Sketch nicht über den Hauptmenü-`targetPages`-Array erreichbar |
+| 14 | FM-Layouts | `UiLayoutsFm` |
+| 15 | AM/KW/MW/LW-Layouts | `UiLayoutsAmKwMwLw` |
+| 16 | Modulation | `MainModulation` |
+| 17 | CPU-Profil | Mini_OS-Erweiterung |
+| 18 | Wetter | `ProgrammeWeather` |
+| 19 | Frequenz-Keypad | Nicht gleich `MainFrequencyLine` |
+| 20 | Mondkalender | `ProgrammeMoonCalendar` |
+| 21 | CW-Decoder | `DecoderCw` |
+| 22 | Memory | `MainMemory` |
+| 23 | Scanner | `MainScan` |
+| 24 | Seek | `MainSeek` |
+| 25 | RX-/Squelch-Optionen | mehrere ATS-Settings-/Main-Commands |
+| 26 | Decoder-Kategorien | Einstieg in Mini_OS-Decoderhierarchie |
+| 27 | DSP-Patch-Profile | `OpenDspPatches` |
+| 28 | FT8/FT4-Modus-/Engine-Auswahl | Teil des FT8-Pfads |
+| 30+ | Decoder-Preset-Kategorien | dynamische Spezialhierarchie |
+| 41–45 | FT8-Ansichten, Aktionen und Dialoge | Spezialflow; keine einfache Listenseite |
+
+### E. Pilotfreigabe und Grenzen
+
+**Ausgewählter Pilot:** `MenuId::Main + MenuEntryId::MainBack` → `CommandId::Back` → bestehende Aktion `closeMenuToRadio("main menu back")`.
+
+Warum dieser Pilot:
+- keine Änderung an Radiozustand, Frequenz, Band, DSP oder Persistenz;
+- eindeutige vorhandene Legacy-Aktion;
+- ATS-Entry ist explizit als `Back` und `AvailabilityId::Always` markiert;
+- demonstriert ID-basiertes Routing ohne Arraypositionsannahme.
+
+**Noch nicht implementiert:** Der Pilot ist eine dokumentierte Auswahl, keine Freigabe zur Runtime-Änderung. Vor Implementierung muss der Adapter den Parent-Menü-Kontext validieren und `MainBack` anhand seiner stabilen ID auflösen. Das Legacy-Menü bleibt parallel bestehen.
+
+### F. Erledigt / offen
+
+- [x] Hauptmenü-Commands gegen tatsächliche Seiten/Handler abgeglichen.
+- [x] Programme-/Decoder-/RF-Monitor-Commands abgeglichen.
+- [x] Layout- und Settings-Commands abgeglichen.
+- [x] Mini_OS-Spezialseiten und dynamische Seiten dokumentiert.
+- [x] Nicht gleichwertige Funktionen ausdrücklich als offen markiert.
+- [x] Risikoärmsten Pilotkandidaten ausgewählt.
+- [ ] Adapter-Katalog und Lookup-API implementieren.
+- [ ] Pilot-Routing implementieren, erst nach gesondertem Startsignal.
+- [ ] Nutzer führt Build und Hardwaretest selbst aus.
+
+**Quellen:** `MenuModelIds.h` Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`; `MenuModelDefinitions.h` Blob `372c7059ced6aaad97eddb54ac03951211adf865`; `ats-mini-os.ino` Blob `7b9408c438c73670bf0f1a3288447396326510a6`; `DisplayDriver.cpp` Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`.
+
+**Sicherheitsgrenze:** Nur Dokumentation geändert. Keine Runtime-Datei, ATS-Referenzdatei oder Build-/Workflow-Datei geändert. Keine Actions, Builds, Tests oder Hardwarezugriffe gestartet.
+
