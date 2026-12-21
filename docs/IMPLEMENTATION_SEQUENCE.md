@@ -573,3 +573,18 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 
 
 **Code-Commit:** `c3ebdd40dc4c5abcaefb77ce9018d484a9721847` (FTX-Preset-Preview/VFO-Restore). Quellcode ist implementiert, aber nicht gebaut oder auf Hardware getestet.
+
+## Phase 1 – FTX Session Start/Stop und Audio-Restore (2026-12-21)
+
+- [x] Aktuellen Stand auf dev/first-build-preparation geprüft; ATS-Referenzkopie von AmberwaveFtxUi.cpp und aktuelle Mini_OS-Servicepfade gelesen.
+- [x] FTX-Service: Teilinitialisierungen nach fehlgeschlagenem Engine-/Offline-Sync-Start und fehlgeschlagener Audio-Subscriber-Registrierung werden jetzt intern zurückgerollt. Worker-Completion wird vor Queue-/Mutex-/Semaphore-Freigabe abgewartet.
+- [x] Audio-Hardware: GPIO 3 (Mute, aktiv HIGH) und GPIO 10 (Amplifier Enable, aktiv HIGH) über TunerAudioOutputState in TunerDriver und RadioCore kapseln; Umschalten erfolgt mit zuerst gesetztem Mute zur Vermeidung von Schaltgeräuschen.
+- [x] FTX-Sessionstart und -stopp zentralisieren; vorherigen Audiozustand erfassen, während der Sitzung Amplifier aktiv halten und vorherige Hörbarkeit respektieren, danach exakt wiederherstellen.
+- [x] FTX-Startfehler dürfen weder als erfolgreicher Presetstart behandelt werden noch die Presetvorschau committen.
+- [x] WLAN-Modus bleibt in WifiClient::mode_ erhalten; Suspend/Resume nutzt suspend()/ensureStarted() ohne Zugangsdaten oder Preferences zu verändern.
+- [x] ClockService-Verhalten bestätigt: SNTP wird bei WLAN-Ausfall beendet und nach Verbindung erneut gestartet; die gültige Systemzeit bleibt zwischenzeitlich erhalten.
+- [ ] Nutzer-Build und Hardwareprüfung aller Audio-/WLAN-/UTC-Rückkehrpfade.
+- [ ] News-/Weather-Worker-Lifecycle bei WLAN-Suspend separat bewerten; derzeit nicht verändert.
+- [ ] Audiozustand während Preset-Preview als eigener Bedienpfad noch ergänzen/verifizieren.
+
+**Nicht durchgeführt:** Kein Build, keine Actions, kein Flash, keine Hardwaretests.
