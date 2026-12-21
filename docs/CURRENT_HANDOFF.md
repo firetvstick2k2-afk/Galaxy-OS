@@ -69,8 +69,10 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 - **Run #148** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
   - Commit: `d6e9629fec00eb4934979b987af88b298e9dacc6`
   - Nachricht: `fix(build): include BootDiagnostics in StationLogo worker`
-  - Status bei Erstellung dieser Übergabe: **in_progress**.
-  - Compile-Ergebnis noch nicht bekannt. Nicht als grün melden.
+  - Status: **completed / success** (am 21.12.2026 verifiziert).
+  - Job `Compile-only / esp32s3-ospi`: **success**.
+  - Schritte `Compile ATS Mini OS scaffold`, App-Slot-Limitprüfung, Firmware-Binary-Vorbereitung und Artifact-Upload: **success**.
+  - Es wurde kein Flashvorgang ausgeführt.
 - **Run #147** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
   - Commit: `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`
   - Ergebnis: **failure**.
@@ -90,8 +92,10 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 - [x] Aktuellen vollständigen Quelltext und Blob-SHA vor Änderung abgerufen.
 - [x] Fehlenden direkten Include ergänzt.
 - [x] Korrektur committed als `d6e9629fec00eb4934979b987af88b298e9dacc6`.
-- [ ] Run #148 abwarten und vollständig prüfen.
-- [ ] Erst nach erfolgreichem Compile MEM-16/MEM-17 Compile-Verifikation als abgeschlossen markieren.
+- [x] Run #148 vollständig geprüft: `completed / success`.
+- [x] Compile-Job, Sketch-Compile, App-Slot-Limitprüfung, Firmware-Binary-Vorbereitung und Artifact-Upload erfolgreich.
+- [x] MEM-16/MEM-17 Compile-Verifikation nach Run #148 abgeschlossen.
+- [ ] Hardwaremesswerte für Stack-High-Water und RAM-Verhalten erfassen, sobald das statische Audit abgeschlossen ist.
 
 **Wichtig:** Die Korrektur ändert keinen Task-Lifecycle, keine Stackgröße und keine Decoder-/Audiofunktion. Sie ergänzt ausschließlich die fehlende Deklaration.
 
@@ -161,7 +165,8 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 - [x] Rohwert wird als `high_water_raw` ausgegeben; Einheiten nicht ungeprüft als Bytes interpretieren.
 - [x] News Run #144 erfolgreich.
 - [x] Weather Run #145 erfolgreich.
-- [ ] StationLogo und Gesamtstand nach erfolgreichem Run #148 verifizieren.
+- [x] StationLogo-Diagnostik und Gesamt-Compile-Stand durch Run #148 verifiziert.
+- [ ] Auf Hardware echte High-Water-Rohwerte unter repräsentativer Last erfassen.
 - [ ] Erst echte Messwerte sammeln, dann mögliche Stackgrößen bewerten.
 
 ### MEM-17 – BootDiagnostics Mutex lazy
@@ -169,7 +174,7 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 - [x] Späteres `setEnabled(true)` legt den Mutex bei Bedarf an und kann nach Allokationsfehler erneut versuchen.
 - [x] Deaktivieren ohne zuvor erzeugten Mutex ist sicher.
 - [x] Bestehender Mutex wird nicht während möglicher paralleler Nutzung gelöscht.
-- [ ] Compile-Verifikation nach Korrektur in Run #148.
+- [x] Compile-Verifikation nach Korrektur in Run #148 erfolgreich.
 - [ ] Auf Hardware deaktivierten Start und späteres Aktivieren des persistenten Logs testen.
 
 ### MEM-18 – Weather No-Location Gate
@@ -192,13 +197,12 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 
 ## 7. Nächste konkrete Schritte im neuen Chat
 
-1. [ ] Actions-Übersicht erneut öffnen und neuesten Run prüfen. Wenn #148 noch läuft, Status nicht als Erfolg darstellen.
-2. [ ] Bei abgeschlossenem Run #148 Job, Compile-Schritt und Artifact-Schritte prüfen; falls rot, den tatsächlichen Fehler aus dem Log isolieren.
-3. [ ] Nach erfolgreichem Compile MEM-16/MEM-17 in beiden Audit-Dokumenten aktualisieren. Vorher jeweils vollständigen aktuellen Inhalt und Blob-SHA abrufen.
-4. [ ] Nicht-decoderbezogene Startup-Allokationen und globale Puffer weiter statisch prüfen; in kleinen Batches vorgehen.
-5. [ ] Keine Änderungen ohne konkreten Befund. Keine Stackreduktion ohne echte Messwerte.
-6. [ ] Wenn die statische Prüfung vollständig ist und der relevante Stand kompiliert, eine geordnete Hardware-Test-Checkliste vorbereiten. Nutzer führt Tests selbst durch.
-7. [ ] Alle Ergebnisse, offenen Punkte und neue Ideen unmittelbar in den passenden Markdown-Dateien festhalten.
+1. [x] Run #148 geprüft: Branch, Commit-SHA, Status, Compile-Job und relevante Compile-/Artifact-Schritte sind erfolgreich.
+2. [x] MEM-16/MEM-17 Compile-Verifikation in den Audit-Dokumenten aktualisiert.
+3. [ ] Nicht-decoderbezogene Startup-Allokationen und globale Puffer weiter statisch prüfen; in kleinen Batches vorgehen.
+4. [ ] Keine Änderungen ohne konkreten Befund. Keine Stackreduktion ohne echte Messwerte.
+5. [ ] Wenn die statische Prüfung vollständig ist, eine geordnete Hardware-Test-Checkliste vorbereiten. Nutzer führt Tests selbst durch.
+6. [ ] Alle Ergebnisse, offenen Punkte und neue Ideen unmittelbar in den passenden Markdown-Dateien festhalten.
 
 ### Hardwaretest-Gate
 
