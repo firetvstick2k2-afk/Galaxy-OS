@@ -27,7 +27,9 @@ enum class MenuId : uint8_t {
   SettingsSystem = 0x09,
   SettingsConnection = 0x0A,
   SettingsRadioReception = 0x0B,
-  SettingsDiagnostics = 0x0C
+  SettingsDiagnostics = 0x0C,
+  UiLayoutsFm = 0x0D,
+  UiLayoutsAmKwMwLw = 0x0E
 };
 
 enum class MenuEntryId : uint16_t {
@@ -93,6 +95,17 @@ enum class MenuEntryId : uint16_t {
   UiLayoutsFm = 0x0601,
   UiLayoutsAmKwMwLw = 0x0602,
   UiLayoutsBack = 0x0603,
+  UiLayoutsFmDabStyle = 0x0610,
+  UiLayoutsFmTefVersion = 0x0611,
+  UiLayoutsFmNewsfeed = 0x0612,
+  UiLayoutsFmDecoder = 0x0613,
+  UiLayoutsFmLiveFft = 0x0614,
+  UiLayoutsFmBack = 0x061F,
+  UiLayoutsAmHjb = 0x0620,
+  UiLayoutsAmDecoderWaterfall = 0x0621,
+  UiLayoutsAmTinyRadio = 0x0622,
+  UiLayoutsAmTefKwMwLw = 0x0623,
+  UiLayoutsAmBack = 0x062F,
 
   // ATS Settings: exact visible order, including all 22 entries.
   SettingsBrightness = 0x0701,
@@ -121,18 +134,23 @@ enum class MenuEntryId : uint16_t {
   // Mini_OS-only category entries are appended after the exact ATS Settings list.
   SettingsCategoryStorage = 0x0800,
   SettingsStorageFileManager = 0x0801,
+  SettingsStorageBack = 0x0802,
   SettingsCategorySystem = 0x0900,
   SettingsSystemCpuProfile = 0x0901,
   SettingsSystemInfo = 0x0902,
+  SettingsSystemBack = 0x0903,
   SettingsCategoryConnection = 0x0A00,
   SettingsConnectionWifiModes = 0x0A01,
   SettingsConnectionNtp = 0x0A02,
+  SettingsConnectionBack = 0x0A03,
   SettingsCategoryRadioReception = 0x0B00,
   SettingsRadioRssiSnr = 0x0B01,
   SettingsRadioSquelchExtras = 0x0B02,
   SettingsRadioAttenuation = 0x0B03,
+  SettingsRadioReceptionBack = 0x0B04,
   SettingsCategoryDiagnostics = 0x0C00,
-  SettingsDiagnosticsBootLog = 0x0C01
+  SettingsDiagnosticsBootLog = 0x0C01,
+  SettingsDiagnosticsBack = 0x0C02
 };
 
 enum class CommandId : uint16_t {
@@ -219,6 +237,7 @@ enum class CommandId : uint16_t {
   OpenSettingsConnection = 0x400A,
   OpenSettingsRadioReception = 0x400B,
   OpenSettingsDiagnostics = 0x400C,
+  SelectUiLayout = 0x400D,
 
   Back = 0x7F00
 };
