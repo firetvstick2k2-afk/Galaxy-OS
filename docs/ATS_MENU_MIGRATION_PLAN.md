@@ -816,3 +816,17 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] Quellen und Einordnung: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
 
 **Status:** Memory-Service und bestehende Legacy-UI funktionieren laut Quellstruktur zusammen; die neue ATS-Menümodell-Schicht ist weiterhin eine deklarative Grundlage und noch nicht als Runtime-Dispatcher integriert.
+
+
+## 14.17 Neuer Menümodell-Dispatcher ist noch nicht angebunden
+
+- [x] `MenuModelIds.h` stellt stabile typisierte Menu-/Entry-/Command-IDs bereit.
+- [x] `MenuModelDefinitions.h` ist ausdrücklich deklarativ; kein Rendering und kein Action-Dispatch.
+- [x] Im geprüften `ats-mini-os.ino` laufen Menüauswahl und Encoder-Events weiterhin über die Legacy-Variablen `menuPage` / `menuSelection`; keine Referenz auf `MiniOsMenu`, `MenuModelDefinitions` oder `CommandId` gefunden.
+- [x] `MenuSSB` ist nur der BFO-Helfer und kein allgemeiner ATS-Menüadapter.
+- [ ] Adaptervertrag definieren: Entry-Lookup, Command-Auflösung, View-/Submenu-Ziel und Fehlerfall.
+- [ ] Erst einen risikoarmen Command an die bestehende Runtime anbinden, ohne Legacy-Seiten zu löschen.
+- [ ] Danach Radio-Commands mit Zustands-/Persistenz-Nebenwirkungen separat migrieren.
+- [ ] ATS-Menümodell-Status `Implemented` künftig nicht mit „neuer Runtime-Dispatcher aktiv“ verwechseln.
+
+**Status:** Das Menümodell bildet die ATS-Struktur bereits ab, steuert die laufende Firmware aber noch nicht. Architektur-/Dokumentationsbefund, keine Runtime-Änderung.
