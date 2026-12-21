@@ -759,7 +759,8 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Page-15-Layout-Differenz und MenuSSB-/BFO-Page-12-Überlappung als offene Risiken markiert.
 - [x] FREQUENZ-LINE bleibt PortPending, Keypad ist ein eigener Flow.
 - [x] Page-15-Auswahlgrenze an Renderer und vier Layout-IDs angepasst.
-- [ ] Page-12/MenuSSB-Überlappung technisch auflösen.
+- [x] Page-12/MenuSSB-Überlappung im aktuellen Dispatchpfad als verwaisten Legacy-Zweig eingeordnet.
+- [ ] MenuSSB-Altcode erst nach vollständiger Referenzprüfung und separater Freigabe bereinigen.
 - [ ] Restliche Radio-Commands/Popups/Exitpfade vollständig abgleichen.
 - [ ] Vollständige typisierte Legacy-Page-/Selection-Adaptermatrix fertigstellen.
 - [ ] Erst danach Laufzeitcontroller/Dispatcher integrieren.
@@ -770,3 +771,10 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Encoder-Rotationszähler von sechs auf fünf korrigiert.
 - [x] Keine Layoutoption entfernt.
 - [ ] Nutzerseitiger Build und Hardwaretest; nicht durch Assistenten ausführen.
+
+## Page-12/MenuSSB-Überlappung eingeordnet (2026-12-21)
+
+- [x] Page 12 im aktuellen Renderer und Encoderpfad als BFO-Seite bestätigt.
+- [x] Späteren MenuSSB-Dispatchzweig als im normalen Encoderpfad nicht erreichbar identifiziert.
+- [x] Bestehende MenuSSB-Dateien nicht gelöscht oder geändert.
+- [ ] Vollständige Referenzprüfung vor einer eventuellen Bereinigung.
