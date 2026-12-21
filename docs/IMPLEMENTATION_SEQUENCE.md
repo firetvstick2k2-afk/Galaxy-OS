@@ -1275,3 +1275,14 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Ersten automatisch ausgelösten Compile-Run auswerten und bei Folgefehlern im `docs/BUILD_FAILURES.md` dokumentieren.
 
 **Neue verbindliche Build-Regel ab dieser Freigabe:** Code-Commits im Firmware-Pfad auf `dev/first-build-preparation` lösen automatisch den Compile-only-Workflow aus. ChatGPT startet keine zusätzlichen manuellen oder doppelten Runs; es wertet den durch den Commit ausgelösten Run aus. `main` bleibt unberührt.
+
+
+## 2026-12-21 – Compile-Fehler aus Run #105 behoben
+
+- [x] Fehlenden Include für `BootDiagnostics.h` in `FtxDecoderService.cpp` ergänzt.
+- [x] Zwei fehlerhafte `drawFitText()`-Aufrufe in `AmberwaveFtxLayout.cpp` um das Canvas-Argument ergänzt.
+- [x] Ursachen und Korrekturen in `docs/BUILD_FAILURES.md` dokumentiert.
+- [ ] Automatisch ausgelösten Folge-Compile-Run prüfen.
+- [ ] Erst nach erfolgreichem Compile mit dem nächsten Menü-Routing-Pilot fortfahren.
+
+Die Änderungen liegen ausschließlich auf `dev/first-build-preparation`; `main` und das ATS-Referenzrepository bleiben unverändert.
