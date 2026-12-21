@@ -988,3 +988,19 @@ Runtime-Grenze dieses Piloten: Die bestehenden Mini_OS-Seiten/Services bleiben d
 - [ ] Nutzerseitigen Compile- und Hardwaretest abwarten.
 
 Wichtig: Die Runtime-Hierarchie ist jetzt für Hauptmenü, PROGRAMME, DECODER, RF-MONITOR, UI-LAYOUTS und EINSTELLUNGEN verdrahtet. Das ist noch keine vollständige 1:1-Parität: Insbesondere Parameter-Popups/Sidebars, Spezialansichten und einzelne ATS-Funktionen sind offen. Keine geschützten Decoder-/Audio-/DSP-/Boot-/Partitionspfade verändert.
+
+
+## 2026-12-21 – Runtime-Pilot 3: ATS-Listenlayout und Slider-Popups
+
+- [x] ATS-FullScreenList für Hauptmenü, PROGRAMME, DECODER, RF-MONITOR, EINSTELLUNGEN, Settings-Kategorien und UI-Layoutlisten umgesetzt.
+- [x] Drei sichtbare Zeilen, fortlaufende Nummern, markierter Auswahlrahmen und rechter Scroll-Indikator wie in der ATS-Referenz.
+- [x] Untermenü-Pfeile an den entsprechenden Haupt-/Kategorieeinträgen ergänzt.
+- [x] Lautstärke- und Helligkeits-Slider bei aktiver Einstellung als ATS-artige Parameter-Popups umgesetzt.
+- [ ] RadioMenuPopup für Band, Modulation, Step, Bandbreite, AGC, AVC, Soft-Mute, BFO und Squelch portieren.
+- [ ] Kompakte Radio-Sidebar während des normalen Radioempfangs portieren.
+- [ ] SettingsPopup für Themen, WLAN, DSP-Patches, CPU-Profil und weitere Parameter vollständig an ATS angleichen.
+- [ ] ProgramScreen-/SpecialFlow-Ansichten vollständig angleichen.
+
+**Verifizierte ATS-Referenz:** ats-mini/Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. Die zuvor als nicht gefunden notierten Funktionen sind jetzt in der Referenzdatei lokalisiert: doSideBar (ab Zeile 1216), clickHandler (ab 1263), drawFullScreenMenu (ab 2075), drawVolumePopup (ab 2164), drawBrightnessPopup (ab 2192), drawSettingsPopup (ab 2270), drawSideBar (ab 2346) und drawRadioMenuPopup (ab 2624). Menu.h SHA 2f96e589f4d90e98795c3f3f4bd938650ef6e00b.
+
+Die ATS-Referenz bleibt read-only. Der Runtime-Pilot bildet die FullScreenList-Seiten jetzt deutlich näher nach; RadioSidebar, RadioMenuPopup und SettingsPopup sind ausdrücklich noch offen.
