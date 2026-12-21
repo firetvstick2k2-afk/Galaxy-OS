@@ -1153,7 +1153,7 @@ void loop() {
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
           else if (menuPage == 41) { ftxDecoder.exit(); ftxLog.stop(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
-          else if (menuPage == 43 || menuPage == 44 || menuPage == 45) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
+          else if (menuPage == 43 || menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
           else if (menuPage == 28) {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 20; }

@@ -606,6 +606,5 @@ bool FtxDecoderService::copyWaterfall(uint8_t* out, uint16_t maxRows, uint16_t o
 void FtxDecoderService::clearResults() {
   if (!resultMutex_ || xSemaphoreTake(resultMutex_, portMAX_DELAY) != pdTRUE) return;
   memset(published_, 0, sizeof(published_));
-  decodedSlots_ = 0;
   xSemaphoreGive(resultMutex_);
 }
