@@ -866,10 +866,14 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
 
   // Match the ATS Mini DEV menu: Orbitron digital lettering plus
   // explicit UTF-8 handling for Ä/Ö/Ü/ä/ö/ü/ß.
-  const lgfx::IFont* menuFont=&lgfx::fonts::Orbitron_Light_24;
+  // Keep the band name visually prominent; all ordinary menu entries use
+  // compact text to avoid the oversized, crowded look on the 320x170 panel.
+  const lgfx::IFont* menuFont = showBandRange
+    ? &lgfx::fonts::Orbitron_Light_24
+    : &lgfx::fonts::FreeSansBold9pt7b;
   int labelWidth=canvas.textWidth(displayLabel,menuFont);
   if(labelWidth>w-28) {
-    menuFont=&lgfx::fonts::FreeSansBold9pt7b;
+    menuFont=&lgfx::fonts::Font0;
     labelWidth=canvas.textWidth(displayLabel,menuFont);
   }
   const bool showLevel = (page == 1 && selection == 1) || (page == 2 && selection == 1);
