@@ -426,3 +426,41 @@ Die Paketzuordnung wurde bis zum konkreten ESP-IDF-Commit verifiziert: Arduino-E
 **Offizielle Quellreferenzen:** ESP-IDF Commit `b774170ff46c393eeb5e495ea37936038d3f4f4f` unter `https://github.com/espressif/esp-idf/tree/b774170ff46c393eeb5e495ea37936038d3f4f4f`; Arduino-ESP32 Release `3.3.12` unter `https://github.com/espressif/arduino-esp32/releases/tag/3.3.12`.
 
 **Einordnung:** Die exakte ESP-IDF-Quellversion ist nun bestätigt. Die Frage, ob bedingte Frameworktasks im konkreten Mini_OS-Firmwareimage tatsächlich entstehen, bleibt bis zur Linkmap/Laufzeitmessung offen.
+
+
+## Phase 1 – dynamische Speicher- und Ressourcenbesitzer (2026-12-21)
+
+### MemoryManager – tatsächlicher Erfassungsumfang
+
+- [x] `MemoryManager.cpp` – Blob `2cc6df45ed94ddd113f9a390b9a4b7544279d5b9` – geprüft.
+- [x] `MemoryManager` hält eine feste Tabelle mit 64 Allocation-Slots und 12 Modul-Slots.
+- [x] `MemoryManager::allocate()` verwendet `heap_caps_malloc()`; bei erfolgreicher Allokation werden Größe, Modul, Speicherregion und Zeitpunkt registriert.
+- [x] Wenn alle 64 Allocation-Slots belegt sind, wird die gerade angeforderte Allokation wieder freigegeben und als fehlgeschlagen zurückgegeben; es entsteht kein stiller ungetrackter erfolgreicher Wrapper-Allocationspfad.
+- [x] `MemoryManager::deallocate()` entfernt den Eintrag und ruft `heap_caps_free()` auf; unbekannte Pointer werden als `untrackedFrees` gezählt und dennoch freigegeben.
+- [x] Vorhandene periodische Systemmessung erfasst freien/größten/verfügbaren Mindestblock von SRAM und PSRAM sowie daraus abgeleitete Fragmentierungswerte.
+- [ ] Der Manager erfasst nur explizite Aufrufe seines Wrappers. Direkte `heap_caps_malloc/calloc`-Aufrufe, Arduino-`String`, ArduinoJson/HTTPClient-Interna und FreeRTOS-Queue-/Semaphore-Allokationen sind damit nicht automatisch in der Modul-/Allocationstabelle enthalten.
+- [ ] `uxTaskGetStackHighWaterMark(nullptr)` misst jeweils nur den Task, der den Report gerade aufruft; daraus entsteht keine vollständige HWM-Liste aller Worker.
+
+### Konkrete Anwendungsressourcen
+
+| Besitzer | Ressource | Erzeugung/Freigabe | Einordnung |
+|---|---|---|---|
+| AudioCaptureService | feste Subscriber-Tabelle mit 4 Slots | statisch im Objekt | keine dynamische Subscriber-Allokation |
+| FtxDecoderService | Queue mit Tiefe 160 und zwei Mutexen | einmal in `begin()`; Fehlerpfad räumt teilweise auf; kein regulärer Destroy-Pfad in `exit()` | bleibt zusammen mit Worker bis Reset/Objektende bestehen |
+| FtxDecoder | Monitor-/FFT-/Waterfall-Puffer | direkte PSRAM-/Heap-Allokation; reguläres `end()` ruft `monitor_free()` auf | Decoderpuffer werden bei Exit freigegeben; Queue/Mutex/Worker nicht |
+| StationLogoClient | Logo-Mutex und Logo-Cache | Mutex in `begin()`; Logo über MemoryManager, PSRAM zuerst, interner RAM als Fallback; alter Cache wird bei Ersatz freigegeben | ein Logo bleibt als RAM-Cache resident; Maximalgröße 220000 Byte |
+| NewsService | HTTP-/XML-/Headline-Strings | temporäre `String`-Allokationen im permanenten Worker | nicht über MemoryManager-Modultracking erfasst |
+| WeatherService | URL-/JSON-/HTTP-Strings und Parserdaten | temporär im permanenten Worker | nicht über MemoryManager-Modultracking erfasst |
+
+- [x] `FtxDecoderService.cpp` bestätigt `xQueueCreate(160, sizeof(AudioChunk))`, `engineMutex_` und `resultMutex_`. `exit()` setzt den Queueinhalt zurück und beendet den Decoderzustand, löscht aber Queue/Mutexe nicht und stoppt den Worker nicht.
+- [x] `AudioCaptureService.h` bestätigt 4 Subscriber-Slots und 24 Samples je Audio-Block; die Subscriberverwaltung selbst ist statisch.
+- [x] `StationLogoClient.cpp` bestätigt maximal 220000 Byte pro Logo, PSRAM-first mit internem Fallback sowie Freigabe des vorherigen Cache-Pointers bei erfolgreichem Ersatz.
+- [ ] Spätere Phase-3-FTX-Arbeit muss Queue, Mutexe und Worker-Lifecycle gemeinsam behandeln; keine Queue-/Mutexfreigabe, solange der Worker noch darauf zugreifen kann.
+- [ ] Spätere Instrumentierung muss zwischen MemoryManager-getrackten App-Allokationen und nicht erfassten Framework-/String-/Queue-/Parser-Allokationen unterscheiden.
+
+### FTX optionaler Phase-Waterfall – Compile-Konfiguration eingegrenzt
+
+- [x] `firmware/ats-mini-os/sketch.yaml` – Blob `75185f748d97ae36c3fb0714b9911ac0e1915e8c` – enthält für OSPI/QSPI keine `build.flags` oder Definition von `WATERFALL_USE_PHASE`.
+- [x] `.github/workflows/ats-mini-os-first-compile.yml` – Blob `77e75c59c4ed65ec34e7f1aec6845037b41438ff` – setzt `compiler.cpp.extra_flags` nur für Include-Pfade; kein `-DWATERFALL_USE_PHASE`.
+- [x] Im geprüften Projekt-Buildprofil ist das Makro daher nicht explizit aktiviert; der `ifft_work`-Pfad ist nach aktuellem Repository-Stand voraussichtlich inaktiv. Eine tatsächliche Präprozessor-/Buildbestätigung wird ausdrücklich nicht behauptet.
+- [ ] Falls ein späterer Build oder eine lokale Konfiguration `WATERFALL_USE_PHASE` doch aktiviert, muss `monitor_free()` vor Nutzung korrigiert bzw. die Ressource anderweitig sicher freigegeben werden.
