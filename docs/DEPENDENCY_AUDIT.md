@@ -311,3 +311,30 @@ The persistent system baseline is larger than the three WLAN-related tasks alone
 - [ ] ESP Timer `esp_timer`: 8704 bytes if ESP Timer API use pulls in initialization.
 
 **Important:** stack reservation values are not equivalent to current stack usage. Later instrumentation must record each task's stack high-water mark and free internal heap/PSRAM separately. Do not sum conditional tasks into a claimed runtime baseline until verified from the actual firmware/task list.
+
+
+## Phase 1 – gezielte Timer- und Task-Referenzprüfung im aktuellen Mini_OS-Branch (2026-12-21)
+
+**Geprüfter Branch:** `dev/first-build-preparation`. Die folgenden Blob-SHAs beziehen sich auf die tatsächlich abgerufenen Dateien dieses Branches.
+
+- [x] `ats-mini-os.ino` geprüft – Blob `688820a6686f8d09967bdab81a30ea33bad00dbb`: keine direkten Treffer auf ESP-Timer-/FreeRTOS-Timer- oder Task-Erzeugungs-APIs im geprüften Dateiinhalt.
+- [x] `ClockService.cpp` geprüft – Blob `3df8eeb04c46786234e700adc15d254ada044c78`: keine direkten Treffer auf die gesuchten Timer-/Task-APIs.
+- [x] `PerformanceManager.cpp` geprüft – Blob `fe7a158b571ab33632991c0dc98aac9bfa5476f0`: keine direkten Treffer auf die gesuchten Timer-/Task-APIs.
+- [x] `EncoderInput.cpp` geprüft – Blob `432d2de58adcda1528d4bec1dd45eba18b50f322`: zwei GPIO-Interruptregistrierungen über `attachInterrupt()`; kein eigener Timer- oder Workerstart in den gefundenen Treffern.
+- [x] `WifiClient.cpp` geprüft – Blob `e2e3bba44b000f1eb9375a73bbe1ac5b68642f44`: in diesem Suchlauf kein Timer-/Task-API-Treffer; der Treffer „News-Ticker“ ist nur UI-Text.
+- [x] `NewsService.cpp` geprüft – Blob `733b7ec1362d3ad5a3b76d96e9924f087db505d3`: `xTaskCreatePinnedToCore()` startet den News-Worker; Task-Erzeugung ist bereits Teil des Worker-Lifecycle-Audits.
+- [x] `WeatherService.cpp` geprüft – Blob `25cf78d2f7ad8b79967958ceb57c4d052bf99d21`: `xTaskCreatePinnedToCore()` startet `WeatherWorker` mit 12288 Byte angeforderter Stacktiefe; bereits im Worker-Lifecycle-Kontext zu berücksichtigen.
+- [x] `AudioCaptureService.cpp` geprüft – Blob `a834fcfeb0e4c7f0a52e9f5d1617319279175101`: `xTaskCreatePinnedToCore()` startet `audio-capture`; außerdem wird `esp_timer_get_time()` zur Zeitmessung/Terminierung in der Task-Schleife verwendet.
+- [x] `StationLogoClient.cpp` geprüft – Blob `89e3cca7c8cea35b8bfcba6562256002f7dcb97d`: kurzlebiger `stationLogo`-Task wird über `xTaskCreate()` gestartet; Lifecycle-Risiko bereits separat dokumentiert.
+- [x] `FmPanoramaService.cpp` geprüft – Blob `40d762b84ce8a790f48c507f7b962c52ff82cf6c`: keine direkten Treffer auf die gesuchten Timer-/Task-APIs.
+
+### ESP Timer – offene Einordnung
+
+Der Aufruf von `esp_timer_get_time()` in `AudioCaptureService.cpp` belegt eine direkte Nutzung der ESP-Timer-Zeitbasis. Er allein beweist jedoch nicht, dass die separate Callback-Dispatch-Task `esp_timer` initialisiert und erstellt wird. Diese Unterscheidung bleibt ausdrücklich offen, bis der genaue ESP-IDF-5.5-Link-/Init-Pfad für die verwendete API-Referenz nachgewiesen ist.
+
+- [ ] ESP-IDF-v5.5-Quellpfad für `esp_timer_get_time()` und die Systeminitialisierung von `esp_timer_init_os` gegeneinander prüfen.
+- [ ] Feststellen, ob die bloße Referenz auf `esp_timer_get_time()` die ESP Timer Callback-Task in diesem konkreten Build einbindet oder ob dafür zusätzliche Timer-API-/Init-Referenzen erforderlich sind.
+- [ ] Vollständige Branch-weite Suche nach Timer-APIs, Arduino `Ticker`, Hardwaretimer und Softwaretimer abschließen; dieser gezielte Dateisatz ist noch keine vollständige Quellbauminventur.
+- [ ] Laufzeit-Taskliste/Linkmap später durch den Nutzer-Build oder Hardwaremessung ergänzen; keine Task-Präsenz allein aus einem API-Namen ableiten.
+
+**Einordnung:** Die Suche bestätigt vorhandene Taskstarts in News, Weather, AudioCapture und StationLogoClient sowie GPIO-Interrupts am Encoder. Sie liefert noch keinen Nachweis für eine zusätzliche ESP-Timer-Callback-Task. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
