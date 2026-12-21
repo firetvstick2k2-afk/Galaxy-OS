@@ -152,6 +152,18 @@ bool RadioCore::setVolume(uint8_t volume) {
   return ready_ && tuner_.setVolume(volume);
 }
 
+bool RadioCore::captureAudioOutputState(TunerAudioOutputState& state) const {
+  return ready_ && tuner_.captureAudioOutputState(state);
+}
+
+bool RadioCore::setAudioOutputState(bool amplifierEnabled, bool muted) {
+  return ready_ && tuner_.setAudioOutputState(amplifierEnabled, muted);
+}
+
+bool RadioCore::restoreAudioOutputState(const TunerAudioOutputState& state) {
+  return ready_ && tuner_.restoreAudioOutputState(state);
+}
+
 bool RadioCore::setBandwidthChoice(uint8_t choice) {
   if (!ready_ || !tuner_.setBandwidthChoice(choice)) return false;
   snapshot_.generation = ++generation_;
