@@ -143,3 +143,15 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] Run #139 completed successfully for commit `81904fad809f030cb113535ada9e3e3907385fd0` (`perf(memory): remove duplicate News config storage`). Run #138 for the same commit attempt failed; #139 is the later successful run.
 - [x] Run #140 for commit `22da59234f7d27166421d26285c288999291c4c1` (`perf(memory): allocate FileManager entries on demand`) completed with `conclusion=success`; the Compile-only / esp32s3-ospi job, app-slot validation, firmware preparation and artifact upload all completed successfully. https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50882775743
 - [ ] Hardware validation remains user-run and must wait until the remaining non-decoder startup/memory audit is complete.
+
+
+## 11. MEM-13 – News snapshot lazy allocation
+
+- [x] Static audit confirmed the News worker is started only after Wi-Fi/data services are available and News is enabled with at least one configured feed.
+- [x] News snapshot storage is now allocated on demand by `NewsService::begin()`, tracked as internal 8-bit RAM under module `NewsSnapshot`; no snapshot buffer is embedded in the global service object during normal boot.
+- [x] Snapshot storage is retained across worker stops to preserve the last valid headlines; it is released if a newly allocated snapshot cannot be followed by successful task creation.
+- [x] Empty snapshot behavior is defined before allocation; reads return a default empty/stale value.
+- [ ] Verify the newest automatic Actions run for commits `7106037`, `6e56f71` and `05990ea`; the latest run is #143 and was still in progress at the time of this documentation update.
+- [ ] Hardware validation remains gated on completion of the remaining non-decoder startup/memory audit and successful compile verification.
+
+**Scope guard:** No decoder/audio, FTX/CW/RTTY, DSP, FFT/waterfall, task stack, queue, PSRAM, partition, bootloader or recovery implementation was changed.
