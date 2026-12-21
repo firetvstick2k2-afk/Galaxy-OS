@@ -247,3 +247,13 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - Damit ist der Service bereits mit der Menüseite verbunden; offen bleibt nicht die grundsätzliche Anbindung, sondern die gewünschte Löschbedienung und die bewusste Abweichung vom ATS-Mitteldruck-Verhalten.
 
 **Mini_OS-Quelle:** `firmware/ats-mini-os/ats-mini-os.ino`, Blob `7b9408c438c73670bf0f1a3288447396326510a6`, Setup/Memory-Dispatch/Long-Press; `MemoryService.cpp`, Blob `d51d7b08ed330e0341060cfdf5ced47e71efaa5a`.
+
+
+### Einordnung zur neuen ATS-Menümodell-Schicht
+
+- `MenuModelDefinitions.h` enthält `SPEICHER` in der korrekten ATS-Hauptmenüposition und markiert `OpenMemory` als implementierten Command.
+- Die Datei beschreibt ausdrücklich nur Daten: Das Menümodell dispatcht selbst keine Aktionen und rendert keine UI.
+- Der aktuell laufende Sketch verwendet weiterhin die Legacy-Seitenvariable `menuPage`; die Memory-Bedienung liegt dort auf Seite 22. Das ist eine vorhandene Funktion, aber noch kein Nachweis, dass die neue typisierte ATS-Menümodell-Schicht bereits den Runtime-Aufruf übernimmt.
+- Für die spätere Migration muss `MenuEntryId::MainMemory` / `CommandId::OpenMemory` gezielt auf den bestehenden Memory-Flow geroutet werden. Die Legacy-Funktion darf erst entfernt werden, wenn diese Verbindung vollständig und getestet ist.
+
+**Quellen:** Mini_OS `MenuModelDefinitions.h`, Blob `372c7059ced6aaad97eddb54ac03951211adf865`; `MenuModelIds.h`, Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`; `ats-mini-os.ino`, Blob `7b9408c438c73670bf0f1a3288447396326510a6`.
