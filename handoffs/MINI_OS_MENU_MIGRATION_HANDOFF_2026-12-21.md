@@ -391,11 +391,13 @@ ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. W
 
 ## 2026-12-21 – Verbindliche Testfreigabe erst nach vollständiger Fertigstellung
 
-**Entscheidung des Nutzers:** Es wird erst getestet, wenn die vollständige Mini_OS-Vorbereitung abgeschlossen ist. Das gilt ausdrücklich auch für Memory Management und den gesamten Boot-Bereich. Decoder-Portierungen sind von dieser Fertigstellungsbedingung ausgenommen.
+**Präzisierung des Nutzers zum Begriff Boot:** Gemeint sind ausschließlich die beim Firmwarestart initialisierten Dienste, Tasks und Worker (Startup-/Service-Lifecycle). Nicht gemeint sind Bootloader, Recovery-Image, Partitionstabelle, Flash-Offets oder Slot-Konfiguration. Diese Bereiche bleiben unabhängig davon unverändert und außerhalb dieses Arbeitsumfangs.
+
+**Entscheidung des Nutzers:** Es wird erst getestet, wenn die vollständige Mini_OS-Vorbereitung abgeschlossen ist. Das gilt ausdrücklich auch für Memory Management und den Start-/Lifecycle-Bereich der Dienste und Worker. Decoder-Portierungen sind von dieser Fertigstellungsbedingung ausgenommen.
 
 - [ ] ATS-Menüsystem einschließlich aller noch offenen Radio-/Settings-Parameter-Sidebars, ProgramScreen-/SpecialFlow-Ansichten, Navigation, Exit-/Restore-Verhalten und statischer Paritätsprüfung vollständig abschließen.
 - [ ] Memory Management vollständig abschließen und per Code-Review prüfen: Speicherlimits/Begrenzungen, Task-/Worker-Lebenszyklen, Stop-/Wait-Synchronisierung, Ressourcenfreigabe, Fehler-/Abbruchpfade sowie dokumentierte offene Risiken.
-- [ ] Boot-/Startup-/OTA-/Recovery-Pfade vollständig prüfen und alle offenen Korrekturen abschließen. Die bestehende Partitionstabelle, Flashgröße, App-Slot-Größen, Offsets, Bootloader- und Recovery-Konfiguration bleiben geschützt und dürfen nicht verändert werden.
+- [ ] Startup der Dienste/Worker vollständig prüfen: Initialisierungsreihenfolge und Abhängigkeiten, Task-Erzeugung und Fehlerbehandlung, Ressourcen-/Queue-/Semaphore-Lebensdauer, Start-/Stop-/Restart-Pfade und sauberes Herunterfahren bzw. Suspend/Resume. Decoder-Worker und geschützte Decoder-/Audio-/DSP-Pfade sind ausdrücklich ausgenommen.
 - [ ] Alle übrigen Nicht-Decoder-Module und Integrationspfade auf Vollständigkeit, Fehlerbehandlung und Seiteneffekte prüfen.
 - [ ] Abschlussreview: Code-Diff, Querverweise, statische Prüfungen und Dokumentation synchronisieren; keine unbelegten Aussagen zu Build- oder Hardwarestatus.
 - [ ] Erst nach Erledigung aller oben genannten Punkte eine gemeinsame Hardware-Testcheckliste erstellen und dem Nutzer zur Durchführung übergeben.
