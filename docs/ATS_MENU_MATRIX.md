@@ -799,3 +799,15 @@ Diese Darstellung ist ein erster Mini_OS-Adapter auf Basis der ATS-Referenz. Die
 
 Renderer-Commit: 55b2e261d639a4d734ca228e6540096e2b4b9e70
 DisplayDriver.cpp Blob-SHA: 70fdf0c43c3b50527b891135f58ff2ec3f956907
+
+
+## 2026-12-21 – Quick Menu / Long-Press Overlay
+
+The previously open “RadioSidebar während des Empfangs” task is clarified: the ATS interaction targeted here is the **Quick Menu**, not a second always-visible radio sidebar. ATS opens it with a long encoder press while the normal radio screen remains visible behind a centered overlay.
+
+- [x] Quick Menu overlay implemented in Mini_OS with theme-aware panel colors.
+- [x] Rotation wraps through six supported entries; short press opens the selected action; long press dismisses the overlay.
+- [x] Supported routes: Decoder → page 26; Volume → page 1 slider; Band → page 8; Modulation → page 16; Keypad → page 19; Settings → page 49.
+- [x] WEFAX excluded until a Mini_OS WEFAX runtime is available.
+- [x] Overlay is painted after the regular radio layout; signal/audio/decoder/waterfall code remains untouched.
+- [ ] Device test all entry routes and confirm overlay redraw behavior on each radio layout.

@@ -29,6 +29,33 @@ uint16_t BLACK=0x0000, WHITE=0xFFFF, GREEN=0x07E0, CYAN=0x07FF, DARK_GREEN=0x032
 uint8_t ftxWaterfallBuffer[58 * 304];
 void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(index); BLACK=p.background; WHITE=p.text; GREEN=p.accent; CYAN=p.secondary; DARK_GREEN=p.divider; YELLOW=p.warning; MUTED=p.muted; FREQ_COLOR=p.frequency; UNIT_COLOR=p.frequencyUnit; RDS_COLOR=p.radioText; }
 
+template <typename Canvas>
+void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
+  static const char* const labels[] = {"Decoder", "Volume", "Band", "Modulation", "Keypad", "Settings"};
+  const ThemePalette& palette = ThemeManager::at(themeIndex);
+  const int panelW = 224, panelH = 162;
+  const int x = (canvas.width() - panelW) / 2;
+  const int y = (canvas.height() - panelH) / 2;
+  canvas.fillRoundRect(x, y, panelW, panelH, 10, palette.background);
+  canvas.drawRoundRect(x, y, panelW, panelH, 10, palette.accent);
+  canvas.setTextDatum(MC_DATUM);
+  canvas.setFont(&lgfx::fonts::Font0);
+  canvas.setTextColor(palette.accent, palette.background);
+  canvas.drawString("QUICK MENU", x + panelW / 2, y + 13);
+  for (uint8_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i) {
+    const int rowY = y + 27 + i * 18;
+    if (i == selection) {
+      canvas.fillRoundRect(x + 8, rowY, panelW - 16, 18, 4, palette.secondary);
+      canvas.setTextColor(palette.background, palette.secondary);
+    } else {
+      canvas.setTextColor(palette.text, palette.background);
+    }
+    canvas.drawString(labels[i], x + panelW / 2, rowY + 9);
+  }
+  canvas.setTextColor(palette.muted, palette.background);
+  canvas.drawString("Drehen: Auswahl   Klick: Öffnen", x + panelW / 2, y + panelH - 12);
+}
+
 void germanAscii(const char* input, char* output, size_t capacity) {
   if (!output || !capacity) return;
   size_t out=0;
@@ -1401,12 +1428,12 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, const NewsService::Snapshot* newsSnapshot, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, const NewsService::Snapshot* newsSnapshot, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection) {
   if(!ready_)return;
   const uint32_t now=millis();
   const bool returningToRadio = !menuOpen && lastMenuOpen_;
   const bool menuStateChanged = menuOpen != lastMenuOpen_ || menuPage != lastMenuPage_ ||
-      menuSelection != lastMenuSelection_ || volume != lastMenuVolume_ || sliderAdjustmentActive != lastMenuSliderAdjustmentActive_ || bootLogEnabled != lastMenuBootLogEnabled_ || (fmLayout_ + (amLayout_ << 1)) != lastMenuLayout_ || brightness_ != lastMenuBrightness_ || themeIndex_ != lastMenuTheme_;
+      menuSelection != lastMenuSelection_ || quickMenuActive != lastQuickMenuActive_ || quickMenuSelection != lastQuickMenuSelection_ || volume != lastMenuVolume_ || sliderAdjustmentActive != lastMenuSliderAdjustmentActive_ || bootLogEnabled != lastMenuBootLogEnabled_ || (fmLayout_ + (amLayout_ << 1)) != lastMenuLayout_ || brightness_ != lastMenuBrightness_ || themeIndex_ != lastMenuTheme_;
   // Always force a complete redraw when leaving any menu. This is important
   // for the TEF and HJB renderers too, which use separate drawing paths.
   if (returningToRadio) lastGeneration_ = UINT32_MAX;
@@ -1427,6 +1454,8 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastMenuBrightness_=brightness_;
   lastMenuTheme_=themeIndex_;
   lastMenuBootLogEnabled_=bootLogEnabled;
+  lastQuickMenuActive_=quickMenuActive;
+  lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen) {
     if(menuPage>=30 && menuPage<=40){const uint8_t category=static_cast<uint8_t>(menuPage-30);if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,category,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,category,menuSelection);}return;}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
@@ -1496,6 +1525,9 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   draw(s,radioReady,wifiConnected,lastInputEvent,inputEventCount,
        logoLocked ? logoData : nullptr,logoLocked ? logoLength : 0,logoIsJpg,logoSearching,
        radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading, newsSnapshot);
+  // Paint after the normal layout so signal, decoder, audio and waterfall paths stay untouched.
+  if (quickMenuActive && !menuOpen)
+    drawQuickMenuOverlay(device_, themeIndex_, quickMenuSelection);
   if (logoLocked) logoClient->unlockLogo();
 }
 

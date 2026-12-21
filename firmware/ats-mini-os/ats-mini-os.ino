@@ -88,6 +88,9 @@ bool volumeSavePending = false;
 uint32_t encoderEventCount = 0;
 const char* lastEncoderEvent = "WAIT";
 bool menuOpen = false;
+bool quickMenuActive = false;
+uint8_t quickMenuSelection = 0;
+static constexpr uint8_t kQuickMenuItemCount = 6;
 bool sliderAdjustmentActive = false;
 bool bfoAdjustmentActive = false;
 bool bfoSavePending = false;
@@ -217,6 +220,66 @@ void closeMenuToRadio(const char* reason) {
   menuPage = 0;
   menuSelection = 0;
   Serial.printf("[MENU] returned to radio: %s\n", reason);
+}
+
+void quickMenuOpen() {
+  quickMenuActive = true;
+  quickMenuSelection = 0;
+  Serial.println("[QUICK MENU] opened");
+}
+void quickMenuClose() {
+  quickMenuActive = false;
+  Serial.println("[QUICK MENU] closed");
+}
+void quickMenuRotate(int16_t steps) {
+  int next = (static_cast<int>(quickMenuSelection) + steps) % kQuickMenuItemCount;
+  if (next < 0) next += kQuickMenuItemCount;
+  quickMenuSelection = static_cast<uint8_t>(next);
+}
+void quickMenuSelect() {
+  quickMenuActive = false;
+  menuOpen = true;
+  sliderAdjustmentActive = false;
+  atsSettingsReturnActive = false;
+  switch (quickMenuSelection) {
+    case 0: // Decoder
+      menuPage = 26;
+      menuSelection = 0;
+      lastDecoderPreviewSelection = -1;
+      break;
+    case 1: // Volume
+      menuPage = 1;
+      menuSelection = 1;
+      sliderAdjustmentActive = true;
+      break;
+    case 2: // Band
+      menuPage = 8;
+      menuSelection = static_cast<uint8_t>(radio.currentBandIndex() + 1);
+      break;
+    case 3: // Modulation
+      menuPage = 16;
+      switch (radio.snapshot().modulation) {
+        case RadioModulation::USB: menuSelection = 2; break;
+        case RadioModulation::LSB: menuSelection = 3; break;
+        default: menuSelection = 1; break;
+      }
+      break;
+    case 4: // Keypad
+      menuPage = 19;
+      menuSelection = 0;
+      frequencyKeypad.open(radio.snapshot());
+      break;
+    case 5: // Settings
+      menuPage = 49;
+      menuSelection = 0;
+      break;
+    default:
+      menuOpen = false;
+      break;
+  }
+  Serial.printf("[QUICK MENU] selected item=%u page=%u selection=%u\n",
+    static_cast<unsigned>(quickMenuSelection), static_cast<unsigned>(menuPage),
+    static_cast<unsigned>(menuSelection));
 }
 void suspendWifiForDecoder() {
   if (!wifiPausedForDecoder && !wifi.isOff()) {
@@ -765,6 +828,10 @@ void loop() {
         // adjustment always move one logical step per encoder detent.
         const int16_t rotationDelta = (menuOpen || bfoAdjustmentActive || frequencyCursorActive) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
+        if (quickMenuActive) {
+          quickMenuRotate(rotationDelta);
+          break;
+        }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
           if(menuPage==41) {
             if (menuSelection == 0 && !ftxUiState.autoScroll) {
@@ -894,6 +961,10 @@ void loop() {
       }
       case EncoderEventType::ShortPress:
         lastEncoderEvent = "SHORT";
+        if (quickMenuActive) {
+          quickMenuSelect();
+          break;
+        }
         if (bfoAdjustmentActive) {
           bfoAdjustmentActive = false;
           if (bfoSavePending) {
@@ -1500,7 +1571,9 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
-        if (bfoAdjustmentActive) {
+        if (quickMenuActive) {
+          quickMenuClose();
+        } else if (bfoAdjustmentActive) {
           bfoAdjustmentActive = false;
           if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
           bfoSavePending = false;
@@ -1566,6 +1639,15 @@ void loop() {
             menuSelection = 0;
             Serial.println("[MENU] closed via long press");
           }
+        } else if (!frequencyCursorActive) {
+          // Commit queued tuning before opening the overlay to avoid a delayed tune.
+          if (pendingTuneDelta != 0) {
+            const int32_t commitDelta = pendingTuneDelta;
+            pendingTuneDelta = 0;
+            if (radio.nextChannel(static_cast<int16_t>(constrain(commitDelta, -32767, 32767))))
+              display.notifyTuning();
+          }
+          quickMenuOpen();
         } else {
           Serial.println("[INPUT] long press (no action)");
         }
@@ -1704,7 +1786,7 @@ void loop() {
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
-  display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState);
+  display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
   const uint32_t now=millis();
   if(now-lastStatusMs>=2000) {
