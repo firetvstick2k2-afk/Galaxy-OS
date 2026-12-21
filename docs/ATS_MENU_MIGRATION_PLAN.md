@@ -868,3 +868,24 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Quelle:** `firmware/ats-mini-os/src/display/DisplayDriver.cpp`, Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`; Details in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.2.
 
+## 14.20 Command-Mapping vollständig geprüft und Pilot ausgewählt
+
+- [x] Alle Hauptmenü-Commands mit Legacy-Seiten und tatsächlichen Klickpfaden abgeglichen.
+- [x] Programme-, Decoder- und RF-Monitor-Commands geprüft.
+- [x] UI-Layout- und Settings-Commands geprüft.
+- [x] Legacy-Spezialseiten 18–28, 30+ und 41–45 berücksichtigt.
+- [x] Echte Entsprechung von bloß ähnlicher Funktion getrennt: z. B. Frequenz-Keypad ≠ Frequency Line, EiBi-Download ≠ EiBi ON AIR, AVC ≠ Auto-Volume, Scanner ≠ VHF-Spektrum, Boot-Log ≠ ATS-Diagnose-Log.
+- [x] Dynamische Seiten und zusammengelegte Mini_OS-Dialoge dokumentiert; Seite 11 und Seite 25 dürfen nicht pauschal einem einzelnen Command zugeordnet werden.
+- [x] Pilotkandidat festgelegt: `MainBack` (stabile ID) → `CommandId::Back` → vorhandenes `closeMenuToRadio()`.
+- [ ] Menü-Katalog und Lookup nach stabilen IDs implementieren.
+- [ ] Parent-/Availability-/Kind-Prüfung in Adapter integrieren.
+- [ ] Pilot-Routing implementieren, ohne Legacy-Menü zu entfernen.
+- [ ] Build und Hardwareprüfung durch den Nutzer.
+
+**Pilotbegründung:** Der Zurück-Pfad ändert keine Radio- oder Speicherzustände und hat bereits eine eindeutige Legacy-Aktion. Der Adapter darf die Auswahl nicht über Arrayindex oder numerische Menüposition ableiten.
+
+**Detailmapping:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3.  
+**Quellen:** `MenuModelIds.h`, `MenuModelDefinitions.h`, `ats-mini-os.ino`, `DisplayDriver.cpp` (Blob-SHAs im Abschnitt 14.3).
+
+**Status:** Recherche und Dokumentation abgeschlossen; Runtime-Implementierung noch nicht begonnen.
+
