@@ -111,8 +111,12 @@ bool WifiClient::ensureStarted() {
 }
 
 void WifiClient::stopDataWorkers() {
-  if (newsService_) newsService_->stop();
-  if (weatherService_) weatherService_->stop();
+  // Request both workers to stop before waiting so their in-flight network
+  // operations wind down concurrently rather than one after the other.
+  if (newsService_) newsService_->requestStop();
+  if (weatherService_) weatherService_->requestStop();
+  if (newsService_) newsService_->waitForStop();
+  if (weatherService_) weatherService_->waitForStop();
   newsWorkerStarted_ = false;
   weatherWorkerStarted_ = false;
 }
