@@ -360,7 +360,7 @@ Workflow-Status zum Dokumentationszeitpunkt: Runs #124–#126 erfolgreich; #127�
 - [x] SettingsPopup-Adapter für WLAN, Themes, CPU-Profil und DSP-Patches.
 - [x] Bandgrenzen und aktuelle Frequenz im Band-Popup.
 - [x] Aktive WLAN-/Theme-Auswahl markiert.
-- [x] ATS Quick Menu als Long-Press-Overlay portiert; Hardware-/Runtime-Validierung bleibt offen.
+- [ ] ATS-Parameter-Sidebars aus `drawSideBar()` sind ein eigener offener Port; sie sind nicht das Quick Menu.
 - [ ] Popup-Livewerte und vollständige Encoder-/Klick-Interaktion weiter angleichen.
 - [ ] ProgramScreen/SpecialFlow-Parität weiter vervollständigen.
 
@@ -380,3 +380,5 @@ ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. W
 - [x] Overlay wird nach dem normalen Radio-Layout gezeichnet; Decoder-/Audio-/DSP-/Waterfallpfade bleiben unangetastet.
 - [ ] Live-Test am Gerät: Quick Menu öffnen, alle sechs Einträge anwählen, Overlay schließen und Radio-Refresh prüfen.
 - [ ] Danach übrige ProgramScreen-/SpecialFlow-Ansichten und vollständige Encoder-/Restore-Matrix weiterbearbeiten.
+
+- [ ] Separate ATS-Parameter-Sidebars (`drawSideBar()`) for radio/settings commands remain to be ported; the Long-Press Quick Menu is complete as a separate interaction.

@@ -1014,7 +1014,7 @@ Die ATS-Referenz bleibt read-only. Der Runtime-Pilot bildet die FullScreenList-S
 - [x] WLAN-/Theme-Popup markiert die aktive Auswahl.
 - [x] Lautstärke und Helligkeit behalten eigene Slider-Popups.
 - [ ] Popup-Werte und Interaktionen vollständig gegen die ATS-Livewerte abgleichen; aktuelle Adapter zeigen je nach Seite vor allem die ausgewählte Option.
-- [ ] Kompakte RadioSidebar während des normalen Radioempfangs portieren. Das ist ein eigener Interaktionszustand und noch nicht umgesetzt.
+- [ ] ATS-Parameter-Sidebars (`drawSideBar`) für einzelne Radio-/Settings-Commands portieren und mit dem Command-State verknüpfen. Diese sind von Quick Menu (Long-Press-Overlay) getrennt.
 - [ ] ProgramScreen/SpecialFlow für Dual RX, Scanner, Decoder, Wetter und Mondkalender weiter angleichen.
 
 Die ATS-Referenzfunktionen drawRadioMenuPopup und drawSettingsPopup wurden gefunden und ausgewertet; Mini_OS besitzt jetzt erste passende Popup-Adapter. Die kompakte drawSideBar-Ansicht und die dazugehörige ATS-Kommando-/Encoder-Zustandsmaschine bleiben offen.

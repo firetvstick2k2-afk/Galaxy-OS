@@ -811,3 +811,5 @@ The previously open “RadioSidebar während des Empfangs” task is clarified: 
 - [x] WEFAX excluded until a Mini_OS WEFAX runtime is available.
 - [x] Overlay is painted after the regular radio layout; signal/audio/decoder/waterfall code remains untouched.
 - [ ] Device test all entry routes and confirm overlay redraw behavior on each radio layout.
+
+- [ ] ATS-command-specific RadioSidebar cards from `drawSideBar()` are a separate remaining task; do not confuse them with the now-ported Long-Press Quick Menu.
