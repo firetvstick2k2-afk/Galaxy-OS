@@ -70,7 +70,7 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [ ] Prüfen, ob `esp_timer_init_os` im konkreten Firmwareimage gelinkt und ausgeführt wird. Ohne Linkmap/Runtime-Taskliste nicht als garantierten Task-Baselineposten behandeln.
 - [ ] Prüfen, ob FreeRTOS `Tmr Svc` im konkreten Image tatsächlich erzeugt wird. Kconfig-/Linkhinweise allein sind kein Laufzeitnachweis.
 - [ ] Tatsächliche Taskliste, Tasknamen, Prioritäten, Core-Zuordnung und Stack-High-Water-Marks später durch einen vom Nutzer ausgeführten Build bzw. Hardwaremessung erfassen. Keine Builds selbst starten.
-- [ ] ATS Mini Dev `initVfo()` bis zum tatsächlichen Funktionskörper und seinen Seiteneffekten zurückverfolgen. Aufruf und Deklaration sind bekannt; Implementierung bleibt offen.
+- [x] ATS Mini Dev `initVfo()` bis zum tatsächlichen Funktionskörper und den sichtbaren Anwendungscode-Seiteneffekten zurückverfolgt; siehe VFO-Abschnitt weiter unten.
 - [ ] Weitere globale Konstruktoren, statische Ressourcen, Callbacks, dynamische Allokationen und Ressourcenfreigaben vollständig gegen die rekursive Quellbauminventur abgleichen.
 - [ ] Phase-1-Abschlussbericht mit bestätigten, bedingten und noch nicht messbaren Befunden erstellen.
 
@@ -134,3 +134,15 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [ ] Exakte Paket-`sdkconfig`, Linkmap und reale Task-/Stackwerte bleiben ohne Build bzw. Hardwaremessung offen.
 
 **Sicherheit:** Keine Firmwarequelle geändert. Kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – ATS VFO-Initialisierung lokalisiert (2026-12-21)
+
+- [x] Tatsächliche Definition von `initVfo()` gefunden: `ats-mini/Menu_german.cpp.src`, Zeilen 978–990, Blob `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- [x] Build-Einbindung geklärt: ATS-Workflow kopiert die deutsche Quelldatei vor dem Compile nach `Menu.cpp`.
+- [x] Persistenzreihenfolge nachvollzogen: `prefsLoad(SAVE_BANDS|SAVE_VERIFY)` lädt VFO-Slots/aktiven Slot vor `initVfo()`.
+- [x] Beide Pfade der VFO-Initialisierung und die sichtbaren Seiteneffekte über `selectBand()`, `loadDSPPatch()`, `useBand()` und verzögertes `prefsRequestSave()` dokumentiert.
+- [x] In den geprüften Anwendungscodepfaden keinen eigenen Task-/Timer-/Interruptstart gefunden.
+- [ ] Interne SI4735-Bibliotheksaufrufe bleiben bis zur Festlegung einer unveränderlichen Upstream-Revision separat zu prüfen.
+
+**Details:** siehe `docs/DEPENDENCY_AUDIT.md`, Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“.
