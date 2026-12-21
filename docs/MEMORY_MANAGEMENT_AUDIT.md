@@ -395,3 +395,21 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 - [ ] Resume-Test: Worker nach WLAN-Neustart erneut starten und keine doppelten News-Tasks erzeugen.
 
 **Timeouts:** Weather: HTTPClient-Connect-Standard 5.000 ms im Core 3.3.12, Read-Timeout 8.000 ms. News: Connect 5.000 ms, Read 5.000 ms. Die Arduino-API `WiFi.hostByName()` bietet hier keinen eigenen Timeout-Parameter; die DNS-Auflösung folgt dem internen lwIP-Resolver. Die Completion-Wartephase bleibt deshalb bewusst `portMAX_DELAY`: WLAN wird nicht abgeschaltet, solange ein Worker noch Netzwerkressourcen verwendet. Die reale DNS-Abbruchlatenz muss auf Hardware geprüft werden.
+
+  
+## Hardware-Referenz: Dual-Boot-Slots und Recovery-Schutz (Nutzerangaben/Fotos, 2026-12-21)
+
+Die auf dem Gerät angezeigte Partitionstabelle bestätigt zwei gleich große App-Slots:
+
+- `app0`: Start `0x010000`, Größe **3584 KB**.
+- `app1`: Start `0x390000`, Größe **3584 KB**.
+- Damit beträgt die feste Obergrenze je Slot **3.670.016 Byte**.
+- Die übrigen angezeigten Partitionen: nvs 20 KB, otadata 8 KB, ffat 1344 KB, recovery 1664 KB, littlefs 5716 KB, rec_settings 32 KB, settings 128 KB, coredump 128 KB.
+
+**Vom Nutzer bestätigtes Recovery-Verhalten:** Ein Image oberhalb der vorhandenen App-Slotgröße wird vor dem eigentlichen Flashen abgewiesen. Ebenso wird ein Image mit unpassender 16-MB-FlashSize-Konfiguration auf dem für 8 MB vorgesehenen Gerät vor dem Schreiben abgewiesen. Das ist eine wertvolle zusätzliche Schutzschicht gegen unpassende Images.
+
+- [x] Tatsächliche Slotgrößen anhand der Gerätefotos dokumentiert.
+- [x] Recovery-Preflight-Verhalten als Nutzer-Hardwarebeobachtung dokumentiert.
+- [ ] Implementierung der Recovery-Prüfung bei Gelegenheit separat anhand des Recovery-Quellcodes verifizieren.
+
+**Nicht verhandelbar:** Keine Änderung an Partitionstabelle, Slotgrößen, Startadressen, Flash-Offsets, DualBoot, Bootloader oder Recovery. Die Compile-/Image-Prüfung bleibt zusätzlich bestehen und muss die feste Grenze von 3584 KB je Slot verwenden. Ein zu großes Image wird durch Code-/Build-Optimierung verkleinert; die Partition wird nicht vergrößert. Die falsche FlashSize-Konfiguration wird korrigiert; es wird nicht auf 16 MB umgestellt.
