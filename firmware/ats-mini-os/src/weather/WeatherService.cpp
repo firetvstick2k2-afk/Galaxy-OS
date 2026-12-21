@@ -39,14 +39,14 @@ public:
     if (current > limit_ || size > limit_ - current) return 0;
 
     const size_t required = current + size;
-    if (required > target_.capacity()) {
-      size_t nextCapacity = target_.capacity();
-      if (nextCapacity < 256) nextCapacity = 256;
+    if (required > reservedCapacity_) {
+      size_t nextCapacity = reservedCapacity_ < 256 ? 256 : reservedCapacity_;
       while (nextCapacity < required) {
         const size_t doubled = nextCapacity * 2;
         nextCapacity = doubled > limit_ ? limit_ : doubled;
       }
       if (!target_.reserve(static_cast<unsigned int>(nextCapacity))) return 0;
+      reservedCapacity_ = nextCapacity;
     }
 
     return target_.concat(data, static_cast<unsigned int>(size)) ? size : 0;
@@ -55,6 +55,7 @@ public:
 private:
   String& target_;
   const size_t limit_;
+  size_t reservedCapacity_ = 0;
 };
 
 int32_t civilDayNumber(int year, unsigned month, unsigned day) {
