@@ -362,3 +362,13 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 
 - [x] Run #112 (`50854973208`) erfolgreich: `Compile-only / esp32s3-ospi` abgeschlossen mit `success`.
 - [ ] Hardwaretests für Body-Grenze, Heap/Largest-Block und Weather-Stack-HWM.
+
+
+### MEM-10 – ATS-Referenzvergleich (2026-12-21)
+
+- ATS `WeatherService` besitzt `SemaphoreHandle_t workerStopped_`. `taskEntry()` signalisiert das Semaphore nach Rückkehr aus `taskLoop()`; `stop()` wartet mit `xSemaphoreTake(..., portMAX_DELAY)` auf diese Completion, bevor es das Semaphore freigibt und zurückkehrt.
+- ATS prüft `stopRequested_` in `taskLoop()` sowie in `fetchJson()` vor dem HTTP-Aufbau, nach `GET()` und nach dem Body-Lesen. Ein bereits blockierender Netzwerkaufruf wird nicht gewaltsam beendet; der Stop wartet auf dessen Rückkehr.
+- ATS setzt 3-Sekunden-Timeouts, Mini_OS 8 Sekunden. Die ATS-Warte-/Completion-Semantik ist der relevante übernehmbare Mechanismus; die Timeout-Differenz bleibt eine separate Verfügbarkeitsentscheidung.
+- ATS enthält im geprüften Referenzbaum keinen NewsService. Für News muss Mini_OS eine eigene Completion-Synchronisation analog zum Prinzip des WeatherService entwickeln.
+
+**Entwurfsrichtung, noch nicht implementiert:** WLAN darf erst abgeschaltet werden, wenn beide Nicht-Decoder-Worker ihre Netzwerk-/Parserressourcen freigegeben und Completion signalisiert haben. Keine erzwungene Task-Löschung und keine Änderung an Decoder/AudioCapture.
