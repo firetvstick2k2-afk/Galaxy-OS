@@ -125,15 +125,16 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - `NewsService::Snapshot` and Weather's published `Snapshot` are fixed-size value objects.
 - `BootDiagnostics::printf` uses a fixed 512-byte local formatting buffer and a mutex-protected log file.
 
-## 5. Recommended implementation order (no code changes made yet)
+## 5. Aktuelle Reihenfolge und Abgrenzung
 
-- [x] MEM-01: narrow WeatherService response/JSON lifetimes and add stage heap diagnostics; runtime verification pending.
-- [ ] MEM-02: compare ATS Mini Dev FTX allocation/lifecycle implementation first; then expose PSRAM allocation totals if the port does not already provide equivalent accounting.
-- [ ] MEM-05: add per-task stack high-water instrumentation for AudioCapture, FTX, Weather, News and logo lookup.
-- [x] MEM-03: FTX worker/queue/mutex lifecycle now has cooperative stop and completion-gated release; runtime heap/stack verification remains open.
-- [x] MEM-04: AudioCapture sampler now self-stops after the final subscriber leaves, with lifecycle-mutex synchronization; runtime heap/stack verification remains open.
-- [ ] MEM-06/07: measure News TLS/parser and logo temporary-copy peaks; optimize only if measurements show pressure.
-- [ ] Run no build or GitHub Actions from this workflow. User performs manual build/runtime tests and shares logs for verification.
+- [x] MEM-01: WeatherService-Response-/JSON-Lebensdauer eingegrenzt und Phasen-Heapdiagnostik ergänzt; Runtime-Verifikation steht aus.
+- [x] MEM-03: FTX-Worker/Queue/Mutex-Lifecycle besitzt bereits kooperativen Stop und Completion-gesteuerte Freigabe. **Für die aktuelle Optimierungsphase eingefroren; keine weiteren Änderungen.**
+- [x] MEM-04: AudioCapture-Sampler beendet sich nach dem letzten Subscriber selbst und synchronisiert den Lifecycle über einen Mutex. **Für die aktuelle Optimierungsphase eingefroren; keine weiteren Änderungen.**
+- [ ] MEM-02: FTX-DSP-/PSRAM-Instrumentierung ist Decoder-intern und daher ausdrücklich zurückgestellt; keine Änderung im aktuellen Nicht-Decoder-Scope.
+- [ ] MEM-05: Stack-HWM nur für Nicht-Decoder-Tasks (z. B. Weather, News, StationLogo und weitere Systemdienste) ergänzen. AudioCapture-/FTX-Task-Instrumentierung bleibt zurückgestellt.
+- [ ] MEM-06/07: News-TLS/Parser- und Logo-Temporärkopie-Spitzen messen; nur bei nachgewiesenem Druck optimieren.
+- [ ] Nicht-Decoder-Module, globale Ressourcen, Bibliotheks-/Framework-Tasks und Boot-/Suspend-/Resume-Lifecycle vervollständigen.
+- [ ] Nutzer führt spätere Hardwaretests durch und stellt Messlogs zur Auswertung bereit; keine ungeprüften Stabilitätsbehauptungen.
 
 ## 6. Verification status
 
@@ -146,15 +147,15 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [ ] Runtime heap/functional verification for MEM-01 pending.
 
 
-## ATS Mini Dev 1:1 Port – Memorymanagement-Vergleich (Nutzerhinweis, 2026-12-21)
+## ATS Mini Dev 1:1 Port – Decoder-/AudioCapture-Abgrenzung
 
-- [x] Nutzerhinweis aufgenommen: Verbesserungen aus dem 1:1-Port können MEM-02 (FTX-PSRAM), MEM-03 (FTX worker/queue/mutex) und MEM-04 (AudioCapture task lifecycle) bereits mitbringen.
-- [ ] Vor Änderungen an MEM-02 bis MEM-04 die entsprechenden ATS Mini Dev Quellmodule auf Branch development direkt mit Mini_OS vergleichen.
-- [ ] Pro Punkt dokumentieren, ob ATS Mini Dev bereits eine bessere Lösung enthält, ob Mini_OS besser ist oder ob eine gezielte Kombination sinnvoll ist.
-- [ ] Keine doppelte Instrumentierung oder Lifecycle-Änderung implementieren, wenn der 1:1-Port denselben Vorteil bereits mitbringt.
-- [ ] Bestehende Mini_OS-Vorteile erhalten; keine Änderung allein zur Codeangleichung.
+- [x] Nutzerentscheidung aufgenommen: Decoder-Worker und AudioCapture bleiben aus der aktuellen allgemeinen Speicheroptimierung heraus.
+- [x] Vorhandene ATS-Lifecycle-Übernahmen für FTX und AudioCapture werden nicht erneut verändert.
+- [ ] Späterer Quellvergleich mit ATS Mini Dev dient ausschließlich der Bestätigung und Dokumentation der Integrationskonformität.
+- [ ] Keine Änderung an FTX-PSRAM-Allokation, Worker-/Queue-/Mutex-Lifecycle oder AudioCapture-Task ohne gesonderte Nutzerfreigabe.
+- [ ] Decoderbezogene Stack-Messung/Instrumentierung erst im späteren Decoder-Integrationsabschnitt prüfen, nicht in der aktuellen Nicht-Decoder-Optimierung.
 
-**Status:** Vergleich vorgemerkt; keine Verbesserung für MEM-02/03/04 ohne Quellvergleich behauptet.
+**Status:** Decoder-/AudioCapture-Bereich eingefroren. Aktuelle Arbeit betrifft ausschließlich die Nicht-Decoder-Dienste und das allgemeine System.
 
 
 ## FT8-Port – Memory-Integration nach Codeabgleich (2026-12-21)
@@ -188,7 +189,7 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [x] FTX-Worker: kooperativer Stop-Request, Queue-Wakeup und Completion-Semaphore; Queue/Mutexes/Semaphore werden erst nach Workerende freigegeben.
 - [x] Fehlgeschlagene FTX-Teilstarts rufen jetzt exit() auf und geben die angelegten Ressourcen nach Worker-Completion frei.
 - [ ] MEM-03/MEM-04 Laufzeitbilanz (Heap/PSRAM, Taskzahl, Stack-HWM) nach Start/Stop bleibt offen; Quellcode allein belegt keine tatsächlichen Laufzeitwerte.
-- [ ] FTX-Worker- und AudioCapture-Stack-HWM unter realer Decoderlast erfassen.
+- [ ] FTX-Worker- und AudioCapture-Stack-HWM unter realer Decoderlast erfassen (zurückgestellt bis zur späteren Decoder-Integrationsprüfung; nicht Teil der aktuellen Optimierungsphase).
 - [x] News-/Weather-Worker beim WLAN-Suspend kooperativ stoppen und ihre Task-Stacks nach Rückkehr aus Netzwerkaufrufen freigeben; Framework-/lwIP-Tasks bleiben davon unberührt.
 
 **Abgrenzung:** Die alten MEM-03/MEM-04 Risikoformulierungen sind als historische Vor-Port-Analyse zu lesen, nicht als Beschreibung des aktuellen ATS-portierten Quellstands.

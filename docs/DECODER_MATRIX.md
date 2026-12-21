@@ -5,11 +5,14 @@
 **Referenzprojekt:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`  
 **Zweck:** Decoder-Bestand vergleichen und den Analyseumfang gemäß Nutzerentscheidung festlegen.
 
-## Verbindliche Regel
+## Verbindliche Regel und aktuelle Arbeitsgrenze
 
 - Decoder, die ATS Mini Dev bereits enthält, werden später möglichst vollständig aus ATS Mini Dev nach Mini_OS übernommen. Die alte Mini_OS-Implementierung wird nicht weiter tiefgehend als Reparaturziel analysiert.
-- Decoder, die nur Mini_OS enthält, bleiben im Stabilitätsaudit und müssen vollständig auf Speicher, Stack, Heap/PSRAM, Tasks, Synchronisation und Ressourcen-Lifecycle geprüft werden.
-- Nach der Migration werden alle übernommenen Decoder im Mini_OS-Integrationskontext geprüft. Das umfasst insbesondere Audioquelle/Fan-out, Hardwaregrenzen, Task-Lifecycle und Speicherverhalten.
+- **Aktuell werden sämtliche Decoder-Worker und ihr Ressourcenverhalten aus der allgemeinen Memory-Optimierung herausgehalten.** Das betrifft insbesondere FT8/FT4 (FTX), CW und RTTY sowie später NAVTEX/WEFAX.
+- Der gemeinsam genutzte `AudioCaptureService` bleibt in dieser Phase ebenfalls unangetastet, da er Teil der Decoder-Audioaufnahme und Subscriber-Kette ist.
+- Die bereits portierten ATS-Lifecycle-Mechanismen für AudioCapture und FTX werden nicht erneut umgebaut. Ein späterer ATS-Quellvergleich ist eine reine Integrations-/Konformitätsprüfung und keine automatische Änderungsfreigabe.
+- Decoder, die nur Mini_OS enthält, würden nur nach ausdrücklicher neuer Entscheidung in einen separaten Audit aufgenommen; aktuell wurde kein solcher exklusiver Decoder festgestellt.
+- Nach der späteren Migration werden die übernommenen Decoder im Mini_OS-Integrationskontext geprüft. Das umfasst Audioquelle/Fan-out und Hardwaregrenzen; Worker-/Lifecycle-Änderungen bleiben auf notwendige, dokumentierte Integrationsanpassungen begrenzt.
 - Keine parallele alte/neue Decoderimplementierung und kein Fallback auf den alten Mini_OS-Decoder.
 - „1:1“ bezieht sich auf die ATS-Decoderlogik und deren zugehörige Lifecycle-/Ressourcenverwaltung. Notwendige Anpassungen an Mini_OS-Hardware, Audio-Bus, APIs und UI werden als Integrationsänderungen separat dokumentiert.
 
@@ -42,7 +45,7 @@ Damit ergibt sich aktuell:
 
 ## Konsequenz für die laufende Stabilitätsinventur
 
-Die Decoder-Altimplementierungen CW, FTX und RTTY werden nicht weiter als eigenständige Reparaturprojekte analysiert. Die bereits dokumentierten Befunde bleiben als Migrationshinweise erhalten. Die Phase-1-Arbeit konzentriert sich wieder auf die übrigen Mini_OS-Services, Worker, globale Ressourcen, Bibliotheks-/Treiber-Nebenwirkungen und Boot-Lifecycle.
+Die Decoder-Altimplementierungen CW, FTX und RTTY werden nicht weiter als eigenständige Reparaturprojekte analysiert. Ebenso werden die bereits portierten Decoder-Worker-Lifecycles und der AudioCapture-Lifecycle in der aktuellen Optimierungsphase nicht verändert. Die Phase-1-Arbeit konzentriert sich ausschließlich auf die übrigen Mini_OS-Services, Worker, globale Ressourcen, Bibliotheks-/Treiber-Nebenwirkungen und Boot-Lifecycle.
 
 Besondere Klarstellung: Der zuvor dokumentierte FM-Audio-FFT-Stackbedarf gehört zum separaten `FmAudioFftService` und wird durch die Decoder-Migration nicht automatisch beseitigt. Dieser Punkt bleibt Teil der Mini_OS-Stabilitätsinventur.
 

@@ -7,16 +7,22 @@
 ## Aktuell gültige Reihenfolge
 
 - [ ] **1. Vollständige Start- und Modul-Inventur (Quellbaum vollständig erfasst; technische Abschlussprüfung läuft):** Rekursiver Git-Tree ist vollständig geprüft (`truncated=false`); 115 Firmware-Quell-/Headerdateien sind mit Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` erfasst. Direkte Anwendungscode-Task-/Timerpfade und wesentliche Boot-/Worker-Lifecycles sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, effektive OSPI-/QSPI-SDK-Konfiguration und Link-/Runtime-Nachweise.
-- [ ] **2. Audio-Capture:** Den AudioCaptureService nach dem bewährten Lifecycle-Prinzip aus ATS Mini Dev umbauen: bedarfsgerechter Start beim ersten Subscriber und kontrollierte Selbstbeendigung, wenn keine Subscriber mehr vorhanden sind. Race Conditions beim gleichzeitigen Subscribe/Shutdown absichern.
-- [ ] **3. FTX:** FTX-Worker mit kooperativem Stop-Request, Queue-Wakeup, Completion-Synchronisation und sicherer Ressourcenfreigabe versehen. Ressourcen bei nicht bestätigtem Worker-Ende nicht voreilig löschen.
-- [ ] **4. Weather und News:** Beide Worker mit kontrolliertem Shutdown und sicherer Wiederstartbarkeit ausstatten. WLAN-Suspend/Resume und die tatsächliche Abhängigkeit der Dienste berücksichtigen.
-- [ ] **5. Speicher- und Stack-Messungen:** Task-Stack-High-Water-Marks, Task-Anzahl, Lifecycle-Ereignisse sowie internen Heap, Largest Block und PSRAM vor/nach Start und Stop erfassen.
+- [ ] **2. Nicht-Decoder-Dienste und Worker:** Weather/News, StationLogoClient sowie weitere nicht zu Decoder-/Audio-Capture-Pfaden gehörende Dienste auf Start/Stop, Wiederstart, Ressourcenbesitz und Fehlerpfade prüfen. Bereits umgesetzte Weather-/News-Lifecycle-Verbesserungen nur noch verifizieren, nicht ohne Messbefund erneut umbauen.
+- [ ] **3. Allgemeines Speicherverhalten:** Globale und modulweite RAM-/PSRAM-Puffer, Heap-Spitzen, Fragmentierung, temporäre Strings/JSON/HTTP-Daten sowie Freigabepfade außerhalb der Decoder untersuchen.
+- [ ] **4. Systemweites Monitoring:** Task-Anzahl und Stack-High-Water-Marks der relevanten Nicht-Decoder-Tasks sowie freien internen Heap, Largest Block und PSRAM erfassen. Decoder-Worker dabei nicht verändern oder instrumentieren.
+- [ ] **5. Hardware-Verifikation:** Nach Abschluss der nicht decoderbezogenen Änderungen reproduzierbare Start-/Stop-/Suspend-/Resume-Abläufe testen und Messwerte vergleichen.
 
-## Zwischeninfo für die spätere Decoder-Arbeit
+## Verbindliche Abgrenzung – Decoder und Audio-Capture bleiben unangetastet
 
-Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später durch die bereits überarbeiteten Decoder aus `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, möglichst vollständig 1:1 ersetzt werden. Dazu gehören die jeweilige Decoderlogik, Hilfsdateien, Worker-Lifecycle-Implementierung und Ressourcenverwaltung. Notwendige Anpassungen sollen auf die Mini_OS-Integrationsschicht begrenzt und dokumentiert werden.
+Die Worker und Ressourcenpfade der Decoder (u. a. FT8/FT4, CW, RTTY sowie später NAVTEX/WEFAX) sind ausdrücklich **nicht** Teil der aktuellen allgemeinen Memory-Optimierung. Gleiches gilt für den gemeinsam genutzten `AudioCaptureService`, soweit er die Decoder-Audioaufnahme und deren Subscriber bedient.
 
-**Diese Decoder-Austauschaktion ist ausdrücklich nicht der nächste Arbeitsschritt.** Sie wird erst nach der oben festgelegten Stabilitätsarbeit und nach gesonderter Datei-/Abhängigkeits-Gegenüberstellung angegangen.
+- Keine Lifecycle-Umbauten, Stop-/Restart-Änderungen oder neue Task-Instrumentierung an Decoder-Workern.
+- Keine Änderung an Decoder-Queues, Mutexes, Completion-Synchronisation, DSP-/PSRAM-Allokationen oder zeitkritischen Signal-/Waterfall-Pfaden.
+- Bereits aus ATS Mini Dev übernommene Lifecycle-Mechanismen bleiben bestehen; sie werden nicht ein zweites Mal optimiert.
+- Ein späterer Quellvergleich mit ATS Mini Dev dient nur dazu, die Übereinstimmung und Integrationsgrenzen zu bestätigen. Abweichungen werden zunächst dokumentiert; Änderungen erfolgen nur als Teil des ausdrücklich geplanten Decoder-Ports bzw. nach gesonderter Freigabe.
+- Reine Build-Kompatibilitätskorrekturen an FTX-Dateien (wie Canvas-Overload und Makro-Isolation) sind keine Freigabe für Lifecycle- oder Speicherumbauten.
+
+Die Decoder sollen später möglichst vollständig samt bewährtem Worker-Verhalten aus `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, übernommen werden. Die aktuelle Stabilitätsarbeit konzentriert sich ausschließlich auf das System und die Nicht-Decoder-Dienste rundherum.
 
 ## Arbeitsregeln
 
@@ -47,10 +53,10 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [x] Reihenfolge der nächsten Arbeiten vom Nutzer bestätigt.
 - [x] Decoder-1:1-Austausch als spätere Zielvorgabe festgehalten, ohne die aktuelle Reihenfolge zu ändern.
 - [ ] Modul-Inventur abgeschlossen.
-- [ ] Audio-Capture-Lifecycle umgesetzt.
-- [ ] FTX-Shutdown umgesetzt.
-- [ ] Weather-/News-Shutdown umgesetzt.
-- [ ] Speicher-/Stack-Messungen ergänzt.
+- [x] AudioCapture-/FTX-Lifecycle-Port bereits im Quellstand vorhanden; für die aktuelle Optimierungsphase ausdrücklich eingefroren.
+- [x] Decoder-Worker und Audio-Capture als Änderungsbereich ausgeschlossen.
+- [ ] Nicht-Decoder-Inventur und offene Weather-/News-/Logo-/Systempfade abschließen.
+- [ ] Systemweites Speicher-/Stack-Monitoring außerhalb der Decoder ergänzen.
 - [ ] Nutzer-Build und Hardwaretests ausgewertet.
 
 **Aktueller technischer Stand:** Noch keine Codeänderungen aus dieser Arbeitsreihenfolge. Kein Build, keine Actions, kein Flash.
@@ -536,8 +542,8 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [x] Partitionierung/DualBoot ausdrücklich aus dem Arbeitsumfang entfernt; keine Änderungen daran.
 - [x] MEM-01 Weather-Speicherlebensdauer isoliert verbessert: Request-/JSON-Objekte in getrennte Scopes verschoben, Antwort-Strings nach Deserialisierung freigegeben und Stage-Heap-Diagnostik ergänzt (Commit e48e1e0df71467b69ed19ae266053f7cfe41922c).
 - [ ] MEM-01 Runtime-/Funktionsprüfung durch Nutzer-Build und Gerätelog; hier wurde kein Build/Actions-Run gestartet.
-- [ ] Vor MEM-02/03/04 ATS Mini Dev auf Branch development 1:1 gegen FTX-PSRAM-Allokationen, FTX-Worker-/Queue-/Mutex-Lifecycle und AudioCapture-Worker-Lifecycle vergleichen.
-- [ ] Resident-vs.-release Entscheidung für FTX und AudioCapture vor Lifecycle-Codeänderungen festlegen.
+- [x] Nutzerentscheidung festgehalten: MEM-02/03/04 und AudioCapture-/FTX-Worker sind kein aktueller Optimierungsauftrag; keine weiteren Lifecycle- oder Decoder-Speicheränderungen.
+- [ ] Späterer ATS-Quellvergleich für Decoder/AudioCapture nur als Integrationsprüfung dokumentieren; keine Änderungen allein wegen Abweichungen ohne gesonderte Freigabe.
 
 
 
