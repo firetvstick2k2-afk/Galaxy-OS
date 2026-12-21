@@ -667,3 +667,19 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [x] Radio-Commands, Settings-Commands und Programm-Commands aus ATS Menu.h gegen Mini_OS-Seiten/Handler abgeglichen.
 - [x] FREQUENZ-LINE, Spectrum, RF-Monitor, EiBi ON AIR und weitere nicht gleichwertige Funktionen ausdrücklich als PortPending markiert.
 - [ ] Auswahlargumente, Ziel-Entry-IDs, Renderer und Exit-/Restore-Verhalten für jeden Command vollständig spezifizieren.
+
+
+## 2026-12-21 – erneuter Referenzabgleich und Migrationsauftrag
+
+- [x] Mini_OS-Branch-HEAD erneut verifiziert: `c944e77c57914e8e5431e1b2aec9de938a23a3e3`.
+- [x] ATS-Referenz-HEAD erneut verifiziert: `f018c5181657a5199d897a88bc505a9ba48509d3`.
+- [x] ATS-Originalquellen `Menu.h`, `Menu_german.cpp.src` und `XXLMenuIcons.h` als maßgebliche Referenz bestätigt.
+- [x] Mini_OS-Displayrenderer und bestehendes Menümodell als Integrationsbasis identifiziert.
+- [x] Darstellungsparität präzisiert: Vollbildmenüs, kompakte Sidebar-/Popup-Menüs und eigenständige Programmseiten dürfen nicht zu einem einzigen generischen Vollbildrenderer vereinheitlicht werden.
+- [ ] ATS-Menübaum samt aller Untermenüs und Einstellungen vollständig aus dem aktuellen Referenzcode extrahieren und gegen die bisherige Matrix prüfen.
+- [ ] Alle Menüaktionen, Command-IDs, Renderer und Rücksprungpfade auf Mini_OS abbilden.
+- [ ] Vollständige ATS-Reihenfolge und Beschriftung in das zentrale Mini_OS-Menümodell übertragen.
+- [ ] ATS-Icons und Layoutdetails in Mini_OS nachbilden.
+- [ ] Codeintegration und Paritätsprüfung abschließen.
+
+**Nutzerauftrag:** vollständige Menü-Migration einschließlich Untermenüs, möglichst 1:1 hinsichtlich Aufbau, Reihenfolge und Design. ATS-Repository nur lesen. Änderungen ausschließlich in `dev/first-build-preparation`.
