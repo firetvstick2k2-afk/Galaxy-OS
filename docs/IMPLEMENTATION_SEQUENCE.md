@@ -365,3 +365,19 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md`, Abschnitt „Correction – ESP32-S3 package builder defconfig values“; `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Korrektur – konkrete Arduino ESP32-S3 Builder-Stackwerte“.
 
 **Status:** Nur Upstream-Defconfig- und Quellcodeanalyse plus Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – Weitere ESP-IDF-/FreeRTOS-Systemtasks (2026-12-21)
+
+- [x] Zwei permanente IPC-Tasks identifiziert: statischer ESP-IDF-Konstruktor erzeugt auf ESP32-S3 `ipc0` und `ipc1`, je 2048 Byte Stack.
+- [x] Zwei FreeRTOS-SMP-Idle-Tasks identifiziert, je 1024 Byte Stack.
+- [x] Xtensa-Porttyp `StackType_t=uint8_t` verifiziert; Stacktiefen sind auf diesem Port Bytewerte.
+- [x] FreeRTOS Timer Service Task untersucht: Default `CONFIG_FREERTOS_USE_TIMERS=y`, ESP32-S3 Stackkonfiguration 3120 Byte; Erstellung nur, wenn Timerimplementierung gelinkt wird.
+- [x] ESP Timer Task untersucht: Builder-Basisstack 8192 Byte, erwartete 8704 Byte inklusive 512 Byte Extraanteil; Systeminitialisierung wird bei Referenz auf ESP Timer APIs automatisch eingebunden.
+- [ ] Über Linkmap oder Laufzeit-Taskliste bestätigen, ob `Tmr Svc` tatsächlich vorhanden ist.
+- [ ] Mini_OS-/Vendor-/Core-Abhängigkeiten auf ESP Timer API-Referenzen prüfen, um `esp_timer` als aktiv oder nicht aktiv einzuordnen.
+- [ ] Diese Systemtasks in spätere Taskanzahl- und Stack-HWM-Baseline aufnehmen; bedingte Tasks erst nach Verifikation als aktiv zählen.
+
+**Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md`, Abschnitt „Additional ESP-IDF / FreeRTOS system workers“; `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Weitere permanente und bedingte System-Worker – Phase 1“.
+
+**Status:** Ausschließlich statische Upstream-Quellcode- und Defconfig-Analyse sowie Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
