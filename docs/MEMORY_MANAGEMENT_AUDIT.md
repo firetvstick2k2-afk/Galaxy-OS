@@ -8,11 +8,11 @@
 
 ## Executive summary
 
-The static source audit identifies a few concrete memory-management risks. The most significant is WeatherService's peak heap usage: multiple HTTP response strings and ArduinoJson documents are declared in one function scope and can remain allocated together until `fetchWeather()` returns. The FTX decoder and its service also hold significant long-lived resources: PSRAM DSP buffers, a 160-entry audio queue, two mutexes and a persistent worker task. AudioCaptureService retains its sampler task even when it has no subscribers. News and Weather each use persistent worker tasks with relatively large requested stack depths.
+The static source audit identified several concrete memory-management risks. The first implementation step, MEM-01, has now narrowed WeatherService's HTTP/JSON object lifetimes into separate request/parse scopes. Each response body is released after deserialization, and the full forecast response is released before daily aggregation. Runtime heap impact remains to be measured on-device. The FTX decoder and its service also hold significant long-lived resources: PSRAM DSP buffers, a 160-entry audio queue, two mutexes and a persistent worker task. AudioCaptureService retains its sampler task even when it has no subscribers. News and Weather each use persistent worker tasks with relatively large requested stack depths.
 
 The existing MemoryManager provides useful heap snapshots and allocation tracking, but its tracked-allocation view is not a complete view of system memory. The FTX DSP library allocates directly through `heap_caps_malloc/calloc`; Arduino `String`, ArduinoJson, TLS/HTTP and FreeRTOS queue/task allocations also bypass the wrapper. Stack high-water reporting currently measures the calling task (the main loop during periodic updates), not all worker tasks.
 
-No firmware source code was changed as part of this audit. No build, GitHub Actions run or flash was started.
+MEM-01 source changes are committed and documented below. No build, GitHub Actions run or flash was started; runtime behavior and heap improvement are not yet verified.
 
 ## 1. MemoryManager instrumentation
 
@@ -48,15 +48,21 @@ Requested stack depths are copied from the application source. Their exact inter
 
 ## 3. High-priority findings
 
-### MEM-01 – WeatherService retains several large response buffers/documents in one function scope
+### MEM-01 – WeatherService response/JSON lifetimes narrowed
 
-Source: `src/weather/WeatherService.cpp`, especially `fetchWeather()`.
+Source: firmware/ats-mini-os/src/weather/WeatherService.cpp, fetchWeather().
 
-The function declares, in sequence, `localityBody`, `localityDoc`, `geoBody`, `geo`, `currentBody`, `currentDoc`, `forecastBody`, `forecastFilter` and `forecast`. The response body limit is 65,536 bytes. Since these variables share the function scope, earlier response Strings and JSON documents may remain allocated while later requests and deserialization run. The forecast response is particularly large because it contains hourly records.
+**Implemented on branch dev/first-build-preparation:**
+- [x] Locality lookup body/document live only in the postcode-resolution scope; only the normalized place name survives.
+- [x] Geocoding body/document live only in the geocoding scope; only latitude/longitude survive.
+- [x] Current-weather body/document are released before the forecast request starts; required values are copied into the fixed-size Snapshot.
+- [x] Forecast filter document is destroyed after deserialization; the full response String is released before daily aggregation.
+- [x] Existing HTTP response-size guard, JSON field filter, provider URLs, parsing rules, forecast aggregation and published Snapshot contract are preserved.
+- [x] Added stage memory diagnostics for free heap, largest allocatable block and minimum free heap around each request/parse phase.
 
-**Risk:** avoidable peak heap pressure and fragmentation during a weather refresh, potentially competing with display, radio, TLS and other services.
+**Expected effect:** reduce overlapping large allocations and avoid carrying completed response bodies/documents into later HTTP/TLS phases. This is a source-level lifetime improvement, not yet a measured runtime result.
 
-**Recommended correction (not yet implemented):** use narrow scopes for each request/parse phase; extract only the required fields into the fixed-size `Snapshot`; destroy each response String and JSON document before starting the next request. Keep the existing response-size guard and JSON filtering. Measure heap/largest-block before and after each phase.
+**Remaining verification:** user-run compile and device test; compare [WEATHER][MEM] stage values before/after each phase and confirm weather values/forecast remain unchanged. No build or Actions run was started here.
 
 ### MEM-02 – FTX DSP allocations are invisible to MemoryManager's allocation tracker
 
@@ -121,11 +127,11 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 
 ## 5. Recommended implementation order (no code changes made yet)
 
-- [ ] MEM-01: reduce WeatherService peak heap by shortening response/JSON object lifetimes.
-- [ ] MEM-02: expose FTX monitor PSRAM allocation totals to diagnostics.
+- [x] MEM-01: narrow WeatherService response/JSON lifetimes and add stage heap diagnostics; runtime verification pending.
+- [ ] MEM-02: compare ATS Mini Dev FTX allocation/lifecycle implementation first; then expose PSRAM allocation totals if the port does not already provide equivalent accounting.
 - [ ] MEM-05: add per-task stack high-water instrumentation for AudioCapture, FTX, Weather, News and logo lookup.
-- [ ] MEM-03: decide/document FTX resident-vs-release lifecycle and implement only after safe shutdown ordering is designed.
-- [ ] MEM-04: decide/document AudioCapture resident-vs-release lifecycle and implement only after safe shutdown ordering is designed.
+- [ ] MEM-03: compare ATS Mini Dev FTX worker/queue/mutex lifecycle before deciding whether Mini_OS should retain or release resources; any shutdown must prove worker completion first.
+- [ ] MEM-04: compare ATS Mini Dev audio capture lifecycle before deciding whether Mini_OS should retain or release its sampler task; any stop/restart must be synchronized.
 - [ ] MEM-06/07: measure News TLS/parser and logo temporary-copy peaks; optimize only if measurements show pressure.
 - [ ] Run no build or GitHub Actions from this workflow. User performs manual build/runtime tests and shares logs for verification.
 
@@ -136,4 +142,16 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [x] Partition/DualBoot configuration explicitly excluded and left unchanged.
 - [ ] Runtime free-heap/largest-block/minimum-free measurements not available in this static audit.
 - [ ] Per-task stack high-water values require device runtime logs.
-- [ ] No firmware changes, build, Actions run or flash performed.
+- [x] MEM-01 source change committed; no build, Actions run or flash performed.
+- [ ] Runtime heap/functional verification for MEM-01 pending.
+
+
+## ATS Mini Dev 1:1 Port – Memorymanagement-Vergleich (Nutzerhinweis, 2026-12-21)
+
+- [x] Nutzerhinweis aufgenommen: Verbesserungen aus dem 1:1-Port können MEM-02 (FTX-PSRAM), MEM-03 (FTX worker/queue/mutex) und MEM-04 (AudioCapture task lifecycle) bereits mitbringen.
+- [ ] Vor Änderungen an MEM-02 bis MEM-04 die entsprechenden ATS Mini Dev Quellmodule auf Branch development direkt mit Mini_OS vergleichen.
+- [ ] Pro Punkt dokumentieren, ob ATS Mini Dev bereits eine bessere Lösung enthält, ob Mini_OS besser ist oder ob eine gezielte Kombination sinnvoll ist.
+- [ ] Keine doppelte Instrumentierung oder Lifecycle-Änderung implementieren, wenn der 1:1-Port denselben Vorteil bereits mitbringt.
+- [ ] Bestehende Mini_OS-Vorteile erhalten; keine Änderung allein zur Codeangleichung.
+
+**Status:** Vergleich vorgemerkt; keine Verbesserung für MEM-02/03/04 ohne Quellvergleich behauptet.
