@@ -490,8 +490,8 @@ Beim Rückverfolgen des ATS-Aufrufs wurde Folgendes bestätigt:
 
 **Quellen erneut direkt vom Branch gelesen:**
 - `firmware/ats-mini-os/sketch.yaml` – beide Profile setzen `FlashSize=8M`.
-- `.github/workflows/ats-mini-os-first-compile.yml` – der tatsächliche `arduino-cli compile`-Aufruf setzt im FQBN dagegen explizit `FlashSize=16M`; die nachgelagerte Prüfung erwartet ebenfalls `--flash-size 16MB`.
-- `firmware/ats-mini-os/README.md` – beschrieb bislang die Profile des manuellen Workflows als `FlashSize=8M`.
+- `.github/workflows/ats-mini-os-first-compile.yml` – der vorherige `arduino-cli compile`-Aufruf setzte fälschlich `FlashSize=16M`; FQBN und nachgelagerte Prüfung wurden auf `8M` / `--flash-size 8MB` korrigiert.
+- `firmware/ats-mini-os/README.md` – enthielt zuvor einen inzwischen überholten Hinweis auf die alte Workflow-Abweichung; dieser wurde berichtigt.
 
 Befund:
 - [x] Die drei Angaben sind nicht konsistent.
@@ -582,15 +582,18 @@ Quellen: ATS Mini Dev `ats-mini/ats-mini.ino`, `Storage.cpp`, `Memories.cpp`, `P
 **Wichtig:** Das ist eine statische Analyse des ATS-Referenzprojekts. Keine Build-/Actions-/Flash-Aktion wurde ausgeführt.
 
 
-## Verbindliche Flash-/DualBoot-Architektur (Nutzerklärung, 2026-12-21)
+## Flash-/DualBoot-Architektur – Nutzererklärung und Partitionsnachweis (2026-12-21)
 
-Die Hardware besitzt 16 MB physischen Flash. Der DualBoot-Manager teilt diesen Speicher für zwei parallel vorhandene Firmware-Installationen auf: **Slot A = 8 MB, Slot B = 8 MB**. Jede Firmware muss innerhalb ihres zugewiesenen 8-MB-Bereichs bleiben. 16 MB als Firmware-FlashSize wäre deshalb nicht das gewünschte Profil und könnte die zweite Installation bzw. die DualBoot-Speicheraufteilung gefährden.
+Die Hardware besitzt 16 MB physischen Flash. Der Nutzer nutzt einen DualBoot-Manager, um zwei Firmware-Versionen parallel vorzuhalten. Als Buildvorgabe ist ausdrücklich `FlashSize=8M` gewünscht; das ist die ESP32-/Arduino-FlashSize-Einstellung des Builds und **nicht automatisch die Größe eines einzelnen App-Slots**.
 
-- [x] Nutzerentscheidung dokumentiert: 8 MB je Firmware-Slot, 2 Firmware-Slots auf 16 MB physischem Flash.
+Die bereits im Repository dokumentierte DBFM-v4.2.2-Partitionsübersicht nennt App0 und App1 mit jeweils 3,5 MiB, dazu Recovery, LittleFS und weitere Datenbereiche. Das eingecheckte `partitions.csv` aus der ATS-Mini-Dev-Referenz bildet dagegen ein eigenes 8-MB-Layout mit App0/App1 zu je 3 MiB. Diese Layouts sind nicht austauschbar. Deshalb wird die konkrete Slotgröße nicht aus `FlashSize=8M` abgeleitet.
+
+- [x] Nutzerentscheidung dokumentiert: physischer Flash 16 MB, zwei parallel verfügbare Firmware-Versionen, Build-FlashSize ausdrücklich 8 MB.
 - [x] OSPI-/QSPI-Compile-FQBN auf `FlashSize=8M` festgelegt.
 - [x] Generierte `flash_args`-Prüfung auf `--flash-size 8MB` festgelegt.
-- [ ] Tatsächliche Partitionstabelle, Bootloader-/DualBoot-Offsets und Slot-Grenzen anhand der konkreten DualBoot-Manager-Implementierung gegenprüfen.
-- [ ] Beim nächsten manuellen Build die erzeugten Images/Flash-Argumente auf Slotgröße und Offsets prüfen; ChatGPT startet keinen Build.
+- [x] Die Trennung zwischen FlashSize-Buildoption, App-Slot-Größe und Partitionstabelle dokumentiert.
+- [ ] Konkreten DualBoot-Manager/aktives Layout und Slot-Offsets am Gerät bzw. anhand seiner exakten Release-Dateien belegen.
+- [ ] Beim nächsten manuellen Build App-Imagegröße, generierte Flash-Argumente und benutzte Partitionstabelle prüfen; ChatGPT startet keinen Build.
 - [ ] Sicherstellen, dass kein Erase-/Write-Schritt den jeweils anderen Slot berührt.
 
-Die physische 16-MB-Kapazität darf in keiner Dokumentation mit der pro Firmware zulässigen 8-MB-Slotgröße verwechselt werden.
+**Sicherheitsregel:** `FlashSize=8M` bleibt verbindlich. Keine Aussage über die Größe eines App-Slots oder einen sicheren Flash-Offset ohne den konkreten Bootmanager-Nachweis.
