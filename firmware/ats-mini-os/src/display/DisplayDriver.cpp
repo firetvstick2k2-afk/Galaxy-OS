@@ -710,11 +710,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       snprintf(number, sizeof(number), "%02d", item + 1);
       drawMenuDigitalText(canvas, number, 18, y + 8, active ? white : cyan, &lgfx::fonts::Font0);
       const char* label = (items && item < count) ? items[item] : "";
+      // Decoder entries must keep the same readable row font. The old long
+      // "FT8 WATERFALL (AMBERWAVE)" label exceeded the width threshold and
+      // silently fell back to tiny Font0; use the concise EMBERWAVE label.
       const lgfx::IFont* rowFont = &lgfx::fonts::FreeSansBold9pt7b;
-      int labelWidth = canvas.textWidth(label, rowFont);
-      if (labelWidth > 238) {
+      if (page != 47 && canvas.textWidth(label, rowFont) > 238) {
         rowFont = &lgfx::fonts::Font0;
-        labelWidth = canvas.textWidth(label, rowFont);
       }
       drawMenuDigitalText(canvas, label, 52, y + 8, white, rowFont);
       const bool hasSubmenu = (page == 0 && (item == 19 || item == 20 || item == 21)) ||
@@ -736,7 +737,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 151, cyan, &lgfx::fonts::Font0);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.setFont(&lgfx::fonts::Font0);
     canvas.drawString("KLICK: ÖFFNEN", 308, 151);
     return;
   }
