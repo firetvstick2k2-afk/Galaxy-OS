@@ -254,7 +254,9 @@ bool fetchOne(const char* url,uint8_t source,NewsService::Snapshot& snap) {
   http.setUserAgent("ATS-Mini-OS-Newsfeed/1.0");
   const char* responseHeaders[] = {"Content-Type", "Content-Length", "Transfer-Encoding", "Content-Encoding"};
   http.collectHeaders(responseHeaders, 4);
+  if (workerStopRequested) return false;
   if(!http.begin(tls,url)) { BootDiagnostics::printf("[NEWS] HTTP begin failed feed=%u", static_cast<unsigned>(source + 1)); return false; }
+  if (workerStopRequested) { http.end(); return false; }
   BootDiagnostics::printf("[NEWS] HTTP begin OK feed=%u; before GET", static_cast<unsigned>(source + 1));
   const uint32_t getStartMs = millis();
   logNewsResources("before_http_get_tls_handshake");
