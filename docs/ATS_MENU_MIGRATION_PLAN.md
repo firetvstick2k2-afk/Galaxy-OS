@@ -776,3 +776,17 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] clickMemory() ruft setMemory() auf, fordert im sichtbaren Menüpfad aber kein SAVE_MEMORIES an. Klären, ob weiterer Hintergrundpfad speichert oder ein ATS-Referenzfehler vorliegt.
 - [x] Details: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 11.
 - [ ] Mini_OS-Memory-UX erst nach geklärter Persistenzsemantik festlegen.
+
+
+## 14.14 Memory-Persistenzpfad geklärt und Mini_OS-Service verglichen
+
+- [x] ATS `clickMemory()` ruft nach Schreiben/Löschen nur `setMemory()` auf; ein gezielter `prefsRequestSave(SAVE_MEMORIES)` fehlt im lokalen Menü-Klickpfad.
+- [x] Allgemeines `SAVE_ALL` wird bei Menü-Encoderbewegungen angefordert und kann Memory-Änderungen zufällig mitnehmen; das ist keine verlässliche Persistenzgarantie für den Klickpfad.
+- [x] ATS `Storage.cpp` schreibt Memory-Slots ausschließlich über `SAVE_MEMORIES`; Startup lädt diesen Namespace separat.
+- [x] Mini_OS `MemoryService::save/rename/erase()` persistieren unmittelbar über `persist()`; diesen stärkeren Servicevertrag bei der Migration erhalten.
+- [x] Detailanalyse, Quellen-SHAs und offene Adapterfragen: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
+- [ ] Nachweisen, wo/wie die Mini_OS-Menü- und Command-Schicht `MemoryService` aufruft.
+- [ ] ATS-Mitteldruck-Interaktion bewusst bewerten; keine unzuverlässige verzögerte Speicherung übernehmen.
+- [ ] Nutzerseitigen Neustarttest für Speichern/Löschen/Umbenennen nach späterer Integration durchführen.
+
+**Status:** Persistenzrisiko im ATS-Referenzpfad auf Quelltextebene identifiziert; Mini_OS besitzt bereits einen unmittelbar persistierenden Service. Keine Runtime-Datei geändert, keine Hardwareprüfung durchgeführt.
