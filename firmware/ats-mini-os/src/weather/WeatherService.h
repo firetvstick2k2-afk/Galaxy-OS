@@ -55,6 +55,7 @@ private:
   mutable portMUX_TYPE snapshotMux_ = portMUX_INITIALIZER_UNLOCKED;
   Snapshot snapshot_{};
   TaskHandle_t taskHandle_ = nullptr;
+  SemaphoreHandle_t workerStopped_ = nullptr;
   volatile bool refreshRequested_ = false;
   volatile bool stopRequested_ = false;
   volatile bool wifiConnected_ = false;
