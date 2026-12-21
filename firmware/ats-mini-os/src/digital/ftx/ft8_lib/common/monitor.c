@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "../../FtxMemoryBridge.h"
 #include "common.h"
 
 #define LOG_LEVEL LOG_INFO
@@ -12,12 +13,12 @@
 // No internal-RAM fallback is used so allocation failures remain visible.
 static void* ftx_psram_malloc(size_t bytes)
 {
-    return bytes ? heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : NULL;
+    return bytes ? ftx_memory_malloc_caps(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, "FTX-Original") : NULL;
 }
 
 static void* ftx_psram_calloc(size_t count, size_t bytes)
 {
-    return (count && bytes) ? heap_caps_calloc(count, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : NULL;
+    return (count && bytes) ? ftx_memory_calloc_caps(count, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, "FTX-Original") : NULL;
 }
 
 static float hann_i(int i, int N)
@@ -63,7 +64,7 @@ static void waterfall_init(ftx_waterfall_t* me, int max_blocks, int num_bins, in
 
 static void waterfall_free(ftx_waterfall_t* me)
 {
-    free(me->mag);
+    ftx_memory_free(me->mag);
 }
 
 void monitor_init(monitor_t* me, const monitor_config_t* cfg)
@@ -136,11 +137,11 @@ void monitor_init(monitor_t* me, const monitor_config_t* cfg)
 void monitor_free(monitor_t* me)
 {
     waterfall_free(&me->wf);
-    free(me->fft_work);
-    free(me->last_frame);
-    free(me->window);
-    free(me->timedata);
-    free(me->freqdata);
+    ftx_memory_free(me->fft_work);
+    ftx_memory_free(me->last_frame);
+    ftx_memory_free(me->window);
+    ftx_memory_free(me->timedata);
+    ftx_memory_free(me->freqdata);
 }
 
 void monitor_reset(monitor_t* me)
