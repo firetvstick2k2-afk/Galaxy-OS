@@ -186,3 +186,20 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 - [ ] ATS-Preset-Preview mit RadioCore-Band-/VFO-/BFO-APIs sicher nachbilden.
 - [ ] QTH über SettingsStore persistieren; Board-Audio-/Netzwerkzustand korrekt sichern und restaurieren.
 - [ ] Hardwaretest für Navigation und Restore-Verhalten.
+
+
+## Status-Update – Amberwave Actions-Menü (21.12.2026)
+
+Branch-Stand: `dev/first-build-preparation`, Commit `1bd93ae064c0df12f23f380fb856cad78cbe8acf`.
+
+- [x] Seiten 42–45 (Actions, Presets, Volume, QTH) sind in den Sketch-Loop eingebunden.
+- [x] Encoder-Navigation für Actions, FT8-/FT4-Presets, Volume und QTH ist verdrahtet.
+- [x] Offline-Sync wird geladen/gespeichert.
+- [x] QTH-Locator wird geladen/gespeichert.
+- [x] FTX-Logging Start/Stop und periodisches Update integriert.
+- [x] Ergebnisnavigation, Auto-Scroll, Clear, View-Wechsel und Decoder-Exit angebunden.
+- [ ] ATS-Preset-Preview und VFO/BFO-Abbruch-Restore vervollständigen.
+- [ ] Start-/Stop-Ablauf inklusive Wi-Fi/UTC und Audio-/Speakerzustand abgleichen.
+- [ ] Vollständige Hardwarebedienung und Waterfall-Framezeit prüfen.
+
+Kein Build, keine GitHub Actions und kein Flash durch den Assistenten.
