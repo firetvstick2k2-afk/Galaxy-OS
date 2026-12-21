@@ -199,3 +199,24 @@ Run #147: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
 - [ ] Hardware measurements remain deferred until static audit completion; do not infer runtime stack/heap results from CI compile success.
 
 Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
+
+
+## 15. Baseline-Hardwaretest – Startup- und Dienstgrenzen erneut bestätigt (2026-12-21)
+
+- [x] Hauptsketch-Setup erneut geprüft: AudioCapture/Decoder werden nicht eager gestartet; WLAN-Konfiguration wird vorbereitet, Funknetzwerk bleibt beim WifiClient::begin() zunächst aus.
+- [x] WLAN/AP/WebServer/mDNS werden über ensureStarted() bedarfsabhängig aktiviert.
+- [x] News-/Weather-Worker benötigen Netzwerk-/Datenfreigabe und jeweilige Konfiguration; kooperativer Stop bleibt unverändert.
+- [x] SNTP startet erst bei WLAN-Verfügbarkeit; EiBi-Download bleibt explizit.
+- [x] FileManager-Tabelle wird beim Öffnen angelegt und beim Verlassen freigegeben.
+- [x] Keine Änderung an Task-Prioritäten, Stackgrößen, Core-Affinity, Task-Lifecycle, Audio-/Decoderpfaden oder Framework-Tasks.
+- [x] Statischer Startup-Batch ist ausreichend für einen Kaltstart-/Idle-Basistest; kein vollständiger Runtime-Audit-Abschluss behauptet.
+
+### Freigegebener erster Gerätetest
+
+- [ ] Kaltstart mit vollständigem seriellen Log bei 115200 Baud.
+- [ ] Reset-Grund, Bootdiagnostik, Storage-/Settings-Status, Radio-/Display-Status und Memory-Stufen erfassen.
+- [ ] 30–60 Sekunden Radio-Hauptbildschirm im Idle beobachten.
+- [ ] Bestätigen, dass WLAN/AP beim Boot deferred bleibt und keine optionalen Worker unerwartet starten.
+- [ ] Logs auf Watchdog-/Panic-/Reset-Hinweise prüfen.
+
+Weiterhin offen bleiben reale Stack-High-Water-Messungen, Netzwerk-Stop-Latenzen, Suspend/Resume und die Laufzeit-Taskliste. Erst nach Auswertung des Baseline-Logs wird die nächste Teststufe festgelegt.
