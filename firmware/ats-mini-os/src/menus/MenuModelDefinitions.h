@@ -32,7 +32,8 @@ static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainMemory, CommandId::OpenMemory, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SPEICHER"},
   {MenuId::Main, MenuEntryId::MainSquelch, CommandId::OpenSquelch, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "RAUSCHSPERRE"},
   {MenuId::Main, MenuEntryId::MainBandwidth, CommandId::OpenBandwidth, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BANDBREITE"},
-  {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
+  // TODO(PORT): ATS-FREQUENZ-LINE ist nicht mit dem vorhandenen Keypad gleichzusetzen.
+  {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
   {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AGC/DÄMPFUNG"},
   {MenuId::Main, MenuEntryId::MainAutoVolume, CommandId::OpenAutoVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AUTO-LAUTSTÄRKE"},
   {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "SOFT-MUTE"},
