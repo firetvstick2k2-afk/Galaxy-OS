@@ -1,0 +1,83 @@
+# FT8 UI-Integration – ATS Mini Dev nach Mini_OS
+
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**UI-Referenz:** `firetvstick2k2-afk/ats-mini-dev` – `development`  
+**Mini_OS-Stand bei Analyse:** `c0fe6c35ee58d8fed821ed565540d11ccae682b1`  
+**ATS-Referenzstand:** `f018c5181657a5199d897a88bc505a9ba48509d3`
+
+## Korrektur zum bisherigen Dateistatus
+
+Die zehn UI-Dateien fehlen nicht im Repository insgesamt: Sie liegen bereits als unveränderte Referenzkopien unter `firmware/ats-mini-os/reference/ats-mini-dev/ftx/`. Sie fehlen aber noch im aktiven `src/digital/ftx/`-Ziel und sind dort nicht in den Firmware-Build eingebunden. Die Formulierung „fehlen“ in der bisherigen Inventur bedeutet daher **nicht aktiv integriert**, nicht „nirgendwo vorhanden“.
+
+## ATS UI-Bestand
+
+| ATS-Datei | Aufgabe | Mini_OS-Integration |
+|---|---|---|
+| `FtxUi.cpp/.h` | Haupt-FT8/FT4-UI, Meldungen, Flaggen, Distanz, Aktionen, Frequenz-Presets, Logging, Offline-Sync | Auf DisplayDriver-/Input-/Settings-API adaptieren |
+| `AmberwaveFtxUi.cpp/.h` | Zweite vollständige Oberfläche, QTH-Locator, Aktionen, Presets, View-Wechsel | Als eigenständige UI-Variante integrieren |
+| `AmberwaveFtxLayout.cpp/.h` | Split-, Waterfall-, Log- und Map-Ansichten | Canvas-Adapter statt globalem `spr` |
+| `AmberwaveFtxPresentation.h` | UI-Snapshot aus dem Decoder-Service | Kann weitgehend übernommen werden; Stackbedarf der Snapshot-Kopie prüfen |
+| `AmberwaveFtxFlags.cpp/.h` | DXCC-Flaggen und Callsign-Länderzuordnung | Zeichenfunktionen auf Canvas-Parameter umstellen |
+| `Ft8MapBits.h` | Bitmapdaten der Weltkarte | Byte-identische Daten übernehmen |
+| `DecoderMenuUi.h` | Gemeinsames kompaktes Menü | ATS-Geometrie/Farben erhalten, Canvas-Parameter einführen |
+
+## Bereits vorhandene Mini_OS-Anknüpfungspunkte
+
+- `src/display/DisplayDriver.h/.cpp`: LovyanGFX-Canvas, Sprite/Device-Rendering, vorhandene FT8-Auswahlseite und Statusansicht.
+- `src/input/EncoderInput.h/.cpp`: Encoder-Events mit Drehung, Kurz- und Langdruck.
+- `src/radio/RadioSnapshot.h`: Frequenz und Modulation als UI-Datenquelle.
+- `src/settings/SettingsStore.h/.cpp`: persistente Einstellungen; keine neue globale Preferences-Instanz für FTX einführen.
+- `src/radio/DecoderFrequencyList.h`: Presets bereits im Mini_OS vorhanden.
+- `src/audio/AudioCaptureService.h/.cpp`: gemeinsamer Audioeingang.
+- `src/digital/ftx/FtxDecoderService.h/.cpp`: Service unterstützt Original- und Experimental-Engine.
+
+## Harte Integrationsunterschiede
+
+Die ATS-UI ist nicht nur ein Renderer. Sie greift direkt auf ATS-globale Objekte und APIs zu, u. a. `spr`, `currentFrequency`, `radio`, `rx`, `prefs`, `bands`, `currentBFO`, `currentMode`, `volume`, `wifiModeIdx`, `netStop/netInit`, `AUDIO_MUTE`, `PIN_AMP_EN`, `STORAGE_PARTITION`, `FONT_SMALL`, `FONT_DEFAULT`, `Menu.h`, `Common.h`, `Storage.h`, `Utils.h` und `MultiSpectrumCapture.h`.
+
+Diese globalen Abhängigkeiten dürfen nicht durch gleichnamige Dummy-Globals nachgebaut werden. Die Mini_OS-Integration erhält stattdessen einen expliziten Kontext mit:
+- Referenz auf `FtxDecoderService` und `AudioCaptureService`,
+- aktuellem `RadioSnapshot`,
+- LovyanGFX-Canvas-Referenz,
+- Encoder-Ereignissen,
+- SettingsStore und Audio-/Lautstärke-Steuerung,
+- Netzwerk-Suspend/Restore-Callbacks,
+- Audio-Mute-/Amp-Steuerung nur über die bereits vorhandenen Mini_OS-Treiber.
+
+## Vorhandene Menü-/Display-Architektur
+
+Mini_OS verwendet Menüseite 28 aktuell für die Auswahl Original FT8, Experimental FT8 und FT4. Die laufende Decoderanzeige wird ebenfalls über Seite 28 gerendert. Seite 29 ist bereits einer Radio-Utility-Ansicht zugeordnet; sie darf nicht ungeprüft wiederverwendet werden. Die Kategorien belegen Seiten 30 bis 40.
+
+Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wählen und in Renderer, Encoder-Event-Handler, Tick-/Loop-Pfad und Exit/Restore konsistent einzutragen. Beide ATS-UI-Varianten müssen als auswählbare Ansichten erreichbar sein, ohne die Engine-Auswahl oder den Decoder-Service doppelt zu starten.
+
+## Geplante Umsetzung in kleinen, prüfbaren Paketen
+
+1. **UI-Grundlage:** ATS DecoderMenuUi als Canvas-Template adaptieren; Farben, Maße, Zeilenfenster, Auswahlrahmen und Footer exakt erhalten.
+2. **Amberwave-Layout:** Presentation-Snapshot, Waterfall, Log und Map auf Canvas-Referenz umstellen; Bitmapdaten byte-identisch übernehmen. Große lokale Snapshot-Objekte nicht unbesehen auf dem UI-Task-Stack anlegen.
+3. **Amberwave-Aktionen:** QTH-Locator, Preset-Vorschau, Lautstärke und Exit auf Mini_OS-Services abbilden.
+4. **Haupt-FTX-UI:** Nachrichtenzeilen, DXCC-Flaggen, Locator-/Distanzberechnung, Progressmeter, Preset-Menü, Logging und Offline-Sync portieren.
+5. **Navigation:** UI-Auswahl, Encoder-Events, regelmäßiges Tick/Refresh, Netzwerk- und Audiozustand sicher integrieren.
+6. **Altbestand:** alte Mini_OS-FTX-Renderer/-Steuerpfade erst löschen, wenn beide ATS-Ansichten integriert und die Abhängigkeiten geprüft sind.
+
+## Memory-Balance während des UI-Ports
+
+- UI-Snapshots und Decoder-Ergebnisarrays nicht unnötig mehrfach auf dem Stack kopieren.
+- Waterfall- und Map-Bitmaps nicht in temporäre Heapkopien umwandeln.
+- Keine zweite Decoder-Service-Instanz je UI starten; die UI-Variante ist Präsentation, keine Engine.
+- Preset-Vorschau muss beim Verlassen Frequenz/Band/BFO/Lautstärke/Audiozustand sicher restaurieren.
+- Offline-Sync und Logging müssen über den vorhandenen MemoryManager und die Mini_OS-Storage-API laufen.
+- Jede Heap-/Stack-Abweichung wird dokumentiert; reale HWM-Werte bleiben bis zum Nutzer-Hardwaretest offen.
+
+## Status
+
+- [x] ATS-UI-Dateien als Referenzbestand im Mini_OS-Repository vorhanden.
+- [x] Aktive Mini_OS-Display-, Input-, Settings-, Radio- und FTX-Service-Anknüpfungspunkte lokalisiert.
+- [x] Fehlende ATS-Globale/Subsysteme und Integrationsgrenzen identifiziert.
+- [ ] Canvas-basierte DecoderMenuUi-Adaptierung.
+- [ ] Amberwave-Layout und Map-Ansicht aktiv integrieren.
+- [ ] Amberwave-Aktionen und QTH-Persistenz integrieren.
+- [ ] ATS-Haupt-FTX-UI vollständig integrieren.
+- [ ] UI-Auswahl und Runtime-Navigation integrieren.
+- [ ] Referenzvergleich und Nutzer-Hardwaretest.
+
+**Arbeitsgrenzen:** Nur Branch `dev/first-build-preparation`; keine Partition-/DualBoot-/FlashSize-Änderung; kein Build, keine GitHub Actions und kein Flash durch den Assistenten.
