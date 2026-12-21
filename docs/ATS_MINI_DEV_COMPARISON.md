@@ -136,16 +136,29 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 
 ### Mini_OS-Abweichung
 
-- Mini_OS `WeatherService::stop()` setzt nur `stopRequested_` und kehrt sofort zurück. Die Completion wird nicht abgewartet.
-- `WifiClient::suspend()` schaltet danach WLAN ab, obwohl ein synchroner Weather-Request noch laufen kann.
-- NewsService hat im geprüften ATS-Repository kein direktes Gegenstück. Mini_OS muss dessen Completion eigenständig absichern.
+- Vor MEM-10 setzte Mini_OS `WeatherService::stop()` nur `stopRequested_` und kehrte sofort zurück. Diese Abweichung ist inzwischen behoben.
+- Weather besitzt nun wie ATS ein Binary-Semaphore als Completion-Signal; `taskEntry()` signalisiert nach Rückkehr aus `taskLoop()`, und der Aufrufer wartet vor dem WLAN-Abschalten.
+- NewsService hat im geprüften ATS-Repository kein direktes Gegenstück. Mini_OS verwendet dafür eine eigene Completion-Synchronisation und kooperative Stop-Prüfungen im DNS-/HTTP-/Streamparser-Pfad.
+- `WifiClient::stopDataWorkers()` fordert beide Worker gleichzeitig zum Stop auf und wartet erst danach auf beide Completion-Signale.
 
 ### Entscheidung
 
 - [x] ATS-Completion-Muster identifiziert und dokumentiert.
 - [x] Unterschiede zwischen Weather und News abgegrenzt.
-- [ ] Completion-Semaphore/äquivalente Synchronisation für Weather und News in Mini_OS entwerfen.
-- [ ] WLAN-Suspend so ordnen, dass Netzwerkressourcen erst nach bestätigter Completion abgeschaltet werden.
-- [ ] Deadlock-/Timeout-/Resume-Races und Aufrufkontexte prüfen, bevor Code geändert wird.
+- [x] Completion-Semaphore für Weather und News in Mini_OS integrieren.
+- [x] WLAN-Suspend so ordnen, dass Netzwerkressourcen erst nach bestätigter Completion abgeschaltet werden.
+- [x] Stop-Race beim Decoder-Aufrufkontext prüfen; beide Stopwünsche werden vor dem Warten ausgelöst.
+- [ ] Compile-Workflow und Hardware-Resume-Races verifizieren.
 
 **Leitlinie:** Kein `vTaskDelete()` von außen und kein gewaltsames Abbrechen laufender TLS-/HTTP-/Parserpfade. Der WLAN-Suspend wartet auf kooperatives Ende. Decoder und AudioCapture bleiben vollständig unangetastet.
+
+
+### MEM-10 – Umsetzungsdetails Mini_OS (2026-12-21)
+
+- Weather übernimmt das ATS-Prinzip des Completion-Semaphores, behält aber Mini_OS' 8-Sekunden-Read-Timeout, phasenweise JSON-Verarbeitung und begrenzten Response-Stream.
+- News erhält eine eigene Completion-Synchronisation, da im geprüften ATS-Stand kein NewsService existiert.
+- Stop-Prüfungen brechen nicht gewaltsam in TLS-/HTTP-/DNS-Aufrufen ab. Sie verhindern aber Folge-Requests und verlassen den Streamparser kooperativ, sobald der aktuelle blockierende Lesevorgang zurückkehrt.
+- Beide Worker erhalten den Stopwunsch parallel; erst nach beiden Completion-Signalen wird WLAN heruntergefahren.
+- Kein Decoder-, AudioCapture-, Flash-Layout- oder Partitionierungs-Code geändert.
+
+**Noch offen:** Compile-Ergebnis der MEM-10-Änderungen, Hardwaretest während DNS/TLS/HTTP/Parser und wiederholter Suspend-/Resume-Zyklen. Die Arduino-API für `WiFi.hostByName()` hat keinen expliziten Timeout-Parameter; tatsächliche DNS-Latenz bleibt Hardware-Prüfpunkt.
