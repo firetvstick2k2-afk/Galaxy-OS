@@ -1007,7 +1007,7 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
   }
   static AmberwaveFtxPresentation presentation;
   if (!presentation.capture(*service, gAmberwaveFtxSnapshot, uiState ? uiState->qthLocator : nullptr)) {
-    drawFtxDecoderPage(c, state, 0, service, wifiOff, utcSynced);
+    drawFtxDecoderPage(c, state, 0, service, wifiOff, utcSynced, uiState);
     return;
   }
   amberwaveFtxLayoutSetView(static_cast<AmberwaveFtxView>(viewSelection - 1));
