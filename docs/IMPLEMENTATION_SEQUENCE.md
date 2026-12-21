@@ -1335,3 +1335,18 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [ ] Heap-/PSRAM-Werte vor Logo, während Logo, nach Layoutwechsel und nach erneutem Eintritt vergleichen.
 
 **Sicherheitsgrenze:** Ein bereits laufender HTTP-Aufruf wird nicht gewaltsam beendet. Sein Ergebnis wird anhand der Generation verworfen; der Worker darf normal auslaufen. Decoder-Worker und AudioCapture bleiben unverändert.
+
+
+## MEM-09 – Weather-/News-HTTP-Speicherprüfung (2026-12-21)
+
+- [x] Run #109 zum MEM-08-Logo-Lifecycle geprüft: Compile-Workflow abgeschlossen, Conclusion `success` (Commit `bf0a8ee0259a27e4471d9661c92d16f63a779b52`).
+- [x] Mini_OS- und ATS-Mini-Dev-`WeatherService::fetchJson()` verglichen.
+- [x] Mini_OS-Vorteile festgehalten: getrennte JSON-/HTTP-Phasen, Freigabe der Response-Strings vor Folgeanfragen, gefiltertes Forecast-JSON und phasenweise Heapdiagnostik.
+- [x] Gemeinsame Begrenzungslücke identifiziert: `getSize() > kMaxJsonBytes` weist nur bekannte übergroße Längen zurück; unbekannte Länge (typisch -1) passiert die Prüfung. `getString()` materialisiert den Body vollständig, bevor die tatsächliche Bodygröße geprüft wird.
+- [x] News-Service separat geprüft: begrenzter RSS-Streamparser, Content-Length-Obergrenze und Ablehnung unbekannter/ungültiger Längen; Stack-HWM wird in mehreren TLS-/HTTP-/Parserphasen aus dem News-Task erfasst.
+- [ ] Für Weather eine API-kompatible, strikt begrenzte HTTP-Body-Erfassung entwerfen; Chunked-/Transfer-Encoding-Verhalten der tatsächlich eingesetzten HTTPClient-Version vorher klären.
+- [ ] Weather-Task-Stack-HWM nach TLS/HTTP/JSON-Phasen ergänzen, ohne Decoder-/AudioCapture-Pfade zu berühren.
+- [ ] ATS-Referenzvergleich nach der geplanten Änderung wiederholen; keine ATS-Timeoutwerte ungeprüft übernehmen.
+- [ ] Compile-Run und spätere Hardwaremessungen auswerten.
+
+**Nächster Fokus:** ausschließlich WeatherService-HTTP-Response-Grenzen und Nicht-Decoder-Stackdiagnostik. Noch keine Firmwaredatei geändert; kein zusätzlicher Build/Run gestartet.
