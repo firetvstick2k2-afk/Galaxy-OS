@@ -253,6 +253,8 @@ void WeatherService::taskLoop() {
   bool waitingLogged = false;
   for (;;) {
     if (stopRequested_) {
+      BootDiagnostics::printf("[WEATHER][STACK] stage=before_stop high_water_raw=%u",
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
       Snapshot current = snapshot();
       current.fetching = false;
       current.stale = true;
@@ -280,7 +282,10 @@ void WeatherService::taskLoop() {
       refreshRequested_ = false; lastAttemptMs_ = now;
       Snapshot current = snapshot(); current.fetching = true; publish(current);
       Snapshot fresh;
-      if (fetchWeather(postalCode_, fresh)) {
+      const bool refreshed = fetchWeather(postalCode_, fresh);
+      BootDiagnostics::printf("[WEATHER][STACK] stage=after_refresh high_water_raw=%u",
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+      if (refreshed) {
         if (stopRequested_) continue;
         fresh.valid = true; fresh.stale = false; fresh.fetching = false; fresh.updatedAtMs = millis();
         publish(fresh);
