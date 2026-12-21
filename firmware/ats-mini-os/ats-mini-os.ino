@@ -596,7 +596,7 @@ void fmRefresh(){ fmCount=0; if(!FileManager::list(fmPath,fmEntries,FileManager:
 void fmMessageSet(const char* m){ strncpy(fmMessage,m,sizeof(fmMessage)-1); fmMessage[sizeof(fmMessage)-1]=0; }
 void fmParent(){ if(strcmp(fmPath,"/")==0)return; char* p=strrchr(fmPath,47); if(p==fmPath)fmPath[1]=0; else if(p)*p=0; fmSelection=0; fmRefresh(); }
 void fmOpen(){ fmMode=0; fmSelection=0; fmActionSelection=0; fmMessageSet(""); fmRefresh(); menuPage=6; menuSelection=0; }
-void fmChoose(uint8_t visual){ if(visual==0){ if(fmMode==3)return; fmParent(); return; } if(fmMode==0 && visual==fmCount+1){fmPendingAction=5;fmEditName[0]=0;fmEditCursor=0;fmMode=4;return;} if(fmMode==0 && visual==fmCount+2){menuOpen=false;menuPage=0;menuSelection=0;fmMessageSet("Dateimanager beendet");return;} uint8_t i=visual-1; if(i>=fmCount)return; if(fmEntries[i].directory){strncpy(fmPath,fmEntries[i].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();} else {strncpy(fmSelectedPath,fmEntries[i].path,sizeof(fmSelectedPath)-1);fmSelectedPath[sizeof(fmSelectedPath)-1]=0;strncpy(fmSelectedName,fmEntries[i].name,sizeof(fmSelectedName)-1);fmSelectedName[sizeof(fmSelectedName)-1]=0;fmMode=1;fmActionSelection=0;} }
+void fmChoose(uint8_t visual){ if(visual==0){ if(fmMode==3)return; fmParent(); return; } if(fmMode==0 && visual==fmCount+1){fmPendingAction=5;fmEditName[0]=0;fmEditCursor=0;fmMode=4;return;} if(fmMode==0 && visual==fmCount+2){if(atsSettingsReturnActive)returnFromAtsSettingsChild(0,21);else{menuOpen=false;menuPage=0;menuSelection=0;}fmMessageSet("Dateimanager beendet");return;} uint8_t i=visual-1; if(i>=fmCount)return; if(fmEntries[i].directory){strncpy(fmPath,fmEntries[i].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();} else {strncpy(fmSelectedPath,fmEntries[i].path,sizeof(fmSelectedPath)-1);fmSelectedPath[sizeof(fmSelectedPath)-1]=0;strncpy(fmSelectedName,fmEntries[i].name,sizeof(fmSelectedName)-1);fmSelectedName[sizeof(fmSelectedName)-1]=0;fmMode=1;fmActionSelection=0;} }
 }
 
 
@@ -1106,7 +1106,7 @@ void loop() {
           const MiniOsMenu::MenuEntryDefinition* entry = menuSelection < sizeof(settingsIds)/sizeof(settingsIds[0])
             ? MiniOsMenu::findMenuEntry(MiniOsMenu::MenuId::Settings, settingsIds[menuSelection]) : nullptr;
           if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) {
-            Serial.printf("[MENU] SETTINGS entry %u is pending or conditional\\n", static_cast<unsigned>(menuSelection));
+            Serial.printf("[MENU] SETTINGS entry %u is pending or conditional\n", static_cast<unsigned>(menuSelection));
           } else {
             switch (entry->id) {
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
@@ -1130,7 +1130,7 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsCategoryConnection: menuPage = 52; menuSelection = 0; break;
               case MiniOsMenu::MenuEntryId::SettingsCategoryRadioReception: menuPage = 53; menuSelection = 0; break;
               case MiniOsMenu::MenuEntryId::SettingsCategoryDiagnostics: menuPage = 54; menuSelection = 0; break;
-              default: Serial.printf("[MENU] SETTINGS command %u has no verified runtime adapter\\n", static_cast<unsigned>(entry->command)); break;
+              default: Serial.printf("[MENU] SETTINGS command %u has no verified runtime adapter\n", static_cast<unsigned>(entry->command)); break;
             }
           }
         } else if (menuPage == 50) {
@@ -1154,7 +1154,7 @@ void loop() {
             const bool nextEnabled = !BootDiagnostics::enabled();
             if (settingsStore.saveBootLogEnabled(nextEnabled)) {
               BootDiagnostics::setEnabled(nextEnabled);
-              Serial.printf("[SETTINGS] Boot-Log %s\\n", nextEnabled ? "EIN" : "AUS");
+              Serial.printf("[SETTINGS] Boot-Log %s\n", nextEnabled ? "EIN" : "AUS");
             } else Serial.println("[SETTINGS] Boot-Log konnte nicht gespeichert werden");
           } else if (menuSelection == 1) { menuPage = 49; menuSelection = 26; atsSettingsReturnActive = false; }
         } else if (menuPage == 46) {
