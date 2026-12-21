@@ -147,3 +147,29 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 
 
 **Code-Commit:** `c3ebdd40dc4c5abcaefb77ce9018d484a9721847` (FTX-Preset-Preview/VFO-Restore). Quellcode ist implementiert, aber nicht gebaut oder auf Hardware getestet.
+
+
+## Nächste Decoder-Testbasis – CW und RTTY vollständig ergänzen (Idee/Plan 2026-12-21)
+
+**Ziel:** Mini_OS soll als vollständige, alltagstaugliche Decoder-Testbasis dienen. Neben dem bereits laufenden FT8/FT4-Port sollen die restlichen gemeinsam vorhandenen Decoder aus ATS Mini Dev übernommen werden, damit Logging, Speicher-/Task-Messungen und Bedienung unter einer gemeinsamen Firmware geprüft werden können.
+
+### Vorgehensentscheidung
+
+- [x] Nutzeridee festgehalten: restliche Decoder aus ATS Mini Dev möglichst 1:1 in Mini_OS übernehmen und die bisherigen Mini_OS-Decoder nach vollständiger Integration ersetzen.
+- [x] Decoder-Kern, DSP, zugehörige Worker-/Lifecycle-Logik, Ressourcenverwaltung und Fehlerbehandlung als zusammengehöriges Portpaket behandeln.
+- [x] Keine parallelen alten und neuen Decoder im aktiven Laufzeitpfad und kein stiller Fallback.
+- [x] ATS-Referenzrepository bleibt read-only; Änderungen erfolgen ausschließlich im Mini_OS-Zielbranch.
+- [ ] CW als nächste Portierungsgruppe vollständig inventarisieren und Datei-für-Datei mit ATS `development` abgleichen.
+- [ ] CW-Backend, Audioquelle, Capture/Fan-out, UI und Start-/Stop-Lifecycle nachweisen; keine zweite konkurrierende Audio-Capture-Instanz erzeugen.
+- [ ] RTTY anschließend vollständig inventarisieren und Decoder, RTTY-Service, Audioanbindung, UI und Lifecycle gemeinsam portieren.
+- [ ] Vor Entfernung eines bisherigen Mini_OS-Decoders alle Referenzen, Includes, Menüpfade und Ressourcenbesitzer prüfen; erst nach vollständiger Integration ersetzen.
+- [ ] Einheitliche Diagnosepunkte für Start/Stop, Decoderzustand, Queue-Auslastung, Fehler/Timeouts, freie Heap-/PSRAM-Blöcke und Stack-High-Water-Marks vorsehen, ohne zeitkritische DSP-/Waterfall-Schleifen zu belasten.
+- [ ] Nach jeder Decodergruppe Nutzer-Build und Gerätetest abwarten; keine Builds oder GitHub Actions durch den Assistenten starten.
+
+### Mögliche zusätzliche ATS-Decoder
+
+ATS Mini Dev enthält außerdem NAVTEX und WEFAX, für die Mini_OS bisher keinen aktiven Decoderbestand ausweist. Ob diese beiden Decoder ebenfalls Teil der vollständigen Testbasis werden sollen, ist noch offen und wird vor einer Portierung ausdrücklich abgestimmt.
+
+**Wichtig:** „1:1“ bedeutet unveränderte ATS-Decoderlogik und möglichst vollständige Übernahme der zugehörigen Ressourcen-/Lifecycle-Implementierung. Nur die notwendige Mini_OS-Integrationsschicht (RadioCore/AudioCapture/Display/Input/Settings/MemoryManager) darf angepasst werden. Jede Abweichung wird dokumentiert. Bestehende Mini_OS-Vorteile außerhalb des Decoderkerns werden nicht pauschal ersetzt.
+
+**Aktueller Status:** Planung dokumentiert, noch keine CW-/RTTY-Codeänderung aufgrund dieser neuen Idee.
