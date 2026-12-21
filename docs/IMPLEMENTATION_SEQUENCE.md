@@ -501,3 +501,13 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 ## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
 
 Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
+
+
+## Phase 1 – Boot-Initialisierung beider Projekte weiter abgeglichen (2026-12-21)
+
+- [x] ATS-Bootreihenfolge bis zu Storage, Logo-Migration, PSRAM-Memory-Array, Patch-/Logo-Mutex, VFO-Restore, Encoder-Interrupts, Wi-Fi und BLE verfolgt.
+- [x] ATS-Logo-Lookup als späteren kurzlebigen Task (8192 Byte) eingeordnet; `dabLogoBegin()` selbst legt nur den Mutex an.
+- [x] ATS `netInit()`/AsyncWebServer und BLE-Stop-Verhalten dokumentiert; exakte Framework-/BLE-Taskwirkungen bleiben offene Bibliotheksprüfungen.
+- [x] Mini_OS-Startreihenfolge bestätigt: Storage/Settings/Diagnostics, Display, Radio und Services; `WifiClient::begin()` lädt Einstellungen und registriert Events, lässt WLAN aber mit `started_ = false` aus.
+- [ ] Restliche globale Konstruktoren, indirekte Frameworktasks und Callback-Lebensdauern weiter inventarisieren.
+
