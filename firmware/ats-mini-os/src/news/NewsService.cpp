@@ -401,15 +401,23 @@ bool NewsService::begin() {
   BootDiagnostics::write("[NEWS] ERROR: worker task creation failed");
   return false;
 }
-void NewsService::stop() {
+void NewsService::requestStop() {
   if (!workerRunning) return;
   workerStopRequested = true;
-  BootDiagnostics::write("[NEWS][TASK] cooperative stop requested; waiting for worker completion");
+  BootDiagnostics::write("[NEWS][TASK] cooperative stop requested");
+}
+void NewsService::waitForStop() {
+  if (!workerRunning) return;
+  BootDiagnostics::write("[NEWS][TASK] waiting for worker completion");
   if (!workerStopped || xSemaphoreTake(workerStopped, portMAX_DELAY) != pdTRUE) {
     BootDiagnostics::write("[NEWS][TASK] completion wait failed; worker state retained");
     return;
   }
   BootDiagnostics::write("[NEWS][TASK] worker completion confirmed");
+}
+void NewsService::stop() {
+  requestStop();
+  waitForStop();
 }
 bool NewsService::running() const { return workerRunning; }
 void NewsService::update(bool wifiConnected) {
