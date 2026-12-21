@@ -481,8 +481,18 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Firmware-README so präzisiert, dass es die Abweichung nicht mehr als einheitliches 8-MB-Workflowprofil darstellt.
 - [ ] Zielwert erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Konfigurationsangleichung und kein Build.
 - [x] ATS Mini Dev-Branch `development` rekursiv gelesen (`truncated=false)); Aufruf und Deklaration von `initVfo()` bestätigt.
-- [ ] ATS-Implementierung von `initVfo()` vollständig lokalisieren und Seiteneffekte vor einer möglichen Übernahme dokumentieren.
+- [x] ATS-Implementierung von `initVfo()` lokalisiert und sichtbare Anwendungscode-Seiteneffekte dokumentiert; SI4735-interne Effekte bleiben separat offen.
 - [ ] Exakte SI4735-/LovyanGFX-Revisionen für reproduzierbare Konstruktoranalyse festlegen; aktueller Mini_OS-Workflow verwendet unpinned Git-Installationen.
 - [ ] Effektive sdkconfig-/Linkmap- und Laufzeit-Taskdaten bleiben ohne autorisierten Build bzw. Hardwaremessung offen.
 
 **Status:** Dokumentations- und Quellcodeprüfung; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – ATS VFO-Initialisierung abgeschlossen (2026-12-21)
+
+- [x] `initVfo()`-Definition in `ats-mini/Menu_german.cpp.src` gefunden und den Build-Kopierschritt nach `Menu.cpp` verifiziert.
+- [x] Persistenz-/Restore-Reihenfolge und beide Validierungs-/Fallbackpfade nachvollzogen.
+- [x] Indirekte Anwendungscode-Aufrufe bis `selectBand()`, `loadDSPPatch()`, `useBand()) und `prefsRequestSave()` geprüft.
+- [x] Keine eigenen Task-/Timer-/Interruptstarts in diesen geprüften Anwendungscodepfaden gefunden.
+- [ ] SI4735-interne Seiteneffekte separat prüfen, sobald die exakte verwendete Bibliotheksrevision festgelegt ist.
+
