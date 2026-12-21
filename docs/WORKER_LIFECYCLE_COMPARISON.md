@@ -679,3 +679,22 @@ Geprüfter Quellstand: `firmware/ats-mini-os/src/network/WifiClient.cpp`, Blob `
 | ATS Mini Dev | Hauptloop; Netzwerkmodus wird am Ende von `setup()` ausgewertet; je nach Modus WiFi/AP, AsyncWebServer und mDNS. | BLE-UART/HID abhängig von BLE-Modus; WiFi-Verbindungs-/NTP-Pfad abhängig vom Netzwerkmodus; weitere Scanner/Decoder/Services durch Benutzeraktionen. |
 
 **Einordnung:** Das ist eine statische Ableitung der Startbedingungen, keine Laufzeitmessung der tatsächlichen Taskliste. Treiber und Frameworks können zusätzliche interne Tasks erzeugen; dafür sind Quellprüfung der exakten Versionen und spätere Gerätediagnostik erforderlich.
+
+
+## Arduino-ESP32 Framework-Worker – Netzwerk-Event-Dispatch (2026-12-21)
+
+Geprüfte Referenz: Espressif `arduino-esp32`, Tag `3.3.12`, Dateien `libraries/Network/src/NetworkEvents.cpp/.h`, `NetworkManager.cpp/.h` und `libraries/WiFi/src/WiFiGeneric.cpp`. Die Plattformversion entspricht Mini_OS `sketch.yaml`.
+
+- [x] Die einmalige `WiFi.onEvent()`-Registrierung aus `WifiClient::begin()` landet in der Arduino-Network-Eventverwaltung; deren Callback-Liste ist ein `std::vector` und kann bereits vor WLAN-Aktivierung dynamischen Speicher beanspruchen.
+- [x] Die erste tatsächliche WLAN-Aktivierung führt über `WiFi.mode(nonzero)` → `wifiLowLevelInit()` → `Network.begin()` → `initNetworkEvents()`.
+- [x] `initNetworkEvents()` erzeugt Event Group, Queue (32 Event-Zeiger), Mutex und den Arduino-Event-Dispatch-Task.
+- [x] Der Arduino-Event-Dispatch-Task wird mit `xTaskCreateUniversal()` angelegt. Der Default-Stackwert in Core 3.3.12 ist 4096 Byte, sofern die Buildkonfiguration das Makro nicht überschreibt.
+- [x] Jedes gepostete Arduino-Event wird dynamisch mit `new(std::nothrow)` angelegt und nach dem Callback-Dispatch wieder freigegeben.
+- [x] Der Worker wartet dauerhaft auf der Event-Queue. Im untersuchten Corepfad beendet `WiFi.mode(WIFI_OFF)` den WiFi-Treiber und entfernt den WiFi-Systemcallback, zerstört aber weder das globale `Network`-Objekt noch ruft es den `NetworkEvents`-Destruktor auf.
+- [x] Der normale WiFi-Off-Pfad enthält keinen Stop-Sentinel für den Arduino-Event-Dispatch-Task. Die sichtbare Tasklöschung in dieser Klasse erfolgt im Destruktor.
+- [x] Lifecycle-Bewertung: Nach der ersten WLAN-Aktivierung kann der Core-Event-Dispatch-Task samt Queue/Group/Mutex auch nach `WifiClient::suspend()` resident bleiben. Das ist eine dauerhafte Framework-Ressource und nicht automatisch ein Leak.
+- [ ] ESP-IDF-Default-Eventloop-Task und WiFi-Treiber-Tasks samt Stackgrößen und Shutdown-Verhalten separat prüfen.
+- [ ] Mögliche Build-Overrides für `ARDUINO_NETWORK_EVENT_TASK_STACK_SIZE` prüfen.
+- [ ] Spätere Messungen müssen Taskzahl/Stack vor WLAN, nach erster Aktivierung und nach Suspend/Resume vergleichen.
+
+**Wichtig:** Dieser Framework-Task ist von den Mini_OS-eigenen News-/Weather-Workern zu unterscheiden. Die Befunde beweisen keine Ursache der früheren Neustarts. Details und Quellpfade stehen in `docs/DEPENDENCY_AUDIT.md`.
