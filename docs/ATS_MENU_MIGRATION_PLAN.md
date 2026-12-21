@@ -185,3 +185,19 @@ Der Nutzer hat die gewünschte Abweichung ausdrücklich ausgeschlossen: Mini_OS 
 Zuerst wird der ATS-Menübaum als Struktur mit Originalreihenfolge aufgebaut. Danach werden vorhandene Mini_OS-Funktionen an diese Positionen angeschlossen. Fehlende ATS-Funktionen bleiben als klar dokumentierte Portierungsaufgaben bestehen. Es wird keine vorhandene Funktion stillschweigend gelöscht und keine Funktion durch einen abweichenden Menüpfad „beibehalten“, der die gewünschte ATS-Struktur unterläuft.
 
 Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D und muss bei jeder weiteren Menüentscheidung sowie bei neuen Feature-Ideen berücksichtigt werden.
+
+
+## Zweite technische Inventur – Auswahl- und Handlerpfade (2026-12-21)
+
+- [x] ATS `clickMenu()`, `clickProgrammesMenu()` und `clickDecoderMenu()` untersucht.
+- [x] ATS-Programme-Ziele belegt: Decoder, RF-Monitor, CW Trainer, HF Bandmonitor, FM-DX, EiBi On Air, Wetterbericht und Mondkalender werden jeweils über konkrete Handler geöffnet.
+- [x] ATS-Decoder-Ziele belegt: Decoder-Frequenzen, CW, RTTY, FT8 Original, FT8 Waterfall/Amberwave und NAVTEX.
+- [x] ATS-RF-Monitor-Untermenü mit Waterfall, Signalhistorie und Bandmonitor samt Rücksprung zum Programme-Menü geprüft.
+- [x] ATS-Encoder-Drehung (`doSideBar()`), Klickverteilung (`clickHandler()`) sowie die getrennten Renderer (`drawFullScreenMenu()`, `drawSideBar()`, `drawRadioMenuPopup()`) identifiziert.
+- [x] Mini_OS-Seiten-IDs und vorhandene Spezialseiten Wetter (18), Mond (20) sowie Decoder-Kategorien (26) in der Renderdatei als wiederverwendbare Ausgangspunkte identifiziert.
+- [x] Abweichung bestätigt: Mini_OS-Hauptmenü führt Decoder-Funktionen, Wetter und Mond direkt; ATS führt sie über Programme → Decoder bzw. Programme.
+- [ ] Vollständige ATS-Command-/Settings-Handler-Matrix und Rücksprungpfade abschließen.
+- [ ] Mini_OS-Seiten-/Handler-Matrix vollständig abschließen.
+- [ ] Menümodell entwerfen und dokumentieren; erst danach Firmware-Menücode ändern.
+
+**Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
