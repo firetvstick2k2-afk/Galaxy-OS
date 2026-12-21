@@ -752,3 +752,14 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] clickMemory() ruft setMemory() auf, fordert im sichtbaren Menüpfad aber kein SAVE_MEMORIES an. Klären, ob weiterer Hintergrundpfad speichert oder ein ATS-Referenzfehler vorliegt.
 - [x] Details: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 11.
 - [ ] Mini_OS-Memory-UX erst nach geklärter Persistenzsemantik festlegen.
+
+
+## Ergänzung 2026-12-21: Memory-Prüfung und Modell-Runtime-Abgleich
+
+- [x] ATS-Memory-Persistenzpfad abschließend eingegrenzt; gezielter Save-Request fehlt im lokalen Menü-Klickpfad. Einzelheiten und Quellen-SHAs: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
+- [x] Mini_OS MemoryService ist mit der Legacy-Seite 22 verbunden: Startup-Laden, Speichern, Recall und Long-Press-Umbenennen.
+- [ ] Explizite Löschbedienung für belegte Slots festlegen; `MemoryService::erase()` ist vorhanden, aber im sichtbaren Menüpfad nicht aufgerufen.
+- [x] Das neue ATS-Menümodell ist derzeit deklarativ; der Sketch nutzt weiterhin Legacy-`menuPage`/`menuSelection` und enthält keine Runtime-Referenz auf `MiniOsMenu` / `CommandId`.
+- [ ] Adapter-API und schrittweises Routing entwerfen; bestehende Legacy-Funktionen bis zur erfolgreichen Einzelmigration beibehalten.
+
+**Korrektur des früheren offenen Memory-Punkts:** Es ist nicht mehr offen, ob ATS `clickMemory()` einen gezielten `SAVE_MEMORIES`-Request stellt; im untersuchten lokalen Klickpfad tut es das nicht. Ein späterer allgemeiner `SAVE_ALL`-Vorgang kann die Änderung mitnehmen, ist aber keine direkte Persistenzgarantie.
