@@ -177,3 +177,13 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] Confirmed the service-level postal-code check occurs before completion semaphore and task allocation.
 - [x] No Weather task/stack is created when no location is configured; valid settings reset the gate and allow later on-demand startup.
 - [x] No source change required; initial concern was disproved by tracing the full call path.
+
+## 11. Latest build failure and corrective include
+
+- [x] Rechecked the newest Actions run from the branch overview: Run #147, commit `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`, completed with failure.
+- [x] Compile log isolated the fatal error to `StationLogoClient.cpp`: `BootDiagnostics` was undeclared at the new worker stack-watermark log call.
+- [x] Added the missing `../system/BootDiagnostics.h` include in commit `d6e9629fec00eb4934979b987af88b298e9dacc6`. No task lifecycle, stack depth, decoder/audio or timing-sensitive code changed.
+- [ ] Verify the automatically triggered Actions run for the corrective commit; never dispatch manually.
+- [ ] Hardware testing remains blocked until the remaining static audit and successful compile verification are complete.
+
+Run #147: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
