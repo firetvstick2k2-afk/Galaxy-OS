@@ -602,3 +602,13 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Hardware-check toggling persistent logging off/on and confirm file logging resumes without duplicate mutexes or lost synchronization.
 
 **Assessment:** Removes one unnecessary FreeRTOS mutex allocation from boot when persistent logging is disabled. Exact heap delta is not claimed before device measurement.
+
+## MEM-18 – Weather worker no-location gate verified (2026-12-21)
+
+- [x] Traced `WifiClient::startDataWorkers()` into `WeatherService::begin()` rather than assuming that the begin call creates a worker.
+- [x] Confirmed `WeatherService::begin()` loads settings and checks `hasConfiguredLocation()` before creating its completion semaphore or calling `xTaskCreatePinnedToCore()`.
+- [x] With no postal code, begin returns immediately; no Weather worker task or 12,288-byte stack is allocated. `weatherConfigChecked_` is then set so the main loop does not repeatedly retry.
+- [x] Confirmed the web settings handler resets `weatherConfigChecked_` after a valid postal code is saved and starts the worker immediately when connected, or lets the normal reconnect path start it later.
+- [x] No code change was needed. The initial suspicion that an empty location could still allocate a worker was disproved by the service-level guard.
+
+**Assessment:** Existing implementation already satisfies the on-demand requirement. Keep as verified behavior; do not add redundant gating or alter the Weather worker lifecycle.
