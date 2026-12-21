@@ -5,6 +5,7 @@
 #include "ft8_lib/common/monitor.h"
 
 enum class FtxMode : uint8_t { FT8 = 0, FT4 = 1 };
+enum class FtxEngine : uint8_t { Original = 0, Experimental = 1, Compare = 2 };
 
 struct FtxDecodedMessage {
   char text[FTX_MAX_MESSAGE_LENGTH + 1] = {};
@@ -13,6 +14,9 @@ struct FtxDecodedMessage {
   uint16_t syncScore = 0;
   int ldpcErrors = 0;
   time_t slotUtc = 0;
+  uint64_t slotId = 0;
+  float slotOffsetSeconds = 0.0f;
+  bool utcValid = false;
 };
 
 // DSP/slot engine only. It never accesses GPIO, the ADC, Wi-Fi or the display.
@@ -25,7 +29,7 @@ public:
 
   bool begin(FtxMode mode, float minAudioHz = 250.0f, float maxAudioHz = 1750.0f);
   void end();
-  bool startSlot(time_t utcSlotStart);
+  bool startSlot(time_t utcSlotStart, bool utcValid = true);
   void pushSamples(const int16_t* samples, size_t count);
   bool slotReady() const { return slotReady_; }
   size_t decodeSlot();
@@ -55,6 +59,7 @@ private:
   size_t frameFill_ = 0;
   size_t resultCount_ = 0;
   time_t slotUtc_ = 0;
+  bool slotUtcValid_ = false;
   bool initialized_ = false;
   bool collecting_ = false;
   bool slotReady_ = false;

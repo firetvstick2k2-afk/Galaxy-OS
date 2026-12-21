@@ -5,18 +5,20 @@
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include "FtxDecoder.h"
-#include "../../audio/AudioCaptureService.h"
+#include "experimental/ExperimentalFtxDecoder.h"
+#include "../audio/AudioCaptureService.h"
 
 class FtxDecoderService {
 public:
   static constexpr size_t kResultCapacity = FtxDecoder::kMaxResults;
 
   bool begin(AudioCaptureService& capture);
-  bool enter(FtxMode mode, bool wifiOff, bool utcSynchronized, AudioCaptureService& capture);
+  bool enter(FtxMode mode, bool wifiOff, bool utcSynchronized, bool offlineSignalSync, AudioCaptureService& capture, FtxEngine engine = FtxEngine::Original);
   void exit();
   bool active() const { return active_; }
   uint16_t audioLevel() const { return audioLevel_; }
   FtxMode mode() const { return mode_; }
+  bool offlineSyncLocked() const { return offlineLocked_; }
   bool copyWaterfall(uint8_t* out, uint16_t maxRows, uint16_t outBins, uint16_t& rows, uint16_t& bins);
   uint32_t droppedBlocks() const { return droppedBlocks_; }
   uint32_t receivedBlocks() const { return receivedBlocks_; }
@@ -32,17 +34,17 @@ public:
   int64_t lastChunkEndUs() const { return lastChunkEndUs_; }
   int64_t lastBoundaryUs() const { return lastBoundaryUs_; }
   int64_t lastChunkDeltaUs() const { return lastChunkDeltaUs_; }
-  uint32_t decoderBlocks() const { return decoder_.symbolsCollected(); }
-  uint32_t decoderMaxBlocks() const { return static_cast<uint32_t>(decoder_.waterfallMaxBlocks()); }
-  uint32_t decoderFrameFill() const { return static_cast<uint32_t>(decoder_.pendingFrameSamples()); }
-  uint32_t decoderBlockSize() const { return static_cast<uint32_t>(decoder_.fftBlockSize()); }
-  bool decoderCollecting() const { return decoder_.collecting(); }
+  uint32_t decoderBlocks() const { return engine_ == FtxEngine::Experimental ? experimentalDecoder_.symbolsCollected() : decoder_.symbolsCollected(); }
+  uint32_t decoderMaxBlocks() const { return static_cast<uint32_t>(engine_ == FtxEngine::Experimental ? experimentalDecoder_.waterfallMaxBlocks() : decoder_.waterfallMaxBlocks()); }
+  uint32_t decoderFrameFill() const { return static_cast<uint32_t>(engine_ == FtxEngine::Experimental ? experimentalDecoder_.pendingFrameSamples() : decoder_.pendingFrameSamples()); }
+  uint32_t decoderBlockSize() const { return static_cast<uint32_t>(engine_ == FtxEngine::Experimental ? experimentalDecoder_.fftBlockSize() : decoder_.fftBlockSize()); }
+  bool decoderCollecting() const { return engine_ == FtxEngine::Experimental ? experimentalDecoder_.collecting() : decoder_.collecting(); }
   size_t copyResults(FtxDecodedMessage* out, size_t capacity);
 
 private:
   struct AudioChunk {
     int16_t samples[AudioCaptureService::kBlockSamples];
-    int64_t utcStartMicros = 0;
+    int64_t startMicros = 0;
     uint8_t count = 0;
   };
 
@@ -50,19 +52,43 @@ private:
   static void taskEntry(void* arg);
   void workerTask();
   void processChunk(const AudioChunk& chunk);
+  void scanOfflineWindow(int64_t nowUs);
   void decodeAndPublish();
 
   AudioCaptureService* capture_ = nullptr;
   QueueHandle_t queue_ = nullptr;
   SemaphoreHandle_t engineMutex_ = nullptr;
   SemaphoreHandle_t resultMutex_ = nullptr;
+  SemaphoreHandle_t workerStopped_ = nullptr;
   TaskHandle_t task_ = nullptr;
   FtxDecoder decoder_;
+  ExperimentalFtxDecoder experimentalDecoder_;
+  FtxEngine engine_ = FtxEngine::Original;
+  bool engineBegin(FtxMode mode);
+  void engineEnd();
+  bool engineStartSlot(time_t slot, bool utcValid);
+  void enginePushSamples(const int16_t* samples, size_t count);
+  bool engineSlotReady() const;
+  void engineDecodeSlot();
+  size_t engineResultCount() const;
+  FtxDecodedMessage engineResult(size_t index) const;
   FtxDecodedMessage published_[kResultCapacity]{};
+  static constexpr size_t kOfflineWindowSamples = 60000;
+  int16_t* offlineSamples_ = nullptr;
+  size_t offlineWriteIndex_ = 0;
+  size_t offlineSampleCount_ = 0;
+  int64_t offlineWindowStartUs_ = 0;
+  int64_t offlineLastScanUs_ = 0;
+  int64_t offlineGridOriginUs_ = 0;
+  volatile bool offlineSignalSync_ = false;
+  volatile bool offlineLocked_ = false;
+  uint8_t offlineMissedSlots_ = 0;
   FtxMode mode_ = FtxMode::FT8;
   volatile bool active_ = false;
   volatile uint16_t audioLevel_ = 0;
   bool initialized_ = false;
+  volatile bool stopRequested_ = false;
+  bool engineStarted_ = false;
   bool collecting_ = false;
   int64_t activeSlotStartUs_ = 0;
   int64_t lastBlockStartUs_ = 0;
