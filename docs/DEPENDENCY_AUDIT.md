@@ -568,22 +568,9 @@ Quellen: ATS Mini Dev `ats-mini/ats-mini.ino`, `Storage.cpp`, `Memories.cpp`, `P
 **Wichtig:** Das ist eine statische Analyse des ATS-Referenzprojekts. Keine Build-/Actions-/Flash-Aktion wurde ausgeführt.
 
 
-## Flash-/DualBoot-Architektur – Nutzererklärung und Partitionsnachweis (2026-12-21)
+## Flash-/DualBoot-Arbeitsgrenze
 
-Die Hardware besitzt 16 MB physischen Flash. Der Nutzer nutzt einen DualBoot-Manager, um zwei Firmware-Versionen parallel vorzuhalten. Als Buildvorgabe ist ausdrücklich `FlashSize=8M` gewünscht; das ist die ESP32-/Arduino-FlashSize-Einstellung des Builds und **nicht automatisch die Größe eines einzelnen App-Slots**.
-
-Die bereits im Repository dokumentierte DBFM-v4.2.2-Partitionsübersicht nennt App0 und App1 mit jeweils 3,5 MiB, dazu Recovery, LittleFS und weitere Datenbereiche. Das eingecheckte `partitions.csv` aus der ATS-Mini-Dev-Referenz bildet dagegen ein eigenes 8-MB-Layout mit App0/App1 zu je 3 MiB. Diese Layouts sind nicht austauschbar. Deshalb wird die konkrete Slotgröße nicht aus `FlashSize=8M` abgeleitet.
-
-- [x] Nutzerentscheidung dokumentiert: physischer Flash 16 MB, zwei parallel verfügbare Firmware-Versionen, Build-FlashSize ausdrücklich 8 MB.
-- [x] OSPI-/QSPI-Compile-FQBN auf `FlashSize=8M` festgelegt.
-- [x] Generierte `flash_args`-Prüfung auf `--flash-size 8MB` festgelegt.
-- [x] Die Trennung zwischen FlashSize-Buildoption, App-Slot-Größe und Partitionstabelle dokumentiert.
-- [ ] Konkreten DualBoot-Manager/aktives Layout und Slot-Offsets am Gerät bzw. anhand seiner exakten Release-Dateien belegen.
-- [ ] Beim nächsten manuellen Build App-Imagegröße, generierte Flash-Argumente und benutzte Partitionstabelle prüfen; ChatGPT startet keinen Build.
-- [ ] Sicherstellen, dass kein Erase-/Write-Schritt den jeweils anderen Slot berührt.
-
-**Sicherheitsregel:** `FlashSize=8M` bleibt verbindlich. Keine Aussage über die Größe eines App-Slots oder einen sicheren Flash-Offset ohne den konkreten Bootmanager-Nachweis.
-
+`FlashSize=8M` bleibt als bestätigte Buildvorgabe unverändert. Das bestehende DualBoot-/Partitionslayout ist nach Nutzerangabe korrekt und vollständig außerhalb des Memorymanagement-Auftrags. Keine Änderungen oder weitere Prüfung an Partitionstabellen, Slotgrößen, Offsets, Bootloader, Recovery oder DualBoot-Manager.
 
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
 
