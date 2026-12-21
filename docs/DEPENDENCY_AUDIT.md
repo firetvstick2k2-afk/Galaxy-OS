@@ -542,3 +542,41 @@ Befund:
 ## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
 
 Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
+
+
+## ATS Mini Dev – Boot-Initialisierung, Netzwerk und BLE (2026-12-21)
+
+Quellen: ATS Mini Dev `ats-mini/ats-mini.ino`, `Storage.cpp`, `Memories.cpp`, `Patches.cpp`, `StationLogoClient.cpp`, `Network.cpp`, `BleMode.cpp`; Branch `development`.
+
+### Reihenfolge in `setup()`
+
+1. Hardware-Pins, I²C, Backlight und Display/Sprite werden initialisiert.
+2. Nur bei gedrücktem Encoderknopf wird NVS gelöscht und `diskInit(true)` aufgerufen; dieser Pfad formatiert LittleFS. Im normalen Start folgt `diskInit()`, das LittleFS bei Versions-/Mountproblem ebenfalls formatieren kann.
+3. `logosInit()` erstellt `/logos` und verschiebt alte Root-PNGs dorthin. Dafür wird vorübergehend ein `std::vector<String>` aufgebaut.
+4. `dabLogoBegin()` ruft `StationLogoClient::begin()` auf und legt einen dynamischen Mutex an. Der eigentliche Logo-Lookup-Task wird erst später durch `StationLogoClient::update()` mit `xTaskCreate(..., 8192, ...)` gestartet.
+5. `memoriesInit()` legt einen statischen FreeRTOS-Mutex an und reserviert den Memory-Array per `ps_calloc()` in PSRAM.
+6. SI4735-I²C-Erkennung und `rx.setup()` erfolgen; anschließend werden Preferences für Einstellungen, Memories und Bänder geladen.
+7. `patchesInit()` erzeugt einen dynamischen Mutex, bereinigt temporäre Patchdateien und validiert die gespeicherte Patchauswahl.
+8. `initVfo()` restauriert/initialisiert VFO A/B und ruft bei Bedarf `selectBand()` auf (Details im vorherigen Abschnitt).
+9. Nach dem Zeichnen des Startbildschirms werden zwei Encoder-GPIO-Interrupts registriert.
+10. `netInit()` und `bleInit()` werden am Ende des Bootvorgangs aufgerufen.
+
+### Netzwerk- und BLE-Lifecycle
+
+- `Network.cpp` besitzt globale Objekte `AsyncWebServer server(80)`, `WiFiUDP ntpUDP` und `NTPClient ntpClient`.
+- `netInit()` ruft zunächst `netStop()`, registriert Wi-Fi-Power-Callbacks und aktiviert abhängig vom Modus Wi-Fi. Bei erfolgreicher Verbindung läuft die NTP-Synchronisierung synchron in einer begrenzten Schleife; anschließend startet `webInit()` den Async-Webserver (außer im reinen `NET_SYNC`-Modus).
+- `netStop()` stoppt den separaten TCP-Remote-Server, beendet mDNS, trennt WLAN und setzt den Wi-Fi-Modus auf NULL. In der geprüften `Network.cpp`-Datei wurde kein `server.end()`-Aufruf gefunden. Das ist ein Lifecycle-Prüfpunkt, aber ohne genaue AsyncWebServer-Quellrevision kein Beweis für einen weiterlaufenden Worker oder Leak.
+- `bleInit()` ruft zuerst `bleStop()`. `bleStop()` beendet gestartete UART-/HID-Endpunkte und deaktiviert den Controller; der Quellkommentar erklärt ausdrücklich, dass der BLE-Stack nicht vollständig deinitialisiert wird, weil dies zu Abstürzen führte. `BLESerial.begin()` bzw. `BLEHid.begin()` starten den gewählten Endpunkt. Exakte Task-/Stack-/Heap-Effekte hängen von den verwendeten Core-/BLE-Quellen ab.
+- Die ATS-Manifestversionen nennen Async TCP 3.5.0 und ESP Async WebServer 3.12.1. Diese ATS-Netzwerkarchitektur ist nicht Mini_OS' Netzwerkpfad: Mini_OS verwendet den synchronen Arduino `WebServer` und startet WLAN in `WifiClient::begin()` zunächst nur als Konfiguration; `started_ = false`, die eigentliche Aktivierung ist auf einen späteren expliziten Request verschoben.
+
+### Bewertung und offene Punkte
+
+- [x] Anwendungscode-Bootreihenfolge und direkte Ressourcenreservierungen für die oben genannten ATS-Initialisierer nachvollzogen.
+- [x] StationLogo-Lookup als bedarfsgesteuerten, kurzlebigen Task von der bloßen `dabLogoBegin()`-Mutexinitialisierung getrennt.
+- [x] ATS-Netzwerkserver als globale Async-Instanz und Startpfad über `webInit()` identifiziert.
+- [x] BLE-Off-Pfad als Controller-Deaktivierung ohne vollständige Stack-Deinitialisierung dokumentiert.
+- [ ] Exakte AsyncTCP-/ESPAsyncWebServer-Quellrevisionen prüfen und klären, wie `server.begin()`/`server.end()` und Wi-Fi-Off zusammenwirken.
+- [ ] Exakte BLE-/NimBLE-Core-Implementierung prüfen; aktive Controller-/Host-Tasks und Ressourcen nach `bleStop()` bleiben ohne Quellen/Taskliste offen.
+- [ ] Mini_OS-Bootpfad separat weiter auf indirekte globale Konstruktor- und Frameworkeffekte prüfen.
+
+**Wichtig:** Das ist eine statische Analyse des ATS-Referenzprojekts. Keine Build-/Actions-/Flash-Aktion wurde ausgeführt.
