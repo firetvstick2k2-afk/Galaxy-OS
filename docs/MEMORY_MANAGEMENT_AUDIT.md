@@ -612,3 +612,13 @@ The entry table is allocated when FileManager is opened and released after the r
 - [x] No code change was needed. The initial suspicion that an empty location could still allocate a worker was disproved by the service-level guard.
 
 **Assessment:** Existing implementation already satisfies the on-demand requirement. Keep as verified behavior; do not add redundant gating or alter the Weather worker lifecycle.
+
+## 15. Build verification follow-up – StationLogo diagnostic include
+
+- [x] Checked the newest branch Actions run (#147) for commit `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`; it completed with failure.
+- [x] The compile step failed because `StationLogoClient.cpp` called `BootDiagnostics::printf()` without including the declaration from `../system/BootDiagnostics.h`.
+- [x] Added the missing direct include in source commit `d6e9629fec00eb4934979b987af88b298e9dacc6` (`fix(build): include BootDiagnostics in StationLogo worker`). No runtime behavior or stack size changed.
+- [ ] Verify the automatic Actions run for `d6e9629`; do not manually dispatch a build.
+- [ ] Only after a successful compile, close the MEM-16/MEM-17 compile-verification items. Hardware validation remains deferred until the static audit is complete.
+
+**Build evidence:** Run #147 log identified one compiler error: `BootDiagnostics has not been declared` at the StationLogo worker stack diagnostic. Other output included warnings, but this was the reported fatal compile error. Run #147: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
