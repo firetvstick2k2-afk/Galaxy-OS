@@ -618,7 +618,22 @@ The entry table is allocated when FileManager is opened and released after the r
 - [x] Checked the newest branch Actions run (#147) for commit `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`; it completed with failure.
 - [x] The compile step failed because `StationLogoClient.cpp` called `BootDiagnostics::printf()` without including the declaration from `../system/BootDiagnostics.h`.
 - [x] Added the missing direct include in source commit `d6e9629fec00eb4934979b987af88b298e9dacc6` (`fix(build): include BootDiagnostics in StationLogo worker`). No runtime behavior or stack size changed.
-- [ ] Verify the automatic Actions run for `d6e9629`; do not manually dispatch a build.
-- [ ] Only after a successful compile, close the MEM-16/MEM-17 compile-verification items. Hardware validation remains deferred until the static audit is complete.
+- [x] Verified automatic Actions Run #148 for commit `d6e9629fec00eb4934979b987af88b298e9dacc6`: completed with `conclusion=success`.
+- [x] `Compile-only / esp32s3-ospi` job succeeded, including `Compile ATS Mini OS scaffold`, app-image slot-limit validation, firmware binary preparation and artifact upload.
+- [x] MEM-16/MEM-17 compile-verification items are closed for this source commit.
+- [ ] Hardware validation remains deferred until the remaining static audit is complete; runtime stack and memory values are not established by compile success.
 
 **Build evidence:** Run #147 log identified one compiler error: `BootDiagnostics has not been declared` at the StationLogo worker stack diagnostic. Other output included warnings, but this was the reported fatal compile error. Run #147: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
+
+### Run #148 – corrective commit verified green
+
+- [x] Run #148 (`50906670989`) completed with `status=completed`, `conclusion=success` on `dev/first-build-preparation`.
+- [x] Head commit: `d6e9629fec00eb4934979b987af88b298e9dacc6` – `fix(build): include BootDiagnostics in StationLogo worker`.
+- [x] Job `Compile-only / esp32s3-ospi` completed successfully.
+- [x] `Compile ATS Mini OS scaffold` succeeded.
+- [x] App image DBFM slot-limit validation succeeded.
+- [x] Firmware binary preparation and artifact upload succeeded. This is not a device flash or hardware test.
+- [x] The missing direct `BootDiagnostics.h` include is therefore compile-verified.
+- [ ] Runtime high-water values, task lifecycle behavior and actual heap/stack savings still require later hardware measurement.
+
+Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
