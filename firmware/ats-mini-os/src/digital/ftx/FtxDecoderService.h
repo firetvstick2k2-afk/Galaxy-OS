@@ -6,7 +6,7 @@
 #include <freertos/semphr.h>
 #include "FtxDecoder.h"
 #include "experimental/ExperimentalFtxDecoder.h"
-#include "../audio/AudioCaptureService.h"
+#include "../../audio/AudioCaptureService.h"
 
 class FtxDecoderService {
 public:
