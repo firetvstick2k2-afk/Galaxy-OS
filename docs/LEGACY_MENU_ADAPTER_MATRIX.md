@@ -14,7 +14,7 @@ Dieses Dokument hält fest, wie die bestehenden Mini_OS-Seiten, Handler und Sond
 - [x] Decoder-, FT8-, FileManager-, Scanner-, Seek- und Layout-Sonderzustände berücksichtigt.
 - [ ] Alle Entry-/Exit-Pfade der übrigen Radio-Commands und Popup-Renderer vollständig prüfen.
 - [x] Page-15-Layout-Anzahl-Differenz auflösen.
-- [ ] MenuSSB-/BFO-Page-12-Überlappung vollständig klären.
+- [x] MenuSSB-/BFO-Page-12-Überlappung im geprüften Dispatchpfad als verwaisten Legacy-Zweig eingeordnet.
 - [ ] Adapter-Mapping für jeden alten Seitenwert und jede relevante Auswahl fertigstellen.
 - [ ] Erst nach Review Controller/Dispatcher mit der Laufzeit verbinden.
 
@@ -203,7 +203,7 @@ Long-Press ist ausdrücklich kein universeller Menüschließer.
 2. **DUAL RX / VFO A/B:** Alte Hauptmenüeinträge sind Platzhalter (Zielseite 255). Vorhandene Labels sind kein Funktionsnachweis.
 3. **Spectrum/RF-Monitor:** Scanner, Seek und FM-Panorama sind keine nachgewiesenen ATS-Äquivalente.
 4. **Page 15 Layoutanzahl – korrigiert:** Der Encoder-Rotationscode wurde von sechs auf fünf Auswahlpositionen korrigiert. Das entspricht den fünf gerenderten Labels (Zurück plus vier Layouts) und den vier vorhandenen Layout-IDs. Keine Layoutoption wurde entfernt.
-5. **Page 12 / MenuSSB:** `MenuSSB::kPage` ist symbolisch und hat den Wert 12, der zugleich als BFO-Seite verwendet wird. `MenuSSB::kItemCount` ist 8, während der geprüfte BFO-Renderer/Seitenpfad zwei Einträge verwendet. Keine neue stabile Page-ID daraus ableiten; alle Aufrufpfade und die tatsächliche Nutzung vor Migration klären.
+5. **Page 12 / MenuSSB – Dispatchpfad geklärt, Altcode bleibt:** `MenuSSB::kPage` ist symbolisch und hat den Wert 12, der zugleich als BFO-Seite verwendet wird. `MenuSSB::kItemCount` ist 8, während der Encoder und BFO-Renderer zwei Einträge verwenden. Die beiden BFO-Auswahlzweige für Auswahl 0/1 stehen im Hauptsketch vor dem späteren `MenuSSB::kPage`-Zweig; mit dem aktuellen Auswahlbereich kann dieser spätere Zweig nicht über die normale Encoder-Navigation erreicht werden. `MenuSSB::itemLabel` wurde im geprüften Hauptsketch und DisplayDriver nicht referenziert. Keine neue stabile Page-ID daraus ableiten. Die Klasse/Dateien bleiben bis zu einer separaten Cleanup-Prüfung unangetastet.
 6. **Legacy-FM-Panorama Page 29:** Renderer vorhanden, aber im geprüften Hauptsketch kein aktiver Menüeinstieg/Handler nachgewiesen. Vor Bereinigung Quellbaumreferenzen prüfen.
 7. **Doppelte Layout-Einstiege:** Die alten Settings-Seiten 5/6/7 und Layoutgruppe 13/14/15 führen teilweise zu denselben Layoutseiten. Erst entfernen, wenn ATS UI LAYOUTS vollständig verbunden ist.
 8. **Rückkehrindizes:** Alte Sonderseiten setzen teilweise feste `menuSelection`-Werte im alten Hauptmenü. Diese Werte dürfen nicht ungeprüft auf die neue 23-Einträge-Liste übertragen werden.
@@ -317,3 +317,12 @@ Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, keine Menüindizes. Die n
 - [x] Encoder-Rotationsgrenze auf fünf Positionen korrigiert; die nicht gerenderte sechste Auswahl ist entfernt.
 - [x] Keine Layoutoption, Layout-ID oder bestehende Renderfunktion entfernt.
 - [ ] Nutzerseitigen Build und Hardwaretest durchführen; durch den Nutzer.
+
+## 12. Page-12/MenuSSB-Dispatchprüfung (2026-12-21)
+
+- [x] `MenuSSB::kPage` als symbolischen Aliaswert 12 verifiziert.
+- [x] BFO-Seite 12 im Renderer mit zwei sichtbaren Einträgen und Encoder-Auswahlbereich 0–1 verifiziert.
+- [x] Dispatchreihenfolge geprüft: Die BFO-Zweige für Auswahl 0 und 1 stehen vor dem späteren `MenuSSB::kPage`-Zweig.
+- [x] Im geprüften Hauptsketch und DisplayDriver keine Verwendung von `MenuSSB::itemLabel` gefunden.
+- [x] Keine neue Legacy- oder stabile Menü-ID für MenuSSB angelegt.
+- [ ] Vor einer späteren Entfernung der MenuSSB-Dateien alle übrigen Quellbaumreferenzen vollständig prüfen und Cleanup separat freigeben.
