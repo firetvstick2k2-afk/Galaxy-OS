@@ -238,8 +238,13 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [ ] WLAN-Modi OFF, AP_ONLY, AP_CONNECT, CONNECT und SYNC_ONLY jeweils vor/nach FTX prüfen; die tatsächliche Wiederverbindung bleibt asynchron und muss am Gerät beobachtet werden.
 - [ ] SNTP Stop/Resume sowie FT8/FT4-Start mit gültiger UTC-Zeit und FT8-Offline-Sync ohne UTC am Gerät prüfen.
 - [ ] Fehlerpfade (Engine-Init, PSRAM-Allokation, Subscriber-Registrierung) sowie wiederholtes Starten/Stoppen und Offline-Sync-Umschalten testen.
-- [ ] Separater Folgepunkt: News-/Weather-Worker werden von WifiClient::suspend() nicht beendet. Ihre Behandlung bleibt bewusst unverändert und muss vor einer eigenen Lifecycle-Änderung separat entschieden werden.
+- [x] News-/Weather-Worker werden von WifiClient::suspend() kooperativ beendet und nach WLAN-Resume bei Bedarf neu gestartet; Runtimeprüfung bleibt offen.
 - [ ] Speaker-Zustand während einer laufenden Preset-Preview (kurzzeitig hörbar schalten und danach zurücksetzen) ist noch nicht portiert; die neue Zustands-API schafft dafür die Grundlage.
 
 **Sicherheitsgrenze:** Keine Änderung an Decoderalgorithmen, DSP, Waterfall-Renderpfad, Frequenz-/Timingparametern, Radio-Pins oder Netzwerkzugangsdaten. Kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.
 
+## Ergänzung – Datenworker beim FTX-WLAN-Suspend (2026-12-21)
+
+- [x] WifiClient::suspend() fordert jetzt auch News- und Weather-Worker zum kooperativen Beenden auf.
+- [x] Die Worker geben ihre Task-Stacks nach Rückkehr aus dem laufenden Netzwerkvorgang frei; beim WLAN-Resume werden benötigte Worker neu gestartet.
+- [ ] Am Gerät prüfen, dass News-/Weather-Daten nach FTX-Ende wieder aktualisiert werden und die letzten Snapshots während FTX erhalten bleiben.
