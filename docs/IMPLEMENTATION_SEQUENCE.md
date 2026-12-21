@@ -533,3 +533,17 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
 
 **Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
+
+
+## Phase 1 – Memorymanagement-Quellprüfung abgeschlossen (2026-12-21)
+
+- [x] MemoryManager-Tracking und Messgrenzen untersucht.
+- [x] AudioCapture-/FTX-/Weather-/News-/StationLogo-/CW-/FM-FFT-Lifecycle untersucht.
+- [x] Weather-Response-/ArduinoJson-Lebensdauer als höchsten Heap-Peak-Verdacht dokumentiert.
+- [x] FTX-DSP-PSRAM-Allokationen und Queue-/Worker-Persistenz dokumentiert.
+- [x] AudioCapture-Task-Persistenz und unvollständige Task-Stack-Watermarks dokumentiert.
+- [x] Detaillierten Audit in `docs/MEMORY_MANAGEMENT_AUDIT.md` abgelegt.
+- [x] Partitionierung/DualBoot ausdrücklich aus dem Arbeitsumfang entfernt; keine Änderungen daran.
+- [ ] Als nächstes MEM-01 Weather-Speicherlebensdauer isoliert verbessern; danach FTX-PSRAM-Tracking und Task-Stack-Instrumentierung.
+- [ ] Resident-vs.-release Entscheidung für FTX und AudioCapture vor Lifecycle-Codeänderungen festlegen.
+
