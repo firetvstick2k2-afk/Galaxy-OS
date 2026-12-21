@@ -653,3 +653,20 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] Danach weitere Programmports CW → RTTY → NAVTEX → WEFAX fortsetzen; FT8/FT4 nicht erneut portieren.
 
 **Aktueller Stand:** Dokumentation und statische Quellprüfung erweitert. Keine Firmwaredatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests gestartet.
+
+
+## Konsolidierte Menüinventur und Modell-Spezifikation (2026-12-21)
+
+- [x] Mini_OS-Bestandsseiten 0–45 einschließlich FT8-Session-Unterseiten dokumentiert.
+- [x] `MenuSSB::kPage = 12` als symbolische Überschneidung mit BFO-Seite erfasst.
+- [x] Mini_OS-Funktionen einer ATS-Zielkategorie zugeordnet, ohne Funktionen zu streichen.
+- [x] Nicht vorhandene oder nicht gleichwertige ATS-Funktionen als offene Portierungen festgehalten.
+- [x] Neue Architekturdatei `docs/MENU_MODEL_SPEC.md` erstellt.
+- [x] Matrix, Migration Plan und Implementierungsreihenfolge aktualisiert.
+- [ ] Spezifikation gegen alle verbleibenden ATS-Renderer-/Settings-Details reviewen.
+- [ ] Symbolische Menü-/Command-IDs finalisieren.
+- [ ] Erst danach strukturelle Firmwaremigration starten.
+
+**Grundsatz für die nächste Phase:** Zuerst Datenmodell und symbolische IDs einführen, ohne das aktuelle Verhalten zu verändern. Danach Controller/Router anschließen, anschließend ATS-Menübaum und Reihenfolge umstellen. Bestehende Spezialansichten, Session-Aufräumarbeiten und Mini_OS-Erweiterungen bleiben erhalten.
+
+**Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
