@@ -18,4 +18,27 @@ done
   -I"$ROOT/tests/stubs" -I"$FTX" -I"$LIB" \
   "$FTX/FtxDecoder.cpp" "$ROOT/tests/ftx_decoder_vectors.cpp" \
   "$ROOT/tests/stubs/FtxMemoryBridgeStub.cpp" "$BUILD"/*.o -lm -o "$BUILD/ftx_decoder_vectors"
+
+# Build the Experimental/Amberwave engine in an isolated object set so its
+# identically named FT8 C symbols never collide with the Original engine.
+for source in \
+  "$FTX/experimental/ft8/constants.c" "$FTX/experimental/ft8/crc.c" \
+  "$FTX/experimental/ft8/decode.c" "$FTX/experimental/ft8/encode.c" \
+  "$FTX/experimental/ft8/ldpc.c" "$FTX/experimental/ft8/message.c" \
+  "$FTX/experimental/ft8/text.c" "$FTX/experimental/fft/kiss_fft.c" \
+  "$FTX/experimental/fft/kiss_fftr.c"; do
+  object="$BUILD/experimental_$(basename "$source" .c).o"
+  "$CC" -std=c11 -O2 -w -I"$ROOT/tests/stubs" \
+    -I"$FTX/experimental" -I"$FTX/experimental/ft8" \
+    -I"$FTX/experimental/fft" -c "$source" -o "$object"
+done
+"$CXX" -std=c++17 -O2 -Wall -Wextra -Werror \
+  -I"$ROOT/tests/stubs" -I"$FTX" -I"$FTX/experimental" \
+  -I"$FTX/experimental/ft8" -I"$FTX/experimental/fft" \
+  "$FTX/experimental/ExperimentalFtxDecoder.cpp" \
+  "$FTX/experimental/common/ExperimentalMonitor.cpp" \
+  "$ROOT/tests/experimental_ftx_decoder_vectors.cpp" \
+  "$ROOT/tests/stubs/FtxMemoryBridgeStub.cpp" \
+  "$BUILD"/experimental_*.o -lm -o "$BUILD/experimental_ftx_decoder_vectors"
+"$BUILD/experimental_ftx_decoder_vectors"
 "$BUILD/ftx_decoder_vectors"

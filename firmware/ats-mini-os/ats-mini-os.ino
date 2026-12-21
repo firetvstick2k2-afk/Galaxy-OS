@@ -531,7 +531,7 @@ void loop() {
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 6 :
               menuPage == 10 ? 4 : menuPage == 11 ?
               (radio.snapshot().modulation == RadioModulation::FM ? 10 : 14) :
-              menuPage == 3 ? 8 : menuPage == 28 ? 4 : menuPage == 27 ? 4 :
+              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
               menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
@@ -639,9 +639,9 @@ void loop() {
         } else if (menuPage == 24) {
           if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
          } else if (menuPage == 28) {
-          const uint8_t selected = static_cast<uint8_t>(menuSelection % 4);
-          const FtxMode selectedMode = selected >= 2 ? FtxMode::FT4 : FtxMode::FT8;
-          const FtxEngine selectedEngine = (selected & 1U)
+          const uint8_t selected = static_cast<uint8_t>(menuSelection % 3);
+          const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
+          const FtxEngine selectedEngine = selected == 1
             ? FtxEngine::Experimental : FtxEngine::Original;
           suspendWifiForDecoder();
           const bool entered = ftxDecoder.enter(selectedMode,

@@ -859,8 +859,8 @@ template <typename Canvas>
 void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection,
                         FtxDecoderService* service, bool wifiOff, bool utcSynced) {
   constexpr uint16_t navy=0x0008, blueA=0x0359, blueB=0x047D;
-  const FtxMode selectedMode = selection >= 2 ? FtxMode::FT4 : FtxMode::FT8;
-  const FtxEngine selectedEngine = (selection & 1U) ? FtxEngine::Experimental : FtxEngine::Original;
+  const FtxMode selectedMode = selection == 2 ? FtxMode::FT4 : FtxMode::FT8;
+  const FtxEngine selectedEngine = selection == 1 ? FtxEngine::Experimental : FtxEngine::Original;
   const bool serviceActive = service && service->active();
   const bool selectionActive = serviceActive && service->mode() == selectedMode &&
                                service->engine() == selectedEngine;
