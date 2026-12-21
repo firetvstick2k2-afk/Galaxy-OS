@@ -647,3 +647,9 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [ ] Page-15-Layoutanzahl und Page-12/MenuSSB-Aufrufpfade technisch auflösen.
 - [ ] Übrige Radio-Commands und Popup-Renderer vollständig auf Handler und Exitverhalten prüfen.
 - [ ] Legacy-Page-/Selection-Adapter vollständig und kollisionsfrei spezifizieren.
+
+### 20.1 Page-15-Auswahlgrenze korrigiert
+
+- [x] Renderer hat fünf sichtbare Einträge (Zurück plus vier Layouts).
+- [x] Handler besitzt vier auswählbare Layout-IDs.
+- [x] Encoder-Rotationszähler von sechs auf fünf korrigiert; keine Layoutoption entfernt.
