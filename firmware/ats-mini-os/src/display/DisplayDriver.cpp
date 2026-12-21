@@ -1001,7 +1001,7 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
     c.setTextDatum(MC_DATUM);
     c.setFont(&lgfx::fonts::Font0);
     c.setTextColor(0x07E0,0x0008);
-    c.drawString("ROTATE: VIEW   CLICK: ACTIONS   LONG: EXIT",160,163);
+    c.drawString(uiState && !uiState->autoScroll && viewSelection == 0 ? "ROTATE: SCROLL   CLICK: ACTIONS   LONG: EXIT" : "ROTATE: VIEW   CLICK: ACTIONS   LONG: EXIT",160,163);
     c.setTextDatum(TL_DATUM);
     return;
   }
