@@ -621,3 +621,16 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 
 **Arbeitsgrenze:** Nur Dokumentation und statische Quellprüfung bisher. Noch keine Menü-Codeänderung. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests durch ChatGPT.
 
+
+
+## ATS-Menüüberführung – erste Quellinventur (2026-12-21)
+
+- [x] ATS-Referenzbranch und Mini_OS-Arbeitsbranch vor der Inventur verifiziert.
+- [x] Rekursive Repository-Trees beider Projekte vollständig abgerufen.
+- [x] Erste Menü-Gegenüberstellung in `docs/ATS_MENU_MATRIX.md` angelegt.
+- [x] Unterschied zwischen ATS-Vollbildlisten, kompakten Popup-/Sidebar-Menüs und Spezialseiten dokumentiert.
+- [ ] Command-/Handler-/Renderer-Matrix vervollständigen.
+- [ ] Menüarchitektur für Mini_OS festlegen.
+- [ ] ATS-Menüsystem in kleinen, nachvollziehbaren Code-Schritten integrieren.
+
+**Stand:** Dokumentation und statische Quellprüfung; keine Menü-Codeänderung. Keine GitHub Actions, kein Build, kein Flash.
