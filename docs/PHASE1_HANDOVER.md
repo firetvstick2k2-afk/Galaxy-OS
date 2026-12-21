@@ -43,7 +43,7 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [x] Zwei GPIO-Interruptregistrierungen für Encoder A/B in `EncoderInput.cpp` dokumentiert.
 - [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture, FTX Decoder, Weather, News und kurzlebiger StationLogo-Lookup.
 - [x] Eingebettete FT8/FT4-DSP-C-Dateien zusätzlich auf Task-/Timer-/Interruptstarts geprüft; keine zusätzlichen Worker-/Timerstarts gefunden.
-- [x] ATS-Aufruf `initVfo()` und Deklaration in `Menu.h` gefunden; die konkrete Funktionsdefinition ist noch nicht lokalisiert.
+- [x] ATS-Aufruf und Deklaration gefunden; die zunächst noch offene Definition wurde inzwischen in `Menu_german.cpp.src` lokalisiert (siehe VFO-Abschlussabschnitt).
 
 ### Worker-/Ressourcenbefunde
 - [x] AudioCapture: Worker bleibt dauerhaft aktiv; kein gespeichertes Task-Handle und kein kontrollierter Stop-/Completion-Pfad belegt.
@@ -126,7 +126,7 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [x] Branch-Head vor der Fortsetzung verifiziert: `482f0bb48a6a3d11871fb460b7c08501f7d6bcbd`.
 - [x] Rekursiver ATS Mini Dev-Tree auf `development` vollständig abgerufen: 438 Einträge, `truncated=false`.
 - [x] ATS-Aufruf `initVfo()` nach `patchesInit()` in `ats-mini/ats-mini.ino` und Deklaration in `ats-mini/Menu.h` bestätigt.
-- [ ] ATS-Implementierung von `initVfo()` und deren Seiteneffekte abschließend lokalisieren; Code-Suche mit unvollständigem Index ist kein negativer Beweis.
+- [x] ATS-Implementierung von `initVfo()` in `Menu_german.cpp.src` lokalisiert; Build-Einbindung und sichtbare Anwendungscode-Seiteneffekte dokumentiert. Externe SI4735-Interna bleiben separat offen.
 - [x] Wichtige Konfigurationsabweichung gefunden: `firmware/ats-mini-os/sketch.yaml` setzt OSPI und QSPI auf `FlashSize=8M`; der manuelle Workflow übergibt beim Compile dagegen `FlashSize=16M` und prüft `16MB`.
 - [x] Abweichung in `docs/DEPENDENCY_AUDIT.md` dokumentiert und die bisher missverständliche Profilbeschreibung im Firmware-README korrigiert.
 - [ ] Richtige Zielkonfiguration erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Profilangleichung und kein Build.
@@ -146,3 +146,8 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [ ] Interne SI4735-Bibliotheksaufrufe bleiben bis zur Festlegung einer unveränderlichen Upstream-Revision separat zu prüfen.
 
 **Details:** siehe `docs/DEPENDENCY_AUDIT.md`, Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“.
+
+
+## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
+
+Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
