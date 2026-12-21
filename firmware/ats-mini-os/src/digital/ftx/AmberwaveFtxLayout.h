@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <LovyanGFX.hpp>
+#include <LovyanGFX.hpp>
 #include "AmberwaveFtxPresentation.h"
 
 enum class AmberwaveFtxView : uint8_t { Split=0, Waterfall=1, Log=2, Map=3 };
