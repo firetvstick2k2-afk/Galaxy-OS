@@ -7,9 +7,8 @@
 // RAM-only station-logo loader: FM-DX PI lookup first, Radio Browser fallback.
 class StationLogoClient {
 public:
-  bool begin();
   void update(const RadioSnapshot& state, bool wifiConnected);
-  void setLayoutActive(bool active);
+  bool setLayoutActive(bool active);
   bool hasLocalLogo(const RadioSnapshot& state);
   bool lockLogo(const char* cacheKey, const uint8_t*& data, size_t& length, bool& isJpg);
   bool isLookupPending(const char* cacheKey) const;
