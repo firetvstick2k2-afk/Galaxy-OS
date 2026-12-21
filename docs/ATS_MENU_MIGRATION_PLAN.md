@@ -352,3 +352,10 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Aktuelle Dispatchreihenfolge geprüft; der spätere MenuSSB-Zweig ist im normalen Encoderpfad nicht erreichbar.
 - [x] Keine Laufzeitdatei für MenuSSB gelöscht oder verändert.
 - [ ] Vollständige Quellbaumreferenzprüfung vor einer möglichen Bereinigung.
+
+
+## ATS-Command-Baseline ergänzt (2026-12-21)
+
+- [x] ATS-`CMD_*`-Commands für Radio, Settings und Programme in `docs/LEGACY_MENU_ADAPTER_MATRIX.md` den Mini_OS-Bestandsseiten zugeordnet.
+- [x] Nicht gleichwertige oder fehlende Funktionen als PortPending belassen.
+- [ ] Pro Command Auswahlargumente, Ziel-Entry-ID, Renderer und Exit-/Restore-Verhalten finalisieren.
