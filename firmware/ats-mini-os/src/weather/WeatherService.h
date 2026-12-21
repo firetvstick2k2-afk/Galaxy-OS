@@ -34,6 +34,8 @@ public:
   };
 
   bool begin();
+  void requestStop();
+  void waitForStop();
   void stop();
   bool running() const { return taskHandle_ != nullptr; }
   void update(bool wifiConnected);
