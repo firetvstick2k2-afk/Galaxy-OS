@@ -306,3 +306,49 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [ ] Kaltstart, Anzeige der Versionskennung und CLICK TO START auf Hardware prüfen.
 
 **Wichtig:** Der App-Deskriptor ändert weder Partitionen noch Bootloader, Slot-Offsets oder Dual-Boot-Manager. Die Änderung ist auf die Identität des App-Images begrenzt. Build- und Hardwarewirkung sind noch nicht verifiziert.
+
+
+## GALAXY OS – erster Hardware-UI-Feinschliff (22.12.2026)
+
+### Vom Nutzer gemeldete Hardware-Beobachtungen
+
+- [x] Schneller und stabiler Start auf dem ATS Mini wurde vom Nutzer bestätigt.
+- [ ] Bootlogo wirkt auf dem Panel stark verfälscht (Farben/Details); RGB565-Quelle, Byte-Reihenfolge, Panel-Farbformat und Bildskalierung prüfen.
+- [ ] Encoder-Klick reagiert teils verzögert bzw. benötigt gelegentlich einen zweiten Druck; Event-Erzeugung, Entprellung und Menüübergänge prüfen.
+- [ ] Quickmenü flackert deutlich; Redraw-/Sprite-Pfad und unnötige Vollbild-Neuzeichnungen untersuchen.
+- [ ] FT8-Menü hatte doppelte Engine-Auswahl; EmberWave war irreführend als Experimental bezeichnet und hatte abweichend kleine Typografie.
+- [ ] Decoder-Start/Status und tatsächliche Laufzeit auf Hardware prüfen.
+- [ ] Einfache Einstellungen sollen kompakte Overlays über dem sichtbaren Radio-Layout sein, keine Menü-Kaskaden.
+- [ ] Menüs insgesamt kompakter gestalten; Fußzeilen kleiner, sauber ausgerichtet und mit vollständiger deutscher Zeichendarstellung (Ä/Ö/Ü/ß).
+- [ ] Bandauswahl: Bandname groß, Frequenzbereich kleiner darunter, aktuelle Frequenz optional klein; keine überdimensionierten Frequenzzahlen.
+
+### Bereits umgesetzte Quellcode-Anpassungen
+
+- [x] PROGRAMME > DECODER > FT8 ORIGINAL startet den Original-FT8-Engine direkt.
+- [x] PROGRAMME > DECODER > EMBERWAVE startet den Experimental/EmberWave-Engine direkt; die redundante zusätzliche Engine-Auswahlseite wird für diese beiden Programme umgangen.
+- [x] Anzeigeeintrag von FT8 WATERFALL (AMBERWAVE) auf EMBERWAVE vereinheitlicht.
+- [x] Hauptmenü-Eintrag LAUTSTÄRKE öffnet unmittelbar die aktive Einstellung statt zuerst die Audio-Untermenüseite zu verlangen.
+- [x] Slider-Rendering erhält bei aktiver Lautstärke-/Helligkeitsanpassung den vorherigen Bildinhalt und zeichnet den Dialog als Overlay; Hardwareprüfung auf erhaltenes Radio-Hintergrundlayout und Artefakte steht aus.
+- [x] Slider-Zahl verkleinert; Bedienhinweise in der Slider-Ansicht auf Font0 reduziert.
+- [x] Bandauswahl-Frequenzbereich von Orbitron 24 auf kleinere FreeSans 9pt umgestellt; Bandname bleibt die primäre Information.
+- [x] Fußzeile der Bandauswahl verkleinert und auf kurze, besser passende Bedienhinweise umgestellt.
+
+### Commits
+
+- [x] 815119a517ac112519371ba37b1c61138cef14ad – fix(ui): launch FT8 engines directly and simplify volume entry.
+- [x] 0b1fdb68da8b7ce3035829c047bec176c8745a08 – fix(ui): compact band selector and preserve radio backdrop for sliders.
+- [ ] Commit-getriggerte Compile-Workflows der beiden UI-Commits prüfen; keine Actions manuell starten.
+- [ ] Nutzer-Hardwaretest für Lautstärke-Overlay, Bandauswahl, FT8 Original und EmberWave durchführen.
+
+### Noch offene gemeinsame UI-Arbeit
+
+- [ ] Quickmenü-Flackern beseitigen; Redraw nur bei tatsächlichen Zustandsänderungen, Sprite-/Overlay-Lifecycle prüfen.
+- [ ] Encoder-Klicklatenz und Doppelklick-Bedarf anhand Event-Logs analysieren.
+- [ ] Einheitliche kompakte Typografie für alle Menüseiten und Decoder; EmberWave an FT8-Original angleichen.
+- [ ] Deutsche Umlaute in sämtlichen Menüs/Fußzeilen prüfen; Font-Glyph-Abdeckung und UTF-8/Source-Encoding verifizieren.
+- [ ] Alle einfachen Einstellungen (z. B. Helligkeit, Bandbreite, Modulation) auf ATS-typische kleine Pop-ups ohne unnötige Untermenüs überprüfen.
+- [ ] Quickmenu-Lautstärke und Einstiegsweg aus dem Quickmenü auf korrektes Hintergrund-Rendering prüfen.
+- [ ] Bandname/Frequenz/aktuelle Frequenz auf dem echten 320×170 Panel hinsichtlich Ausrichtung und Schriftgrößen prüfen.
+- [ ] Bootlogo-Farbproblem untersuchen, ohne die bestätigte schnelle Bootsequenz zu beeinträchtigen.
+
+Scope: Änderungen ausschließlich auf dev/first-build-preparation. main bleibt unangetastet. ATS Mini Dev bleibt Referenz und wird nicht verändert. Build- und Hardwarewirkung der neuen Commits sind noch nicht bestätigt.
