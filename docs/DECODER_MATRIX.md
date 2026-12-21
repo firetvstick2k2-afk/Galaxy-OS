@@ -1,6 +1,6 @@
 # Decoder-Matrix – Mini_OS und ATS Mini Dev
 
-**Stand:** 2026-12-21  
+**Stand:** 2026-12-21 – FT8-Portauftrag ergänzt  
 **Zielprojekt:** `firetvstick2k2-afk/Mini_OS`, Branch `dev/first-build-preparation`  
 **Referenzprojekt:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`  
 **Zweck:** Decoder-Bestand vergleichen und den Analyseumfang gemäß Nutzerentscheidung festlegen.
@@ -18,7 +18,7 @@
 | Decoder / Funktion | Mini_OS – aktueller Quellbestand | ATS Mini Dev – aktueller Quellbestand | Einordnung |
 |---|---|---|---|
 | CW | `src/cw/CwDecoder.h`, `src/cw/CwDecoderService.cpp/.h` | `ats-mini/src/cw/CwDecoderService.cpp/.h`, `NewCWDecoder.cpp/.h`, `NewCWCapture.cpp/.h`, CW-UI | **Gemeinsam – Migration vorgesehen.** Die konkrete aktive ATS-CW-Backend-Verknüpfung wird beim Datei-Mapping verifiziert. |
-| FT8 / FT4 (FTX) | `src/digital/ftx/FtxDecoder.cpp/.h`, `FtxDecoderService.cpp/.h`, eingebettete `ft8_lib` | `ats-mini/src/ftx/FtxDecoder.cpp/.h`, `FtxDecoderService.cpp/.h`, `ft8_lib` | **Gemeinsam – Migration vorgesehen.** Alte Mini_OS-FTX-Speicher-/Worker-Detailanalyse wird nicht weiter vertieft. |
+| FT8 / FT4 (FTX) | `firmware/ats-mini-os/src/digital/ftx/` inkl. Original-Engine und `ft8_lib` | `ats-mini/src/ftx/` inkl. `FtxDecoder`, `ExperimentalFtxDecoder`, zwei DSP-/Monitorpfade, gemeinsamer Service, Amberwave- und Haupt-UI | **Aktiver Port zuerst.** Beide Engines und beide Designs vollständig übernehmen; Memory-Balance und Audio-/Worker-Lifecycle integrieren. Siehe `docs/FT8_PORT_STATUS.md`. |
 | RTTY | `src/digital/rtty/RttyDecoder.cpp/.h` (DSP-Kern; im geprüften Mini_OS-Bestand kein entsprechender RTTY-Service/UI-Pfad gefunden) | `ats-mini/src/rtty/RttyDecoder.cpp/.h`, `RttyService.cpp/.h`, RTTY-UI | **Gemeinsam – Migration vorgesehen.** Service-/Audio-Anbindung ist ein Integrationspunkt; ATS-Service nicht blind zusätzlich als separaten ADC-Sampler übernehmen. |
 | NAVTEX | Im geprüften Mini_OS-Quellbaum kein NAVTEX-Modul gefunden | `ats-mini/src/navtex/NavtexDecoder.cpp/.h`, `NavtexService.cpp/.h`, UI | **Nur ATS Mini Dev.** Kein Mini_OS-exklusiver Decoder; derzeit kein Mini_OS-Auditkandidat. |
 | WEFAX | Im geprüften Mini_OS-Quellbaum kein WEFAX-Modul gefunden | `ats-mini/src/wefax/WefaxDecoder.cpp/.h`, `WefaxService.cpp/.h`, UI | **Nur ATS Mini Dev.** Kein Mini_OS-exklusiver Decoder; spätere Erweiterung/Portierung gesondert entscheiden. |
@@ -71,6 +71,20 @@ Besondere Klarstellung: Der zuvor dokumentierte FM-Audio-FFT-Stackbedarf gehört
 - `ats-mini/src/navtex/NavtexService.cpp/.h`
 - `ats-mini/src/wefax/WefaxDecoder.cpp/.h`
 - `ats-mini/src/wefax/WefaxService.cpp/.h`
-- Experimentelle FT8-Dateien und `reference/amberwave` sind nicht automatisch Teil des aktiven Decoderbestands.
+- Die experimentelle FT8-Engine unter `ats-mini/src/ftx/experimental/` ist ausdrücklich Teil des FT8-Portauftrags. Die getrennte `experimental/ft8_amberwave`-Versuchsablage und `reference/amberwave` bleiben nur Referenzmaterial, solange sie nicht vom aktiven FTX-Pfad verwendet werden.
 
 **Arbeitsgrenzen:** Nur Dokumentation geändert. Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Nutzerentscheidung – vollständiger FT8-Port zuerst (2026-12-21)
+
+- [x] Beide aktiven ATS-FT8-Engines identifiziert: Original (`FtxDecoder`) und Experimental/Amberwave (`ExperimentalFtxDecoder`).
+- [x] ATS-Hauptoberfläche (`FtxUi`) und Amberwave-Layout (`AmberwaveFtxUi`/`AmberwaveFtxLayout`) als Portumfang aufgenommen.
+- [x] Die 68 Dateien unter `ats-mini/src/ftx/` inventarisiert: 38 fehlen im Mini_OS-Zielpfad, 4 haben abweichende SHAs, 26 sind byte-identisch.
+- [x] Integrationsunterschied festgestellt: ATS-UI verwendet globale Header/APIs (`Common.h`, `Menu.h`, `Storage.h`, `MultiSpectrumCapture.h`, `Themes.h`, `Utils.h`), die im Mini_OS-Quellbaum nicht vorhanden sind. UI wird deshalb funktional und visuell auf Mini_OS-APIs adaptiert, nicht blind kopiert.
+- [ ] Beide Decoder-Engines samt DSP-Unterbauten und Service portieren.
+- [ ] MemoryManager-Tracking für Monitor- und Offline-Puffer einbinden.
+- [ ] Beide ATS-UI-Designs in Mini_OS integrieren.
+- [ ] Alte Mini_OS-FTX-Implementierung erst nach vollständigem Port entfernen.
+
+**Detailliertes Datei-Mapping:** `docs/FT8_PORT_STATUS.md`.
