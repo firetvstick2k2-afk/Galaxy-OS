@@ -1202,3 +1202,20 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] clickMemory() ruft setMemory() auf, fordert im sichtbaren Menüpfad aber kein SAVE_MEMORIES an. Klären, ob weiterer Hintergrundpfad speichert oder ein ATS-Referenzfehler vorliegt.
 - [x] Details: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 11.
 - [ ] Mini_OS-Memory-UX erst nach geklärter Persistenzsemantik festlegen.
+
+## 14.18 Adapter-Design: Lookup vor Runtime-Routing
+
+- [x] Deklarative Eintragsstruktur und 14 Menütabellen geprüft.
+- [x] Fehlenden zentralen `MenuId`-Katalog / Entry-Lookup festgestellt.
+- [x] Legacy-Eventpfad und `targetPages[24]` geprüft.
+- [x] Kritische Indexabweichung dokumentiert: Modellposition 0 = Lautstärke, Legacy-Position 0 = Zurück. Kein positionsbasierter Adapter!
+- [x] Adapteranforderungen dokumentiert: Katalog, stabile ID-Suche, Parent-/Availability-Prüfung, explizite Command-Registry, Navigation über Zielmenü und typisierte Fehler.
+- [ ] Mapping aller Legacy-Menüseiten zu `MenuId` erstellen.
+- [ ] Mapping aller `CommandId` zu bestehenden Mini_OS-Aktionen vervollständigen.
+- [ ] Einen risikoarmen Submenu-/Back-Pilot anhand des Mappings auswählen.
+- [ ] Adapter implementieren, ohne Legacy-UI oder bestehende Services zu entfernen.
+- [ ] Nutzer führt den Build und Hardwaretest aus; keine Actions/Builds durch ChatGPT starten.
+
+**Detaillierte Analyse:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.1.  
+**Status:** Designgrundlage dokumentiert; Runtime-Implementierung ausdrücklich noch nicht begonnen.
+
