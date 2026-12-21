@@ -889,3 +889,18 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Status:** Recherche und Dokumentation abgeschlossen; Runtime-Implementierung noch nicht begonnen.
 
+
+
+## 14.21 ID-Katalog und erster Back-Pilot implementiert
+
+- [x] Zentrale Datei `src/menus/MenuModelCatalog.h` angelegt.
+- [x] Alle 14 Menütabellen registriert; Lookup nach `MenuId` und `MenuEntryId`.
+- [x] Routability-Check blockiert `PortPending` und `Conditional` bis zur echten Laufzeitbedingung.
+- [x] Nur `MainBack` im Legacy-Klickpfad an den Katalog angebunden.
+- [x] Der vorhandene `closeMenuToRadio()`-Handler bleibt unverändert und wird nur nach ID-, Kind- und Command-Prüfung aufgerufen.
+- [x] Fehlerfall: keine Aktion und keine Änderung des Menüstatus.
+- [ ] Weitere Adapter-Routen einzeln prüfen und dokumentieren.
+- [ ] Nutzer-Build und Hardwareprüfung ausstehend.
+
+**Geänderte Dateien:** `firmware/ats-mini-os/src/menus/MenuModelCatalog.h` (neu), `firmware/ats-mini-os/ats-mini-os.ino`.  
+**Nicht durchgeführt:** Keine Actions/Builds/Tests gestartet; ATS-Referenzrepo unverändert.
