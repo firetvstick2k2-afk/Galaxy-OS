@@ -506,6 +506,7 @@ Allocate the entry table when FileManager is opened and release it when leaving 
 - [x] Handle allocation failure without dereferencing a null table: count remains zero, the FileManager view can still render its navigation/action rows, and a clear low-memory message is shown.
 - [x] Release the tracked table after the display render on the first loop pass where the FileManager page is no longer active; this preserves pointer validity throughout input handling and rendering.
 - [x] Add allocation, allocation-failure and release diagnostics under the `[FILE MANAGER]` prefix.
+- [x] Confirmed preceding News single-owner change via newest successful Actions run #139 (`81904fad809f030cb113535ada9e3e3907385fd0`); the older #138 failed attempt was superseded by #139.
 - [ ] Check the newest automatic GitHub Actions run for commit `22da59234f7d27166421d26285c288999291c4c1`; do not start a workflow manually.
 - [ ] Verify menu rendering and repeated open/close cycles on hardware; compare boot free heap and MemoryManager live-allocation counts.
 - [ ] Verify allocation-failure behavior under constrained internal RAM on hardware or a controlled test build.
