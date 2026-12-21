@@ -1371,3 +1371,17 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [x] Fehler aus Run #111 ausgewertet: `String::capacity()` ist im ESP32 Arduino Core 3.3.12 geschützt und darf vom externen Stream-Sink nicht aufgerufen werden.
 - [x] Sink verwaltet seine reservierte Kapazität jetzt selbst (`reservedCapacity_`) und verwendet nur öffentliche `String::reserve()`-/ `concat()`-Methoden.
 - [x] Run #112 ausgewertet: `Compile-only / esp32s3-ospi` vollständig abgeschlossen, Conclusion `success` (Run-ID `50854973208`).
+
+
+## MEM-10 – WLAN-Suspend und Worker-Completion: statischer Lifecycle-Audit (2026-12-21)
+
+- [x] `WifiClient::suspend()`-Reihenfolge geprüft: News-/Weather-Stop wird kooperativ angefordert; WLAN, Webserver und mDNS werden anschließend ohne bestätigtes Worker-Ende abgeschaltet.
+- [x] Weather-Worker geprüft: Stop wird im Taskloop erkannt; während `fetchWeather()` erfolgt die nächste Prüfung erst nach Abschluss der synchronen HTTP-/JSON-Phasen. HTTP-Timeout liegt bei 8 Sekunden je Request.
+- [x] News-Worker geprüft: Stop wird zwischen Feedabrufen und nach dem Feed-Durchlauf geprüft; ein laufender DNS-/TLS-/HTTP-/Streamvorgang wird nicht aktiv abgebrochen. Connect-/Read-Timeout jeweils 5 Sekunden.
+- [x] Resume-Pfad geprüft: Worker-Start wird bei aktiver Datenverbindung erneut versucht; ein noch auslaufender alter Worker kann den Neustart zunächst verzögern.
+- [ ] ATS-Referenzverhalten für Weather-/News-Worker-Stop und WLAN-Abschaltung gegen den exakten Referenzstand vergleichen.
+- [ ] Sichere Completion-/Join-Strategie entwerfen, ohne Tasks während aktiver Netzwerk-/Parserressourcen zu löschen.
+- [ ] Race-Fälle Suspend während DNS, TLS-Handshake, HTTP-Body und JSON-Parsing spezifizieren.
+- [ ] Erst nach dokumentierter Entscheidung und Nutzerfreigabe Code ändern; danach Compile und Hardware-Suspend/Resume-Test.
+
+**Vorläufige Bewertung:** Der aktuelle Stop ist kooperativ, aber `WifiClient::suspend()` wartet nicht auf bestätigte Worker-Completion, bevor WLAN/TCP-Ressourcen abgeschaltet werden. Das ist ein Lifecycle-Prüfpunkt, noch kein belegter Laufzeitfehler. Keine Codeänderung in MEM-10; Decoder, AudioCapture und Partitionierung bleiben unangetastet.
