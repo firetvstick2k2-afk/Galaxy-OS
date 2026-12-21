@@ -828,3 +828,19 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Wichtig:** Das ausführliche Tabellenmapping und die Begründungen stehen in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3. Ein als `Implemented` deklarierter Eintrag gilt erst dann als runtime-verfügbar, wenn die konkrete Command-/Entry-ID auf einen semantisch passenden Handler abgebildet wurde.
 
+
+
+## Ergänzung 2026-12-21: zentraler ID-Katalog und MainBack-Pilot
+
+- [x] Zentrale Registrierung aller 14 Menütabellen in `MenuModelCatalog.h`.
+- [x] Menü- und Entry-Lookup anhand stabiler IDs, unabhängig von Tabellenpositionen.
+- [x] Availability-/Kind-/Command-Prüfung; `PortPending` und `Conditional` werden nicht freigegeben.
+- [x] Pilot `MainBack` im bestehenden Legacy-Klickpfad angebunden.
+- [x] Bestehender Rücksprung `closeMenuToRadio()` bleibt unverändert.
+- [x] Lookup-Fehler führt zu keiner Aktion.
+- [ ] Nächsten risikoarmen Command nach separater Semantikprüfung auswählen.
+- [ ] Weitere Routingpfade einzeln ergänzen und mit den Dokumenten abgleichen.
+- [ ] Nutzer-Build und Hardwaretest ausstehend.
+
+**Runtime-Dateien:** `firmware/ats-mini-os/src/menus/MenuModelCatalog.h` (neu) und `firmware/ats-mini-os/ats-mini-os.ino`.  
+**Scope:** Kein Legacy-Renderer ersetzt; keine ATS-Quelldatei geändert; keine Actions/Builds/Tests gestartet.
