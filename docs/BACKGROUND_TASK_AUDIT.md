@@ -1,0 +1,77 @@
+# Background Task Audit – Mini_OS
+
+**Repository:** `firetvstick2k2-afk/Mini_OS`  
+**Branch:** `dev/first-build-preparation`  
+**Audit date:** 2026-12-21  
+**Source baseline:** `b58eb1f5998bc9e5aa76654d87110b8745ab5a12`  
+**Scope:** Application-created FreeRTOS tasks and the boundary to Arduino-ESP32 / ESP-IDF background services.  
+**Method:** Static source inspection only. No task was stopped or changed as part of this audit.
+
+## 1. Executive result
+
+The current firmware source contains a small, identifiable set of application-created FreeRTOS workers. The AudioCapture, FTX, News and Weather workers already have cooperative lifecycle handling. StationLogo creates a one-shot lookup task that releases itself after the lookup; it is not a permanent background worker.
+
+Wi-Fi, lwIP/TCP-IP, event-loop, mDNS and SNTP internals belong to the Arduino-ESP32 / ESP-IDF networking stack. The application uses their public lifecycle APIs and does not own their internal task handles. Manually deleting those tasks would risk breaking networking, DNS, event delivery or time synchronization. No such intervention is recommended from the present evidence.
+
+## 2. Application-owned task inventory
+
+| Component | Requested stack depth | Creation / lifetime | Current shutdown behavior | Audit assessment |
+|---|---:|---|---|---|
+| AudioCaptureService | 4096 | Created when the first subscriber registers; shared by digital decoder consumers. | When no subscribers remain, waits 25 ms, rechecks under the lifecycle mutex and self-deletes. A later subscriber can start a fresh task. | Lifecycle already addressed. Keep the synchronized recheck; do not force-delete during callbacks. |
+| FtxDecoderService | 16384 | Created with the FTX service resources; consumes a 160-entry audio queue. | Stop request wakes the worker; service waits for worker completion before releasing queue, mutexes, semaphore and task resources. | Lifecycle already addressed. Keep completion-gated cleanup. |
+| NewsService | 8192 | Created only when News is enabled and at least one feed is configured. | Cooperative stop before refresh / between feed fetches; self-deletes after returning from active network work. WifiClient starts it again when data services resume. | Lifecycle already addressed. DNS/HTTPS stop latency still needs device measurement. |
+| WeatherService | 12288 | Created when Weather is configured and data services are available. | Cooperative stop after active fetch returns; self-deletes, marks the snapshot stale and preserves cached data. WifiClient restarts it when needed. | Lifecycle already addressed. Active HTTP/DNS latency still needs device measurement. |
+| StationLogoClient lookup | 8192 | One-shot task created for a station lookup; one lookup at a time via `busy_`. | Deletes its temporary job at task entry and self-deletes after `runLookup()`. HTTP connect/response timeouts are configured. | Not a persistent task. Measure stack watermark and worst-case lookup duration before considering any change. |
+
+Stack values above are the values passed at task creation in source. They are not measurements of actual committed stack usage or peak stack consumption.
+
+### StationLogo detail
+
+- The lookup checks local LittleFS logo directories first.
+- Remote lookup is skipped when `WiFi.isConnected()` is false; the lookup does not start or control Wi-Fi.
+- Remote HTTP calls configure a 5-second connect timeout and a 7-second HTTP timeout.
+- The task is one-shot and self-deleting. Its temporary `LookupJob` is deleted at task entry.
+- The retained logo image and its mutex are separate persistent resources; they are not a persistent worker task.
+- No cancellation mechanism was added. A stop request during DNS/HTTP would need a carefully designed lifetime protocol; there is no evidence that such complexity is currently justified.
+
+## 3. Arduino / ESP-IDF services – do not delete internal tasks
+
+| Service | Application usage found | Ownership / safe control |
+|---|---|---|
+| Wi-Fi driver and event delivery | `WiFi.mode()`, connect/disconnect, event callbacks, status polling | Framework-owned. Use the existing WifiClient lifecycle and public Wi-Fi APIs; do not delete internal tasks. |
+| lwIP / TCP-IP stack | Network sockets and Wi-Fi clients/servers used by HTTP and TCP services | Framework-owned. Required for DNS, sockets and transport; do not delete internal tasks. |
+| Arduino WebServer | Routes registered once; `server_.begin()`; request handling is polled from the application loop | No application-created worker was found. Start/stop through the server API and existing WifiClient mode handling. |
+| TCP remote server | `WiFiServer` is started/stopped by TcpRemoteService and serviced from `update()` | No application-created worker was found. Existing `stop()` closes client and listener. |
+| mDNS | `MDNS.begin()`, `MDNS.addService()`, `MDNS.end()` | Component-owned. WifiClient already calls `MDNS.end()` when the network mode no longer supports it. Do not manipulate internal task handles. |
+| SNTP | `configTzTime()`, `esp_sntp_restart()`, `esp_sntp_stop()` | Asynchronous system service controlled through ESP SNTP API. Existing ClockService stops it when Wi-Fi is unavailable. Do not delete internal tasks. |
+| Wi-Fi network scan | `WiFi.scanNetworks(true, ...)`, `WiFi.scanComplete()`, `WiFi.scanDelete()` | Driver-managed asynchronous scan; WifiScanner owns scan state, not a FreeRTOS task handle. Use scan APIs. |
+
+This table records the ownership visible at the application source boundary. Exact internal task names and stack sizes vary by Arduino-ESP32 / ESP-IDF version and configuration and must be obtained from a runtime task snapshot on the target device.
+
+## 4. Other application services inspected
+
+- CW decoder: decoder work is driven by the shared AudioCapture subscriber callback; no separate CW worker task was found.
+- FM Audio FFT: processing is updated from the main loop and uses fixed buffers; no dedicated FFT worker task was found.
+- EiBi download, StationLogo orchestration, News/Weather UI updates, scan/seek control and TCP remote handling are initiated/serviced through existing loop-driven service methods; no additional application-created worker task was found in those modules.
+- Display and Waterfall rendering remain on the existing display/main-loop path. This audit makes no rendering, FFT, timing or pixel-loop changes.
+
+## 5. Safe next steps
+
+- [x] Verify branch `dev/first-build-preparation` and source baseline HEAD before the audit.
+- [x] Inspect all firmware `.cpp` files and the main sketch for application task creation/deletion APIs.
+- [x] Inspect task ownership, stack constants and shutdown paths for each application-created worker found.
+- [x] Separate application-owned workers from framework-managed networking/time services.
+- [ ] On-device: capture task list and free heap at boot, after Wi-Fi connect, during FTX, after FTX exit and after Wi-Fi suspend.
+- [ ] On-device: capture stack high-water marks from within AudioCapture, FTX, News, Weather and StationLogo under representative worst-case work.
+- [ ] On-device: measure News/Weather stop latency during DNS/HTTPS and repeated Wi-Fi suspend/resume.
+- [ ] On-device: measure StationLogo lookup duration and stack watermark for local hit, offline skip and remote lookup.
+- [ ] Confirm the runtime task inventory against the exact Arduino-ESP32 / ESP-IDF version used by the user's build environment.
+
+## 6. Changes deliberately not made
+
+- No forced deletion of Wi-Fi, lwIP, TCP/IP, event-loop, mDNS or SNTP internals.
+- No change to application task priorities, stack sizes, core affinity, decoder algorithms, DSP or audio sampling.
+- No change to the Waterfall/FFT rendering path.
+- No build, GitHub Actions run, flash or hardware test was started.
+
+**Conclusion:** The next meaningful step is runtime measurement, not more task deletion. Any future lifecycle change must be tied to a measured, application-owned resource and must preserve a synchronized cooperative shutdown.
