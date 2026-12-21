@@ -171,3 +171,9 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] Enabling persistent logging later creates the mutex on demand; disabling logging remains safe when the mutex was never created.
 - [ ] Verify the automatic Actions run for commit `26c4e8d`; do not dispatch manually.
 - [ ] Hardware-check persistent logging disabled at boot and enabled later.
+
+## 14. MEM-18 – Weather no-location worker gate confirmed
+
+- [x] Confirmed the service-level postal-code check occurs before completion semaphore and task allocation.
+- [x] No Weather task/stack is created when no location is configured; valid settings reset the gate and allow later on-demand startup.
+- [x] No source change required; initial concern was disproved by tracing the full call path.
