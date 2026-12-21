@@ -221,3 +221,17 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 **Verbindliche Reihenfolge bleibt:** ATS-Menübaum und Navigation zuerst; danach normale UI-Layouts; danach weitere Programmports. CW → RTTY → NAVTEX → WEFAX bleiben bis zum Abschluss der Menügrundlage zurückgestellt. FT8/FT4 wird nicht erneut portiert.
 
 **Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
+
+
+## Vierte technische Inventur – Mini_OS-Sonderseiten und Exit-Verhalten (2026-12-21)
+
+- [x] Zusätzliche Seitenzustände 28, 30–40 und 41–45 identifiziert und in der Matrix eingeordnet.
+- [x] FT8-Unteransichten, Preset-Preview-Rollback und Locator-Speicherung als getrennte Rückwege dokumentiert.
+- [x] Long-Press-Sonderbehandlung für Scanner, Seek, CW-Decoder, Decoder-Kategorien und Dateimanager erfasst.
+- [x] Separates `MenuSSB`-BFO-Feinabstimmungsmenü abgegrenzt.
+- [ ] Mini_OS-Seiten 0–45 in einer konsolidierten Eintritt-/Renderer-/ShortPress-/LongPress-/Exit-Matrix vervollständigen.
+- [ ] Jede bestehende Exit-Aufräumaktion einem typisierten Navigationsübergang zuordnen.
+- [ ] Radio-, Decoder-, FT8- und Dateimanager-Sessions gegen unbeabsichtigtes Schließen absichern.
+- [ ] Danach Architekturentwurf finalisieren und erst dann Firmwarecode ändern.
+
+**Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
