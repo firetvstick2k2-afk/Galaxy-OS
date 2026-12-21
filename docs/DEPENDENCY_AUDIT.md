@@ -472,7 +472,7 @@ Beim Rückverfolgen des ATS-Aufrufs wurde Folgendes bestätigt:
 
 - [x] `ats-mini/ats-mini.ino` – Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`: `initVfo()` wird in `setup()` direkt nach `patchesInit()` und vor der anschließenden Wartezeit/Volume-/Seek-Konfiguration aufgerufen.
 - [x] `ats-mini/Menu.h` – Blob `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`: deklariert `void initVfo();` und stellt den zugehörigen VFO-Zustand (`vfos`, `vfoIdx`, `vfoInitialized`) bereit.
-- [x] Naheliegende ATS-Implementierungsdateien und Header wurden auf eine Funktionsdefinition geprüft; in den bisher untersuchten Kandidaten wurde kein Funktionskörper `initVfo()` gefunden.
+- [x] Frühere Suche in naheliegenden ATS-Dateien fand zunächst keinen Funktionskörper; dieser Zwischenstand ist durch den späteren Fund in `Menu_german.cpp.src` überholt.
 - [ ] Definition/Implementierung und sämtliche Seiteneffekte weiter lokalisieren. Bis dahin keine Annahme darüber treffen, welche Hardware-, Speicher-, Timer- oder Taskressourcen dieser Startschritt berührt.
 - [ ] Für die spätere Mini_OS-Übernahme nicht nur den Aufruf kopieren: zuerst tatsächliche VFO-Initialisierungslogik, Persistenz-/Restore-Reihenfolge und Abhängigkeiten belegen.
 
@@ -537,3 +537,8 @@ Befund:
 
 - [x] Definition, Build-Einbindung, Persistenzreihenfolge und sichtbare Anwendungscode-Seiteneffekte von `initVfo()` lokalisiert.
 - [ ] Externe SI4735-Aufrufpfade gegen die später festgelegte, unveränderliche Bibliotheksrevision prüfen.
+
+
+## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
+
+Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
