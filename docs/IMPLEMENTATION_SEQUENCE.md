@@ -285,3 +285,21 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Ergänzung – BLE-Objekte und tatsächlicher Workerstart nach Boot“.
 
 **Status:** Nur Analyse und Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – externe Abhängigkeiten und globale Konstruktor-Kette (2026-12-21)
+
+- [x] Mini_OS `sketch.yaml` geprüft: Arduino-ESP32 ist für OSPI und QSPI auf 3.3.12 festgelegt; eine `libraries:`-Liste fehlt.
+- [x] Manuelles Compile-Workflow-Manifest geprüft: SI4735 und LovyanGFX werden von unversionierten Git-URLs installiert; ArduinoJson wird ohne Versionsangabe installiert.
+- [x] Workflow-Staging geprüft: LovyanGFX-/ArduinoJson-Quellen und SI4735.cpp werden zur Laufzeit nach `src/vendor` kopiert; SI4735.cpp erhält zusätzlich einen lokalen `sed`-Patch zur Initialisierung der MJD-Datumsvariablen.
+- [x] ATS Mini Dev Manifest als Vergleich gelesen: dort sind SI4735 2.1.8, LovyanGFX 1.2.32, Async TCP 3.5.0, ESP Async WebServer 3.12.1, NTPClient 3.2.1 und ArduinoJson 7.4.2 explizit deklariert.
+- [x] Globale Mini_OS-Konstruktor-Kette bestätigt: `RadioCore radio` → `TunerDriver tuner_` → `TunerSI4735 radio_` → externer `SI4735`-Basiskonstruktor vor `setup()`.
+- [x] Exakte SI4735-Basiskonstruktorwirkung ausdrücklich als ungeprüft markiert, da der Workflow keine unveränderliche Revision installiert.
+- [x] Neue Datei `docs/DEPENDENCY_AUDIT.md` erstellt und auf dem Branch erneut abgerufen/verifiziert.
+- [ ] Exakte SI4735-/LovyanGFX-Revisionen bestimmen und anschließend deren Konstruktoren prüfen.
+- [ ] Abhängigkeitspinning nur als separaten, freizugebenden Änderungsschritt planen; keine Buildkonfiguration während Phase 1 verändern.
+- [ ] Arduino-ESP32-3.3.12-Corepfade (WiFi, WebServer, Preferences, LittleFS, HTTPClient, Timer/Event-Infrastruktur) weiter auf interne Tasks/Callbacks/Ressourcen prüfen.
+
+**Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` enthält Quellpfade, Blob-SHAs, Befunde und offene Punkte.
+
+**Status:** Ausschließlich statische Analyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
