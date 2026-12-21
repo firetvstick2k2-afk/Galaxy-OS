@@ -869,6 +869,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   // explicit UTF-8 handling for Ä/Ö/Ü/ä/ö/ü/ß.
   // Keep the band name visually prominent; all ordinary menu entries use
   // compact text to avoid the oversized, crowded look on the 320x170 panel.
+  const bool showBandRange = page == 8 && selection > 0;
   const lgfx::IFont* menuFont = showBandRange
     ? &lgfx::fonts::Orbitron_Light_24
     : &lgfx::fonts::FreeSansBold9pt7b;
@@ -878,7 +879,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     labelWidth=canvas.textWidth(displayLabel,menuFont);
   }
   const bool showLevel = (page == 1 && selection == 1) || (page == 2 && selection == 1);
-  const bool showBandRange = page == 8 && selection > 0;
   const bool showWifiInfo = page == 4;
   const int labelY = showWifiInfo ? 58 : (showLevel ? 101 : (showBandRange ? 53 : (h/2)-12));
   const int labelX=(w-labelWidth)/2;
