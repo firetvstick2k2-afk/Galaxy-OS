@@ -525,3 +525,48 @@ Der Mini_OS-Long-Press-Handler besitzt seitenabhängige Exit- und Aufräumlogik:
 - [ ] Erst danach zentrale Menü-/Navigationsarchitektur implementieren.
 
 **Arbeitsgrenze:** Statische Quellprüfung und Dokumentation; keine Firmwaredatei geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
+
+
+## 15. Konsolidierte Mini_OS-Seitenmatrix und Funktionszuordnung (2026-12-21)
+
+Die vollständige Seiteninventur 0–45 sowie die Zielzuordnung ist jetzt zusätzlich in `docs/MENU_MODEL_SPEC.md` festgehalten. Wesentliche Ergebnisse:
+
+### 15.1 Bestandsseiten (keine Ziel-IDs)
+
+- 0 Hauptmenü.
+- 1 Lautstärke; 2 Anzeige; 3 Radio; 4 WLAN; 5 Systemeinstellungen; 6 Dateimanager.
+- 7 Bandbreite; 8 Bandwahl; 9 Schrittweite; 10 Theme; 11 Empfangseinstellungen; 12 BFO/SSB.
+- 13 Layoutgruppe; 14 FM-Layouts; 15 AM/KW/MW/LW-Layouts; 16 Modulation; 17 CPU-Profil.
+- 18 Weather-Spezialansicht; 19 Frequenz-Keypad; 20 Moon-Spezialansicht; 21 CW-Decoder.
+- 22 Speicher; 23 Scanner; 24 Seek; 25 RX/FM-Optionen; 26 Decoder-Kategorien; 27 DSP-Patch-Profil.
+- 28 FT8/FT4-Auswahl-/Session-Einstieg; 29 im geprüften Hauptsketch ohne aktiven Eintritt/Renderer.
+- 30–40 dynamische Decoder-Preset-Kategorie-IDs.
+- 41 FT8-Hauptansicht; 42 FT8-Aktions-/Ansichtsauswahl; 43 FT8-Preset-Preview/Rollback; 44 FT8-Unteransicht; 45 FT8-QTH-/Locator-Eingabe.
+- `MenuSSB::kPage` ist symbolisch und hat den Wert 12; es überlagert damit die BFO-Seite und darf nicht als neue Seiten-ID interpretiert werden.
+
+### 15.2 Funktionserhalt und ATS-Zielkategorien
+
+- Decoder-Frequenzen, FT8/FT4, CW, Speicher, Scanner, Seek, Weather, Moon, Dateimanager, CPU-Profile, Layoutgruppen, WLAN/NTP, Boot-Log, RX/FM-Optionen und SSB-BFO sind als vorhandene Mini_OS-Funktionen mit Zielkategorien dokumentiert.
+- Dateimanager, CPU-Profil, WLAN/NTP und Boot-Log werden als Mini_OS-Erweiterungen unter EINSTELLUNGEN eingeordnet.
+- Wetterbericht und Mondkalender wechseln ausschließlich ihren Einstiegspfad nach PROGRAMME; ihre Spezialrenderer bleiben bestehen.
+- Scanner und Seek bleiben eigene Funktionen unter SCANNEN bzw. SUCHE und werden nicht als RF-Monitor ausgegeben.
+
+### 15.3 Nicht als fertig bestätigte ATS-Ports
+
+RF-Monitor (Waterfall/Signalhistorie/Bandmonitor), CW Trainer, HF Bandmonitor, FM-DX, EiBi On Air, RTTY, NAVTEX, Amberwave-FT8-Waterfall, VHF-/All-Band-Spektrum sowie vollständige DUAL-RX-/VFO-A/B-Parität bleiben einzeln dokumentierte Prüf-/Portierungsaufgaben. Das vorhandene Mini_OS-FFT/Panorama und EiBi-Fahrplanladen gelten nicht automatisch als gleichwertig.
+
+### 15.4 Architekturvorschlag
+
+Die Spezifikation trennt Menüdefinition, Command/Aktion, ViewKind/Renderer und Navigation/Exit. Sie beschreibt außerdem MenuController, CommandDispatcher, ViewRouter, InputAdapter, ServiceAdapter und RenderAdapter als getrennte Zuständigkeiten. Das ist zunächst ein konzeptioneller Entwurf; Firmwarecode wurde noch nicht geändert.
+
+### 15.5 Fortschritt
+
+- [x] Seiten 0–45 samt FT8-Sonderansichten in einer konsolidierten Bestandsliste dokumentiert.
+- [x] Symbolische `MenuSSB::kPage`-Überlagerung mit BFO-Seite 12 erkannt.
+- [x] Vorhandene Mini_OS-Funktionen den ATS-Zielkategorien zugeordnet.
+- [x] Nicht vorhandene/ungeprüfte ATS-Funktionen als offene Portierungen abgegrenzt.
+- [x] Menümodell-Spezifikation unter `docs/MENU_MODEL_SPEC.md` erstellt.
+- [ ] Review der Spezifikation und vollständiger Abgleich verbleibender Renderer-/Settings-Details.
+- [ ] Erst danach strukturelle Firmwaremigration beginnen.
+
+**Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
