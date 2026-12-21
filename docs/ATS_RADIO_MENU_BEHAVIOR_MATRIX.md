@@ -257,3 +257,40 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - Für die spätere Migration muss `MenuEntryId::MainMemory` / `CommandId::OpenMemory` gezielt auf den bestehenden Memory-Flow geroutet werden. Die Legacy-Funktion darf erst entfernt werden, wenn diese Verbindung vollständig und getestet ist.
 
 **Quellen:** Mini_OS `MenuModelDefinitions.h`, Blob `372c7059ced6aaad97eddb54ac03951211adf865`; `MenuModelIds.h`, Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`; `ats-mini-os.ino`, Blob `7b9408c438c73670bf0f1a3288447396326510a6`.
+
+
+## 13. Runtime-Routing-Gap: Menümodell ist noch nicht aktiv
+
+### Nachweis
+
+- `MenuModelIds.h` definiert stabile typisierte IDs für Menüeinträge und Commands. Der Header dokumentiert ausdrücklich, dass Runtime-Routing und Legacy-Adapter später separat ergänzt werden.
+- `MenuModelDefinitions.h` enthält die ATS-Menülisten und ordnet Einträgen Commands, Views und Availability zu. Der Dateikommentar stellt klar, dass diese Ebene nur deklarativ ist und selbst weder Aktionen dispatcht noch UI rendert.
+- `ats-mini-os.ino` enthält im geprüften Stand weiterhin die Legacy-Verarbeitung über `menuPage`, `menuSelection` und direkte Event-Branches. Im gesamten Sketch gibt es keinen Verweis auf `MiniOsMenu`, `MenuModelDefinitions` oder `CommandId`.
+- `MenuSSB.cpp/.h` ist ein eigenständiger BFO-Helfer für Seite 12, kein Dispatcher für das ATS-Menümodell.
+- Daher sind `AvailabilityId::Implemented`-Einträge als vorhandene Funktion bzw. vorhandenes Ziel im Projektmodell zu verstehen, nicht als Nachweis, dass der neue typisierte Menüeintrag bereits zur Laufzeit geroutet wird.
+
+### Konsequenz für die Migration
+
+**Der nächste technische Meilenstein ist nicht, weitere Menüeinträge als `Implemented` zu markieren, sondern einen kontrollierten Adapter zwischen dem deklarativen Modell und der vorhandenen Legacy-Runtime aufzubauen.**
+
+Vorgeschlagene Reihenfolge:
+1. Reine Lookup-/Validierungsfunktionen für MenuId und MenuEntryId bereitstellen; keine UI-Änderung.
+2. Einen zentralen Resolver erstellen, der einen Eintrag in `CommandId`, `ViewKind` und Zielmenü auflöst.
+3. Zunächst genau einen risikoarmen Menüpfad anbinden und gegen die bisherige Legacy-Seite vergleichen.
+4. Erst danach weitere Commands einzeln routen; SEEK/SCAN/VFO und Radio-State-Änderungen bleiben separat zu prüfen.
+5. Legacy-Menü erst entfernen, wenn alle ATS-Einträge abgedeckt und auf Hardware getestet sind.
+
+**Wichtig:** Das ist zunächst ein Architektur-/Dokumentationsbefund. Es wurden keine Runtime-Dateien geändert und kein Adapter implementiert.
+
+### Quellstände
+
+- `MenuModelIds.h`, Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`.
+- `MenuModelDefinitions.h`, Blob `372c7059ced6aaad97eddb54ac03951211adf865`.
+- `ats-mini-os.ino`, Blob `7b9408c438c73670bf0f1a3288447396326510a6`.
+- `MenuSSB.cpp`, Blob `18b99378942eb45729357f0894eb76cd1df2eca2`; `MenuSSB.h`, Blob `1e912a86b54e9cc95d01eec7e1f74e728ba0fce9`.
+
+- [x] Deklarative Modellschicht von Runtime-Dispatch unterschieden.
+- [x] Aktuellen Sketch auf Verweise zum neuen Modell geprüft.
+- [x] BFO-Helfer `MenuSSB` als separaten Baustein eingeordnet.
+- [ ] Adapter-API und Lookup-Vertrag entwerfen.
+- [ ] Ersten risikoarmen Command auswählen und mit Legacy-Verhalten abgleichen.
