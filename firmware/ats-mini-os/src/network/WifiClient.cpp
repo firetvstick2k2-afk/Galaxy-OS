@@ -74,6 +74,7 @@ void WifiClient::begin() {
 }
 
 void WifiClient::suspend() {
+  stopDataWorkers();
   if (!started_) return;
   scanner_.stop();
   connectCycleActive_ = false;
@@ -107,6 +108,13 @@ bool WifiClient::ensureStarted() {
   started_ = true;
   if (mode_ != Mode::SYNC_ONLY) startWebServer();
   return true;
+}
+
+void WifiClient::stopDataWorkers() {
+  if (newsService_) newsService_->stop();
+  if (weatherService_) weatherService_->stop();
+  newsWorkerStarted_ = false;
+  weatherWorkerStarted_ = false;
 }
 
 void WifiClient::startDataWorkers() {
@@ -199,6 +207,7 @@ bool WifiClient::setMode(Mode mode) {
   if (preferencesReady_ &&
       preferences_.putUChar("wmode", static_cast<uint8_t>(mode)) != sizeof(uint8_t)) return false;
   mode_ = mode;
+  if (mode_ != Mode::AP_CONNECT && mode_ != Mode::CONNECT) stopDataWorkers();
   syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
   syncOnlyConnectedAtMs_ = 0;
   if (mode_ == Mode::OFF) {
@@ -640,6 +649,15 @@ void WifiClient::update(bool timeSynchronized) {
       !connectCycleActive_ && mode_ != Mode::SYNC_ONLY &&
       now - lastAttemptMs_ >= RECONNECT_DELAY_MS) {
     connectNextNetwork();
+  }
+
+  if (!connected() || !dataServicesAllowed()) {
+    stopDataWorkers();
+  } else {
+    if (newsWorkerStarted_ && newsService_ && !newsService_->running())
+      newsWorkerStarted_ = false;
+    if (weatherWorkerStarted_ && weatherService_ && !weatherService_->running())
+      weatherWorkerStarted_ = false;
   }
 
   bool newsWorkerNeeded = false;
