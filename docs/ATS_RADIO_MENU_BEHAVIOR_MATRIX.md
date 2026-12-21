@@ -294,3 +294,48 @@ Vorgeschlagene Reihenfolge:
 - [x] BFO-Helfer `MenuSSB` als separaten Baustein eingeordnet.
 - [ ] Adapter-API und Lookup-Vertrag entwerfen.
 - [ ] Ersten risikoarmen Command auswählen und mit Legacy-Verhalten abgleichen.
+
+## 14.1 Adapter-Vertrag: Datenmodell, Legacy-Brücke und Sicherheitsgrenzen
+
+**Prüfstand:** Mini_OS Branch `dev/first-build-preparation`; Dokumentationsanalyse vom 2026-12-21. Es wurden nur Quelltexte gelesen.
+
+### Befund aus den aktuellen Dateien
+
+- `MenuEntryDefinition` enthält `parent`, stabile `MenuEntryId`, `CommandId`, `MenuEntryKind`, `AvailabilityId`, `targetMenu`, `ViewKind` und `label`.
+- `MenuModelDefinitions.h` enthält 14 getrennte Tabellen (u. a. Main, Programmes, Decoder, RF-Monitor, Spectrum, UI-Layouts und Settings-Untermenüs). Die Reihenfolge jeder Tabelle ist ausdrücklich die sichtbare Reihenfolge.
+- Es gibt in dieser Datei derzeit keinen zentralen Katalog, der eine `MenuId` auf Tabellenzeiger und Eintragsanzahl auflöst. `menuEntryCount()` liefert nur die Anzahl einer bereits bekannten Tabelle.
+- `ats-mini-os.ino` bindet `MenuModelDefinitions.h` nicht ein. Der Klickpfad arbeitet weiterhin mit `menuPage`, `menuSelection` und einer lokalen `targetPages[24]`-Tabelle.
+- **Wichtige Index-Abweichung:** Der Legacy-Hauptmenüindex 0 bedeutet „Zurück“ und wird in `targetPages` mit 255 behandelt. Der Index 0 der neuen `kMainMenuEntries` ist dagegen `MainVolume`. Ein positionsbasierter Adapter wäre daher falsch und könnte falsche Aktionen auslösen.
+- Die Legacy-Menüauswahl wird an `display.render(..., menuPage, menuSelection, ...)` übergeben. Klicks lösen im Sketch eine lange, explizite Verzweigung nach Seite und Auswahl aus.
+- `AvailabilityId::Implemented` ist eine Deklaration im Modell, aber kein Beleg dafür, dass ein passender Runtime-Handler registriert oder erreichbar ist.
+
+### Vorgeschlagener Adaptervertrag (noch nicht implementiert)
+
+1. **Menükatalog:** Eine zentrale, explizite Funktion ordnet jede unterstützte `MenuId` genau einer Tabelle und deren Anzahl zu. Unbekannte IDs liefern „nicht gefunden“ statt eines Default-Menüs.
+2. **Entry-Lookup:** Eintrag anhand von `MenuId + MenuEntryId` suchen und `parent` gegen die angeforderte Menü-ID validieren. Niemals eine ATS-Entry-Position ungeprüft als Legacy-`menuSelection` verwenden.
+3. **Auflösungsprüfung:** `MenuEntryKind`, `AvailabilityId`, `targetMenu` und `ViewKind` gemeinsam validieren. `PortPending` darf keine Aktion auslösen. `Conditional` braucht eine explizite Laufzeitbedingung.
+4. **Command-Registry:** `CommandId` explizit auf einen vorhandenen Mini_OS-Handler bzw. eine klar definierte Legacy-Aktion abbilden. Keine implizite Umrechnung von Command-ID in Seitenzahl.
+5. **Navigation:** Submenu- und Back-Einträge verwenden ausschließlich ein validiertes `targetMenu`. Die spätere Übersetzung in Legacy-Seite und Rücksprungauswahl erfolgt über eine eigene, explizite Zuordnung.
+6. **Ergebnis:** Dispatcher liefert einen typisierten Status (z. B. handled, unsupported, unavailable, invalid menu/entry, missing route), damit ein fehlender Handler nicht stillschweigend als Erfolg gilt.
+7. **Nebenwirkungen:** Radio-, Memory-, SEEK-, SCAN- und VFO-Aktionen bleiben zunächst in ihren vorhandenen Services/Legacy-Handlern. Der Adapter übergibt nur die Aktion; er dupliziert keine Persistenz- oder Radio-Logik.
+
+### Migrationsreihenfolge
+
+- [x] Struktur und Tabellen der deklarativen Menüdefinitionen geprüft.
+- [x] Fehlenden zentralen Menü-Katalog / Lookup festgestellt.
+- [x] Legacy-Klickpfad und positionsbezogene Hauptmenü-Zuordnung geprüft.
+- [x] Kritische Index-Abweichung zwischen ATS-Modell und Legacy-Hauptmenü dokumentiert.
+- [ ] Legacy-Seiten-zu-MenuId-Mapping vollständig erstellen.
+- [ ] Für jede `CommandId` den vorhandenen Mini_OS-Handler bzw. den Portierungsstatus nachweisen.
+- [ ] Erst danach einen risikoarmen Submenu-/Back-Pfad als Pilot auswählen.
+- [ ] Adapter isoliert implementieren; Legacy-Rendering und Legacy-Handler zunächst beibehalten.
+- [ ] Build-/Hardwareprüfung durch den Nutzer nach eigenem Build; bis dahin keine Erfolgsaussage.
+
+### Quellstände
+
+- `MenuModelDefinitions.h`: Blob `372c7059ced6aaad97eddb54ac03951211adf865`, 14 Tabellen.
+- `MenuModelIds.h`: Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`.
+- `ats-mini-os.ino`: Blob `7b9408c438c73670bf0f1a3288447396326510a6`.
+
+**Sicherheitsentscheidung:** Keine Runtime-Datei geändert. ATS-Referenzrepository nicht verändert. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
+
