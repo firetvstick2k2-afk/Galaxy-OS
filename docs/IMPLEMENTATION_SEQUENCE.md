@@ -480,7 +480,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Frühere Manifest-/Workflow-Abweichung erkannt und korrigiert: Nutzer bestätigt `FlashSize=8M` ausdrücklich als Buildvorgabe; Workflow-FQBN und `flash_args`-Prüfung sind auf 8 MB synchronisiert.
 - [x] README auf die bestätigte 8-MB-Buildvorgabe aktualisiert.
 - [x] FlashSize-Buildoption von tatsächlicher App-Slot-Größe und Partitionstabelle unterschieden.
-- [ ] Aktives DualBoot-Partitionslayout und tatsächliche Slot-Offsets nachweisen.
+- [x] Partitionierungs-/DualBoot-Prüfung ausdrücklich aus dem Arbeitsumfang entfernt; bestehendes Layout bleibt unangetastet.
 - [x] ATS Mini Dev-Branch `development` rekursiv gelesen (`truncated=false)); Aufruf und Deklaration von `initVfo()` bestätigt.
 - [x] ATS-Implementierung von `initVfo()` lokalisiert und sichtbare Anwendungscode-Seiteneffekte dokumentiert; SI4735-interne Effekte bleiben separat offen.
 - [ ] Exakte SI4735-/LovyanGFX-Revisionen für reproduzierbare Konstruktoranalyse festlegen; aktueller Mini_OS-Workflow verwendet unpinned Git-Installationen.
