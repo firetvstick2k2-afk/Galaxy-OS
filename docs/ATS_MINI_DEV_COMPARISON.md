@@ -63,3 +63,31 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 - [x] Renderer-/Freigabe-Synchronisation über den vorhandenen Logo-Mutex beibehalten.
 - [x] DAB-Logo bleibt bei bloßem Öffnen eines Menüs erhalten; Freigabe bei anderem FM-Layout bzw. Wegwechsel von FM.
 - [ ] Build- und Hardwareverifikation.
+
+
+## WeatherService / NewsService – HTTP- und Speichervergleich (2026-12-21)
+
+### WeatherService
+
+- ATS und Mini_OS verwenden in `fetchJson()` dieselbe grundlegende Body-Erfassung über `HTTPClient::getString()`.
+- Beide prüfen vor `getString()` nur, ob eine bekannte Content-Length oberhalb des Limits liegt. Ein unbekannter Längenwert wird nicht als Fehler behandelt.
+- Beide prüfen die tatsächliche Stringgröße erst nach dem vollständigen Einlesen. Bei unbekannter/Chunked-Länge ist das konfigurierte Limit deshalb keine garantierte Peak-Obergrenze.
+- Mini_OS ist bei der Lebensdauer der Folgeobjekte besser: Response-String und JSON-Dokument werden phasenweise getrennt, Body-Strings vor Folgeanfragen freigegeben und Forecast-Felder per JSON-Filter reduziert.
+- Mini_OS behält außerdem die ergänzte Heapdiagnostik pro Verarbeitungsphase.
+- ATS setzt kürzere HTTP-Timeouts (3 s); Mini_OS verwendet 8 s. Keine pauschale Übernahme: Timeout-/Verfügbarkeitsverhalten muss separat gemessen werden.
+
+**Entscheidung:** Mini_OS-Phasenmodell, JSON-Filter und Diagnostik beibehalten. Die gemeinsame Body-Grenzenlücke gezielt beheben, sobald das Verhalten der tatsächlich eingesetzten HTTPClient-Version bei Chunked-/unbekannter Content-Length geklärt ist.
+
+### NewsService
+
+- Mini_OS verwendet einen begrenzten Streamparser und puffert nicht die vollständige RSS/XML-Antwort.
+- Die Response-Länge ist auf 98.304 Byte begrenzt; ungültige bzw. unbekannte Längen werden abgewiesen.
+- Stack-HWM wird im Worker über mehrere TLS-/HTTP-/Parserphasen erfasst.
+- Dieser Ansatz ist bereits klar begrenzter als das Weather-`getString()`-Muster. Kein Umbau ohne konkreten Messbefund.
+
+### Offene Verifikation
+
+- [ ] HTTPClient-/Transfer-Encoding-Verhalten der tatsächlich verwendeten Arduino-ESP32-Version prüfen.
+- [ ] Weather-Response-Erfassung mit harter Grenze für bekannte und unbekannte Länge planen und implementieren.
+- [ ] Weather-Task-Stack-HWM nach TLS/HTTP/JSON-Phasen ergänzen.
+- [ ] Compile- und Hardwaremessungen nach Umsetzung.
