@@ -734,3 +734,18 @@ Die bisherige Aussage zum persistenten Arduino-Event-Worker wird präzisiert: Be
 **Architekturfolgerung für ATS Mini OS:** Wir übernehmen das ATS-Prinzip für unsere eigenen Worker: bedarfsgerecht starten, geordnet stoppen, Ende bestätigen und erst danach zugehörige Ressourcen freigeben. Die drei persistenten Framework-Tasks werden als Grundlast bilanziert und gemessen. Keine internen Framework-Tasks manuell löschen, keine Framework-Objekte künstlich zerstören und keine nicht unterstützten Deinit-Aufrufe erzwingen.
 
 Die effektive Stack-Konfiguration und Hardwaremessung bleiben offen. Diese Quellbefunde beweisen keinen Leak und keine historische Resetursache.
+
+
+## Korrektur – konkrete Arduino ESP32-S3 Builder-Stackwerte (2026-12-21)
+
+Die vorherige Zeile mit 2304 Byte als Basiswert war nur der generische ESP-IDF-Default. Der Espressif Arduino-Library-Builder-Snapshot `d523be75f992c131930adeac7580e8d2bab9a825` (15.09.2026), zeitlich direkt vor Veröffentlichung des vom Arduino-ESP32-3.3.12-Manifest ausgewählten Pakets `idf-release_v5.5-b774170f-v3` (16.09.2026), setzt in `configs/defconfig.common` explizit:
+
+- `CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2048`
+- `CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=4096`
+- `CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y`
+- Wi-Fi statische RX/TX-Puffer: 8/8; Cache-TX-Puffer: 16.
+- ESP32-S3-spezifisch: `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y`.
+
+ESP-IDF v5.5 addiert bei Newlib ohne Nano-Format 512 Byte Task-Extra-Stack. `CONFIG_LWIP_TCPIP_CORE_LOCKING` hat im geprüften IDF-Kconfig den Default `n` und wird in den Builder-Defconfigs nicht überschrieben. Daraus ergeben sich als erwartete Task-Stacks 2560 Byte für `sys_evt` und 4608 Byte für lwIP TCP/IP. Der Arduino-eigene `arduino_events` bleibt davon getrennt bei 4096 Byte Core-Default.
+
+Die Werte sind aus dem zum Paketrelease zeitlich passenden Builder-Defconfig abgeleitet. Die generierte `sdkconfig` aus dem exakten Paketarchiv wurde noch nicht extrahiert; deshalb sind 2560/4608 Byte als erwartete, nicht als abschließend paketintern verifizierte Werte markiert. OSPI/QSPI-Varianten unterscheiden sich in den PSRAM-Boot-/Modus-Configs, nicht in den genannten gemeinsamen Stack-Overrides.
