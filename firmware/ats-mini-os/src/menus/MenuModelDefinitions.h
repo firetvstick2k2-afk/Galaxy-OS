@@ -208,6 +208,13 @@ static const MenuEntryDefinition kSettingsDiagnosticsEntries[] = {
 
 };
 
+// Compile-time guards for the ATS hierarchy and settings extension boundary.
+static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 23, "ATS main menu must retain 23 entries");
+static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
+static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
+static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
+static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 27, "Settings must contain 22 ATS entries followed by 5 Mini_OS categories");
+
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {
   return N;
