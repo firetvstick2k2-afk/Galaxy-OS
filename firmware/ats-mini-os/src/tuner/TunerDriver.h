@@ -93,6 +93,11 @@ public:
   }
 };
 
+struct TunerAudioOutputState {
+  bool amplifierEnabled = false;
+  bool muted = true;
+};
+
 struct TunerRdsData {
   bool received = false;
   bool piValid = false;
@@ -119,6 +124,9 @@ public:
   bool tune(uint32_t frequencyKHz, const RadioBandDefinition& band);
   RadioModulation modulation() const { return modulation_; }
   bool setVolume(uint8_t volume);
+  bool captureAudioOutputState(TunerAudioOutputState& state) const;
+  bool setAudioOutputState(bool amplifierEnabled, bool muted);
+  bool restoreAudioOutputState(const TunerAudioOutputState& state);
   bool setAgcAutomatic(bool automatic);
   bool setAgcManualGain(uint8_t index);
   bool setAttenuationIndex(uint8_t index);
