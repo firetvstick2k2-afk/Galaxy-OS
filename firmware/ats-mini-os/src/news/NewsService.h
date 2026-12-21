@@ -18,6 +18,8 @@ public:
   void publish(const Snapshot& updated);
   void markStale();
   bool begin();
+  void stop();
+  bool running() const;
   void update(bool wifiConnected);
   static bool validFeedUrl(const char* url);
 private:
