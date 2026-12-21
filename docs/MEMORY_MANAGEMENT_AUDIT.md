@@ -480,3 +480,28 @@ This is fixed resident RAM and stack-copy pressure, not an unnecessary FreeRTOS 
 - [ ] Measure exact `sizeof(NewsService::Configuration)` with the target toolchain; the change removes one persistent object containing four 192-byte URL buffers plus scalar metadata, but no exact byte saving is claimed before ABI measurement.
 
 **Scope:** Only duplicated News configuration ownership was changed. News parser, worker/task lifecycle, snapshot structure/copying, network behavior, decoder/audio, DSP, FFT/waterfall, PSRAM, partition and bootloader paths remain unchanged.
+
+## MEM-12 – FileManager entry table permanently resident (2026-12-21)
+
+### Static source finding
+
+- The main sketch declares `FileManager::Entry fmEntries[FileManager::MAX_ENTRIES]` globally.
+- `MAX_ENTRIES` is 24. Each entry contains `name[48]`, `path[96]`, a directory flag and a `size_t` file size.
+- The field payload alone is at least 3,576 bytes across the array on the ESP32 target (24 × (48 + 96 + 1 + 4)); compiler alignment can increase the actual `sizeof` result. Exact ABI size is not yet measured.
+- The table is used only by the FileManager flow: directory refresh/selection and the display renderer. It is reserved from boot even if the user never opens FileManager.
+- FileManager is entered through the Storage menu and the ATS Settings Storage shortcut. It can be exited through the FileManager exit row or the long-press/back handling; every transition must be mapped before changing its lifetime.
+
+### Candidate optimization – not yet implemented
+
+Allocate the entry table when FileManager is opened and release it when leaving the FileManager page. Use the MemoryManager wrapper with an explicit internal-RAM capability, handle allocation failure without dereferencing a null table, and preserve the table until the render call and all input handling for that page have finished.
+
+### Next steps
+
+- [x] Confirm the global declaration, all direct uses and the 24-entry capacity.
+- [x] Confirm the MemoryManager API supports tracked capability-specific allocation and deallocation.
+- [ ] Map every FileManager exit/back/return path, including ATS Settings child navigation, before changing lifetime.
+- [ ] Measure exact `sizeof(FileManager::Entry)` with the target toolchain.
+- [ ] Implement lazy allocation/release only after pointer lifetime and allocation-failure behavior are fully covered.
+- [ ] Verify menu rendering and repeated open/close cycles; compare boot free heap and MemoryManager live-allocation counts.
+
+**Scope guard:** No FileManager code or global buffer was changed in this audit step. Decoder/audio, DSP, FFT/waterfall, PSRAM policy, partition, bootloader and recovery remain untouched.
