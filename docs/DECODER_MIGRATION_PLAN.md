@@ -4,7 +4,7 @@
 **Zielbranch:** `dev/first-build-preparation`  
 **Referenzprojekt:** `firetvstick2k2-afk/ats-mini-dev`  
 **Referenzbranch:** `development`  
-**Status:** Vorgabe dokumentiert; Bestandsaufnahme und Portierung noch offen.
+**Status:** Gesamtmigration beschlossen; FT8/FTX ist der erste aktive Port. Vollständige Datei-Inventur siehe `docs/FT8_PORT_STATUS.md`.
 
 ## Verbindliche Zielvorgabe
 
@@ -27,7 +27,8 @@ Die alten Mini_OS-Decoder gelten damit als zu ersetzender Bestand. Maßgeblich s
 
 - [x] Vollständige Decoder-Inventur in ATS Mini Dev auf `development` erstellen (siehe `docs/DECODER_MATRIX.md`).
 - [x] Vollständige Decoder-Inventur in Mini_OS auf `dev/first-build-preparation` erstellen (siehe `docs/DECODER_MATRIX.md`).
-- [ ] Für jeden Decoder eine Zuordnung erstellen: ATS-Quelldateien, Mini_OS-Gegenstücke, zusätzliche Header/Quellen, Bibliotheken und Ressourcen.
+- [x] Für FT8/FTX eine vollständige Zuordnung erstellen: ATS-Quelldateien, Mini_OS-Gegenstücke, Bibliotheken und Ressourcen (siehe `docs/FT8_PORT_STATUS.md`).
+- [ ] Für CW und RTTY jeweils dieselbe Datei-für-Datei-Zuordnung erstellen, sobald FT8 abgeschlossen ist.
 - [ ] Abhängigkeiten und Integrationsunterschiede ermitteln (Audio-Capture, Hardwarezugriff, PSRAM, Menüs/UI, Konfiguration, zentrale Schleife).
 - [ ] Vor jeder Änderung den aktuellen vollständigen Dateiinhalt und Blob-SHA aus dem Zielbranch abrufen.
 - [ ] Decoder einzeln bzw. in logisch zusammengehörigen Gruppen vollständig portieren.
@@ -50,8 +51,8 @@ Die alten Mini_OS-Decoder gelten damit als zu ersetzender Bestand. Maßgeblich s
 
 - [x] Nutzerentscheidung festgehalten: alle Decoder aus ATS Mini Dev sollen die alten Mini_OS-Decoder möglichst 1:1 ersetzen.
 - [x] Ziel- und Referenzbranches festgehalten.
-- [ ] Vollständige Decoder-Liste beider Repositories erstellt.
-- [ ] Datei-für-Datei-Mapping inklusive Blob-SHAs erstellt.
+- [x] Vollständige Decoder-Liste beider Repositories erstellt.
+- [x] FT8/FTX-Datei-Mapping inklusive ATS Blob-SHAs erstellt; CW/RTTY-Mapping bleibt offen.
 - [ ] Integrationsabweichungen dokumentiert und abgestimmt.
 - [ ] Decoder-Portierungen abgeschlossen.
 - [ ] Nutzer-Build erfolgreich gemeldet.
@@ -75,3 +76,18 @@ Die detaillierte Gegenüberstellung liegt in `docs/DECODER_MATRIX.md`.
 - [ ] Datei-für-Datei-Mapping samt vollständigen Blob-SHAs und Abhängigkeiten erst vor der tatsächlichen Migration erstellen.
 
 Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisherige Reihenfolge der Stabilitätsarbeit bleibt bestehen; die allgemeine Phase-1-Inventur wird jetzt außerhalb der gemeinsamen Decoder-Altimplementierungen fortgesetzt.
+
+
+## FT8/FTX – Portauftrag des Nutzers (2026-12-21)
+
+- [x] Nutzer hat ausdrücklich den vollständigen 1:1-Port der ATS-Mini-Dev-Decoder inklusive Design/UI und Memory-Balance beauftragt.
+- [x] Beide ATS-FT8-Engines sind Bestandteil: Original `FtxDecoder` und Experimental/Amberwave `ExperimentalFtxDecoder`.
+- [x] FT8/FT4-Betriebsarten, gemeinsamer FTX-Service, Offline-Sync, Waterfall-/DSP-Pfade und beide UI-Präsentationen sind im Umfang enthalten.
+- [x] Nutzer hat die Entfernung der alten Mini_OS-Decoder grundsätzlich freigegeben; Löschung erfolgt erst nach vollständiger Integration und Abhängigkeitsprüfung, nicht vorzeitig.
+- [ ] Erstes Portpaket: beide Engine-Kerne, DSP-Unterbauten, AudioCapture-Lifecycle und sichere FTX-Worker-Verwaltung.
+- [ ] Zweites Portpaket: MemoryManager-Erfassung für beide Monitor-Puffer und Offline-Sync sowie Stack-/Queue-Watermarks.
+- [ ] Drittes Portpaket: beide ATS-UI-Designs auf die vorhandenen Mini_OS-Display-/Input-/Storage-APIs übertragen.
+- [ ] Danach alte FTX-Implementierung und ungenutzte Dateien entfernen; nur nach Referenz-/Abhängigkeitsprüfung.
+- [ ] Anschließend CW, danach RTTY; jeweils Datei-für-Datei und vollständig.
+
+**Port-Status:** Inventur abgeschlossen, aktive Firmware-Portierung noch nicht abgeschlossen. Kein Build, keine Actions, kein Flash.
