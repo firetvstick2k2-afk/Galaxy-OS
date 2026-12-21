@@ -129,3 +129,33 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - [x] Zeitgrenzen und Debounce aus dem tatsächlichen Button-Code belegt.
 - [x] VFO-A/B-Zuordnung und alle clickHandler-Aktionen auf die tatsächliche bool-Zuordnung korrigiert.
 - [ ] Prüfen, ob ein Mitteldruck (500–2000 ms) in Mini_OS als bewusstes Interaktionsmuster übernommen wird oder ob UI-Änderung samt Dokumentation nötig ist.
+
+## 9. SEEK- und SCAN-Core nachverfolgt
+
+### SEEK
+- [x] Der SEEK-Zustand bleibt während der Bedienung aktiv; der Main-Loop routet Encoderbewegungen weiter an doSeek() und nicht an doTune().
+- [x] Im Standardmodus und außerhalb SSB wird bei AM/FM die native SI4735-Stationensuche verwendet. Drehrichtung von enc bestimmt aufwärts/abwärts.
+- [x] Während der Hardware-Suche wird temporär stummgeschaltet, Station-Info sowie RSSI/SNR werden geleert, Fortschritt kann Frequenzupdates zeichnen. Nach Ende/Abbruch wird die finale Hardwarefrequenz synchronisiert, Stationsinfo neu identifiziert und Mute aufgehoben.
+- [x] In SSB ohne Zeitplanmodus wird nicht die Hardware-Stationensuche benutzt: enca verändert den BFO um den aktuellen Step.
+- [x] Im SEEK-Zeitplanmodus navigiert enc mit eibiNext()/eibiPrev() durch den EiBi-Sendeplan und stimmt die gefundene Frequenz ab.
+- [ ] Die exakte seekMode()-Umschaltstelle und Persistenz des SEEK-Modus noch separat nachweisen.
+
+### SCAN
+- [x] Menüauswahl setzt CMD_SCAN und ruft den Scan-Klickpfad auf.
+- [x] Der Scan-Klickpfad setzt vor dem Sweep das Default-Radio-Layout, leert Station-Info und RSSI/SNR, zeichnet den Radio-Screen sowie ein temporäres Scanning-Overlay.
+- [x] scanRun(currentFrequency, 10) startet einen Center-Scan mit 10-kHz-Schrittweite. Start/Ende werden aus dem Mittelpunkt und SCAN_POINTS berechnet und auf die Grenzen des aktuell gewählten Bandes begrenzt.
+- [x] Scan misst pro Frequenz RSSI und SNR; vor jedem neuen Tune wird ein altes Tune-Complete-Flag gelöscht. Nach dem Tune wird auf Completion gewartet, mit maximalem Fallback von 350 ms, und dann die Signalqualität gelesen.
+- [x] Der Sweep kann über consumeAbortPending() abgebrochen werden. Dazu zählen Rotary-Bewegung (setzt seekStop), BLE, Serial, TCP sowie der physische Encoder-Button.
+- [x] Vor dem Sweep wird die aktuelle Frequenz gesichert; bei SSB wird der BFO temporär auf 0 gesetzt. Nach dem Sweep wird die Frequenz zurückgestimmt, SSB-BFO wiederhergestellt, Mute aufgehoben und die normale Tune-Verzögerung zurückgesetzt.
+- [x] Nach Rückkehr setzt clickScan() CMD_SCAN und zeichnet den Screen erneut; CMD_SCAN aktiviert im Default-Layout die Spectrum-Graph-Anzeige.
+- [ ] SCAN_POINTS und das konkrete Mess-/Tuning-Timing vollständig in der zentralen Konstantendefinition nachweisen.
+- [ ] Verifizieren, ob der bestehende Mini_OS-Scanner denselben Zweck erfüllen soll oder ob ATS-SCAN als separates Feature übernommen wird. Keine bestehende Scanner-Engine ersetzen, bevor die Semantik verglichen ist.
+
+**Quellenbelege:**
+- ats-mini/ats-mini.ino: seekStop/Rotary-Interrupt, consumeAbortPending(), seekStation(), doSeek(), Main-Loop-Routing von CMD_SEEK.
+- ats-mini/Scan.cpp: scanTickTime(), scanRunRangeInternal(), scanRun().
+- ats-mini/Menu_german.cpp.src: clickSeek(), clickScan().
+- ats-mini/Button.h / Button.cpp: physische Button- und Abort-Erkennung.
+
+- [x] SEEK- und SCAN-Pfade auf Quellcodeebene analysiert.
+- [ ] Seek-Mode-Persistenz und SCAN_POINTS-Konstante noch offen.
