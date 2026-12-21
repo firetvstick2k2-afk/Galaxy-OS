@@ -118,15 +118,20 @@ enum class MenuEntryId : uint16_t {
   SettingsAbout = 0x0715,
   SettingsDiagnosticLog = 0x0716,
 
-  // Mini_OS-only entries live in dedicated Settings categories.
+  // Mini_OS-only category entries are appended after the exact ATS Settings list.
+  SettingsCategoryStorage = 0x0800,
   SettingsStorageFileManager = 0x0801,
+  SettingsCategorySystem = 0x0900,
   SettingsSystemCpuProfile = 0x0901,
   SettingsSystemInfo = 0x0902,
+  SettingsCategoryConnection = 0x0A00,
   SettingsConnectionWifiModes = 0x0A01,
   SettingsConnectionNtp = 0x0A02,
+  SettingsCategoryRadioReception = 0x0B00,
   SettingsRadioRssiSnr = 0x0B01,
   SettingsRadioSquelchExtras = 0x0B02,
   SettingsRadioAttenuation = 0x0B03,
+  SettingsCategoryDiagnostics = 0x0C00,
   SettingsDiagnosticsBootLog = 0x0C01
 };
 
@@ -209,6 +214,11 @@ enum class CommandId : uint16_t {
   OpenNtpSettings = 0x4005,
   OpenRadioReceptionExtras = 0x4006,
   ToggleBootLog = 0x4007,
+  OpenSettingsStorage = 0x4008,
+  OpenSettingsSystem = 0x4009,
+  OpenSettingsConnection = 0x400A,
+  OpenSettingsRadioReception = 0x400B,
+  OpenSettingsDiagnostics = 0x400C,
 
   Back = 0x7F00
 };
