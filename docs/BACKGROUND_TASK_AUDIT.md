@@ -31,7 +31,8 @@ Stack values above are the values passed at task creation in source. They are no
 - Remote lookup is skipped when `WiFi.isConnected()` is false; the lookup does not start or control Wi-Fi.
 - Remote HTTP calls configure a 5-second connect timeout and a 7-second HTTP timeout.
 - The task is one-shot and self-deleting. Its temporary `LookupJob` is deleted at task entry.
-- The retained logo image and its mutex are separate persistent resources; they are not a persistent worker task.
+- The retained logo image is allocated only after a lookup succeeds and is released when the layout becomes inactive.
+- The logo mutex is now created on demand when the logo layout is first activated; it is no longer allocated during firmware setup.
 - No cancellation mechanism was added. A stop request during DNS/HTTP would need a carefully designed lifetime protocol; there is no evidence that such complexity is currently justified.
 
 ## 3. Arduino / ESP-IDF services – do not delete internal tasks
@@ -52,7 +53,7 @@ This table records the ownership visible at the application source boundary. Exa
 
 - CW decoder: decoder work is driven by the shared AudioCapture subscriber callback; no separate CW worker task was found.
 - FM Audio FFT: processing is updated from the main loop and uses fixed buffers; no dedicated FFT worker task was found.
-- EiBi download, StationLogo orchestration, News/Weather UI updates, scan/seek control and TCP remote handling are initiated/serviced through existing loop-driven service methods; no additional application-created worker task was found in those modules.
+- EiBi download, News/Weather UI updates, scan/seek control and TCP remote handling are initiated/serviced through existing loop-driven service methods. StationLogo lookup is the explicit one-shot task listed in the inventory above; its mutex is allocated only when the logo layout is activated.
 - Display and Waterfall rendering remain on the existing display/main-loop path. This audit makes no rendering, FFT, timing or pixel-loop changes.
 
 ## 5. Safe next steps
@@ -75,3 +76,19 @@ This table records the ownership visible at the application source boundary. Exa
 - No build, GitHub Actions run, flash or hardware test was started.
 
 **Conclusion:** The next meaningful step is runtime measurement, not more task deletion. Any future lifecycle change must be tied to a measured, application-owned resource and must preserve a synchronized cooperative shutdown.
+
+
+## 7. Startup resource deferral – on-demand policy
+
+The source-level startup path was rechecked against the requirement to keep idle RAM use low without changing decoder/audio timing paths.
+
+- [x] Wi-Fi remains deferred in `WifiClient::begin()`; setup loads configuration but does not activate the Wi-Fi driver. `ensureStarted()` is called only by a layout or feature that requires networking.
+- [x] News and Weather workers are started only after Wi-Fi is connected, data services are allowed, and the respective configuration requires a worker. Both workers are stopped cooperatively when data services are unavailable.
+- [x] TCP remote listener is serviced only when network availability and the saved enable setting allow it; no application worker is created for the listener.
+- [x] EiBi startup performs a local availability check only. A download is started by an explicit request and a ready network connection.
+- [x] StationLogo lookup remains a one-shot task and is created only for an active logo layout with a station PI. Its mutex is now allocated on first layout activation instead of during setup. Allocation failure leaves the feature inactive and retries on a later loop pass.
+- [x] Scan and Seek are started only by user actions.
+- [ ] Continue reviewing non-decoder startup allocations and fixed global buffers; do not alter timing-sensitive FFT/waterfall or protected decoder/audio paths.
+- [ ] Runtime comparison of free heap and task list at boot versus first activation remains a user-run hardware check; no early hardware test is requested.
+
+**Scope guard:** No decoder, AudioCapture, FTX, CW, RTTY, DSP, PSRAM allocation, task stack, queue, mutex, partition, bootloader or recovery implementation was changed in this step.
