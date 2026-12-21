@@ -111,7 +111,7 @@ void monitor_init(monitor_t* me, const monitor_config_t* cfg)
 
     size_t ifft_work_size = 0;
     kiss_fft_alloc(me->nifft, 1, 0, &ifft_work_size);
-    me->ifft_work = malloc(ifft_work_size);
+    me->ifft_work = ftx_memory_malloc_default(ifft_work_size, "FTX-Original");
     me->ifft_cfg = kiss_fft_alloc(me->nifft, 1, me->ifft_work, &ifft_work_size);
 
     LOG(LOG_INFO, "N_iFFT = %d\n", me->nifft);
@@ -142,6 +142,9 @@ void monitor_free(monitor_t* me)
     ftx_memory_free(me->window);
     ftx_memory_free(me->timedata);
     ftx_memory_free(me->freqdata);
+#ifdef WATERFALL_USE_PHASE
+    ftx_memory_free(me->ifft_work);
+#endif
 }
 
 void monitor_reset(monitor_t* me)

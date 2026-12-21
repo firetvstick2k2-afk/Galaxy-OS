@@ -3,6 +3,7 @@
 #include <esp_timer.h>
 #include <sys/time.h>
 #include <math.h>
+#include "../system/BootDiagnostics.h"
 
 bool AudioCaptureService::begin() {
 #if defined(LILYGO_SI473X)
@@ -110,6 +111,9 @@ void AudioCaptureService::sampleTask() {
       if (lifecycleMutex_ && xSemaphoreTake(lifecycleMutex_, portMAX_DELAY) == pdTRUE) {
         const bool stillUnused = snapshotSubscribers(active, kMaxSubscribers) == 0;
         if (stillUnused) {
+          const UBaseType_t stackHighWater = uxTaskGetStackHighWaterMark(nullptr);
+          BootDiagnostics::printf("[AUDIO][TASK] stopped; stack_high_water=%u words",
+            static_cast<unsigned>(stackHighWater));
           taskHandle_ = nullptr;
           taskRunning_ = false;
           xSemaphoreGive(lifecycleMutex_);

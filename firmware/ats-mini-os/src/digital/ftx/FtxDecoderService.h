@@ -14,6 +14,13 @@ public:
 
   bool begin(AudioCaptureService& capture);
   bool enter(FtxMode mode, bool wifiOff, bool utcSynchronized, bool offlineSignalSync, AudioCaptureService& capture, FtxEngine engine = FtxEngine::Original);
+  bool enter(FtxMode mode, bool wifiOff, bool utcSynchronized, AudioCaptureService& capture) {
+    return enter(mode, wifiOff, utcSynchronized, false, capture, FtxEngine::Original);
+  }
+  bool enter(FtxMode mode, bool wifiOff, bool utcSynchronized, AudioCaptureService& capture, FtxEngine engine) {
+    return enter(mode, wifiOff, utcSynchronized, false, capture, engine);
+  }
+  FtxEngine engine() const { return engine_; }
   void exit();
   bool active() const { return active_; }
   uint16_t audioLevel() const { return audioLevel_; }

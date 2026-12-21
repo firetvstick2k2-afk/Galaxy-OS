@@ -859,82 +859,94 @@ template <typename Canvas>
 void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection,
                         FtxDecoderService* service, bool wifiOff, bool utcSynced) {
   constexpr uint16_t navy=0x0008, blueA=0x0359, blueB=0x047D;
+  const FtxMode selectedMode = selection >= 2 ? FtxMode::FT4 : FtxMode::FT8;
+  const FtxEngine selectedEngine = (selection & 1U) ? FtxEngine::Experimental : FtxEngine::Original;
+  const bool serviceActive = service && service->active();
+  const bool selectionActive = serviceActive && service->mode() == selectedMode &&
+                               service->engine() == selectedEngine;
   c.fillScreen(navy);
-  const bool ft4 = selection == 1;
   c.fillRect(8,5,304,27,blueA);
   c.drawRect(8,5,304,27,blueB);
   c.setTextDatum(ML_DATUM);
   c.setTextColor(0xFFFF,blueA);
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  char header[48];
+  char header[56];
   if (state.modulation == RadioModulation::FM)
-    snprintf(header,sizeof(header),"%s  %.2f MHz",ft4?"FT4":"FT8",state.frequencyKHz/1000.0f);
+    snprintf(header,sizeof(header),"%s  %.2f MHz",selectedMode==FtxMode::FT4?"FT4":"FT8",state.frequencyKHz/1000.0f);
   else
-    snprintf(header,sizeof(header),"%s  %lu kHz",ft4?"FT4":"FT8",static_cast<unsigned long>(state.frequencyKHz));
+    snprintf(header,sizeof(header),"%s  %lu kHz",selectedMode==FtxMode::FT4?"FT4":"FT8",static_cast<unsigned long>(state.frequencyKHz));
   c.drawString(header,14,12);
+  c.setTextDatum(MR_DATUM);
+  c.setFont(&lgfx::fonts::Font0);
+  c.setTextColor(0xBDF7,blueA);
+  c.drawString(selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",282,14);
 
-  if (!wifiOff || !utcSynced || !service || !service->active()) {
+  if (!wifiOff || !utcSynced || !serviceActive || !selectionActive) {
     c.setTextDatum(MC_DATUM);
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(0xFFE0,navy);
     const char* message = !wifiOff ? "PLEASE TURN WIFI / AP OFF" :
       !utcSynced ? "UTC TIME NOT SYNCHRONIZED" :
+      (serviceActive && !selectionActive) ? "CLICK TO SWITCH DECODER" :
       !service ? "FTX SERVICE UNAVAILABLE" : "DECODER NOT STARTED";
     c.drawString(message,160,76);
     c.setFont(&lgfx::fonts::Font0);
     c.setTextColor(0xFFFF,navy);
     c.drawString(!utcSynced ? "Connect Wi-Fi first to obtain UTC time" :
-      "Select FT8/FT4 and click to start",160,99);
+      "Select engine/mode and click to start",160,99);
     c.setTextColor(0x07E0,navy);
-    c.drawString("ROTATE: FT8 / FT4   CLICK: START   LONG: EXIT",160,151);
+    c.drawString("ROTATE: FT8/FT4 + ENGINE   CLICK: START   LONG: EXIT",160,151);
+    c.setTextDatum(TL_DATUM);
+    c.setFont(&lgfx::fonts::Font0);
     return;
   }
 
-  // The old waterfall is intentionally omitted. Two large CW-style decode rows
-  // make the actual FT8 text readable on the 320x170 panel.
+  const uint32_t maxBlocks=service->decoderMaxBlocks();
+  const uint32_t blocks=service->decoderBlocks();
+  constexpr int meterSegments=37, yellowStart=25, redStart=32;
+  const int activeSegments=maxBlocks
+    ? static_cast<int>((blocks>maxBlocks?maxBlocks:blocks)*meterSegments/maxBlocks) : 0;
+  c.drawRect(8,34,304,12,blueB);
+  c.fillRect(10,36,300,8,navy);
+  for(int segment=0;segment<meterSegments;++segment) {
+    const int x=10+segment*8;
+    const uint16_t zone=segment<yellowStart?0x07E0:(segment<redStart?0xFFE0:0xF800);
+    c.fillRect(x,36,6,8,segment<activeSegments?zone:0x2104);
+  }
+
   FtxDecodedMessage messages[FtxDecoderService::kResultCapacity]{};
   const size_t count=service->copyResults(messages,FtxDecoderService::kResultCapacity);
-  const uint16_t rowColors[2]={blueA,blueB};
-  for (size_t row=0; row<2; ++row) {
-    const int y=39+static_cast<int>(row)*53;
-    const uint16_t panel=rowColors[row];
-    c.fillRect(8,y,304,47,panel);
-    c.drawRect(8,y,304,47,0x04BF);
+  const uint16_t rowColors[4]={blueA,blueB,blueA,blueB};
+  for(size_t row=0;row<4;++row) {
+    const int y=50+static_cast<int>(row)*27;
+    c.fillRect(8,y,304,24,rowColors[row]);
     char line[FTX_MAX_MESSAGE_LENGTH+1]={0};
-    if (row<count) {
-      strncpy(line,messages[row].text,sizeof(line)-1);
-    } else if (!count && row==0) {
-      snprintf(line,sizeof(line),"WAITING FOR FT8");
-    } else if (!count) {
-      snprintf(line,sizeof(line),"NO DECODE YET");
-    }
-    if (line[0]) {
-      c.setTextDatum(MC_DATUM);
-      c.setTextColor(0xFFFF,panel);
-      c.setFont(&lgfx::fonts::Font4);
-      while (strlen(line)>1 && c.textWidth(line)>282) line[strlen(line)-1]=0;
-      c.drawCenterString(line,160,y+10);
+    if(row<count) strncpy(line,messages[row].text,sizeof(line)-1);
+    else if(!count && row==0) snprintf(line,sizeof(line),"WAITING FOR FT8/FT4 DECODES...");
+    if(line[0]) {
+      c.setTextDatum(ML_DATUM);
+      c.setTextColor(0xFFFF,rowColors[row]);
+      c.setFont(&lgfx::fonts::FreeSans9pt7b);
+      while(strlen(line)>1 && c.textWidth(line)>286) line[strlen(line)-1]=0;
+      c.drawString(line,14,y+5);
     }
   }
 
-  // This LED reports audio activity at the ADC input, not a successful FT8 decode.
   const uint16_t audioLevel=service->audioLevel();
   const bool signalActive=audioLevel>=18;
-  c.setTextDatum(MR_DATUM);
-  c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(signalActive?0x07E0:0x7BEF,blueA);
-  c.drawString(signalActive?"AUDIO":"QUIET",284,14);
-  if (signalActive && ((millis()/180)&1)) c.fillCircle(298,18,5,0x07E0);
-  else {
-    c.drawCircle(298,18,5,signalActive?0x07E0:0x7BEF);
-    if (signalActive) c.fillCircle(298,18,2,0x07E0);
-  }
-
   c.setTextDatum(MC_DATUM);
-  c.setTextColor(0xBDF7,navy);
   c.setFont(&lgfx::fonts::Font0);
-  c.drawString("ROTATE: FT8 / FT4   CLICK: START   LONG: EXIT",160,151);
+  c.setTextColor(signalActive?0x07E0:0x7BEF,navy);
+  char footer[72];
+  snprintf(footer,sizeof(footer),"%s  %s  DEC %lu  LONG: EXIT",
+    signalActive?"AUDIO":"QUIET",
+    selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",
+    static_cast<unsigned long>(service->decodedSlots()));
+  c.drawString(footer,160,163);
+  c.setTextDatum(TL_DATUM);
+  c.setFont(&lgfx::fonts::Font0);
 }
+
 bool DisplayDriver::begin(uint8_t initialBrightness) {
 #if !defined(LILYGO_SI473X)
   // ATS Mini V4 has a separate backlight MOSFET on GPIO38; panel brightness

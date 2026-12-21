@@ -218,9 +218,9 @@ bool startDecoderPreset(uint8_t presetIndex) {
   if (preset.decoder == DecoderKind::FT8 || preset.decoder == DecoderKind::FT4) {
     const FtxMode mode = preset.decoder == DecoderKind::FT4 ? FtxMode::FT4 : FtxMode::FT8;
     suspendWifiForDecoder();
-    const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), audioCapture);
+    const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), false, audioCapture, FtxEngine::Original);
     if (!entered) restoreWifiAfterDecoder();
-    menuOpen = true; menuPage = 28; menuSelection = mode == FtxMode::FT4 ? 1 : 0;
+    menuOpen = true; menuPage = 28; menuSelection = mode == FtxMode::FT4 ? 2 : 0;
     lastDecoderPreviewSelection = -1;
     BootDiagnostics::printf("[DECODER] preset=%s kind=%s %s wifiOff=%u utc=%u",
       preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8",
@@ -531,7 +531,7 @@ void loop() {
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 6 :
               menuPage == 10 ? 4 : menuPage == 11 ?
               (radio.snapshot().modulation == RadioModulation::FM ? 10 : 14) :
-              menuPage == 3 ? 8 : menuPage == 28 ? 2 : menuPage == 27 ? 4 :
+              menuPage == 3 ? 8 : menuPage == 28 ? 4 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
               menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
@@ -638,14 +638,18 @@ void loop() {
           }
         } else if (menuPage == 24) {
           if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
-        } else if (menuPage == 28) {
-          const FtxMode selectedMode = menuSelection == 1 ? FtxMode::FT4 : FtxMode::FT8;
+         } else if (menuPage == 28) {
+          const uint8_t selected = static_cast<uint8_t>(menuSelection % 4);
+          const FtxMode selectedMode = selected >= 2 ? FtxMode::FT4 : FtxMode::FT8;
+          const FtxEngine selectedEngine = (selected & 1U)
+            ? FtxEngine::Experimental : FtxEngine::Original;
           suspendWifiForDecoder();
           const bool entered = ftxDecoder.enter(selectedMode,
-            wifi.isOff(), systemClock.synchronized(), audioCapture);
+            wifi.isOff(), systemClock.synchronized(), false, audioCapture, selectedEngine);
           if (!entered) restoreWifiAfterDecoder();
-          Serial.printf("[FTX] %s %s (Wi-Fi off=%d, UTC sync=%d)\n",
+          Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
+            selectedEngine == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL",
             entered ? "active" : "not started",
             wifi.isOff(), systemClock.synchronized());
         } else if (menuPage == 21) {

@@ -7,9 +7,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "../../FtxMemoryBridge.h"
 #if defined(ESP32) || defined(ESP_PLATFORM)
 #include <esp_heap_caps.h>
-#include "../../FtxMemoryBridge.h"
 #endif
 
 static float hann_i(int i, int N)
