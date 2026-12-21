@@ -207,6 +207,40 @@ bool tuneDecoderPreset(uint8_t presetIndex) {
     static_cast<unsigned>(preset.modulation));
   return true;
 }
+void resetFtxUiHistory() {
+  memset(ftxUiState.recentMessages, 0, sizeof(ftxUiState.recentMessages));
+  ftxUiState.recentWrite = 0;
+  ftxUiState.recentCount = 0;
+  ftxUiState.decodedMessageCount = 0;
+  ftxUiState.lastProcessedSlot = 0;
+  ftxUiState.haveProcessedSlot = false;
+  ftxUiState.messageScrollOffset = 0;
+}
+
+void updateFtxUiHistory() {
+  if (!ftxDecoder.active()) return;
+  FtxDecodedMessage messages[FtxDecoderService::kResultCapacity] = {};
+  const size_t count = ftxDecoder.copyResults(messages, FtxDecoderService::kResultCapacity);
+  if (!count) return;
+  uint64_t newestSlot = 0;
+  for (size_t i = 0; i < count; ++i)
+    if (messages[i].slotId > newestSlot) newestSlot = messages[i].slotId;
+  if (!newestSlot || (ftxUiState.haveProcessedSlot && newestSlot <= ftxUiState.lastProcessedSlot)) return;
+
+  if (ftxUiState.autoScroll) {
+    for (size_t i = 0; i < count; ++i) {
+      if (messages[i].slotId != newestSlot || !messages[i].text[0]) continue;
+      ftxUiState.recentMessages[ftxUiState.recentWrite] = messages[i];
+      ftxUiState.recentWrite = static_cast<uint8_t>(
+        (ftxUiState.recentWrite + 1) % FtxUiState::kRecentCapacity);
+      if (ftxUiState.recentCount < FtxUiState::kRecentCapacity) ++ftxUiState.recentCount;
+      ++ftxUiState.decodedMessageCount;
+    }
+  }
+  ftxUiState.lastProcessedSlot = newestSlot;
+  ftxUiState.haveProcessedSlot = true;
+}
+
 uint8_t ftxPresetCount(uint8_t presetDecoder) {
   const DecoderKind wanted = presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
   uint8_t count = 0;
@@ -244,7 +278,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     menuOpen = true; menuPage = 41; menuSelection = 0;
     ftxUiState.viewSelection = 0;
     ftxUiState.autoScroll = true;
-    ftxUiState.messageScrollOffset = 0;
+    resetFtxUiHistory();
     lastDecoderPreviewSelection = -1;
     BootDiagnostics::printf("[DECODER] preset=%s kind=%s %s wifiOff=%u utc=%u",
       preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8",
@@ -750,7 +784,7 @@ void loop() {
             if (ftxUiState.autoScroll) ftxUiState.messageScrollOffset = 0;
           } else if (action == 7) {
             ftxDecoder.clearResults();
-            ftxUiState.messageScrollOffset = 0;
+            resetFtxUiHistory();
           } else if (action == 8) {
             if (ftxLog.enabled()) ftxLog.stop();
             else if (!ftxLog.begin()) BootDiagnostics::write("[FTX][LOG] LittleFS unavailable; logging not started");
@@ -798,7 +832,7 @@ void loop() {
           const bool entered = ftxDecoder.enter(selectedMode,
             wifi.isOff(), systemClock.synchronized(), offlineSignalSync, audioCapture, selectedEngine);
           if (!entered) restoreWifiAfterDecoder();
-          else { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; ftxUiState.messageScrollOffset = 0; }
+          else { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; resetFtxUiHistory(); }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
             selectedEngine == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL",
@@ -1232,6 +1266,11 @@ void loop() {
   updateVolumePersistence();
   cwDecoder.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
+  static uint32_t lastFtxUiUpdateMs = 0;
+  if (millis() - lastFtxUiUpdateMs >= 180) {
+    lastFtxUiUpdateMs = millis();
+    updateFtxUiHistory();
+  }
   if (millis() - lastFtxLogUpdateMs >= 500) {
     lastFtxLogUpdateMs = millis();
     ftxLog.update(ftxDecoder);

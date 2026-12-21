@@ -253,6 +253,13 @@ struct FtxUiState {
   uint8_t presetDecoder = 0;
   uint8_t qthCursor = 0;
   uint8_t messageScrollOffset = 0;
+  static constexpr uint8_t kRecentCapacity = 8;
+  FtxDecodedMessage recentMessages[kRecentCapacity] = {};
+  uint8_t recentWrite = 0;
+  uint8_t recentCount = 0;
+  uint32_t decodedMessageCount = 0;
+  uint64_t lastProcessedSlot = 0;
+  bool haveProcessedSlot = false;
 };
 
 class DisplayDriver {

@@ -926,23 +926,46 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     c.fillRect(x,36,6,8,segment<activeSegments?zone:0x2104);
   }
 
-  FtxDecodedMessage messages[FtxDecoderService::kResultCapacity]{};
-  const size_t count=service->copyResults(messages,FtxDecoderService::kResultCapacity);
+  FtxDecodedMessage serviceMessages[FtxDecoderService::kResultCapacity]{};
+  const size_t serviceCount = service->copyResults(serviceMessages, FtxDecoderService::kResultCapacity);
+  const bool haveHistory = uiState && uiState->recentCount > 0;
+  const size_t count = haveHistory ? uiState->recentCount : serviceCount;
   const size_t scrollStart = uiState && !uiState->autoScroll
     ? (uiState->messageScrollOffset < count ? uiState->messageScrollOffset : 0) : 0;
   const uint16_t rowColors[4]={blueA,blueB,blueA,blueB};
   for(size_t row=0;row<4;++row) {
     const int y=50+static_cast<int>(row)*27;
     c.fillRect(8,y,304,24,rowColors[row]);
-    char line[FTX_MAX_MESSAGE_LENGTH+1]={0};
-    if(scrollStart+row<count) strncpy(line,messages[scrollStart+row].text,sizeof(line)-1);
-    else if(!count && row==0) snprintf(line,sizeof(line),"WAITING FOR FT8/FT4 DECODES...");
-    if(line[0]) {
+    const FtxDecodedMessage* message = nullptr;
+    if (scrollStart + row < count) {
+      if (haveHistory) {
+        const size_t index = (uiState->recentWrite + FtxUiState::kRecentCapacity - 1 -
+                              (scrollStart + row)) % FtxUiState::kRecentCapacity;
+        message = &uiState->recentMessages[index];
+      } else {
+        message = &serviceMessages[scrollStart + row];
+      }
+    }
+    if(message && message->text[0]) {
+      char line[FTX_MAX_MESSAGE_LENGTH+1]={0};
+      strncpy(line,message->text,sizeof(line)-1);
       c.setTextDatum(ML_DATUM);
       c.setTextColor(0xFFFF,rowColors[row]);
       c.setFont(&lgfx::fonts::FreeSans9pt7b);
-      while(strlen(line)>1 && c.textWidth(line)>286) line[strlen(line)-1]=0;
+      while(strlen(line)>1 && c.textWidth(line)>222) line[strlen(line)-1]=0;
       c.drawString(line,14,y+5);
+      char metadata[24];
+      snprintf(metadata,sizeof(metadata),"%+.1f %uHz",message->snrDb,
+        static_cast<unsigned>(message->audioFrequencyHz));
+      c.setTextDatum(MR_DATUM);
+      c.setTextColor(0xBDF7,rowColors[row]);
+      c.setFont(&lgfx::fonts::Font0);
+      c.drawString(metadata,306,y+6);
+    } else if(!count && row==0) {
+      c.setTextDatum(ML_DATUM);
+      c.setTextColor(0xBDF7,rowColors[row]);
+      c.setFont(&lgfx::fonts::FreeSans9pt7b);
+      c.drawString("WAITING FOR FT8/FT4 DECODES...",14,y+5);
     }
   }
 
@@ -955,7 +978,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   snprintf(footer,sizeof(footer),"%s  %s  DEC %lu  LONG: EXIT",
     signalActive?"AUDIO":"QUIET",
     selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",
-    static_cast<unsigned long>(service->decodedSlots()));
+    static_cast<unsigned long>(uiState ? uiState->decodedMessageCount : service->decodedSlots()));
   c.drawString(footer,160,163);
   c.setTextDatum(TL_DATUM);
   c.setFont(&lgfx::fonts::Font0);
