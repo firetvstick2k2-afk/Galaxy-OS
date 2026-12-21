@@ -258,3 +258,41 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [ ] Freien Heap, größten Block, PSRAM und MemoryManager-Modulbilanz messen.
 
 **Abgrenzung:** Keine Decoder-/AudioCapture-Datei geändert. ATS Mini Dev bleibt unverändert und wurde nur als Referenz gelesen.
+
+
+## MEM-09 – Weather-/News-HTTP-Body und Task-Stack (2026-12-21)
+
+### WeatherService – Befund
+
+- Mini_OS verwendet `HTTPClient::getString()`, um den vollständigen HTTP-Body in einem `String` abzulegen.
+- Die Prüfung `length > kMaxJsonBytes` greift nur bei bekannter positiver Content-Length. Ein unbekannter Wert (z. B. -1 bei Chunked-/fehlender Content-Length) wird nicht abgewiesen.
+- Die tatsächliche Prüfung `body.length() > kMaxJsonBytes` erfolgt erst nach `getString()`. Sie begrenzt daher den bereits entstandenen Peak nicht.
+- Das aktuelle Limit von 65.536 Byte ist somit keine harte Obergrenze für die temporäre HTTP-Body-Allokation.
+- Mini_OS hat gegenüber ATS bereits eine bessere Lebensdauertrennung: HTTP-Body und JsonDocument werden in getrennten Phasen verarbeitet; Response-Strings werden vor Folgeanfragen geleert; Forecast-JSON wird per Filter auf benötigte Felder reduziert. Diese Verbesserungen beibehalten.
+- Weather erfasst Heapwerte an mehreren Phasen, den Task-Stack-HWM derzeit jedoch nur beim Workerstart.
+
+### NewsService – Befund
+
+- News liest RSS direkt aus dem HTTP-Stream und parst mit begrenzten Tag-/Titelpuffern, statt den vollständigen XML-Body in einem String zu puffern.
+- Content-Length wird auf 98.304 Byte begrenzt; unbekannte/ungültige Längen unter 32 Byte werden abgewiesen.
+- `logNewsResources()` erfasst den Stack-HWM im News-Task nicht nur beim Start, sondern auch vor/nach TLS-Setup, HTTP-GET und Stream-Parsing.
+- Der News-Ansatz ist für den Body-Speicher bereits strenger begrenzt als Weather; keine Änderung am News-Parser ohne konkreten Mess- oder Fehlerbefund.
+
+### ATS Mini Dev Vergleich
+
+- Der geprüfte ATS-`WeatherService::fetchJson()`-Pfad verwendet dieselbe Grundstrategie: bekannte Content-Length oberhalb des Limits ablehnen, danach `getString()` und erst anschließend die tatsächliche Bodygröße prüfen.
+- Damit besteht die unbekannte-Länge-/Peak-Begrenzungslücke in beiden Ständen.
+- ATS verwendet kürzere HTTP-Timeouts (3 s gegenüber 8 s in Mini_OS). Diese Werte werden nicht ungeprüft übernommen; sie beeinflussen Verfügbarkeit und Abbruchlatenz und müssen separat bewertet werden.
+- Mini_OS behält seine besseren Phasen-Lebensdauern, JSON-Filter und Heapdiagnostik.
+
+### Bewertung und nächste Schritte
+
+- [x] Quellvergleich Mini_OS ↔ ATS durchgeführt.
+- [x] Risiko als potenziell unbeschränkte temporäre Body-Allokation bei unbekannter Länge dokumentiert.
+- [x] News-Stack-HWM-Phasenmessung im aktuellen Quellstand bestätigt; ältere MEM-05-Kurzbeschreibung ist insoweit zu präzisieren.
+- [ ] HTTPClient-Verhalten der tatsächlich aufgelösten ESP32-/Arduino-Version für Chunked-Responses prüfen.
+- [ ] Danach eine harte Body-Obergrenze implementieren, die auch unbekannte Länge abdeckt und Transfer-Encoding korrekt behandelt.
+- [ ] Weather-Stack-HWM nach den ressourcenintensiven Netzwerk-/JSON-Phasen protokollieren.
+- [ ] Compile- und Hardwaremessungen (Heap, Largest Block, Stack-HWM, Suspend/Resume) nach Umsetzung durchführen.
+
+**Status:** Statische Prüfung abgeschlossen; noch keine Quelländerung. Decoder-Worker, AudioCapture, Partitionierung und DualBoot bleiben unangetastet.
