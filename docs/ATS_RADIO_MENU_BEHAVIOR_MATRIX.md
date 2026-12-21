@@ -90,3 +90,42 @@ Hinweis: `clickHandler` bekommt ein `bool shortPress`; die genaue physische Zeit
 - Mini_OS geändert wurden ausschließlich Dokumentationsdateien; keine Runtime-Datei.
 - Kein Build, keine GitHub Action, kein Test, kein Flash und kein Hardwarezugriff gestartet.
 - Arbeitsbranch: `dev/first-build-preparation`.
+
+## 8. Korrektur/Präzisierung: Physische Klickdauer und shortPress
+
+Die Button-Implementierung (ats-mini/Button.h, Button.cpp) und der Main-Loop (ats-mini/ats-mini.ino) zeigen, dass der boolesche Parameter shortPress missverständlich benannt ist. Er wird beim normalen Klick-Dispatch direkt aus pb1st.wasShortPressed gespeist:
+
+- **Unter 500 ms:** wasClicked = true; wasShortPressed = false. Der clickHandler(..., false)-Pfad wird aufgerufen.
+- **500 ms bis unter 2000 ms:** wasShortPressed = true; clickHandler(..., true) wird aufgerufen.
+- **Ab 2000 ms:** isLongPressed = true, solange die Taste gehalten wird. Das ist ein eigener, laufender Long-Press-Pfad und kein normaler clickHandler-Aufruf nach Loslassen.
+- Entprellung: 50 ms.
+- Ein Druck unter 500 ms wird bei weniger als 50 ms nicht als wasClicked gemeldet; die Tracker-Logik verlangt mindestens SHORT_PRESS_INTERVAL für die Click-Kategorie.
+
+Damit ist die vorherige Tabelle Kurzer Druck / Langer Druck für die clickHandler-Fälle zu präzisieren: Die true-Aktion ist **mittlerer Druck (0,5–2,0 s)**, die false-Aktion ist **kurzer Klick (<0,5 s)**. Sie darf nicht als >=2-s-Long-Press bezeichnet werden.
+
+### Korrigierte Bedienzuordnung
+
+| Menü/Zustand | Kurzer Klick (<500 ms, false) | Mittlerer Druck (500–<2000 ms, true) |
+|---|---|---|
+| MODE / STEP / AGC / BANDWIDTH / SOFTMUTE / BFO / BAND | Schließen | Schließen |
+| VOLUME | Schließen | Schließen |
+| SEEK | Menü schließen | Seek-Funktion auslösen/umschalten |
+| SCAN | Menü schließen | Scan starten |
+| SQUELCH | Menü schließen | RSSI/SNR-Auswahl umschalten |
+| AVC | Menü schließen | Bei SSB AVC-Hold umschalten |
+| MEMORY | Menü schließen | Speicherplatz löschen oder mit newMemory beschreiben |
+| VFO | A/B wechseln und gespeicherten Zustand wiederherstellen | Aktuellen VFO-Zustand in den anderen Slot kopieren |
+
+### Echter >=2-s-Long-Press
+
+ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, bis die Taste losgelassen wird. Der Main-Loop verhindert Mehrfachausführung über decoderMenuLongPressHandled. Auf dem normalen Radio-Bildschirm öffnet ein >=2-s-Halten das Quick Menu; wenn dieses aktiv ist, schließt derselbe Long-Press das Quick Menu. Spezielle Decoder-/Tool-Bildschirme besitzen eigene Long-Press-Exit-Pfade. Das ist von der clickHandler(cmd, bool shortPress)-Semantik getrennt.
+
+**Quellenbelege:**
+- ats-mini/Button.h: DEBOUNCE_INTERVAL=50, SHORT_PRESS_INTERVAL=500, LONG_PRESS_INTERVAL=2000.
+- ats-mini/Button.cpp: ButtonTracker::update(), insbesondere Release-Auswertung und isLongPressed.
+- ats-mini/ats-mini.ino: Sampling/Dispatch und Quick-Menu-Long-Press; Button-State wird über wasClicked, wasShortPressed und isLongPressed getrennt verarbeitet.
+- ats-mini/Menu_german.cpp.src: clickVfo, clickSeek, clickScan, clickSquelch, clickAvc, clickMemory.
+
+- [x] Zeitgrenzen und Debounce aus dem tatsächlichen Button-Code belegt.
+- [x] VFO-A/B-Zuordnung und alle clickHandler-Aktionen auf die tatsächliche bool-Zuordnung korrigiert.
+- [ ] Prüfen, ob ein Mitteldruck (500–2000 ms) in Mini_OS als bewusstes Interaktionsmuster übernommen wird oder ob UI-Änderung samt Dokumentation nötig ist.
