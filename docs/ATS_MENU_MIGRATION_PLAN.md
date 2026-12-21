@@ -853,3 +853,18 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Arbeitsregel:** Nur Markdown-Dokumentation geändert. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
 
+## 14.19 Sichtbare Legacy-Menüs gegen ATS-Modell abgeglichen
+
+- [x] `DisplayDriver::drawMenu()` und `DisplayDriver::render()` geprüft.
+- [x] Legacy-Hauptmenü hat 24 sichtbare Positionen und beginnt mit „Zurück“; das neue ATS-Modell beginnt mit „Lautstärke“ und besitzt andere Menüeinträge.
+- [x] Legacy enthält zusätzliche Mini_OS-Menüpunkte (u. a. Decoder-Frequenzen, FT8/FT4, CW-Decoder, Wetter und Mondkalender), die nicht positionsgleich in der ATS-Hauptmenüliste stehen.
+- [x] Dynamische Legacy-Seiten identifiziert: Bandbreite, Schrittweite, Modulation und Bandwahl variieren abhängig von Radiozustand bzw. Banddaten.
+- [x] Sonderseiten für Memory, SEEK, SCAN, Decoder und FT8 werden separat gerendert und sind keine normalen Einträge der allgemeinen Seitenliste.
+- [ ] Vollständige Klassifizierung aller Legacy-Seiten als ATS-Entsprechung, Mini_OS-Erweiterung oder Spezialansicht erstellen.
+- [ ] Pro ATS-Entry-ID vorhandene Anzeige, dynamische Datenquelle, Interaktion und Rücksprungverhalten zuordnen.
+- [ ] Erst danach den risikoarmen Pilot bestimmen.
+
+**Konsequenz:** Die neue Modellliste kann nicht als direkte Ersatzliste an `drawMenu()` übergeben werden. Ein ID-basierter Adapter muss die unterschiedlichen Menühierarchien und Sonderansichten explizit berücksichtigen.
+
+**Quelle:** `firmware/ats-mini-os/src/display/DisplayDriver.cpp`, Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`; Details in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.2.
+
