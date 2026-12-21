@@ -296,3 +296,33 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [ ] Compile- und Hardwaremessungen (Heap, Largest Block, Stack-HWM, Suspend/Resume) nach Umsetzung durchführen.
 
 **Status:** Statische Prüfung abgeschlossen; noch keine Quelländerung. Decoder-Worker, AudioCapture, Partitionierung und DualBoot bleiben unangetastet.
+
+
+## MEM-09 – Weather HTTP-Response: harte Body-Grenze umgesetzt (2026-12-21)
+
+### Änderung
+
+- `HTTPClient::getString()` wurde entfernt, da es laut ESP32-Core-3.3.12-Implementierung den gesamten Body in einem `StreamString` puffert und bei unbekannter Länge ohne vorherige Reserve arbeitet.
+- Ein lokaler `BoundedStringStream` nimmt Antwortdaten nur an, wenn die resultierende Body-Länge innerhalb von 65.535 Byte bleibt.
+- Die String-Kapazität wird kontrolliert und nie über dieselbe Grenze hinaus reserviert.
+- `HTTPClient::writeToStream()` transportiert die Antwort blockweise in diesen Sink. Der geprüfte Core 3.3.12 behandelt sowohl Identity- als auch Chunked-Transfer-Encoding.
+- Bei Überschreitung liefert der Sink einen Short-Write; HTTPClient bricht den Schreibvorgang mit Fehler ab. Der möglicherweise teilweise Body wird verworfen.
+- Bekannte Content-Length oberhalb des Limits wird bereits vor dem Body-Lesen abgelehnt.
+- Der Grenzwert wurde auf 65.535 Byte gesetzt, passend zur maximalen Arduino-String-Kapazität ohne Terminator in der geprüften Core-Version.
+
+### Diagnose
+
+- Weather-Heapdiagnostik pro Verarbeitungsphase enthält jetzt zusätzlich `uxTaskGetStackHighWaterMark(nullptr)`.
+- Der Messwert stammt aus dem Weather-Worker-Kontext, da `fetchWeather()` dort synchron ausgeführt wird.
+- News-Parser und dessen vorhandene Stackdiagnostik bleiben unverändert.
+
+### Offene Verifikation
+
+- [x] Quell-API im tatsächlich festgelegten ESP32 Arduino Core 3.3.12 geprüft.
+- [x] Harte Grenze für bekannte, Chunked- und unbekannte Response-Längen implementiert.
+- [x] Teilantwort nach Schreib-/Transportfehler wird verworfen.
+- [ ] Automatischen Compile-Workflow auswerten.
+- [ ] Auf Hardware normale Wetterantwort, unbekannte Länge/Chunked, Übergröße und Netzwerkabbruch testen.
+- [ ] Vor/nach Abruf freien Heap, größten Block, Minimum-Free-Heap und Weather-Stack-HWM vergleichen.
+
+**Risiko-/Scope-Hinweis:** Die Grenze schützt den gespeicherten Body-Puffer. HTTPClient benötigt zusätzlich seinen festen Empfangspuffer und TLS-/Netzwerkressourcen; diese sind nicht Teil des 65.535-Byte-Body-Limits. Decoder und AudioCapture bleiben unberührt.
