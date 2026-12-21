@@ -539,7 +539,7 @@ Die vollständige Seiteninventur 0–45 sowie die Zielzuordnung ist jetzt zusät
 - 13 Layoutgruppe; 14 FM-Layouts; 15 AM/KW/MW/LW-Layouts; 16 Modulation; 17 CPU-Profil.
 - 18 Weather-Spezialansicht; 19 Frequenz-Keypad; 20 Moon-Spezialansicht; 21 CW-Decoder.
 - 22 Speicher; 23 Scanner; 24 Seek; 25 RX/FM-Optionen; 26 Decoder-Kategorien; 27 DSP-Patch-Profil.
-- 28 FT8/FT4-Auswahl-/Session-Einstieg; 29 im geprüften Hauptsketch ohne aktiven Eintritt/Renderer.
+- 28 FT8/FT4-Auswahl-/Session-Einstieg; 29 besitzt weiterhin einen FM-Panorama-Renderer in `drawRadioUtilityPage`, aber im geprüften Hauptsketch keinen aktiven Menüeinstieg/Handler und kein aktuelles Main-Menü-Ziel.
 - 30–40 dynamische Decoder-Preset-Kategorie-IDs.
 - 41 FT8-Hauptansicht; 42 FT8-Aktions-/Ansichtsauswahl; 43 FT8-Preset-Preview/Rollback; 44 FT8-Unteransicht; 45 FT8-QTH-/Locator-Eingabe.
 - `MenuSSB::kPage` ist symbolisch und hat den Wert 12; es überlagert damit die BFO-Seite und darf nicht als neue Seiten-ID interpretiert werden.
