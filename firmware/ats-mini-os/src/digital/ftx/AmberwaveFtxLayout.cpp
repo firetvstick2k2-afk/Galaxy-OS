@@ -162,8 +162,8 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
     snprintf(hz,sizeof(hz),"%.0f",m.audioFrequencyHz);
     amberwaveDrawFlag(canvas,country,x,yy);
     canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);
-    drawFitText(countryDisplayName(country),landTextX,yy+2,decodedX-landTextX-5);
-    drawFitText(m.text,decodedX,yy+2,hzRight-decodedX-8);
+    drawFitText(canvas,countryDisplayName(country),landTextX,yy+2,decodedX-landTextX-5);
+    drawFitText(canvas,m.text,decodedX,yy+2,hzRight-decodedX-8);
     canvas.setTextDatum(TR_DATUM);canvas.setFont(&lgfx::fonts::Font0);canvas.setTextColor(kCyan,kBg);
     canvas.drawString(hz,hzRight,yy+3);canvas.drawString(dist,x+w,yy+3);
   }
