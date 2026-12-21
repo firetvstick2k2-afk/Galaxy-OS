@@ -6,6 +6,8 @@
 #include <string.h>
 #include <esp_heap_caps.h>
 #include "../system/BootDiagnostics.h"
+#include "../system/MemoryManager.h"
+#include <new>
 
 namespace {
 // Arduino-ESP32 3.3.x exposes the built-in ESP-IDF certificate bundle through
@@ -376,10 +378,20 @@ void NewsService::setConfiguration(const Configuration& config) {
 void NewsService::publish(const Snapshot& updated) {
   Snapshot next=updated; if(next.count>MAX_HEADLINES) next.count=MAX_HEADLINES;
   next.hasData=next.count>0; next.stale=!next.hasData;
-  portENTER_CRITICAL(&snapshotMux); snapshot_=next; portEXIT_CRITICAL(&snapshotMux);
+  portENTER_CRITICAL(&snapshotMux); if(snapshot_) *snapshot_=next; portEXIT_CRITICAL(&snapshotMux);
 }
-void NewsService::markStale() { portENTER_CRITICAL(&snapshotMux); snapshot_.stale=true; portEXIT_CRITICAL(&snapshotMux); }
-NewsService::Snapshot NewsService::snapshot() const { Snapshot copy; portENTER_CRITICAL(&snapshotMux); copy=snapshot_; portEXIT_CRITICAL(&snapshotMux); return copy; }
+void NewsService::markStale() {
+  portENTER_CRITICAL(&snapshotMux);
+  if(snapshot_) snapshot_->stale=true;
+  portEXIT_CRITICAL(&snapshotMux);
+}
+NewsService::Snapshot NewsService::snapshot() const {
+  Snapshot copy{};
+  portENTER_CRITICAL(&snapshotMux);
+  if(snapshot_) copy=*snapshot_;
+  portEXIT_CRITICAL(&snapshotMux);
+  return copy;
+}
 bool NewsService::begin() {
   BootDiagnostics::write("[NEWS] begin entered");
   if(workerRunning) { BootDiagnostics::write("[NEWS] worker already running"); return true; }
@@ -387,6 +399,18 @@ bool NewsService::begin() {
   if (!workerStopped) {
     BootDiagnostics::write("[NEWS] worker start failed: completion semaphore allocation failed");
     return false;
+  }
+  if (!snapshot_) {
+    void* storage = MemoryManager::allocate(
+      sizeof(Snapshot), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, "NewsSnapshot");
+    if (!storage) {
+      BootDiagnostics::printf("[NEWS][MEM] worker start blocked: snapshot allocation failed bytes=%u",
+        static_cast<unsigned>(sizeof(Snapshot)));
+      return false;
+    }
+    snapshot_ = new (storage) Snapshot{};
+    BootDiagnostics::printf("[NEWS][MEM] snapshot allocated on demand bytes=%u",
+      static_cast<unsigned>(sizeof(Snapshot)));
   }
   xSemaphoreTake(workerStopped, 0);
   workerStopRequested = false;
