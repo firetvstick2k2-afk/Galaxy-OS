@@ -1391,3 +1391,19 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 
 
 **Zusätzlicher Aufrufkontext:** `suspendWifiForDecoder()` wird synchron beim Eintritt in eine Decoder-Session aufgerufen und ruft `wifi.suspend()` direkt auf. Eine Completion-Wartephase würde daher den Decoder-Start verzögern. Vor Implementierung müssen maximale Wartezeit, HTTP-/DNS-Timeouts und Abbruchlatenz so festgelegt werden, dass kein unbegrenztes Warten entsteht und der Decoder danach zuverlässig starten kann.
+
+
+### MEM-10 – Completion-Synchronisation implementiert (2026-12-21)
+
+- [x] Weather: Binary-Semaphore pro Worker-Lauf; `taskEntry()` signalisiert erst nach Rückkehr aus `taskLoop()`. Der aufrufende Stop setzt den Wunsch, wartet auf Completion und räumt danach Handle/Semaphore auf.
+- [x] Weather: Stop-Prüfungen vor den HTTP-Phasen, nach GET und nach Body-Transfer; nach einem Stopwunsch werden keine weiteren API-Requests gestartet.
+- [x] News: persistentes Binary-Semaphore für den singleton Worker; Startzustand/Completion-Token werden vor einem Neustart bereinigt.
+- [x] News: Stop-Prüfungen vor/nach DNS, vor HTTP, nach GET und während des Stream-Parsers; laufende HTTP-/Streamressourcen werden regulär geschlossen.
+- [x] `WifiClient::stopDataWorkers()` fordert News und Weather zuerst gemeinsam zum Stop auf und wartet danach auf beide Completion-Signale.
+- [x] WLAN-Abschaltung erfolgt in `suspend()` erst nach Rückkehr aus `stopDataWorkers()`.
+- [x] Decoder-Aufrufstellen geprüft; keine Decoder- oder AudioCapture-Datei geändert.
+- [ ] Automatischen Compile-Workflow auswerten.
+- [ ] Hardwaretest: Decoderstart während Weather-GET/Body-Transfer und News-DNS/TLS/Streamparser.
+- [ ] Hardwaretest: wiederholtes WLAN-Suspend/Resume und prüfen, dass Worker sauber neu starten.
+
+**Timeout-Entscheidung:** Die Completion-Wartephase nutzt wie ATS `portMAX_DELAY`. Ein künstlicher Abbruch der Wartezeit würde riskieren, WLAN abzuschalten, während ein Worker noch darauf zugreift. Weather nutzt im ESP32-Core 3.3.12 5 Sekunden Standard-Connect-Timeout und 8 Sekunden Read-Timeout; News setzt 5 Sekunden für Connect und Read. `WiFi.hostByName()` stellt in der verwendeten Arduino-API keinen eigenen Timeout-Parameter bereit; hier gilt das interne lwIP-DNS-Verhalten. Diese DNS-Latenz bleibt ein gezielter Hardware-Prüfpunkt.
