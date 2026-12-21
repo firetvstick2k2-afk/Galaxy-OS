@@ -303,3 +303,19 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` enthält Quellpfade, Blob-SHAs, Befunde und offene Punkte.
 
 **Status:** Ausschließlich statische Analyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – Arduino-Core Netzwerk-Event-Worker (2026-12-21)
+
+- [x] Arduino-ESP32 3.3.12 `NetworkEvents`-Implementierung untersucht.
+- [x] Verifiziert: erste WLAN-Aktivierung initialisiert über `Network.begin()` eine Event Group, Queue (32 Zeiger), Mutex und einen Event-Dispatch-Task.
+- [x] Default-Stack des Arduino-Event-Dispatch-Tasks mit 4096 Byte aus dem Core-Quelltext dokumentiert (mögliche Build-Overrides noch offen).
+- [x] Verifiziert: Events werden einzeln dynamisch allokiert und nach Dispatch wieder freigegeben.
+- [x] Verifiziert: `WiFi.mode(WIFI_OFF)` beendet den WiFi-Treiber, aber der untersuchte Pfad beendet nicht den globalen Arduino-Event-Dispatch-Task; dieser kann nach erstem WLAN-Start resident bleiben.
+- [x] Befund als persistente Framework-Ressource und nicht automatisch als Leak eingeordnet.
+- [ ] ESP-IDF-Default-Eventloop-Task und WiFi-Treiber-Tasks untersuchen.
+- [ ] Task-/Stackmessung vor WLAN, nach Aktivierung und nach Suspend/Resume in der späteren Instrumentierungsphase ergänzen.
+
+**Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
+
+**Status:** Ausschließlich statische Quellcodeanalyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
