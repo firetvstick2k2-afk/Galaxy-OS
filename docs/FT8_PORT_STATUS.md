@@ -164,3 +164,14 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 
 - [x] `src/digital/ftx/DecoderMenuUi.h` Canvas-basiert portiert; ATS-Layout-/Farb-/Fontregeln übernommen.
 - [ ] In FTX-Aktionsoverlay einhängen und Amberwave-Layout als nächsten Baustein adaptieren.
+
+
+## Amberwave-Layout-Port (2026-12-21)
+
+- [x] Amberwave Split-/Waterfall-/Log-/Map-Layout aktiv nach Mini_OS Canvas portiert.
+- [x] Flaggen-Zeichenlogik und Callsign-Länderzuordnung aktiv portiert.
+- [x] Weltkarten-Bitmap byte-identisch übernommen.
+- [x] Menüseite 41 in DisplayDriver an Original-FTX-Ansicht und Amberwave-Ansichten angebunden.
+- [x] Statischer Algorithmusvergleich: Waterfall-Pixelpfad und Flaggenzeichnung identisch nach Ersetzen des globalen `spr` durch Canvas.
+- [ ] ATS-Amberwave-Actions-Overlay und QTH-Persistenz portieren.
+- [ ] Hardwaremessung der Bildrate/Flüssigkeit; kein Assistenten-Build ausgeführt.
