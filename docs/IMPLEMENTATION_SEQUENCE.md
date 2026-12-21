@@ -670,3 +670,17 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 **Grundsatz für die nächste Phase:** Zuerst Datenmodell und symbolische IDs einführen, ohne das aktuelle Verhalten zu verändern. Danach Controller/Router anschließen, anschließend ATS-Menübaum und Reihenfolge umstellen. Bestehende Spezialansichten, Session-Aufräumarbeiten und Mini_OS-Erweiterungen bleiben erhalten.
 
 **Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
+
+
+## ATS-Settings- und Rendererabgleich (2026-12-21)
+
+- [x] ATS Settings-Reihenfolge und Dispatch/Sonderaktionen dokumentiert.
+- [x] Settings-Indexversatz als historische Implementierungsbesonderheit festgehalten.
+- [x] Fullscreen-Liste, Sidebar, Parameter-Popup und Programmrenderer getrennt spezifiziert.
+- [x] Mini_OS-Rendererunterschiede und zu erhaltende Spezialrenderer dokumentiert.
+- [x] ATS-Iconheader/Maps inventarisiert; tatsächliche Nutzung in weiteren Quelldateien bleibt offen.
+- [ ] Restliche ATS-Quelldateien auf Icon-Map-Verwendung prüfen.
+- [ ] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
+- [ ] Spezifikation final reviewen.
+- [ ] Danach strukturelle Firmwaremigration in kleinen Schritten starten.
+
