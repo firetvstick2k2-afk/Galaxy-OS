@@ -698,3 +698,15 @@ Geprüfte Referenz: Espressif `arduino-esp32`, Tag `3.3.12`, Dateien `libraries/
 - [ ] Spätere Messungen müssen Taskzahl/Stack vor WLAN, nach erster Aktivierung und nach Suspend/Resume vergleichen.
 
 **Wichtig:** Dieser Framework-Task ist von den Mini_OS-eigenen News-/Weather-Workern zu unterscheiden. Die Befunde beweisen keine Ursache der früheren Neustarts. Details und Quellpfade stehen in `docs/DEPENDENCY_AUDIT.md`.
+
+
+### Ergänzung – synchroner HTTP-/Webserverpfad
+
+- [x] Arduino-ESP32 3.3.12 `WebServer` und `NetworkServer` geprüft: `begin()` bindet den Server; `handleClient()` verarbeitet Requests im Aufrufkontext.
+- [x] Mini_OS ruft `server_.handleClient()` innerhalb `WifiClient::update()` auf. Die Webserver-Requestverarbeitung ist damit kein zusätzlicher Anwendungstask.
+- [x] In den geprüften `WebServer.cpp`-/`NetworkServer.cpp`-Dateien wurde kein eigener `xTaskCreate`-Pfad gefunden.
+- [x] `HTTPClient`-Requestmethoden sind im geprüften Core synchron; sie erzeugen in dieser Implementierung keinen separaten HTTP-Worker.
+- [x] News-/Weather-HTTP-Aufrufe laufen dennoch im jeweiligen Mini_OS-Serviceworker, wenn dieser die Anfrage ausführt.
+- [ ] Socket-/lwIP-/WiFi-Treiberinterne Tasks bleiben separat zu auditieren.
+
+**Einordnung:** WebServer und HTTPClient sind hier keine zusätzlichen unabhängigen Anwendungstasks. Der Arduino Network Event-Dispatch-Task ist davon getrennt und kann nach der ersten WLAN-Aktivierung resident bleiben.
