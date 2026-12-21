@@ -179,3 +179,16 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [ ] Bildwiederholrate/Framezeit auf Hardware messen; Speicheroptimierungen nur außerhalb des zeitkritischen Rendering-Pfads.
 
 **Verbindliche Regel:** Keine Verringerung der FFT-/Waterfall-Auflösung, keine Änderung der Pixel-Schleifen, Farbkurve, Datenrate, Update-Frequenz oder zusätzlicher Bildfilter. Bei messbarer Verlangsamung wird die betreffende Änderung zurückgenommen. Der ATS-Laufzeitpfad ist Referenz.
+
+## Korrektur – FTX- und AudioCapture-Worker nach ATS-Lifecycle-Port (2026-12-21)
+
+Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Nach dem ATS-Port gelten folgende Quellbefunde:
+
+- [x] AudioCapture-Sampler: Subscriber-Lifecycle mit Mutex; Task beendet sich selbst nach bestätigtem Null-Subscriber-Zustand und kann durch neuen Subscriber neu gestartet werden.
+- [x] FTX-Worker: kooperativer Stop-Request, Queue-Wakeup und Completion-Semaphore; Queue/Mutexes/Semaphore werden erst nach Workerende freigegeben.
+- [x] Fehlgeschlagene FTX-Teilstarts rufen jetzt exit() auf und geben die angelegten Ressourcen nach Worker-Completion frei.
+- [ ] MEM-03/MEM-04 Laufzeitbilanz (Heap/PSRAM, Taskzahl, Stack-HWM) nach Start/Stop bleibt offen; Quellcode allein belegt keine tatsächlichen Laufzeitwerte.
+- [ ] FTX-Worker- und AudioCapture-Stack-HWM unter realer Decoderlast erfassen.
+- [ ] News-/Weather-Worker, die bei WLAN-Suspend aktiv bleiben, separat bewerten; keine pauschale Tasklöschung.
+
+**Abgrenzung:** Die alten MEM-03/MEM-04 Risikoformulierungen sind als historische Vor-Port-Analyse zu lesen, nicht als Beschreibung des aktuellen ATS-portierten Quellstands.
