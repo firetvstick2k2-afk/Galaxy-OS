@@ -90,7 +90,7 @@ const char* lastEncoderEvent = "WAIT";
 bool menuOpen = false;
 bool quickMenuActive = false;
 uint8_t quickMenuSelection = 0;
-static constexpr uint8_t kQuickMenuItemCount = 6;
+static constexpr uint8_t kQuickMenuItemCount = 7;
 bool sliderAdjustmentActive = false;
 bool bfoAdjustmentActive = false;
 bool bfoSavePending = false;
@@ -237,6 +237,11 @@ void quickMenuRotate(int16_t steps) {
   quickMenuSelection = static_cast<uint8_t>(next);
 }
 void quickMenuSelect() {
+  // Exit leaves the radio screen untouched and opens no submenu.
+  if (quickMenuSelection == kQuickMenuItemCount - 1) {
+    quickMenuClose();
+    return;
+  }
   quickMenuActive = false;
   menuOpen = true;
   sliderAdjustmentActive = false;

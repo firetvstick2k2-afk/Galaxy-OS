@@ -1031,3 +1031,6 @@ Die ATS-Referenzfunktionen drawRadioMenuPopup und drawSettingsPopup wurden gefun
 - [x] WEFAX is intentionally omitted because a Mini_OS WEFAX runtime is not yet ported.
 - [x] Overlay rendering occurs after the normal radio layout draw; decoder, audio, DSP, PSRAM, RF-waterfall and timing-sensitive signal paths were not changed.
 - [ ] Hardware validation: open/rotate/select/close on ATS Mini; verify all six entries and normal receive/layout redraw.
+
+- [x] Added an explicit **Exit** item as the seventh Quick Menu entry. Selecting it closes only the overlay and leaves the current radio screen unchanged.
+- [x] Seven-row overlay spacing adjusted to keep the Exit row clear of the footer on the 320×170 display.

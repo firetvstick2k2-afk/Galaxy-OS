@@ -31,7 +31,7 @@ void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(i
 
 template <typename Canvas>
 void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
-  static const char* const labels[] = {"Decoder", "Volume", "Band", "Modulation", "Keypad", "Settings"};
+  static const char* const labels[] = {"Decoder", "Volume", "Band", "Modulation", "Keypad", "Settings", "Exit"};
   const ThemePalette& palette = ThemeManager::at(themeIndex);
   const int panelW = 224, panelH = 162;
   const int x = (canvas.width() - panelW) / 2;
@@ -43,14 +43,14 @@ void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection)
   canvas.setTextColor(palette.accent, palette.background);
   canvas.drawString("QUICK MENU", x + panelW / 2, y + 13);
   for (uint8_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i) {
-    const int rowY = y + 27 + i * 18;
+    const int rowY = y + 25 + i * 16;
     if (i == selection) {
-      canvas.fillRoundRect(x + 8, rowY, panelW - 16, 18, 4, palette.secondary);
+      canvas.fillRoundRect(x + 8, rowY, panelW - 16, 16, 4, palette.secondary);
       canvas.setTextColor(palette.background, palette.secondary);
     } else {
       canvas.setTextColor(palette.text, palette.background);
     }
-    canvas.drawString(labels[i], x + panelW / 2, rowY + 9);
+    canvas.drawString(labels[i], x + panelW / 2, rowY + 8);
   }
   canvas.setTextColor(palette.muted, palette.background);
   canvas.drawString("Drehen: Auswahl   Klick: Öffnen", x + panelW / 2, y + panelH - 12);

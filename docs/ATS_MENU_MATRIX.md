@@ -813,3 +813,5 @@ The previously open “RadioSidebar während des Empfangs” task is clarified: 
 - [ ] Device test all entry routes and confirm overlay redraw behavior on each radio layout.
 
 - [ ] ATS-command-specific RadioSidebar cards from `drawSideBar()` are a separate remaining task; do not confuse them with the now-ported Long-Press Quick Menu.
+
+- [x] Quick Menu now includes a seventh **Exit** item; short press dismisses the overlay without opening a page or changing radio settings.
