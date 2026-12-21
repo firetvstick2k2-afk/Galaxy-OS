@@ -1,7 +1,6 @@
 #pragma once
 #include <LovyanGFX.hpp>
 #include <string.h>
-#include <string.h>
 const char* amberwaveCountryForCall(const char* callsign);
 
 // ATS Mini Dev flag artwork, kept as a canvas template for Mini_OS sprites

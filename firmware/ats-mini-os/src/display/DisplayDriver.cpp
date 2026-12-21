@@ -1,7 +1,6 @@
 #include "DisplayDriver.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/DecoderMenuUi.h"
-#include "../digital/ftx/DecoderMenuUi.h"
 #include <esp_attr.h>
 #include "ThemeManager.h"
 // #include "DisplayLayoutAM.h"  // Legacy LW/MW/KW layout disabled; retained as source only.
