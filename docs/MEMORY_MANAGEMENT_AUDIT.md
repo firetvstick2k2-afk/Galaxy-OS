@@ -155,3 +155,16 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [ ] Bestehende Mini_OS-Vorteile erhalten; keine Änderung allein zur Codeangleichung.
 
 **Status:** Vergleich vorgemerkt; keine Verbesserung für MEM-02/03/04 ohne Quellvergleich behauptet.
+
+
+## FT8-Port – Memory-Integration nach Codeabgleich (2026-12-21)
+
+- [x] Original-Monitor-PSRAM-Allokationen über `FtxMemoryBridge` an `MemoryManager::allocate/deallocate` angebunden; Capability bleibt PSRAM-only.
+- [x] Experimental-Monitor-Allokationen (inkl. IRAM/32-bit/default capability selection) über dieselbe Bridge angebunden; ursprüngliche Capability-Auswahl bleibt erhalten.
+- [x] FTX-Offline-Sync-Puffer an MemoryManager-Tracking angebunden.
+- [x] ATS-FTX-Service mit Mini_OS-Diagnoseadapter verbunden; Worker-Stack aus ATS (16 KiB) übernommen.
+- [ ] Verifizieren, dass alle Monitor-Pointer ausschließlich über Bridge alloziert und freigegeben werden; statische Prüfung nach Portabschluss wiederholen.
+- [ ] Stack-High-Water-Mark, Queue-Spitzenlast, PSRAM-Belegung und largest-free-block unter beiden Engines auf Hardware messen.
+- [ ] Sicherstellen, dass UI-Snapshot-/Waterfall-Kopien keinen unnötigen internen-RAM-Spitzenbedarf erzeugen (siehe `docs/FT8_UI_INTEGRATION.md`).
+
+**Hinweis:** Die Bridge ist eine Buchhaltungs-/Diagnoseanbindung und ändert nicht die PSRAM-/IRAM-Capability-Policy. Reale Memory-Balance ist erst nach Gerätelauf und Messlogs bestätigt.
