@@ -1,0 +1,101 @@
+# Dependency and external-library audit
+
+Branch: `dev/first-build-preparation`  
+Status: Phase 1 – static inventory only  
+Last updated: 2026-12-21
+
+## Scope and safety
+
+This document records external framework/library dependencies that can influence constructors, task creation, timers, callbacks, heap use and runtime resource ownership.
+
+- [x] Only the branch `dev/first-build-preparation` was inspected.
+- [x] No firmware source was changed.
+- [x] No build, GitHub Actions run, or flash was started.
+- [ ] Do not infer runtime task counts or memory behavior from dependency names alone.
+- [ ] Resolve exact dependency revisions before claiming that a third-party implementation has been audited.
+
+## Mini_OS build and dependency declarations
+
+### Arduino platform
+
+Source: `firmware/ats-mini-os/sketch.yaml`  
+Blob SHA: `75185f748d97ae36c3fb0714b9911ac0e1915e8c`
+
+- [x] Both profiles `esp32s3-ospi` and `esp32s3-qspi` declare Arduino-ESP32 platform `3.3.12`.
+- [x] Both profiles use the Espressif Arduino package index.
+- [x] The sketch manifest does **not** contain a `libraries:` section. The core platform is pinned, but external library versions are not declared there.
+
+### Manual compile workflow dependency installation
+
+Source: `.github/workflows/ats-mini-os-first-compile.yml`  
+Blob SHA: `77e75c59c4ed65ec34e7f1aec6845037b41438ff`
+
+The workflow currently:
+- [x] Installs ESP32 core `esp32:esp32@3.3.12`.
+- [x] Installs PU2CLR SI4735 via `arduino-cli lib install --git-url https://github.com/pu2clr/SI4735`.
+- [x] Installs LovyanGFX via `arduino-cli lib install --git-url https://github.com/lovyan03/LovyanGFX`.
+- [x] Installs ArduinoJson by unversioned library name `ArduinoJson`.
+- [x] Copies the installed LovyanGFX and ArduinoJson source trees into the sketch `src/vendor` tree at workflow runtime, and copies SI4735.cpp to `src/vendor/SI4735Library.cpp`.
+- [x] Applies a `sed` source patch to the staged SI4735 implementation, initializing `mjd`, `day`, `month` and `year` to zero in `getRdsDateTime()`.
+- [x] The SI4735 and LovyanGFX Git URL installs do not specify a tag, release, or commit SHA. ArduinoJson is also installed without a version constraint.
+
+**Assessment:** the exact external source revision used by a future workflow run is not reproducibly fixed by the current workflow. The SI4735 source patch also means the compiled copy is not byte-identical to the installed upstream source. This is a dependency reproducibility and auditability risk; it is not evidence of a current memory leak or a cause of historical resets.
+
+### Comparison with ATS Mini Dev dependency manifest
+
+Source: `ats-mini/sketch.yaml` in `firetvstick2k2-afk/ats-mini-dev`, branch `development`  
+Blob SHA: `36ff02e8ff01b07ac52f90b1873ea266eefd0ed1`
+
+ATS Mini Dev explicitly declares:
+- [x] Arduino-ESP32 `3.3.12`
+- [x] PU2CLR SI4735 `2.1.8`
+- [x] LovyanGFX `1.2.32`
+- [x] Async TCP `3.5.0`
+- [x] ESP Async WebServer `3.12.1`
+- [x] NTPClient `3.2.1`
+- [x] ArduinoJson `7.4.2`
+
+The ATS manifest is a useful version-declaration reference. It does not prove that Mini_OS uses every ATS library, nor that the versions are automatically interchangeable. Mini_OS's actual include/call graph must decide which dependencies apply.
+
+## Constructor and global-object consequences
+
+### SI4735 inheritance chain
+
+Sources:
+- `firmware/ats-mini-os/ats-mini-os.ino`, Blob `688820a6686f8d09967bdab81a30ea33bad00dbb`
+- `firmware/ats-mini-os/src/radio/RadioCore.h`, Blob `a1030f88dd861a3f1e48f99acb2c7fb122205d9e`
+- `firmware/ats-mini-os/src/tuner/TunerDriver.h`, Blob `06604753bcbee34896653ab6c733b58991442f39`
+- `firmware/ats-mini-os/src/tuner/TunerDriver.cpp`, Blob `1753b49c7db593db80ef214ede19fb24c8aa3923`
+
+- [x] The `.ino` declares global `RadioCore radio` before `setup()`.
+- [x] `RadioCore` contains `TunerDriver tuner_` as a member.
+- [x] `TunerDriver` contains `TunerSI4735 radio_` as a member.
+- [x] `TunerSI4735` publicly inherits from external `SI4735`; no explicit constructor is declared in the adapter, so the base default constructor is invoked during global object construction.
+- [x] The visible SI4735 hardware/I²C setup is deferred to `TunerDriver::begin()` from the boot sequence.
+- [ ] The actual SI4735 base constructor implementation and any allocations/registrations it performs remain unverified because the workflow does not pin the Git revision it installs.
+
+**Assessment:** the SI4735 base constructor is part of the pre-`setup()` global-construction path. Its resource behavior cannot be safely classified until the exact source revision is fixed and inspected.
+
+### LovyanGFX
+
+- [x] A global `DisplayDriver display` is constructed before `setup()`.
+- [x] `DisplayDriver` owns its LovyanGFX device and sprite objects as members.
+- [x] The project-level audit already established that display initialization and sprite framebuffer allocation are requested later from `DisplayDriver::begin()`, not merely by declaring the sprite wrapper.
+- [ ] The exact LovyanGFX constructor implementation and any hidden allocations must be checked against a pinned version. The current workflow follows an unpinned Git URL.
+
+## Findings and follow-up
+
+- [x] Platform version fixed at Arduino-ESP32 3.3.12 for both profiles.
+- [x] Mini_OS external library declarations absent from `sketch.yaml`.
+- [x] Workflow installs SI4735 and LovyanGFX from unpinned Git URLs and ArduinoJson without a version.
+- [x] Workflow stages vendor sources and applies a local SI4735 source patch at runtime.
+- [x] Global SI4735 inheritance chain reaches the external base constructor before `setup()`.
+- [ ] Identify and record exact upstream commit IDs/tags for SI4735 and LovyanGFX that the project intends to use. This is a future reproducibility change, not authorized as part of this audit.
+- [ ] Decide whether to declare library versions in `sketch.yaml` or pin workflow installs to immutable commit IDs; do not change build behavior during Phase 1.
+- [ ] Inspect SI4735 constructor, LovyanGFX constructors and relevant Arduino-ESP32 core constructors only after exact revisions are known.
+- [ ] Inventory the remaining core-provided services (WiFi, WebServer, Preferences, LittleFS, HTTPClient, timers/events) against the exact Arduino-ESP32 3.3.12 source, distinguishing application-created tasks from framework-internal tasks.
+- [ ] Revisit actual runtime task/heap measurements in the later instrumentation phase.
+
+## Important boundary
+
+This audit is static. No source was modified, no dependency was installed, no build was run, no GitHub Actions workflow was triggered, and no device was flashed. No conclusion is made that unpinned dependencies caused the previously reported resets.
