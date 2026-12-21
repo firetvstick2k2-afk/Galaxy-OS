@@ -17,6 +17,7 @@
 #include "src/system/MoonCalendar.h"
 #include "src/eibi/EiBiService.h"
 #include "src/display/DisplayDriver.h"
+#include "src/display/GalaxyOsBootImage.h"
 #include "src/input/EncoderInput.h"
 #include "src/input/FrequencyKeypad.h"
 #include "src/network/WifiClient.h"
@@ -53,6 +54,7 @@ bool memoryEditActive = false;
 uint8_t memoryEditCursor = 0;
 char memoryEditName[16] = {};
 DisplayDriver display;
+bool bootSplashActive = false;
 SettingsStore settingsStore;
 bool brightnessSavePending = false;
 bool themeSavePending = false;
@@ -812,6 +814,13 @@ void setup() {
   // Layout-dependent networking is requested at the start of loop(), not during setup.
   BootDiagnostics::printf("[BOOT][STAGE] setup complete free_heap=%u max_block=%u min_free=%u loop_stack_high_water=%u", static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   Serial.printf("CPU profile: %s\n",performance.profileName());
+  if (display.isReady()) {
+    display.showBootSplash(GALAXY_OS_BOOT_IMAGE);
+    bootSplashActive = true;
+    BootDiagnostics::write("[BOOT] GALAXY OS splash shown; waiting for encoder short press");
+  } else {
+    BootDiagnostics::write("[BOOT] GALAXY OS splash skipped: display unavailable");
+  }
 }
 void loop() {
   static bool firstLoopDiagnostics = true;
@@ -854,8 +863,19 @@ void loop() {
   encoder.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] encoder.update done");
   EncoderEvent inputEvent;
+  bool bootSplashReleasedThisLoop = false;
   while (encoder.poll(inputEvent)) {
     ++encoderEventCount;
+    if (bootSplashActive || bootSplashReleasedThisLoop) {
+      if (bootSplashActive && inputEvent.type == EncoderEventType::ShortPress) {
+        bootSplashActive = false;
+        bootSplashReleasedThisLoop = true;
+        lastEncoderEvent = "START";
+        BootDiagnostics::write("[BOOT] GALAXY OS splash dismissed by encoder short press");
+        Serial.println("[BOOT] CLICK TO START acknowledged; entering main UI");
+      }
+      continue;
+    }
     switch (inputEvent.type) {
       case EncoderEventType::RotateClockwise:
       case EncoderEventType::RotateCounterClockwise:
@@ -1824,7 +1844,9 @@ void loop() {
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
-  display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
+  if (!bootSplashActive) {
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
+  }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
   const uint32_t now=millis();
