@@ -13,7 +13,6 @@ enum class AmberwaveFtxView : uint8_t {
 void amberwaveFtxLayoutReset();
 void amberwaveFtxLayoutRotate(int steps);
 void amberwaveFtxLayoutSetView(AmberwaveFtxView view);
-AmberwaveFtxView amberwaveFtxLayoutView();
 void drawAmberwaveFtxLayout(lgfx::LGFX_Device& canvas,
                             const AmberwaveFtxPresentation::Snapshot& snapshot,
                             uint32_t frequencyKHz);
