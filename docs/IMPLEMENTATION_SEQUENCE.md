@@ -447,3 +447,12 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] `WATERFALL_USE_PHASE` in Sketch-Profil und Workflow-Compilerflags geprüft; kein explizites Define gefunden, Pfad im aktuellen Repository-Buildprofil voraussichtlich inaktiv.
 - [ ] Spätere Phase-3-FTX-Änderung muss Worker-Stop/Completion vor Queue-/Mutexfreigabe garantieren.
 - [ ] Phase-5-Instrumentierung muss nicht vom MemoryManager erfasste Framework-/Parser-/Queue-Allokationen und HWM je Task separat erfassen.
+
+
+## Phase 1 – ATS VFO-Initialisierung: Aufruf und Deklaration gefunden
+
+- [x] ATS-Aufruf in `ats-mini/ats-mini.ino` bestätigt: nach `patchesInit()`, vor den nachfolgenden Startkonfigurationen.
+- [x] Deklaration in `ats-mini/Menu.h` bestätigt; zugehörige VFO-Zustandsvariablen sind dort extern deklariert.
+- [ ] Tatsächliche Funktionsdefinition und Implementierungsdatei weiter lokalisieren; in den bisher untersuchten Kandidaten nicht gefunden.
+- [ ] Keine Übernahme oder Nachbildung vornehmen, bevor die konkrete Funktion und ihre Seiteneffekte belegt sind.
+
