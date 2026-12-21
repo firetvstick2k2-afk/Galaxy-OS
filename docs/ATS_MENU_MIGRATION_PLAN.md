@@ -736,3 +736,13 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 **Folge:** Der frühere P0-Blocker „fehlende Definitionen“ ist nicht mehr offen. P0 bleibt hinsichtlich Build-Include-/Generierungsweg und Referenzvalidierung teilweise offen. Adapterimplementierung bleibt bis zum Abschluss der Command-Matrix gesperrt.
 
 **Sicherheitsentscheidung:** ATS-Repository nur gelesen. Keine Mini_OS-Laufzeitdatei geändert. Keine Actions, Builds, Tests, Flash- oder Hardwaretests gestartet.
+
+## 14.9 Detaillierte ATS-Radio-Verhaltensmatrix
+
+- [x] Eigene Referenzmatrix erstellt: [`docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`](ATS_RADIO_MENU_BEHAVIOR_MATRIX.md).
+- [x] `enc`/`enca`-Zuordnung, Radio-Parameter-Handler, Short-/Long-Press-Verhalten, VFO-/Memory-/Band-State und Popup-Anzeige anhand der deutschen ATS-Quelle dokumentiert.
+- [x] Build-Sprachauswahl verifiziert: `.github/workflows/build.yml` kopiert `Menu_german.cpp.src` nach `Menu.cpp`; `ats-mini/Makefile` kompiliert `Menu.cpp`.
+- [ ] Physische Short-/Long-Press-Erzeugung, Parameter-Tabellen, Seek-/Scan-Core und Persistenzpfade noch nachverfolgen.
+- [ ] Adapter weiterhin gesperrt, bis die offenen Core-Abhängigkeiten belegt sind.
+
+**Arbeitsregel eingehalten:** Nur Dokumentation im Mini_OS-Branch geändert; ATS-Repository nur gelesen. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
