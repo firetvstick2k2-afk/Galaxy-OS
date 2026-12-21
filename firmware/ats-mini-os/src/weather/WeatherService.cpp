@@ -69,6 +69,7 @@ bool WeatherService::begin() {
     BootDiagnostics::write("[WEATHER] worker already running");
     return true;
   }
+  stopRequested_ = false;
   if (!settingsLoaded_) {
     loadSettings();
     settingsLoaded_ = true;
@@ -142,6 +143,11 @@ void WeatherService::publish(const Snapshot& value) {
   portENTER_CRITICAL(&snapshotMux_); snapshot_ = value; portEXIT_CRITICAL(&snapshotMux_);
 }
 void WeatherService::requestRefresh() { refreshRequested_ = true; }
+void WeatherService::stop() {
+  if (!taskHandle_) return;
+  stopRequested_ = true;
+  BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested");
+}
 void WeatherService::update(bool wifiConnected) {
   static bool lastReported = false;
   static bool reportedOnce = false;
@@ -164,6 +170,16 @@ void WeatherService::taskLoop() {
     static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   bool waitingLogged = false;
   for (;;) {
+    if (stopRequested_) {
+      Snapshot current = snapshot();
+      current.fetching = false;
+      current.stale = current.valid;
+      publish(current);
+      BootDiagnostics::write("[WEATHER][TASK] stop requested; worker releasing task stack");
+      taskHandle_ = nullptr;
+      vTaskDelete(nullptr);
+      return;
+    }
     const uint32_t now = millis();
     const bool due = refreshRequested_ || !lastAttemptMs_ || now - lastAttemptMs_ >= kRefreshIntervalMs;
     if (strlen(postalCode_) != 5 && !waitingLogged) {
@@ -185,10 +201,12 @@ void WeatherService::taskLoop() {
       Snapshot current = snapshot(); current.fetching = true; publish(current);
       Snapshot fresh;
       if (fetchWeather(postalCode_, fresh)) {
+        if (stopRequested_) continue;
         fresh.valid = true; fresh.stale = false; fresh.fetching = false; fresh.updatedAtMs = millis();
         publish(fresh);
         BootDiagnostics::printf("[WEATHER] updated location=%s temperature=%d C\n", fresh.location, fresh.temperatureC);
       } else {
+        if (stopRequested_) continue;
         current = snapshot(); current.fetching = false; current.stale = true; publish(current);
         BootDiagnostics::write("[WEATHER] update failed; keeping last successful snapshot");
         lastAttemptMs_ = millis() - kRefreshIntervalMs + kRetryIntervalMs;
