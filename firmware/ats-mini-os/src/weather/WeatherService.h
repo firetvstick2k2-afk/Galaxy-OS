@@ -34,6 +34,8 @@ public:
   };
 
   bool begin();
+  void stop();
+  bool running() const { return taskHandle_ != nullptr; }
   void update(bool wifiConnected);
   bool setPostalCode(const char* postalCode);
   void requestRefresh();
@@ -54,6 +56,7 @@ private:
   Snapshot snapshot_{};
   TaskHandle_t taskHandle_ = nullptr;
   volatile bool refreshRequested_ = false;
+  volatile bool stopRequested_ = false;
   volatile bool wifiConnected_ = false;
   uint32_t lastAttemptMs_ = 0;
   bool settingsLoaded_ = false;
