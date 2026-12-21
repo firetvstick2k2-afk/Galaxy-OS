@@ -683,3 +683,17 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [ ] Codeintegration und Paritätsprüfung abschließen.
 
 **Nutzerauftrag:** vollständige Menü-Migration einschließlich Untermenüs, möglichst 1:1 hinsichtlich Aufbau, Reihenfolge und Design. ATS-Repository nur lesen. Änderungen ausschließlich in `dev/first-build-preparation`.
+
+
+## 2026-12-21 – Sichtbarer Portierungsstatus im Menü
+
+**Kennzeichnung:** Ein Sternchen am Ende eines Menülabels (`*`) bedeutet: ATS-Funktion/Programm noch nicht vollständig nach Mini_OS portiert.
+
+- [x] CW-Decoder, RTTY-Decoder und NAVTEX mit Sternchen markiert.
+- [x] CW Trainer, HF Bandmonitor, FM-DX und EiBi ON AIR mit Sternchen markiert.
+- [x] RF-Waterfall, Signalhistorie und RF-Bandmonitor mit Sternchen markiert.
+- [x] FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) bleiben ohne Sternchen; beide FT8-Decoder sind bereits integriert/ausgetauscht.
+- [x] FT8 WATERFALL (AMBERWAVE) als Implemented statt PortPending geführt.
+- [x] CW-Decoder als PortPending geführt, bis der ATS-Port vollständig ist.
+
+Bei erfolgreichem Abschluss einer Portierung wird der Stern entfernt und der Eintrag erst dann als Implemented geführt. ATS-Menüreihenfolge und Anzahl bleiben unverändert.
