@@ -106,8 +106,9 @@ The source-level startup path was rechecked against the requirement to keep idle
 
 ### StationLogo default layout startup path
 
-- [x] Main-loop condition activates StationLogo when `display.fmLayout() == 0` and the current modulation is FM.
+- [x] Setup restores the saved FM layout from NVS with fallback value `0`; `DisplayDriver.h` defines FM layout `0` as DAB Style. Thus a fresh/default configuration selects the DAB-style logo layout unless the user has saved another layout.
+- [x] The main loop activates StationLogo when `display.fmLayout() == 0` and the current modulation is FM.
 - [x] On that active layout, `setLayoutActive(true)` allocates the mutex on demand; if allocation fails, the activation flag remains false and the main loop retries on a later pass.
-- [x] Logo lookup and logo-related Wi-Fi startup are gated on successful layout activation. A default FM/DAB-logo layout therefore initializes the logo service as soon as the main loop evaluates the active layout; it is deferred only when the logo layout is not selected.
+- [x] Logo lookup and logo-related Wi-Fi startup are gated on successful layout activation. A default FM/DAB-logo layout therefore initializes the logo service on the first main-loop evaluation after radio/display initialization; it is deferred only when the logo layout is not selected.
 - [x] No setup-time eager mutex allocation is required, and no decoder/audio/DSP code was changed.
 - [ ] Continue source review of remaining non-decoder startup allocations and fixed global buffers before requesting any hardware validation.
