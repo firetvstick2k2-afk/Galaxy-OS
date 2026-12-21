@@ -270,3 +270,18 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** Details, Quellstände und Einordnung stehen in `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Fortsetzung Phase 1 – globale ATS-Objekte und Netzwerk-Bootpfad“.
 
 **Status:** Ausschließlich statische Analyse und Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Ergänzung – BLE und tatsächliche Workerstartbedingungen (2026-12-21)
+
+- [x] ATS statische BLE-Wrapper `BLESerial` und `BLEHid` sowie `remoteBLEState` als globale Objekte erfasst.
+- [x] BLE-Startbedingungen anhand `bleInit()` unterschieden: OFF ohne Aktivierung, ADHOC startet UART-Peripheral, HID startet HID-Central, UNPAIR_ALL initialisiert bei Bedarf zum Löschen der Bonds.
+- [x] Mini_OS-WLANpfad nochmals bis `WifiClient::update()` verfolgt: ohne `ensureStarted()` bleibt WLAN aus und der Updatepfad kehrt früh zurück.
+- [x] News-/Weather-Workerstart an tatsächliche Bedingungen gebunden dokumentiert: WLAN verbunden, Datendienste erlaubt und passende Feed-/Standortkonfiguration.
+- [x] Festgehalten: `WifiClient::suspend()` beendet bereits gestartete News-/Weather-Worker weiterhin nicht.
+- [ ] BLE-Bibliotheks-/Controller-Nebenwirkungen der exakten Version prüfen.
+- [ ] Interne Tasklisten und tatsächliche Stack-/Heap-Werte später auf Hardware erfassen; statische Analyse allein beweist keine Laufzeit-Taskzahl.
+
+**Dokumentationsverweis:** `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Ergänzung – BLE-Objekte und tatsächlicher Workerstart nach Boot“.
+
+**Status:** Nur Analyse und Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
