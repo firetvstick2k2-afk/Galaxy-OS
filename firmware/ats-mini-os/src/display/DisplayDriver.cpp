@@ -1086,9 +1086,11 @@ void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
     labels[count] = storage[count];
     ++count;
   }
+  const char* state = uiState && uiState->presetPreviewPending ? "TUNING..." :
+    uiState && uiState->presetPreviewActive ? "PROBE HEARING" : "READY";
   DecoderMenuUi::draw(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
     labels, nullptr, count, uiState ? uiState->presetSelection : 0,
-    "ROTATE: SELECT", "CLICK: TUNE / START", "PRESET SELECTION", true);
+    "ROTATE: SELECT / PREVIEW", "CLICK: TUNE / START", state, true);
 }
 
 template <typename Canvas>

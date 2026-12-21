@@ -5,6 +5,7 @@
 #include <time.h>
 #include <math.h>
 #include "src/radio/RadioCore.h"
+#include "src/radio/BandManager.h"
 #include "src/radio/DecoderFrequencyList.h"
 #include "src/radio/MemoryService.h"
 #include "src/radio/ScanService.h"
@@ -97,6 +98,20 @@ uint8_t menuSelection = 0;
 int16_t lastDecoderPreviewSelection = -1;
 int16_t pendingDecoderPreview = -1;
 uint32_t pendingDecoderPreviewChangedAtMs = 0;
+
+struct FtxPresetRadioSnapshot {
+  uint8_t bandIndex = 0;
+  RadioModulation modulation = RadioModulation::AM;
+  uint32_t frequencyKHz = 0;
+  int16_t bfoOffsetHz = 0;
+  uint8_t bandwidthChoice = 0;
+  uint8_t stepChoice = 0;
+};
+FtxPresetRadioSnapshot ftxPresetOriginalRadio;
+bool ftxPresetSnapshotValid = false;
+bool ftxPresetPreviewActive = false;
+int16_t ftxPresetPreviewedIndex = -1;
+uint32_t ftxPresetPreviewChangedAtMs = 0;
 
 static constexpr uint8_t kDecoderCategoryCount = 11;
 static constexpr uint8_t kDecoderCategoryStart[kDecoderCategoryCount] = {0, 9, 19, 27, 32, 41, 46, 52, 60, 67, 72};
@@ -239,6 +254,136 @@ void updateFtxUiHistory() {
   }
   ftxUiState.lastProcessedSlot = newestSlot;
   ftxUiState.haveProcessedSlot = true;
+}
+
+bool captureFtxPresetRadioState() {
+  if (!radio.isReady()) return false;
+  const RadioSnapshot& state = radio.snapshot();
+  ftxPresetOriginalRadio.bandIndex = radio.currentBandIndex();
+  ftxPresetOriginalRadio.modulation = state.modulation;
+  ftxPresetOriginalRadio.frequencyKHz = state.frequencyKHz;
+  ftxPresetOriginalRadio.bfoOffsetHz = radio.bfoOffsetHz();
+  ftxPresetOriginalRadio.bandwidthChoice = radio.bandwidthChoice();
+  ftxPresetOriginalRadio.stepChoice = radio.stepChoice();
+  ftxPresetSnapshotValid = true;
+  ftxPresetPreviewActive = false;
+  ftxPresetPreviewedIndex = -1;
+  return true;
+}
+
+bool restoreFtxPresetRadioState() {
+  if (!ftxPresetSnapshotValid) return true;
+  bool restored = radio.selectBand(ftxPresetOriginalRadio.bandIndex);
+  if (restored && radio.snapshot().modulation != ftxPresetOriginalRadio.modulation)
+    restored = radio.setModulation(ftxPresetOriginalRadio.modulation);
+  if (restored) restored = radio.tune(ftxPresetOriginalRadio.frequencyKHz);
+  if (restored) restored = radio.setBandwidthChoice(ftxPresetOriginalRadio.bandwidthChoice);
+  if (restored) restored = radio.setStepChoice(ftxPresetOriginalRadio.stepChoice);
+  if (restored) restored = radio.setBfoOffsetHz(ftxPresetOriginalRadio.bfoOffsetHz);
+  if (restored) {
+    display.notifyTuning();
+    BootDiagnostics::printf("[FTX PREVIEW] restored band=%u freq=%lu mode=%u bfo=%d",
+      static_cast<unsigned>(ftxPresetOriginalRadio.bandIndex),
+      static_cast<unsigned long>(ftxPresetOriginalRadio.frequencyKHz),
+      static_cast<unsigned>(ftxPresetOriginalRadio.modulation),
+      static_cast<int>(ftxPresetOriginalRadio.bfoOffsetHz));
+  } else {
+    BootDiagnostics::write("[FTX PREVIEW] original radio state restore failed; snapshot retained");
+  }
+  return restored;
+}
+
+bool applyFtxPresetPreview(uint8_t presetIndex) {
+  if (!ftxPresetSnapshotValid || presetIndex >= kDecoderFrequencyPresetCount) return false;
+  const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
+  int bestBand = -1;
+  int allBand = -1;
+  uint32_t bestSpan = UINT32_MAX;
+  for (uint8_t i = 0; i < radio.bandCount(); ++i) {
+    const RadioBandDefinition& band = BandManager::at(i);
+    if (band.type == RadioBandType::FM) continue;
+    if (band.type == RadioBandType::ALL) allBand = i;
+    if (preset.frequencyKHz < band.minimumKHz || preset.frequencyKHz > band.maximumKHz) continue;
+    const uint32_t span = band.maximumKHz - band.minimumKHz;
+    if (span < bestSpan) {
+      bestSpan = span;
+      bestBand = i;
+    }
+  }
+  if (bestBand < 0) bestBand = allBand;
+  if (bestBand < 0 || !radio.selectBand(static_cast<uint8_t>(bestBand))) return false;
+  if (!radio.setModulation(preset.modulation)) return false;
+  if (!radio.setBfoOffsetHz(0)) return false;
+  if (!radio.setBandwidthChoice(preset.bandwidthChoice)) return false;
+  if (!radio.tune(preset.frequencyKHz)) return false;
+  display.notifyTuning();
+  BootDiagnostics::printf("[FTX PREVIEW] %s -> %lu kHz band=%u",
+    preset.label, static_cast<unsigned long>(preset.frequencyKHz),
+    static_cast<unsigned>(bestBand));
+  return true;
+}
+
+void queueFtxPresetPreview() {
+  if (!ftxPresetSnapshotValid && !captureFtxPresetRadioState()) {
+    BootDiagnostics::write("[FTX PREVIEW] could not capture original radio state");
+    return;
+  }
+  ftxUiState.presetPreviewPending = true;
+  ftxPresetPreviewChangedAtMs = millis();
+}
+
+bool beginFtxPresetPreview() {
+  if (!captureFtxPresetRadioState()) return false;
+  ftxUiState.presetPreviewPending = true;
+  ftxUiState.presetPreviewActive = false;
+  ftxPresetPreviewChangedAtMs = millis();
+  return true;
+}
+
+bool ensureFtxPresetPreviewSelection(uint8_t presetIndex) {
+  if (!ftxPresetSnapshotValid || presetIndex >= kDecoderFrequencyPresetCount) return false;
+  if (ftxPresetPreviewActive && !ftxUiState.presetPreviewPending &&
+      ftxPresetPreviewedIndex == static_cast<int16_t>(presetIndex)) {
+    lastDecoderPreviewSelection = static_cast<int16_t>(presetIndex + 1);
+    return true;
+  }
+  if (ftxPresetPreviewActive && !restoreFtxPresetRadioState()) return false;
+  if (!applyFtxPresetPreview(presetIndex)) {
+    const bool restored = restoreFtxPresetRadioState();
+    ftxPresetPreviewActive = !restored;
+    ftxPresetPreviewedIndex = -1;
+    ftxUiState.presetPreviewActive = !restored;
+    ftxUiState.presetPreviewPending = false;
+    lastDecoderPreviewSelection = -1;
+    BootDiagnostics::printf("[FTX PREVIEW] apply failed index=%u restore=%s",
+      static_cast<unsigned>(presetIndex), restored ? "ok" : "pending");
+    return false;
+  }
+  ftxPresetPreviewActive = true;
+  ftxPresetPreviewedIndex = static_cast<int16_t>(presetIndex);
+  ftxUiState.presetPreviewActive = true;
+  ftxUiState.presetPreviewPending = false;
+  lastDecoderPreviewSelection = static_cast<int16_t>(presetIndex + 1);
+  return true;
+}
+
+bool cancelFtxPresetPreview() {
+  ftxUiState.presetPreviewPending = false;
+  if (ftxPresetPreviewActive && !restoreFtxPresetRadioState()) return false;
+  ftxPresetSnapshotValid = false;
+  ftxPresetPreviewActive = false;
+  ftxPresetPreviewedIndex = -1;
+  ftxUiState.presetPreviewActive = false;
+  lastDecoderPreviewSelection = -1;
+  return true;
+}
+
+void commitFtxPresetPreview() {
+  ftxPresetSnapshotValid = false;
+  ftxPresetPreviewActive = false;
+  ftxPresetPreviewedIndex = -1;
+  ftxUiState.presetPreviewPending = false;
+  ftxUiState.presetPreviewActive = false;
 }
 
 uint8_t ftxPresetCount(uint8_t presetDecoder) {
@@ -564,6 +709,7 @@ void loop() {
               if (next < 0) next += count;
               ftxUiState.presetSelection = static_cast<uint8_t>(next);
               menuSelection = ftxUiState.presetSelection;
+              queueFtxPresetPreview();
             }
           }
           else if(menuPage==44) {
@@ -762,6 +908,10 @@ void loop() {
             ftxUiState.presetSelection = 0;
             menuPage = 43;
             menuSelection = 0;
+            if (!beginFtxPresetPreview()) {
+              menuPage = 42;
+              BootDiagnostics::write("[FTX PREVIEW] preset preview unavailable; radio snapshot failed");
+            }
           } else if (action == 3) {
             const bool nextOfflineSync = !settingsStore.ftxOfflineSync();
             if (settingsStore.saveFtxOfflineSync(nextOfflineSync)) {
@@ -804,11 +954,15 @@ void loop() {
           }
         } else if (menuPage == 43) {
           const uint8_t presetIndex = ftxPresetIndexAt(ftxUiState.presetDecoder, ftxUiState.presetSelection);
-          if (presetIndex != 0xFF) {
+          if (presetIndex != 0xFF && ensureFtxPresetPreviewSelection(presetIndex)) {
             FtxEngine engine = ftxDecoder.active() ? ftxDecoder.engine() : FtxEngine::Original;
             if (ftxUiState.presetDecoder) engine = FtxEngine::Original;
-            if (!startDecoderPreset(presetIndex, engine))
+            if (startDecoderPreset(presetIndex, engine)) {
+              commitFtxPresetPreview();
+            } else {
+              cancelFtxPresetPreview();
               BootDiagnostics::printf("[FTX] preset start failed index=%u", static_cast<unsigned>(presetIndex));
+            }
           }
         } else if (menuPage == 44) {
           menuPage = 42;
@@ -1187,7 +1341,15 @@ void loop() {
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
           else if (menuPage == 41) { ftxDecoder.exit(); ftxLog.stop(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
-          else if (menuPage == 43 || menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
+          else if (menuPage == 43) {
+            if (cancelFtxPresetPreview()) {
+              menuPage = 42;
+              menuSelection = ftxUiState.actionSelection;
+            } else {
+              BootDiagnostics::write("[FTX PREVIEW] cancel blocked because radio restore failed");
+            }
+          }
+          else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
           else if (menuPage == 28) {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 20; }
@@ -1241,6 +1403,12 @@ void loop() {
       Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
         static_cast<long>(settledDelta), radio.snapshot().frequencyKHz / 1000.0f);
     }
+  }
+  if (menuOpen && menuPage == 43 && ftxUiState.presetPreviewPending &&
+      millis() - ftxPresetPreviewChangedAtMs >= kEncoderTuneSettleMs) {
+    const uint8_t presetIndex = ftxPresetIndexAt(
+      ftxUiState.presetDecoder, ftxUiState.presetSelection);
+    if (presetIndex != 0xFF) ensureFtxPresetPreviewSelection(presetIndex);
   }
   if (menuOpen && decoderCategoryForPage(menuPage) >= 0 &&
       pendingDecoderPreview >= 0 &&

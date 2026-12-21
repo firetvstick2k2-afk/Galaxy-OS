@@ -554,3 +554,19 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [ ] Nächster Schritt: ATS Mini Dev Vergleich für MEM-02/03/04 vor jeglicher weiterer FTX-/AudioCapture-Änderung.
 
 **Sicherheitsstatus:** Keine Partition-/DualBoot-/FlashSize-Datei geändert. Kein Build, keine GitHub Actions, kein Flash.
+
+
+## ATS-Preset-Preview und VFO/BFO-Restore – Implementierungsschritt (2026-12-21)
+
+Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456ffefb9711e0e9e5`; ATS-Referenzbranch `development` bei `f018c5181657a5199d897a88bc505a9ba48509d3` (nur gelesen).
+
+- [x] ATS-Referenzverhalten geprüft: 2-Sekunden-Preview nach Encoder-Ruhe, Preset-Frequenz/Modulation/Filter setzen, Klick übernimmt, Long-Press bricht ab.
+- [x] Mini_OS-Originalzustand für Band, Modulation, Frequenz, BFO, Bandbreite und Step vor der Vorschau erfassen.
+- [x] Bei Presetwechsel vor einer neuen Vorschau den ursprünglichen Radiozustand wiederherstellen.
+- [x] Engstes passendes Mini_OS-Band wie im ATS-Prinzip wählen; bei Frequenzen ohne passendes Teilband auf ALL zurückfallen.
+- [x] BFO für die FT8-/FT4-Presetvorschau auf 0 Hz setzen und beim Abbruch den vorherigen Wert wiederherstellen.
+- [x] Klick übernimmt die ausgewählte Vorschau; Long-Press stellt den ursprünglichen VFO-/BFO-Zustand wieder her.
+- [x] Vorschauzustand und Statusanzeige in FTX-Presetseite ergänzt.
+- [ ] Nutzerseitiger Build und Hardwaretest von Preview, schnellem Drehen, Klick-Übernahme und Long-Press-Restore.
+
+**Implementierungsgrenze:** Nur RadioCore-/BandManager-APIs und FTX-Menü-State verwendet. Keine Änderungen an Decoderkern, DSP, Waterfall-Renderpfad, Netzwerkstart/-stop oder Audioverstärker. Kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.

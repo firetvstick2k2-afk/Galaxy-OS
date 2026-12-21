@@ -251,6 +251,8 @@ struct FtxUiState {
   uint8_t viewSelection = 0;
   uint8_t presetSelection = 0;
   uint8_t presetDecoder = 0;
+  bool presetPreviewPending = false;
+  bool presetPreviewActive = false;
   uint8_t qthCursor = 0;
   uint8_t messageScrollOffset = 0;
   static constexpr uint8_t kRecentCapacity = 8;
