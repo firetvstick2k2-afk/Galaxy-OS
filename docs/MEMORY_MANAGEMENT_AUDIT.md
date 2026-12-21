@@ -336,3 +336,29 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 - [x] Zugriff auf geschützte Methode entfernt.
 - [x] Reservierung mit lokal verwalteter Kapazität umgesetzt.
 - [ ] Erneuten Compile-Lauf abwarten und auswerten.
+
+
+## MEM-10 – WLAN-Suspend und Nicht-Decoder-Worker (2026-12-21)
+
+### Statische Befunde
+
+- `WifiClient::suspend()` fordert über `stopDataWorkers()` das kooperative Stoppen von News und Weather an und fährt danach Webserver, AP/STA und WLAN herunter. Eine bestätigte Completion beider Worker wird vor dem WLAN-Abschalten nicht abgewartet.
+- Weather prüft `stopRequested_` im Workerloop und nach Rückkehr aus `fetchWeather()`. Die einzelnen HTTP-Aufrufe sind synchron und besitzen 8-Sekunden-Timeouts; während DNS/TLS/HTTP/JSON kann der Worker daher noch aktiv sein.
+- News prüft Stop vor dem nächsten Feed und nach dem Feed-Durchlauf. Ein bereits laufender DNS-/TLS-/HTTP-/Stream-Parse-Pfad wird nicht aktiv unterbrochen. Connect- und Read-Timeout sind jeweils 5 Sekunden.
+- Beim Resume wird der Workerstart in `WifiClient::update()` erneut versucht. Ein alter Worker kann noch als laufend markiert sein; `begin()` meldet dann bereits „worker already running“, obwohl ein Stop angefordert wurde. Nach dem tatsächlichen Ende kann der Startversuch erneut erfolgen.
+
+### Bewertung / nächste Prüfung
+
+- [x] Stop-/Startpfade von `WifiClient`, `WeatherService` und `NewsService` statisch nachverfolgt.
+- [x] Fehlende Completion-Barriere vor WLAN-Abschaltung als Lifecycle-Risiko dokumentiert.
+- [ ] ATS-Referenzverhalten und API-Möglichkeiten für sichere Completion vergleichen.
+- [ ] Sichere Strategie für Suspend während DNS, TLS, HTTP-Body und JSON-Parsing entwerfen.
+- [ ] Race-Fälle und Resume-Wiederanlauf spezifizieren.
+- [ ] Hardwaretest mit wiederholtem Suspend/Resume während aktiver Abrufe.
+
+**Status:** Auditbefund, keine Codeänderung. Kein belegter Laufzeitfehler; der Ablauf muss vor einer Änderung vollständig bewertet werden. Decoder-Worker und AudioCapture bleiben ausgeschlossen.
+
+### MEM-09 Compile-Nachweis
+
+- [x] Run #112 (`50854973208`) erfolgreich: `Compile-only / esp32s3-ospi` abgeschlossen mit `success`.
+- [ ] Hardwaretests für Body-Grenze, Heap/Largest-Block und Weather-Stack-HWM.
