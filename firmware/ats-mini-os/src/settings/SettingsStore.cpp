@@ -1,4 +1,5 @@
 #include "SettingsStore.h"
+#include <string.h>
 
 bool SettingsStore::begin() {
   // Match ats-mini-dev: use the dedicated NVS partition named "settings".
@@ -214,4 +215,40 @@ bool SettingsStore::bootLogEnabled(bool fallback) {
 
 bool SettingsStore::saveBootLogEnabled(bool enabled) {
   return ready_ && preferences_.putBool(kBootLogEnabledKey, enabled) == sizeof(bool);
+}
+
+
+// FT8 preferences are stored in the existing ATS Mini OS NVS namespace.
+bool SettingsStore::ftxOfflineSync(bool fallback) {
+  return ready_ ? preferences_.getBool(kFtxOfflineSyncKey, fallback) : fallback;
+}
+
+bool SettingsStore::saveFtxOfflineSync(bool enabled) {
+  return ready_ && preferences_.putBool(kFtxOfflineSyncKey, enabled) == sizeof(bool);
+}
+
+namespace {
+bool validFtxQthLocator(const char* locator) {
+  if (!locator || strlen(locator) != 6) return false;
+  const char a = locator[0], b = locator[1];
+  const char c = locator[2], d = locator[3];
+  const char e = locator[4], f = locator[5];
+  return a >= 'A' && a <= 'R' && b >= 'A' && b <= 'R' &&
+         c >= '0' && c <= '9' && d >= '0' && d <= '9' &&
+         e >= 'A' && e <= 'X' && f >= 'A' && f <= 'X';
+}
+}
+
+bool SettingsStore::ftxQthLocator(char* output, size_t capacity, const char* fallback) {
+  if (!output || capacity < 7) return false;
+  const char* safeFallback = validFtxQthLocator(fallback) ? fallback : "JO31TV";
+  String saved = ready_ ? preferences_.getString(kFtxQthLocatorKey, safeFallback) : String(safeFallback);
+  if (!validFtxQthLocator(saved.c_str())) saved = safeFallback;
+  saved.toCharArray(output, capacity);
+  return ready_;
+}
+
+bool SettingsStore::saveFtxQthLocator(const char* locator) {
+  return ready_ && validFtxQthLocator(locator) &&
+         preferences_.putString(kFtxQthLocatorKey, locator) == strlen(locator);
 }

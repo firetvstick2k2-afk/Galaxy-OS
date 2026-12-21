@@ -52,6 +52,10 @@ public:
   bool saveCpuProfile(uint8_t profile);
   bool bootLogEnabled(bool fallback = true);
   bool saveBootLogEnabled(bool enabled);
+  bool ftxOfflineSync(bool fallback = false);
+  bool saveFtxOfflineSync(bool enabled);
+  bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
+  bool saveFtxQthLocator(const char* locator);
   bool isReady() const { return ready_; }
 
 private:
@@ -77,6 +81,8 @@ private:
   static constexpr char kPatchProfileKey[] = "dsp_patch";
   static constexpr char kCpuProfileKey[] = "cpu_prof";
   static constexpr char kBootLogEnabledKey[] = "boot_log";
+  static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
+  static constexpr char kFtxQthLocatorKey[] = "ftx_qth";
 
   Preferences preferences_;
   bool ready_ = false;
