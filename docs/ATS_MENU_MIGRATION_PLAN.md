@@ -235,3 +235,19 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Danach Architekturentwurf finalisieren und erst dann Firmwarecode ändern.
 
 **Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
+
+
+## Fünfte Inventurphase – Bestandsseiten, Funktionserhalt und Menümodell (2026-12-21)
+
+- [x] Mini_OS-Seiten 0–45 einschließlich dynamischer Decoder-Kategorien und FT8-Sonderansichten konsolidiert.
+- [x] Symbolische `MenuSSB::kPage`-Überlagerung mit BFO-Seite 12 erkannt.
+- [x] Vorhandene Funktionen (Dateimanager, CPU-Profil, WLAN/NTP, Boot-Log, Layoutgruppen, RX/FM-Optionen, Speicher, Scanner, Seek, Weather, Moon, Decoder) auf ATS-Menükategorien abgebildet.
+- [x] Nicht gleichwertige/fehlende ATS-Ports separat markiert (RF-Monitor, CW Trainer, HF Bandmonitor, FM-DX, EiBi On Air, RTTY, NAVTEX, Amberwave-Waterfall, Spektrum, DUAL RX/VFO-Parität).
+- [x] Konzeptionelle Spezifikation in `docs/MENU_MODEL_SPEC.md` erstellt.
+- [ ] Spezifikation gegen verbleibende ATS-Renderer-/Settings-Details reviewen.
+- [ ] Vor Implementierung konkrete symbolische Menü- und Command-IDs finalisieren.
+- [ ] Danach strukturelle Migration in kleinen, getrennten Schritten; Services und Spezial-Exitpfade erhalten.
+
+**Nächster Implementierungsschritt (noch nicht freigegeben):** Zunächst reine symbolische Menü-/Command-Definitionen einführen, ohne das aktuelle Laufzeitverhalten zu verändern. Erst danach Controller/Router anschließen.
+
+**Arbeitsgrenze:** Dokumentation und statische Quellprüfung; keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
