@@ -795,7 +795,7 @@ Die Inventur fand keine weiteren direkten Anwendungstaskstarts in den geprüften
 
 ### FTX-Decoder – bedingter Speicherfreigabehinweis
 
-`FtxDecoder::begin()` ruft `monitor_init()` auf und prüft anschließend die regulären Monitorpuffer. Bei fehlgeschlagener Initialisierung wird `monitor_free()` aufgerufen; bei regulärem `end()` ebenfalls. Im Monitorcode wird unter dem optionalen Makro `WATERFALL_USE_PHASE` zusätzlich `ifft_work` alloziert, aber im geprüften `monitor_free()` nicht freigegeben. Die Aktivierung dieses Makros für das aktuelle Firmwareprofil ist noch nicht belegt.
+`FtxDecoder::begin()` ruft `monitor_init()` auf und prüft anschließend die regulären Monitorpuffer. Bei fehlgeschlagener Initialisierung wird `monitor_free()` aufgerufen; bei regulärem `end()` ebenfalls. Im Monitorcode wird unter dem optionalen Makro `WATERFALL_USE_PHASE` zusätzlich `ifft_work` alloziert, aber im geprüften `monitor_free()` nicht freigegeben. Im aktuellen Repository-Buildprofil wurde weder in `sketch.yaml` noch in den Workflow-Compilerflags ein Define gefunden; die Variante ist daher voraussichtlich inaktiv. Eine tatsächliche Präprozessor-/Buildbestätigung liegt ohne Build nicht vor.
 
 Dieser Befund wird nicht durch eine Sofortreparatur der alten Mini_OS-Decoder verfolgt: Gemeinsame Decoder sollen später gemäß Migrationsplan durch die ATS-Mini-Dev-Version ersetzt werden. Die effektive Compile-Konfiguration und die Ressourcenfreigabe der migrierten Version müssen dann ausdrücklich geprüft werden.
 
@@ -818,3 +818,8 @@ Die Taskinventur wird um die tatsächlichen Queue-, Mutex- und RAM-Besitzer erg�
 Der optionale `WATERFALL_USE_PHASE`-Pfad in der alten Mini_OS-FTX-Monitorimplementierung besitzt eine nicht freigegebene `ifft_work`-Allokation. Im aktuellen Repository-Buildprofil ist das Makro weder in `sketch.yaml` noch in den Workflow-Compilerflags definiert; die betroffene Variante erscheint deshalb derzeit inaktiv. Bei abweichenden lokalen Buildflags bleibt die Freigabe ein Pflichtprüfpunkt.
 
 Details und aktuelle Blob-SHAs: `docs/DEPENDENCY_AUDIT.md`.
+
+
+### Ergänzende FTX-DSP-Abgrenzung
+
+Die eingebetteten KISS-FFT-/FT8-DSP-C-Dateien wurden zusätzlich auf Task-, Timer- und Interrupt-Start-APIs geprüft. In diesen geprüften Algorithmen wurden keine zusätzlichen Worker oder Timerobjekte gefunden. Die DSP-C-Dateien bleiben dennoch relevant für den Speicherbedarf und die Lebensdauer der vom FTX-Service bereitgestellten Puffer.
