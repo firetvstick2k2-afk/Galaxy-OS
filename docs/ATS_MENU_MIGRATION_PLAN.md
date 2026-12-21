@@ -785,8 +785,22 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] ATS `Storage.cpp` schreibt Memory-Slots ausschließlich über `SAVE_MEMORIES`; Startup lädt diesen Namespace separat.
 - [x] Mini_OS `MemoryService::save/rename/erase()` persistieren unmittelbar über `persist()`; diesen stärkeren Servicevertrag bei der Migration erhalten.
 - [x] Detailanalyse, Quellen-SHAs und offene Adapterfragen: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
-- [ ] Nachweisen, wo/wie die Mini_OS-Menü- und Command-Schicht `MemoryService` aufruft.
-- [ ] ATS-Mitteldruck-Interaktion bewusst bewerten; keine unzuverlässige verzögerte Speicherung übernehmen.
+- [x] Mini_OS-Menü-Anbindung nachgewiesen: `memories.begin()` beim Start; Seite 22 speichert/leitet ab, ruft gespeicherte Slots ab und benennt per Long-Press um.
+- [ ] Fehlende sichtbare Löschaktion für belegte Mini_OS-Memory-Slots bewerten und dokumentieren.
+- [x] ATS-Mitteldruck nicht blind übernehmen; die Mini_OS-Persistenz bleibt unmittelbar.
 - [ ] Nutzerseitigen Neustarttest für Speichern/Löschen/Umbenennen nach späterer Integration durchführen.
 
 **Status:** Persistenzrisiko im ATS-Referenzpfad auf Quelltextebene identifiziert; Mini_OS besitzt bereits einen unmittelbar persistierenden Service. Keine Runtime-Datei geändert, keine Hardwareprüfung durchgeführt.
+
+
+## 14.15 Mini_OS-Memory-Menü-Anbindung geprüft
+
+- [x] `MemoryService::begin()` wird beim Setup aufgerufen und lädt den NVS-Speicher.
+- [x] Menüseite 22 ist mit 99 Memory-Slots verbunden.
+- [x] Normaler Klick: belegten Slot abrufen; leeren Slot mit aktuellem Radiozustand speichern.
+- [x] Long-Press: Namensbearbeitung öffnen bzw. Änderung mit `memories.rename()` persistieren.
+- [x] `save()` und `rename()` schreiben unmittelbar über `persist()`; der bestehende Service wird nicht ersetzt.
+- [ ] `erase()` ist im Service vorhanden, aber im untersuchten Menüpfad nicht sichtbar aufrufbar. Lösch-UX entscheiden und dokumentieren.
+- [x] ATS↔Mini_OS-Abgleich und Quell-SHAs: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
+
+**Status:** Memory-Service und Menü sind bereits verbunden. Der verbleibende Funktionsunterschied ist vor allem die explizite Löschbedienung; die ATS-Persistenzlücke wird nicht übernommen.
