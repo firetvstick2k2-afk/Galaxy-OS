@@ -804,3 +804,15 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] ATS↔Mini_OS-Abgleich und Quell-SHAs: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
 
 **Status:** Memory-Service und Menü sind bereits verbunden. Der verbleibende Funktionsunterschied ist vor allem die explizite Löschbedienung; die ATS-Persistenzlücke wird nicht übernommen.
+
+
+## 14.16 Memory-Command im ATS-Menümodell eingeordnet
+
+- [x] `MenuModelDefinitions.h` enthält `SPEICHER` in der ATS-Hauptmenüreihenfolge und `CommandId::OpenMemory` ist als implementiert markiert.
+- [x] `MenuModelDefinitions.h` ist ausdrücklich deklarativ; die Datei übernimmt selbst weder Rendering noch Runtime-Dispatch.
+- [x] Die aktuelle Memory-Funktion läuft weiterhin über den Legacy-Sketch und `menuPage == 22`; das ist nicht mit einer bereits abgeschlossenen Verbindung des neuen Menümodells gleichzusetzen.
+- [ ] `MenuEntryId::MainMemory` / `CommandId::OpenMemory` im späteren Runtime-Adapter auf den bestehenden Memory-Flow routen.
+- [ ] Legacy-Seite 22 erst nach erfolgreicher Adapterintegration und Nutzerprüfung ablösen.
+- [x] Quellen und Einordnung: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 12.
+
+**Status:** Memory-Service und bestehende Legacy-UI funktionieren laut Quellstruktur zusammen; die neue ATS-Menümodell-Schicht ist weiterhin eine deklarative Grundlage und noch nicht als Runtime-Dispatcher integriert.
