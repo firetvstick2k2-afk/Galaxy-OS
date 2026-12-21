@@ -748,3 +748,17 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] Erst danach MenuController und Dispatcher in kleinen, getrennten Schritten einbinden.
 
 **Technischer Umfang:** Die beiden neuen Header-Dateien enthalten ausschließlich deklarative Daten/IDs. Keine bestehende Firmwaredatei angepasst, keine Laufzeitpfade umgestellt. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
+
+
+## ATS-Menüsystem – Legacy-Adapter-Inventur (2026-12-21)
+
+- [x] `docs/LEGACY_MENU_ADAPTER_MATRIX.md` erstellt.
+- [x] Legacy-Seiten 0–45 und altes Hauptmenü gegen die neue ATS-Hierarchie abgebildet.
+- [x] Encoder-Rotation sowie Short-Press-/Long-Press-Sonderverhalten dokumentiert.
+- [x] Session-/Restore-Grenzen für CW, FT8/FT4, Dateimanager, Scanner und Seek erfasst.
+- [x] Page-15-Layout-Differenz und MenuSSB-/BFO-Page-12-Überlappung als offene Risiken markiert.
+- [x] FREQUENZ-LINE bleibt PortPending, Keypad ist ein eigener Flow.
+- [ ] Page-15- und Page-12-Risiken technisch auflösen.
+- [ ] Restliche Radio-Commands/Popups/Exitpfade vollständig abgleichen.
+- [ ] Vollständige typisierte Legacy-Page-/Selection-Adaptermatrix fertigstellen.
+- [ ] Erst danach Laufzeitcontroller/Dispatcher integrieren.
