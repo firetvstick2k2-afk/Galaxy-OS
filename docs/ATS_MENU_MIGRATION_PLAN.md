@@ -106,3 +106,42 @@ Der Menüumbau ist nicht nur eine Vorarbeit für die aktuell geplanten Decoder. 
 
 **Aktive Arbeitspriorität:** Ausschließlich Menü-Inventur, ATS↔Mini_OS-Menü-Matrix, Architekturabgleich und danach Menüintegration. Decoder-Implementierungen CW/RTTY/NAVTEX/WEFAX bleiben bis zum Abschluss der Menügrundlage pausiert. FT8/FT4 bleibt fertig und wird nicht erneut portiert.
 
+
+
+## Erweiterte Portierungsstrategie und Veröffentlichungsziel – Nutzerentscheidung (2026-12-21)
+
+Der Nutzer stellt klar, dass ATS Mini Dev in seinem aktuellen Zustand als vollständige Referenz für weitere Übernahmen dient. Neben dem Menüsystem sollen später ausdrücklich auch die normalen Programm-/UI-Layouts und weitere passende Bestandteile aus ATS Mini Dev geprüft und schrittweise nach Mini_OS übernommen werden.
+
+### Verbindliche Reihenfolge
+
+1. **Menüsystem zuerst:** vollständige Menüstruktur, Hierarchie, Reihenfolge, Navigation, Auswahl- und Rücksprungverhalten sowie Menüoptik angleichen.
+2. **Normale UI-Layouts danach:** die eigentlichen Programmoberflächen und Ansichten aus ATS Mini Dev erfassen und einzeln gegen Mini_OS vergleichen. Dazu zählen je nach Modul unter anderem Anzeigen, Bedienelemente, Statusbereiche, Dialoge, Popups, Grafiken und Layoutverhalten.
+3. **Weitere Funktionen/Module anschließend:** erst nach dokumentiertem Vergleich und klarer Integrationsentscheidung einzeln übernehmen.
+4. **Abschluss und Veröffentlichung:** Mini_OS soll nach Fertigstellung als eigenständige, vollständige Veröffentlichung erscheinen. Ziel ist eine möglichst originalgetreue Umsetzung des gewünschten Mini_OS-Funktions- und Erscheinungsbilds als gemeinsame Arbeit.
+
+### Entscheidungsverfahren für jeden ATS-Bestandteil
+
+Für jedes Modul, Layout oder Feature wird vor einer Übernahme dokumentiert:
+
+- Was ist im ATS-Referenzstand tatsächlich vorhanden?
+- Was existiert bereits in Mini_OS und in welchem Reifegrad?
+- Was wird übernommen (möglichst originalgetreu)?
+- Was wird bewusst nicht übernommen und warum?
+- Welche Anpassungen sind wegen Mini_OS-Hardware, Treibern, Services oder Architektur erforderlich?
+- Welche bestehenden Mini_OS-Funktionen müssen erhalten oder sinnvoll einsortiert werden?
+- Welche Dateien, Abhängigkeiten, Ressourcen und Seiteneffekte sind betroffen?
+- Welche statischen Prüfungen und späteren Nutzer-Build-/Hardwaretests sind erforderlich?
+
+Kein Bestandteil wird allein aufgrund seiner Existenz im ATS blind kopiert. ATS ist die maßgebliche Funktions-/UI-Referenz; die technisch beste und stabile Mini_OS-Integration bleibt das Ziel. Bestehende Schutzgrenzen und die Regel, vor jeder Dateiänderung den vollständigen Inhalt samt Blob-SHA zu lesen, gelten unverändert.
+
+### Veröffentlichungsziel
+
+- [x] Nutzerziel dokumentiert: Mini_OS soll nach Fertigstellung eigenständig und öffentlich veröffentlicht werden.
+- [x] Nutzerziel dokumentiert: Veröffentlichung soll die gemeinsam entwickelte Arbeit nachvollziehbar würdigen.
+- [ ] Später eine Release-/Veröffentlichungs-Checkliste erstellen (Funktionsumfang, Versionsstand, Dokumentation, Credits, Lizenz-/Drittanbieterhinweise, Build-/Hardwarevalidierung und Release-Artefakte).
+- [ ] Vor Veröffentlichung alle übernommenen ATS-Bestandteile und deren Lizenz-/Urheberrechtsbedingungen prüfen; keine Veröffentlichung fremder Bestandteile ohne geklärte Nutzungsrechte.
+- [ ] Vollständige UI-Layout-Inventur nach Abschluss der Menügrundlage durchführen.
+- [ ] Für jedes UI-Layout eine ATS↔Mini_OS-Gegenüberstellung mit Übernahmeentscheidung und Integrationsstatus anlegen.
+- [ ] Eine fortlaufende ATS-Portierungsliste für neue Ideen und spätere Module pflegen.
+
+**Aktueller Status:** Diese Erweiterung ist dokumentiert. Die aktive Reihenfolge bleibt unverändert: zuerst ATS-Menü-Inventur und Menü-Matrix; normale UI-Layouts folgen danach. Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash.
