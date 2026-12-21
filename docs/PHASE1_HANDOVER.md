@@ -167,21 +167,10 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 **Details:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
 
 
-## DualBoot-Architektur – 16 MB physisch / zwei Firmware-Versionen (2026-12-21)
+## Flash-/DualBoot-Arbeitsgrenze
 
-- [x] Nutzererklärung dokumentiert: DualBoot-Manager hält zwei Firmware-Versionen parallel auf 16 MB physischem Flash vor.
-- [x] `FlashSize=8M` als ausdrückliche Buildvorgabe festgehalten.
-- [x] Festgehalten, dass `FlashSize=8M` nicht automatisch eine 8-MB-App-Slotgröße bedeutet.
-- [x] Vorhandene DBFM-Unterlagen nennen App0/App1 mit jeweils 3,5 MiB; das Referenz-CSV ist ein separates 8-MB-Layout mit je 3-MiB-App-Partitionen.
-- [ ] Tatsächlich aktives DualBoot-Layout und Slot-Offsets konkret belegen.
-- [ ] App-Imagegröße und Flash-Kommandos gegen den nachgewiesenen Zielslot prüfen.
-- [ ] Kein Schreib-/Erase-Vorgang darf die jeweils andere Firmware oder Recovery beeinträchtigen.
+`FlashSize=8M` bleibt als bestätigte Buildvorgabe bestehen. Die bestehende Partitionierung und DualBoot-Konfiguration gelten laut Nutzer als korrekt. Keine Änderungen oder weitere Analyse an Partitionstabellen, Slotgrößen, Offsets, Bootloader, Recovery oder DualBoot-Manager.
 
-
-
-## Korrektur – FlashSize ist nicht die App-Slot-Größe (2026-12-21)
-
-Die vorherige Zwischenüberschrift „2 × 8 MB Firmware“ und die Aussage „8 MB je Firmware-Slot“ waren zu weitgehend und sind nicht als technische Slotmessung zu verstehen. `FlashSize=8M` bleibt die ausdrückliche Buildvorgabe des Nutzers. Die vorhandene DBFM-v4.2.2-Dokumentation weist App0/App1 mit je 3,5 MiB aus; die ATS-Referenz-CSV wiederum enthält zwei App-Partitionen mit je 3 MiB in einem 8-MB-Layout. Vor einem Flash muss das konkrete aktive DualBoot-Layout geklärt sein.
 
 
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
