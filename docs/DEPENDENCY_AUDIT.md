@@ -513,3 +513,27 @@ Befund:
 - [ ] Bis zur belegten Definition keine VFO-Initialisierungslogik nachbilden oder übernehmen.
 
 **Grenze:** Der Aufruf und die Deklaration sind bestätigt; die konkrete Implementierung bleibt offen. Daraus wird ausdrücklich nicht abgeleitet, dass die ATS-Referenz nicht kompilierbar ist.
+
+
+## ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert (2026-12-21)
+
+**Quellen auf Branch `development`:**
+- `ats-mini/Menu.h`: Deklaration `void initVfo();` und globale VFO-Zustandsvariablen.
+- `ats-mini/Menu_german.cpp.src`: tatsächliche Definition in Zeilen 978–990; Blob SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- `.github/workflows/build.yml`: Schritt „Prepare German menu“ kopiert `Menu_german.cpp.src` vor dem Compile nach `Menu.cpp`. Die `.src`-Datei ist damit die Build-Eingabe für die deutsche Menüvariante und keine ungenutzte Sprachdatei.
+- `ats-mini/Storage.cpp`: VFO-Slots und aktiver Slot werden im Namespace `bands` aus NVS geladen.
+
+**Ablauf und Seiteneffekte:**
+1. Vor `initVfo()` lädt `prefsLoad(SAVE_BANDS|SAVE_VERIFY)` die Banddaten, `VFOSlots` und `VFOActive`. Fehlen gültige Slotdaten, werden beide Slots auf Nullzustand und der aktive Slot auf 0 gesetzt.
+2. `initVfo()` prüft, ob der aktive Index im Bereich 0–1 liegt und **beide** VFO-Slots valide sind (Band-/Moduskompatibilität, Frequenzgrenzen, Step- und Bandwidth-Indizes).
+3. Bei gültigen Slots wird der aktive VFO über `restoreVfo(false)` in den Bandzustand übertragen und `selectBand()` aufgerufen.
+4. Bei ungültigen Slots wird das aktuell ausgewählte Band initialisiert, VFO A/B werden auf den aufgenommenen aktuellen Zustand gesetzt und `prefsRequestSave(SAVE_SETTINGS | SAVE_CUR_BAND)` vorgemerkt.
+5. In beiden Fällen wird `vfoInitialized = true` gesetzt.
+6. `selectBand()` stoppt zunächst FM-DX, schaltet temporär stumm, lädt bei AM/SSB gegebenenfalls den DSP-Patch, ruft `useBand()` für die SI4735-Band-/Frequenzkonfiguration auf, setzt Bandbreite/SSB-AVC, löscht Stationsdaten und hebt die temporäre Stummschaltung wieder auf.
+7. Ein vorhandener benutzerdefinierter AM-/SSB-Patch wird temporär in PSRAM geladen und nach dem Aufruf von `rx.loadPatch()`/ `rx.loadAMPatch()` wieder freigegeben. `patchesInit()` hat den Patch-Mutex bereits vor `initVfo()` angelegt.
+8. `prefsRequestSave()` startet keinen eigenen Worker: Es setzt nur eine verzögerte Speicheranforderung, die später im regulären Loop über `prefsTickTime()` und `prefsSave()` abgearbeitet wird.
+
+**Lifecycle-Bewertung:** In den geprüften Anwendungspfaden von `initVfo()`, `restoreVfo()`, `selectBand()`, `useBand()` und `loadDSPPatch()` wurde kein eigener Task-, Timer- oder Interruptstart gefunden. Die konkrete interne Implementierung der externen SI4735-Bibliotheksaufrufe bleibt separat offen, weil Mini_OS deren Git-Quelle derzeit nicht auf eine unveränderliche Revision pinnt.
+
+- [x] Definition, Build-Einbindung, Persistenzreihenfolge und sichtbare Anwendungscode-Seiteneffekte von `initVfo()` lokalisiert.
+- [ ] Externe SI4735-Aufrufpfade gegen die später festgelegte, unveränderliche Bibliotheksrevision prüfen.
