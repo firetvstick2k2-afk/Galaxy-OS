@@ -16,7 +16,7 @@ This is the first code-bearing scaffold, not yet the complete radio firmware.
 - Final firmware release and verified dual-boot packaging.
 
 ## Build and flash safety
-The manual-only workflow `.github/workflows/ats-mini-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. The manifest currently sets `FlashSize=8M`, but the manual workflow passes `FlashSize=16M`; this discrepancy is documented below and remains unresolved. OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
+The manual-only workflow `.github/workflows/ats-mini-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. Both use the explicitly intended `FlashSize=8M` build setting; the manual workflow FQBN and generated `flash_args` validation are aligned to that setting. OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
 
 The partition CSV is retained as a compile reference. Do not flash this scaffold or change partition offsets/sizes based only on the physical 16 MB flash capacity. A compile is not proof of partition, bootloader, or hardware compatibility. The workflow has no flash/device-write step and must only be started by the user.
 
@@ -75,17 +75,13 @@ The Decoder layout now contains the original waterfall rendering mechanics from 
 The existing Performance Manager already provides the requested CPU behavior: the Waterfall view forces 240 MHz even when a fixed lower profile is selected; leaving the view restores the selected fixed profile. No workflow/build was started and no hardware test has been performed. Compile and on-device visual validation remain pending.
 
 
-## Buildprofil-Hinweis – Konfigurationsabweichung (2026-12-21)
+## Buildprofil-Hinweis – 8 MB ausdrücklich gewollt (2026-12-21)
 
-Die Profilangaben sind derzeit **nicht konsistent**:
-- `sketch.yaml` setzt für OSPI und QSPI `FlashSize=8M`.
-- Der manuelle Compile-Workflow übergibt im tatsächlichen `arduino-cli compile`-FQBN `FlashSize=16M` und validiert anschließend `16MB`.
-
-Daher darf die bisherige Kurzbeschreibung „beide verwenden FlashSize=8M“ nicht als Beschreibung des aktuellen Workflow-Compile-Aufrufs verstanden werden. Welche Einstellung für die spätere Zielkonfiguration korrekt ist, bleibt bis zum Hardware-/Bootmanager-Abgleich offen. Diese Dokumentation legt keine der beiden Varianten fest und erteilt keine Build- oder Flash-Freigabe.
+OSPI und QSPI verwenden `FlashSize=8M`. Der manuelle Compile-Workflow wurde auf denselben FQBN-Wert und die Prüfung `--flash-size 8MB` synchronisiert. Diese Build-FlashSize ist nicht mit der tatsächlichen Größe eines DualBoot-App-Slots gleichzusetzen.
 
 
-## DualBoot-Flashlayout – 16 MB physisch, 8 MB je Firmware
+## DualBoot-Flashlayout – 16 MB physisch, zwei Firmware-Versionen
 
-Die Zielhardware verfügt über 16 MB physischen Flash. Der DualBoot-Manager verwendet diesen Speicher für zwei parallel installierte Firmware-Versionen. **Jede Firmware ist auf einen 8-MB-Slot begrenzt.** Daher müssen OSPI und QSPI mit `FlashSize=8M` gebaut werden. Die 16-MB-Hardwarekapazität ist keine Freigabe, eine einzelne Firmware auf 16 MB auszulegen.
+Die Zielhardware verfügt über 16 MB physischen Flash. Der DualBoot-Manager hält zwei Firmware-Versionen parallel vor. `FlashSize=8M` ist die ausdrücklich bestätigte Buildvorgabe, aber nicht automatisch die Größe eines App-Slots. Die DBFM-v4.2.2-Unterlagen in diesem Repository nennen App0/App1 mit jeweils 3,5 MiB; das ATS-Referenz-CSV enthält dagegen zwei App-Partitionen mit je 3 MiB in einem eigenen 8-MB-Layout. Diese Layouts sind nicht austauschbar.
 
-Die Slot-Offsets, Partitionstabelle, Bootloadergrenzen sowie Update-/Erase-Pfade müssen separat gegen den konkreten DualBoot-Manager verifiziert werden, bevor ein Flashvorgang freigegeben wird.
+Vor einem Flashvorgang müssen aktive Bootmanager-Version, tatsächlich verwendete Partitionsübersicht, Slot-Offsets und Update-/Erase-Pfade konkret nachgewiesen werden.
