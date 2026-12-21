@@ -315,6 +315,8 @@ void newsWorker(void*) {
   NewsService* service=workerInstance;
   for(;;) {
     if (workerStopRequested) {
+      BootDiagnostics::printf("[NEWS][STACK] stage=before_stop high_water_raw=%u",
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
       BootDiagnostics::write("[NEWS][TASK] stop requested; worker releasing task stack");
       workerInstance = nullptr;
       if (workerStopped) xSemaphoreGive(workerStopped);
@@ -356,6 +358,8 @@ void newsWorker(void*) {
         }
       }
     }
+    BootDiagnostics::printf("[NEWS][STACK] stage=after_refresh_cycle high_water_raw=%u",
+      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     vTaskDelay(pdMS_TO_TICKS(250));
   }
 }
