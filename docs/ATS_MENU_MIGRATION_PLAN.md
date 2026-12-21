@@ -335,7 +335,8 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Page 29, Page 15 und MenuSSB-/BFO-Page-12 als offene technische Risiken festgehalten.
 - [x] FREQUENZ-LINE auf PortPending korrigiert; Keypad ist kein Ersatz.
 - [x] Page-15-Auswahlanzahl an die fünf sichtbaren Positionen angepasst.
-- [ ] Page-12/MenuSSB-Überlappung auflösen.
+- [x] Page-12/MenuSSB-Überlappung im aktuellen Dispatchpfad analysiert und als verwaisten Legacy-Zweig eingeordnet.
+- [ ] Verwaisten MenuSSB-Altcode nur nach vollständiger Referenzprüfung separat bereinigen.
 - [ ] Verbleibende Radio-Command-/Popup-/Exitpfade vollständig prüfen.
 - [ ] Legacy-Adapter und Parent-/Back-Stack erst nach vollständigem Review festlegen.
 
@@ -344,3 +345,10 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Encoder-Rotationsgrenze der LW/MW/KW-Layoutseite auf fünf Einträge angepasst.
 - [x] Die vier vorhandenen Layoutoptionen und ihre IDs bleiben erhalten.
 - [ ] Nutzerseitiger Build und Hardwaretest.
+
+## Page-12/MenuSSB-Prüfung (2026-12-21)
+
+- [x] BFO-Seite 12 und MenuSSB-Aliaswert 12 gegenübergestellt.
+- [x] Aktuelle Dispatchreihenfolge geprüft; der spätere MenuSSB-Zweig ist im normalen Encoderpfad nicht erreichbar.
+- [x] Keine Laufzeitdatei für MenuSSB gelöscht oder verändert.
+- [ ] Vollständige Quellbaumreferenzprüfung vor einer möglichen Bereinigung.
