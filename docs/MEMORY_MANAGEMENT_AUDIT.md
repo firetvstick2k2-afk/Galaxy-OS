@@ -529,8 +529,8 @@ The entry table is allocated when FileManager is opened and released after the r
 - [x] Confirmed the main loop nevertheless calls `newsService.snapshot()` and copies the complete snapshot on every loop pass, regardless of selected layout or whether News is enabled.
 - [x] Confirmed the renderer receives a pointer to the loop-local copy and reads headline data synchronously during `display.render()`; the pointer must remain valid until that render call returns.
 - [x] Confirmed the worker builds a local `Snapshot fresh` and publishes it under `snapshotMux`; the current accessor and publisher copy the full fixed-size structure while holding the spinlock.
-- [ ] Design a bounded, lifetime-safe snapshot handoff before changing ownership. Any lazy allocation must preserve cached headlines while appropriate, prevent freeing storage while the renderer/worker can access it, avoid heap allocation inside the critical section, and retain a safe empty snapshot when News is disabled.
-- [ ] Measure exact target ABI sizes and task/loop stack high-water before selecting the implementation. Source dimensions indicate at least 2,316 bytes of headline character payload, not the exact structure size.
+- [x] Designed and implemented a lifetime-safe lazy snapshot allocation; details and retained-cache rules are recorded in MEM-13 below.
+- [x] Runtime target ABI allocation size is logged by MEM-13; device heap and task/loop stack measurements remain open.
 
 **Assessment:** The snapshot is a stronger resident-RAM candidate than the already-removed duplicate URL configuration, but its renderer lifetime and worker synchronization make a direct pointer conversion unsafe without a dedicated design. No News snapshot code was changed in this audit.
 
@@ -551,12 +551,12 @@ The entry table is allocated when FileManager is opened and released after the r
 
 - The global NewsService object no longer embeds the twelve-headline snapshot during normal boot. Its storage is deferred until the News worker is genuinely needed; exact bytes are emitted by the runtime allocation diagnostic and must be measured on hardware.
 - Once News has started successfully, the snapshot remains resident for the remainder of that device session to preserve cached headlines, including across Wi-Fi suspend/resume. This is intentional and avoids unsafe freeing while the renderer or worker may use the data.
-- [ ] Verify the new source changes with the newest automatic Actions run; do not dispatch Actions manually.
+- [x] Verified News snapshot source changes via Run #143; compile and app-slot validation succeeded. https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50899840083
 - [ ] On hardware, compare free internal heap and MemoryManager live allocations before Wi-Fi/News activation, after News starts, after worker stop, and after restart. Confirm the snapshot is allocated once and retained as documented.
 - [ ] Confirm News layout shows the empty/waiting state before first activation, displays cached headlines after fetch, and retains them across Wi-Fi suspend/resume.
 - [ ] Confirm allocation-failure and task-creation-failure paths leave no dangling pointer and permit a later retry.
 
-**Status:** Source implementation committed; compile verification pending. No hardware test has been requested or performed.
+**Status:** Source implementation committed and compile-verified in Run #143. Device measurements and functional hardware validation remain pending.
 
 
 ## MEM-14 – MemoryManager diagnostic footprint review (2026-12-21)
@@ -579,3 +579,15 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Exact target ABI size and loop-stack high-water remain to be measured with the target toolchain/runtime.
 
 **Assessment:** Keep the Weather snapshot embedded for now. Its compact cached state is useful across worker stops, and converting it to tracked dynamic storage would add lifetime/failure complexity for a comparatively small saving. Revisit only if target measurements show meaningful internal-RAM pressure. No Weather source change was made.
+
+## MEM-16 – Non-decoder worker stack high-water diagnostics (2026-12-21)
+
+- [x] Added News worker stack high-water logging after each refresh cycle and immediately before cooperative worker shutdown.
+- [x] Added Weather worker stack high-water logging after a complete refresh attempt and immediately before cooperative shutdown.
+- [x] Added StationLogo one-shot lookup stack high-water logging after lookup work and before task teardown.
+- [x] All readings are taken from the respective task context using `uxTaskGetStackHighWaterMark(nullptr)`; log field is named `high_water_raw` because the unit interpretation must be confirmed against the exact Arduino-ESP32/FreeRTOS version.
+- [x] No instrumentation was added to AudioCapture, CW/RTTY or FTX/decoder workers, DSP, FFT or waterfall paths.
+- [ ] Verify the automatic Actions run for diagnostic commits `521f309`, `02b95ef` and `2ab0354` and confirm compile/app-slot validation.
+- [ ] On hardware, collect `[NEWS][STACK]`, `[WEATHER][STACK]` and `[LOGO][STACK]` values under representative worst-case operation; confirm the framework's units before considering any stack reduction.
+
+**Assessment:** Observability only; requested worker stack depths remain unchanged. No stack is reduced based on an unmeasured assumption.
