@@ -339,3 +339,19 @@ Vorgeschlagene Reihenfolge:
 
 **Sicherheitsentscheidung:** Keine Runtime-Datei geändert. ATS-Referenzrepository nicht verändert. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
 
+## 14.2 DisplayDriver-Abgleich: sichtbares Legacy-Menü ist eigenständig
+
+**Quellstand:** `DisplayDriver.cpp`, Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`; `DisplayDriver.h`, Blob `e7e6bd7852b2a2cf207ea06d0138b4cbbd8aa926`.
+
+- [x] `DisplayDriver::render()` erhält weiterhin numerische `menuPage`- und `menuSelection`-Werte.
+- [x] `drawMenu()` enthält eine eigene Legacy-Hauptmenüliste mit 24 Positionen und zahlreiche Seitenlisten (u. a. Audio, Anzeige, Layoutgruppen, Radio, WLAN, Einstellungen, Decoder-Kategorien, Bandbreite, Bandwahl, Empfang, BFO, DSP-Patch und Modulation).
+- [x] Die Legacy-Hauptmenüliste beginnt mit „Zurück“ und enthält u. a. Decoder-Frequenzen, FT8/FT4, CW-Decoder, Wetterbericht und Mondkalender.
+- [x] Die neue ATS-Hauptmenüdefinition beginnt dagegen mit Lautstärke und enthält eigene ATS-Punkte wie PROGRAMME und UI LAYOUTS. Es handelt sich nicht um dieselbe Liste mit verschobenen Indizes.
+- [x] Einige Legacy-Seiten sind dynamisch: Bandbreite und Schrittweite hängen von der Modulation ab; Bandwahl baut Einträge aus `BandManager`; Modulationsoptionen hängen von Bandtyp/Frequenz ab.
+- [x] Sonderseiten wie Memory, SEEK, SCAN, Decoder-Frequenzen, CW und FT8 werden in `DisplayDriver::render()` separat gerendert und fallen nicht in die allgemeine `drawMenu()`-Liste.
+- [ ] Legacy-Menüseiten inklusive dynamischer Listen und Sonderseiten einzeln klassifizieren: ATS-Entsprechung, Mini_OS-Erweiterung oder bewusst getrennte Spezialansicht.
+- [ ] Für jede übernommene ATS-Entry-ID festlegen, ob vorhandene Anzeige wiederverwendet wird oder eine neue Darstellung nötig ist.
+- [ ] Rücksprungziele und Auswahlpositionen als expliziten Navigationskontext abbilden; keine numerischen Defaults aus benachbarten Seiten ableiten.
+
+**Konsequenz:** Der erste Adapter-Pilot darf nicht allein aufgrund gleicher Beschriftung gewählt werden. Vorher müssen sichtbare Semantik, Eingabeverhalten, dynamische Auswahl und Rücksprungverhalten für den konkreten Eintrag abgeglichen sein.
+
