@@ -42,7 +42,6 @@ private:
   WifiScanner scanner_;
   char ssid_[NETWORK_COUNT][33] = {};
   char password_[NETWORK_COUNT][65] = {};
-  NewsService::Configuration newsConfig_;
   NewsService* newsService_ = nullptr;
   WeatherService* weatherService_ = nullptr;
   TcpRemoteService* tcpRemoteService_ = nullptr;
