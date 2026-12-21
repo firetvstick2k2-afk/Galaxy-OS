@@ -187,3 +187,15 @@ Die vorherige Zwischenüberschrift „2 × 8 MB Firmware“ und die Aussage „8
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
 
 **Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
+
+
+## Phase 1 – Memorymanagement-Audit abgeschlossen (2026-12-21)
+
+- [x] Statische Prüfung von MemoryManager, AudioCapture, FTX-Service/Monitor, Weather, News, StationLogo, CW und FM-FFT abgeschlossen.
+- [x] Neue Detaildokumentation erstellt: `docs/MEMORY_MANAGEMENT_AUDIT.md`.
+- [x] Hauptrisiken priorisiert: Weather hält mehrere Response-Strings/JSON-Dokumente im selben Funktionsscope; FTX-PSRAM ist im Tracker nicht sichtbar; FTX-Queue/Worker und AudioCapture-Task bleiben resident; Stack-HWM erfasst nicht alle Worker.
+- [x] Nutzeranweisung umgesetzt: ausschließlich Memorymanagement; Partitionen und DualBoot bleiben unangetastet.
+- [ ] MEM-01 bis MEM-07 nach Mess-/Implementierungsfreigabe in separaten, kleinen Schritten umsetzen.
+- [ ] Laufzeitmessungen vom Nutzergerät abwarten; keine Build-/Actions-/Flash-Aktion durch ChatGPT.
+
+**Status:** Statischer Memorymanagement-Audit ist abgeschlossen. Die Optimierungen selbst sind bewusst noch nicht implementiert, damit die Änderungen auf Grundlage des dokumentierten Befunds kontrolliert erfolgen.
