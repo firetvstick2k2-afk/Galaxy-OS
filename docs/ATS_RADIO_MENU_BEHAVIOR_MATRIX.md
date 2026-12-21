@@ -499,3 +499,26 @@ Warum dieser Pilot:
 
 **Sicherheitsgrenze:** Nur Dokumentation geändert. Keine Runtime-Datei, ATS-Referenzdatei oder Build-/Workflow-Datei geändert. Keine Actions, Builds, Tests oder Hardwarezugriffe gestartet.
 
+ 
+
+## 14.4 Erste Runtime-Integration: zentraler ID-Katalog und MainBack-Pilot
+
+**Branch:** `dev/first-build-preparation`  
+**Implementierungsstand:** 2026-12-21
+
+- [x] Neue Datei `firmware/ats-mini-os/src/menus/MenuModelCatalog.h` angelegt.
+- [x] Alle 14 deklarativen Menütabellen in einem zentralen `MenuId`-Katalog registriert.
+- [x] `findMenuDefinition()` löst einen Menübereich über `MenuId` auf.
+- [x] `findMenuEntry()` löst einen Eintrag über Parent-`MenuId` plus stabile `MenuEntryId` auf.
+- [x] `isMenuEntryAvailable()` und `isMenuEntryRoutable()` sperren `PortPending` und noch nicht ausgewertete `Conditional`-Einträge.
+- [x] `MainBack` im bestehenden Legacy-Klickpfad über `MenuId::Main` + `MenuEntryId::MainBack` aufgelöst und auf `CommandId::Back` / `MenuEntryKind::Back` geprüft.
+- [x] Bestehender Handler `closeMenuToRadio()` bleibt die einzige Aktion des Piloten.
+- [x] Bei fehlgeschlagener Suche/Validierung wird kein Rücksprung ausgelöst; der aktuelle Menüstatus bleibt unverändert.
+- [ ] Weitere Commands erst nach eigener semantischer Prüfung und dokumentierter Zuordnung anbinden.
+- [ ] Menüanzeige und Legacy-Seiten schrittweise migrieren; keine positionsbasierte Übersetzung einführen.
+- [ ] Nutzer-Build und Hardwaretest stehen aus.
+
+**Wichtige Grenze:** Der Pilot beweist nur die ID-Auflösung und sichere Weitergabe des Back-Commands. Er ist kein Nachweis für die Runtime-Integration der übrigen ATS-Menüeinträge. Legacy-Renderer, Legacy-Menüstruktur und alle anderen Command-Zweige bleiben unverändert.
+
+**Geänderte Runtime-Dateien:** `MenuModelCatalog.h` (neu), `ats-mini-os.ino` (Include und MainBack-Pilot).  
+**Build-/Testregel:** Keine GitHub Actions, Builds, Tests, Flash- oder Hardwareaktionen gestartet. Nutzer führt den Build selbst aus.
