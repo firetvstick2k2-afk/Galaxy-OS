@@ -84,10 +84,18 @@ Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisheri
 - [x] Beide ATS-FT8-Engines sind Bestandteil: Original `FtxDecoder` und Experimental/Amberwave `ExperimentalFtxDecoder`.
 - [x] FT8/FT4-Betriebsarten, gemeinsamer FTX-Service, Offline-Sync, Waterfall-/DSP-Pfade und beide UI-Präsentationen sind im Umfang enthalten.
 - [x] Nutzer hat die Entfernung der alten Mini_OS-Decoder grundsätzlich freigegeben; Löschung erfolgt erst nach vollständiger Integration und Abhängigkeitsprüfung, nicht vorzeitig.
-- [ ] Erstes Portpaket: beide Engine-Kerne, DSP-Unterbauten, AudioCapture-Lifecycle und sichere FTX-Worker-Verwaltung.
-- [ ] Zweites Portpaket: MemoryManager-Erfassung für beide Monitor-Puffer und Offline-Sync sowie Stack-/Queue-Watermarks.
-- [ ] Drittes Portpaket: beide ATS-UI-Designs auf die vorhandenen Mini_OS-Display-/Input-/Storage-APIs übertragen.
+- [x] Erstes Portpaket: beide Engine-Kerne, DSP-Unterbauten, AudioCapture-Lifecycle und sichere FTX-Worker-Verwaltung in den aktiven Baum übernommen; Hardwaretest offen.
+- [x] Zweites Portpaket begonnen: beide Monitor-Allokationspfade und Offline-Sync sind an Mini_OS-MemoryManager angebunden; Laufzeit-Stack-/Queue-Watermarks und reale Heapbilanz bleiben offen.
+- [ ] Drittes Portpaket: beide ATS-UI-Designs auf die vorhandenen Mini_OS-Display-/Input-/Storage-APIs übertragen; Referenzdateien und Integrationsplan sind vorhanden.
 - [ ] Danach alte FTX-Implementierung und ungenutzte Dateien entfernen; nur nach Referenz-/Abhängigkeitsprüfung.
 - [ ] Anschließend CW, danach RTTY; jeweils Datei-für-Datei und vollständig.
 
 **Port-Status:** Inventur abgeschlossen, aktive Firmware-Portierung noch nicht abgeschlossen. Kein Build, keine Actions, kein Flash.
+
+
+## UI-Analyse-Fortschritt (2026-12-21)
+
+- [x] Die zehn ATS-UI-Dateien liegen als Referenzkopien unter `firmware/ats-mini-os/reference/ats-mini-dev/ftx/`.
+- [x] Aktive Mini_OS-Anknüpfungspunkte und nicht vorhandene ATS-Globals dokumentiert.
+- [x] `docs/FT8_UI_INTEGRATION.md` erstellt.
+- [ ] Als nächster Code-Schritt: Canvas-basiertes DecoderMenuUi und Amberwave-Layout; danach Aktionen und Haupt-FTX-UI.
