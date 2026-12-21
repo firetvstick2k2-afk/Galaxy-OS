@@ -653,3 +653,10 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [x] Renderer hat fünf sichtbare Einträge (Zurück plus vier Layouts).
 - [x] Handler besitzt vier auswählbare Layout-IDs.
 - [x] Encoder-Rotationszähler von sechs auf fünf korrigiert; keine Layoutoption entfernt.
+
+### 20.2 Page-12/MenuSSB
+
+- [x] Symbolischer Pagewert 12 und BFO-Überlappung nachgewiesen.
+- [x] Dispatchreihenfolge zeigt, dass die späteren MenuSSB-Auswahlzweige im geprüften normalen Encoderpfad nicht erreichbar sind.
+- [x] MenuSSB nicht als neue stabile Seite oder ATS-Menüpunkt übernommen.
+- [ ] Verwaisten Altcode nur nach vollständiger Referenzprüfung und separater Freigabe bereinigen.
