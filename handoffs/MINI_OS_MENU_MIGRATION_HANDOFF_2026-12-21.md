@@ -1,0 +1,248 @@
+# Mini_OS – Übergabe Menü-Migration ATS Mini Dev
+**Stand:** 21.12.2026  
+**Repository:** `firetvstick2k2-afk/Mini_OS`  
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**ATS-Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`
+
+> Diese Datei ist die kompakte Start- und Übergabeanweisung für den nächsten Chat. Vor jeder weiteren Änderung zuerst den aktuellen Branch-HEAD und die betroffenen Dateien/SHA erneut abrufen. Diese Übergabe ersetzt keine Detaildokumente, sondern verweist auf sie.
+
+---
+
+## 1. Verbindliche Arbeitsregeln
+
+- [ ] Ausschließlich auf `dev/first-build-preparation` arbeiten.
+- [ ] `main` niemals anfassen, außer der Nutzer sagt ausdrücklich: **„Please Main überschreiben“**.
+- [ ] ATS-Referenzrepository nur lesen; keine Änderungen dort.
+- [ ] Ausschließlich den primären GitHub-Account verwenden: `firetvstick2k2-afk` (Primary-Verbindung).
+- [ ] Den gesperrten Account `13HN2709` niemals verwenden.
+- [ ] Vor jeder Änderung vollständigen aktuellen Dateiinhalt und Blob-SHA abrufen.
+- [ ] Vor dem Anlegen neuer Dateien prüfen, dass sie nicht bereits existieren.
+- [ ] Änderungen sinnvoll und nachvollziehbar committen; anschließend Branch-HEAD, Commit und betroffene Dateien erneut verifizieren.
+- [ ] Jede erledigte Arbeit in den Markdown-Dokumenten abhaken; offene Punkte und neue Ideen ebenfalls dokumentieren.
+- [ ] **Keine GitHub Actions, Builds, Tests, Flash-Vorgänge oder Hardwaretests starten.** Der Nutzer führt Builds und Gerätetests selbst aus.
+- [ ] Niemals einen grünen Build oder bestandene Tests behaupten, wenn sie nicht tatsächlich vom Nutzer bestätigt wurden.
+- [ ] Keine Paket-/Application-ID, Lizenz-/TSL1-/Licence-Studio-/Product-Claim-/Admin-Aktivierung, Hardware-Pins, RadioCore, Bootloader/Recovery/Partitionen/Slots/Offsets, `FlashSize=8M`, DSP-/Decoder-Kern oder Waterfall-Performancepfad verändern.
+- [ ] Keine bestehenden Mini_OS-Funktionen stillschweigend entfernen.
+
+## 2. Projektziel und Reihenfolge
+
+Ziel ist die **vollständige ATS-Mini-Dev-Menühierarchie inklusive Reihenfolge und Platzierung** in Mini_OS. Die aktuelle Mini_OS-Menüstruktur soll nicht bloß optisch angepasst werden. ATS ist die verbindliche Strukturvorlage.
+
+Verbindliche Reihenfolge:
+1. ATS-Quellstand und Menü-Handler zuverlässig klären.
+2. Vollständige Radio-Seitenleisten-/Popup- und Exit-/Restore-Matrix abschließen.
+3. Symbolische Adapter-/Command-Zuordnung finalisieren.
+4. ATS-Menüsystem in Mini_OS integrieren, ohne vorhandene Funktionen zu verlieren.
+5. Menüparität prüfen.
+6. Erst danach normale ATS-Programmoberflächen/Layoutansichten portieren.
+7. Danach weitere Programme/Funktionen einzeln portieren.
+8. Decoder-Portierungen erst nach Menüfundament fortsetzen: CW → RTTY → NAVTEX. FT8/FT4 gelten bereits als vorhanden und werden nicht erneut portiert; allenfalls in das gemeinsame Menü einhängen.
+
+Vor Veröffentlichung Lizenzen, Drittanbieterrechte und Credits prüfen.
+
+## 3. ATS-Menühierarchie – verbindliche Referenz
+
+### Hauptmenü (exakt diese Reihenfolge)
+1. LAUTSTÄRKE
+2. KEYPAD
+3. BAND
+4. MODULATION
+5. BFO
+6. STEPS
+7. SUCHE
+8. SCANNEN
+9. SPEICHER
+10. RAUSCHSPERRE
+11. BANDBREITE
+12. FREQUENZ-LINE
+13. AGC/DÄMPFUNG
+14. AUTO-LAUTSTÄRKE
+15. SOFT-MUTE
+16. DUAL RX
+17. VFO A/B
+18. VHF SPEKTRUM
+19. ALL BAND SPEKTRUM
+20. UI LAYOUTS
+21. PROGRAMME
+22. EINSTELLUNGEN
+23. ZURÜCK
+
+### Programme
+1. DECODER
+2. RF-MONITOR
+3. CW TRAINER
+4. HF BANDMONITOR
+5. FM-DX
+6. EiBi ON AIR
+7. WETTERBERICHT
+8. MONDKALENDER
+9. ZURÜCK
+
+### Decoder
+1. ZURÜCK
+2. DECODER-FREQUENZEN
+3. CW-DECODER
+4. RTTY-DECODER
+5. FT8 ORIGINAL
+6. FT8 WATERFALL (Amberwave)
+7. NAVTEX
+
+### RF-Monitor
+- RF-WATERFALL
+- SIGNALHISTORIE
+- BANDMONITOR
+- ZURÜCK
+
+### Einstellungen (ATS-Reihenfolge)
+HELLIGKEIT, DATUM-ZEIT, UTC OFFSET, SCHLAF, SCHLAFMODUS, THEMEN, UI DESIGNS, ZOOM-MENUE, SCROLLRICHTUNG, RDS-RADIO TEXT, UKW STEREO, UKW REGION, KALIBRIEREN, DSP Patches, LADE EiBi, Update Firmware, USB PORT, TCP PORT, BLUETOOTH, WLAN-VERBINDUNG, ÜBER, DIAGNOSE-LOG.
+
+Mini_OS-Erweiterungen bleiben erhalten, müssen aber in passende Unterkategorien verschoben werden. Decoder, Wetter und Mondkalender dürfen nicht als zusätzliche Hauptmenüeinträge stehen. Nicht vorhandene ATS-Funktionen bleiben als PortPending dokumentiert und dürfen nicht als bereits verfügbar dargestellt werden.
+
+## 4. Bereits erledigt und dokumentiert
+
+### Menümodell (deklarativ, noch nicht zur Laufzeit eingebunden)
+- [x] `MenuModelIds.h` und `MenuModelDefinitions.h` angelegt.
+- [x] 14 deklarative Menüarrays mit insgesamt 101 Einträgen.
+- [x] ATS-Hauptmenü mit exakt 23 Einträgen.
+- [x] Programme 9, Decoder 7, RF-Monitor 4, Spectrum 3.
+- [x] UI-Layouts 3, FM-Layouts 6, AM/KW/MW/LW-Layouts 5.
+- [x] Einstellungen: 22 ATS-Punkte in Originalreihenfolge plus fünf Mini_OS-Erweiterungskategorien.
+- [x] Untermenüs für Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
+- [x] Stabile IDs, Commands, Entry-Kinds, Availability, Zielmenüs und ViewKinds definiert.
+- [x] Fünf `static_assert`-Zählprüfungen.
+- [x] Statische Konsistenzprüfung: Enum-Referenzen, doppelte IDs und 101 Einträge geprüft.
+- [x] 31 Einträge als PortPending und 30 TODO(PORT)-Kommentare gekennzeichnet.
+- [ ] Menümodell ist noch nicht in den Runtime-Sketch eingebunden – absichtlich noch keine Verhaltensänderung.
+
+### Mini_OS-Bestand und Altseiten
+- [x] Legacy-Seiten 0–45 und deren Grundverhalten erfasst.
+- [x] Alte 24 Hauptmenü-Indizes gegen ATS 23 Einträge abgeglichen.
+- [x] Decoderfrequenzlisten: 11 dynamische Kategorien und **74 Presets** dokumentiert (nicht 78).
+- [x] Preset-Gruppen, Reihenfolge, Modulation/Bandbreite und Startindizes dokumentiert.
+- [x] Decoder-Vorschau-/Tuningverhalten und Unterschiede zur FT8-Vorschau mit Rollback dokumentiert.
+- [x] Scanner-Service und Seek-Service mit Encoder-, Short-/Long-Press-, Abbruch- und Frequenz-Restore-Verhalten dokumentiert.
+- [x] Seite 15: Auswahlzahl von 6 auf 5 korrigiert, weil Renderer und Handler nur fünf Positionen (Zurück plus vier Layouts) besitzen. Keine Builds ausgeführt.
+- [x] Seite 12 / `MenuSSB::kPage`-Überlappung mit BFO dokumentiert; keine Dateien gelöscht.
+- [x] Seite 29 FM-Panorama als vorhandener Legacy-Renderer ohne belegten aktiven Menüpfad dokumentiert; vor jeder Bereinigung alle Referenzen prüfen.
+- [x] AGC/Auto-Lautstärke/Soft-Mute-Fehlinitialisierung auf Legacy-Seite 11 dokumentiert; noch nicht im Firmwarecode behoben.
+
+### ATS-Quellstandprüfung – aktueller Blocker
+- [x] ATS-Referenzbranch `development` und Commit `f018c5181657a5199d897a88bc505a9ba48509d3` geprüft.
+- [x] `ats-mini/Menu.h`, `ats-mini/ats-mini.ino`, `ats-mini/Draw.cpp`, `ats-mini/Common.h`, `ats-mini/Draw.h` und `ats-mini/Button.cpp` abgerufen.
+- [x] Rekursiven Git-Tree dieses ATS-Commits geprüft.
+- [x] Deklarationen/Aufrufstellen gefunden, aber keine Definitionen der zentralen Funktionen `doSideBar()`, `clickHandler()` und `drawRadioMenuPopup()` in den geprüften versionierten Dateien.
+- [x] Diese Quellstandlücke in allen drei Detaildokumenten unter Abschnitt 14.7 dokumentiert.
+- [ ] Ursache klären: unvollständiger Branch, generierte/nicht eingecheckte Quellen oder falscher Referenz-Commit/Branch.
+- [ ] **Bis zur Klärung keine Radio-Menülogik raten und keinen Adapter dafür implementieren.**
+
+## 5. Mini_OS-Funktionen, die erhalten bleiben müssen
+
+- Decoder-Frequenzlisten samt Live-Vorschau und Radio-Rollback → Programme → Decoder → Decoder-Frequenzen.
+- Vorhandene FT8/FT4-Flows und Subviews → Programme → Decoder; nicht neu portieren.
+- CW-Decoder → Programme → Decoder → CW-Decoder.
+- Speicherplätze/Umbenennung → Hauptmenü Speicher.
+- Scanner → Hauptmenü Scannen.
+- Seek → Hauptmenü Suche.
+- Wetter-Spezialseite → Programme → Wetterbericht.
+- Mond-Spezialseite → Programme → Mondkalender.
+- Dateimanager → Einstellungen → Speicher/Dateimanager.
+- CPU-Profile → Einstellungen → System/Leistung.
+- FM- und AM/KW/MW/LW-Layouts → UI Layouts.
+- WLAN-Modi/NTP → Einstellungen → Verbindung.
+- Boot-Log → Einstellungen → Diagnose.
+- RSSI/SNR/Squelch/ATT/Region/Stereo → Einstellungen/Radioempfang.
+- SSB-BFO-Feinabstimmung → Hauptmenü BFO; vorhandenes `MenuSSB` erhalten.
+- EiBi-Zeitplan laden ist **nicht** gleich EiBi ON AIR.
+- FM-FFT/Panorama ist **nicht automatisch** RF-Monitor-Waterfall/Signalhistorie/Bandmonitor.
+- Scanner/Seek/Panorama sind **nicht automatisch** ATS VHF-/All-Band-Spektrum.
+
+## 6. Noch offene technische Arbeit – priorisierte Checkliste
+
+### P0 – ATS-Referenz vervollständigen
+- [ ] ATS-Branch/Commit mit vollständigen Radio-Menüimplementierungen ermitteln.
+- [ ] Prüfen, ob Quellarchive, Submodule, generierte Quellen oder ausgelassene Dateien die fehlenden Handler enthalten.
+- [ ] Verifizieren, dass der gefundene Quellstand wirklich zum ATS Mini Dev Referenzgerät/gewünschten Stand gehört.
+- [ ] Referenz-Commit und Quellenpfade in den Detaildokumenten festhalten.
+
+### P1 – Radio-Seitenleiste und Popup vollständig analysieren
+Erst mit vollständigem Quellstand:
+- [ ] Lautstärke
+- [ ] Keypad / Frequenz-Line
+- [ ] Band
+- [ ] Modulation
+- [ ] BFO
+- [ ] Steps
+- [ ] Bandbreite
+- [ ] Rauschsperre
+- [ ] AGC/Dämpfung
+- [ ] Auto-Lautstärke / AVC
+- [ ] Soft-Mute
+- [ ] Dual RX
+- [ ] VFO A/B
+- [ ] Speicher
+- [ ] Suche und Scannen
+- [ ] VHF Spektrum und All Band Spektrum
+- [ ] UI Layouts
+- [ ] Parameterbereiche, Encoder-Schritte, Beschleunigung, Short-/Long-Press, Zurück-/Exit-Verhalten und Radio-State-Restore pro Funktion dokumentieren.
+- [ ] ATS `CMD_*` Werte nicht als Mini_OS-Seiten-IDs übernehmen: ATS Commands sind Zustands-/Action-IDs, keine fortlaufenden Menüindizes.
+
+### P2 – Adapterdesign vervollständigen
+- [ ] Jede Menüauswahl auf stabilen `MenuEntryId` und `CommandId` abbilden.
+- [ ] Ziel-ViewKind/Renderer und Rücksprungverhalten festlegen.
+- [ ] `LegacyPageId` typisiert zuordnen; keine unkontrollierte Wiederverwendung numerischer Legacy-Seiten.
+- [ ] Scanner-/Seek-Adapter gegen ATS-Verhalten abgleichen.
+- [ ] Vorschau-Verhalten explizit festlegen: Frequenz übernehmen, Zustand wiederherstellen oder Rollback.
+- [ ] Alle 74 Presets mit Reihenfolge/Modulation/Bandbreite erhalten.
+- [ ] Seite-11-Initialisierungsfehler beim späteren Adapter beheben.
+- [ ] AGC/AVC/Soft-Mute-Commandargumente endgültig zuordnen.
+- [ ] Dual-RX-/VFO-Spezialabläufe und Abbruch-/Restore-Verhalten gesondert absichern.
+
+### P3 – Runtime-Integration (erst nach P0–P2)
+- [ ] Symbolische Menü-/Commanddefinitionen zuerst ohne Laufzeitverhaltensänderung integrieren.
+- [ ] MenuController/ViewRouter implementieren.
+- [ ] Exakte ATS-Menübaumstruktur und Reihenfolge anbinden.
+- [ ] Mini_OS-Serviceadapter anschließen.
+- [ ] Alle bestehenden Funktionen erreichbar halten; alte Direktpfade/Duplikate erst entfernen, wenn neue ATS-Pfade verbunden und geprüft sind.
+- [ ] Statische Quellprüfungen und Diff-Review durchführen.
+- [ ] Nutzer führt anschließend Build und Hardwaretest aus; Ergebnisse dokumentieren.
+
+### P4 – Weitere Ports nach Menüparität
+- [ ] Normale ATS-UI-Layouts/Ansichten vergleichen und portieren.
+- [ ] RF-Monitor-Funktionen einzeln abgleichen und portieren.
+- [ ] CW Trainer, HF Bandmonitor, FM-DX, EiBi ON AIR und weitere Programme einzeln bewerten.
+- [ ] Danach Decoder-Portfolge CW → RTTY → NAVTEX; FT8/FT4 nicht erneut portieren.
+- [ ] Lizenz-/Attributions- und Release-Checkliste erstellen.
+
+## 7. Bekannte Detaildokumente
+
+Diese drei Dateien enthalten die fortlaufenden technischen Detailanalysen und müssen bei jeder neuen Erkenntnis synchron gehalten werden:
+- `docs/LEGACY_MENU_ADAPTER_MATRIX.md`
+- `docs/IMPLEMENTATION_SEQUENCE.md`
+- `docs/ATS_MENU_MIGRATION_PLAN.md`
+
+Weitere wichtige Dateien:
+- `MENU_MODEL_SPEC.md` – abschließend prüfen.
+- `MenuModelIds.h` und `MenuModelDefinitions.h` – deklaratives Menümodell, noch ohne Runtime-Einbindung.
+
+## 8. Letzter verifizierter Mini_OS-Stand
+
+- **Branch:** `dev/first-build-preparation`
+- **HEAD bei Erstellung dieser Übergabe:** `aa3379a69f6fd3a37ab11051d7024b96aece94ac`
+- **Letzter Commit:** `docs(menu): ATS Radio-Quellstandlücke dokumentieren`
+- **Commit-URL:** https://github.com/firetvstick2k2-afk/Mini_OS/commit/aa3379a69f6fd3a37ab11051d7024b96aece94ac
+- `docs/LEGACY_MENU_ADAPTER_MATRIX.md` Blob: `2772d27d9e039f4bd78b12d79e376caa968ec8e6`
+- `docs/IMPLEMENTATION_SEQUENCE.md` Blob: `a4867d8b1be7cd86ee42e39d9135b2d6f5b42e5d`
+- `docs/ATS_MENU_MIGRATION_PLAN.md` Blob: `52428d27acaf9b3323d0c555007a6e31fcec204e`
+
+**Wichtig:** Diese SHAs sind ein Übergabestand. Vor neuen Änderungen immer erneut den aktuellen Branch-HEAD und die aktuellen Datei-SHAs abrufen.
+
+## 9. Startanweisung für den nächsten Chat
+
+Bitte nicht sofort Code ändern. Zuerst:
+1. Diese Übergabe und die drei Detaildokumente lesen.
+2. Branch-HEAD und Datei-SHAs live verifizieren.
+3. Den ATS-Referenz-Blocker lösen: fehlende Definitionen von `doSideBar()`, `clickHandler()`, `drawRadioMenuPopup()` und den Radio-Handlern auffinden.
+4. Erst danach die Radio-Command-Matrix fertigstellen.
+5. Weiterhin jede Erkenntnis, erledigte Aufgabe, offene Aufgabe und neue Idee in den Markdown-Dateien dokumentieren.
+
+**Keine Builds oder GitHub Actions starten.** Der Nutzer übernimmt das selbst.
