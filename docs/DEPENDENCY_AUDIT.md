@@ -410,3 +410,19 @@ Die geprüften Anwendungseinheiten enthalten folgende Taskstarts:
 - `EncoderInput.cpp`: `432d2de58adcda1528d4bec1dd45eba18b50f322`
 
 **Ergebnis und Grenzen:** In den geprüften Anwendungseinheiten ist kein eigener Software- oder Hardwaretimer-Worker nachgewiesen. Die Timer-API-Inventur ist für die Mini_OS-Anwendungsdateien abgeschlossen; indirekte Timer-/Task-Erzeugung innerhalb der Arduino-/ESP-IDF-/LovyanGFX-/SI4735-Bibliotheken bleibt Gegenstand der Framework-/Linkmap-Prüfung. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Präzisierung der exakten ESP-IDF-Version aus Arduino-ESP32 3.3.12 (2026-12-21)
+
+Die Paketzuordnung wurde bis zum konkreten ESP-IDF-Commit verifiziert: Arduino-ESP32 3.3.12 verwendet `idf-release_v5.5-b774170f-v3`; der zugehörige ESP-IDF-Commit `b774170ff46c393eeb5e495ea37936038d3f4f4f` setzt die Version auf **ESP-IDF v5.5.5**. Die vorherigen Quellprüfungen gegen Tag `v5.5` waren damit versionsnah, aber nicht der exakte Paketstand. Die folgenden Timer-/Task-Quellen wurden zusätzlich am exakten Commit geprüft.
+
+- [x] `components/esp_timer/src/esp_timer.c` – Blob `8c59fbe40d86ec37ab1b46239f69dea592a49f28`: `esp_timer_init()` ruft `init_timer_task()` auf; `esp_timer_init_os` ist als SECONDARY-Systeminitialisierung registriert. Der Quellkommentar sagt ausdrücklich, dass sie automatisch einbezogen wird, wenn Komponenten ESP-Timer-APIs verwenden.
+- [x] `components/esp_timer/src/esp_timer_impl_systimer.c` – Blob `d642db58f8d84dba17bc12ed17b2308e553d4dfa`: `esp_timer_get_time()` ist ein Alias auf `esp_timer_impl_get_time()`.
+- [x] `components/esp_system/include/esp_task.h` – Blob `1cde7c8bf76972f8dfef853cafa1dbd89a2fa303`: `TASK_EXTRA_STACK_SIZE` beträgt bei Newlib Nano 0 und sonst 512 Byte. `ESP_TASK_TIMER_STACK` addiert diesen Wert auf `CONFIG_ESP_TIMER_TASK_STACK_SIZE`; Event- und TCP/IP-Stack-Makros wurden ebenfalls direkt am exakten Commit geprüft.
+- [x] `components/freertos/Kconfig` – Blob `54cd3a1dc235ae7ea2d9bc85d4bee32ea7156212`: FreeRTOS-Timerkonfiguration und `CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH` vorhanden.
+- [ ] Ob der System-Init-Abschnitt `esp_timer_init_os` im konkreten Mini_OS-Link tatsächlich enthalten ist und ausgeführt wird, bleibt ohne exakte Linkmap/Runtime-Taskliste offen. Die direkte `esp_timer_get_time()`-Referenz und der Quellkommentar sind ein starkes Indiz für die Einbindung, ersetzen aber nicht den Nachweis des finalen Firmwareimages.
+- [ ] Generierte SDK-Konfiguration des exakten OSPI-/QSPI-Paketartefakts weiterhin nicht vollständig extrahiert; Builder-Defconfig-Werte bleiben entsprechend als abgeleitete Werte gekennzeichnet.
+
+**Offizielle Quellreferenzen:** ESP-IDF Commit `b774170ff46c393eeb5e495ea37936038d3f4f4f` unter `https://github.com/espressif/esp-idf/tree/b774170ff46c393eeb5e495ea37936038d3f4f4f`; Arduino-ESP32 Release `3.3.12` unter `https://github.com/espressif/arduino-esp32/releases/tag/3.3.12`.
+
+**Einordnung:** Die exakte ESP-IDF-Quellversion ist nun bestätigt. Die Frage, ob bedingte Frameworktasks im konkreten Mini_OS-Firmwareimage tatsächlich entstehen, bleibt bis zur Linkmap/Laufzeitmessung offen.
