@@ -477,9 +477,10 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 
 ## Phase 1 – Buildprofil-Abgleich und VFO-Referenzsuche (2026-12-21)
 
-- [x] Manifest-/Workflow-Abweichung erkannt und in `docs/DEPENDENCY_AUDIT.md` festgehalten: `sketch.yaml` enthält `FlashSize=8M`, der manuelle Workflow übergibt `FlashSize=16M`.
-- [x] Firmware-README so präzisiert, dass es die Abweichung nicht mehr als einheitliches 8-MB-Workflowprofil darstellt.
-- [ ] Zielwert erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Konfigurationsangleichung und kein Build.
+- [x] Frühere Manifest-/Workflow-Abweichung erkannt und korrigiert: Nutzer bestätigt `FlashSize=8M` ausdrücklich als Buildvorgabe; Workflow-FQBN und `flash_args`-Prüfung sind auf 8 MB synchronisiert.
+- [x] README auf die bestätigte 8-MB-Buildvorgabe aktualisiert.
+- [x] FlashSize-Buildoption von tatsächlicher App-Slot-Größe und Partitionstabelle unterschieden.
+- [ ] Aktives DualBoot-Partitionslayout und tatsächliche Slot-Offsets nachweisen.
 - [x] ATS Mini Dev-Branch `development` rekursiv gelesen (`truncated=false)); Aufruf und Deklaration von `initVfo()` bestätigt.
 - [x] ATS-Implementierung von `initVfo()` lokalisiert und sichtbare Anwendungscode-Seiteneffekte dokumentiert; SI4735-interne Effekte bleiben separat offen.
 - [ ] Exakte SI4735-/LovyanGFX-Revisionen für reproduzierbare Konstruktoranalyse festlegen; aktueller Mini_OS-Workflow verwendet unpinned Git-Installationen.
@@ -513,11 +514,17 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 
 
 
-## DualBoot – Speichergrenzen als Architekturvorgabe
+## DualBoot – Speichergrenzen und Build-FlashSize
 
-- [x] 16 MB physischer Flash mit zwei Firmware-Slots zu je 8 MB dokumentiert.
-- [x] Build-Firmwareprofil auf 8 MB je Slot festgelegt.
-- [ ] DualBoot-Bootloader/Partitionstabelle und Slot-Offsets gegen die tatsächliche Implementierung prüfen.
+- [x] 16 MB physischer Flash und zwei parallel vorhandene Firmware-Versionen dokumentiert.
+- [x] `FlashSize=8M` als Buildvorgabe festgelegt – nicht als Behauptung über 8-MB-App-Slots.
+- [x] DBFM-v4.2.2-Unterlagen mit App0/App1 je 3,5 MiB und Referenz-CSV mit App0/App1 je 3 MiB als unterschiedliche Layouts festgehalten.
+- [ ] Aktiven Bootmanager, Partitionslayout und Slot-Offsets konkret nachweisen.
 - [ ] Imagegröße und Flash-Offsets im nächsten manuellen Build verifizieren.
-- [ ] Update-/Erase-Pfade darauf prüfen, dass ausschließlich der aktive Slot beschrieben wird.
+- [ ] Update-/Erase-Pfade darauf prüfen, dass ausschließlich der richtige Slot beschrieben wird.
 
+
+
+## Präzisierung der DualBoot-Speicherbegriffe (2026-12-21)
+
+`FlashSize=8M` ist die bestätigte Buildvorgabe, aber nicht automatisch die Kapazität jedes einzelnen DualBoot-App-Slots. Die vorhandenen Unterlagen enthalten unterschiedliche Partitionslayouts (DBFM v4.2.2: App0/App1 je 3,5 MiB; ATS-Referenz-CSV: je 3 MiB). Vor einer Flashfreigabe muss das tatsächlich aktive Layout festgestellt werden.
