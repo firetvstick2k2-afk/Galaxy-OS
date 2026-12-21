@@ -660,3 +660,10 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [x] Dispatchreihenfolge zeigt, dass die späteren MenuSSB-Auswahlzweige im geprüften normalen Encoderpfad nicht erreichbar sind.
 - [x] MenuSSB nicht als neue stabile Seite oder ATS-Menüpunkt übernommen.
 - [ ] Verwaisten Altcode nur nach vollständiger Referenzprüfung und separater Freigabe bereinigen.
+
+
+### 20.3 ATS-Command-Baseline
+
+- [x] Radio-Commands, Settings-Commands und Programm-Commands aus ATS Menu.h gegen Mini_OS-Seiten/Handler abgeglichen.
+- [x] FREQUENZ-LINE, Spectrum, RF-Monitor, EiBi ON AIR und weitere nicht gleichwertige Funktionen ausdrücklich als PortPending markiert.
+- [ ] Auswahlargumente, Ziel-Entry-IDs, Renderer und Exit-/Restore-Verhalten für jeden Command vollständig spezifizieren.
