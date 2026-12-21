@@ -405,3 +405,20 @@ ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. W
 **Ausnahme Decoder:** FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) gelten als bereits integriert. Noch nicht vollständig portierte Decoder/Programme (z. B. CW, RTTY, NAVTEX) bleiben sichtbar mit `*` bzw. `PortPending` markiert. An den geschützten Decoder-, Audio-, DSP-, PSRAM- und zeitkritischen Waterfallpfaden wird im Rahmen dieser Vorbereitungsrunde nicht gearbeitet.
 
 **Test-Sperre:** Bis zur vollständigen Erledigung dieser Checkliste keine Aufforderung zu Geräte-/Flash-/Hardwaretests und keine vorgezogene Testphase. Automatische CI-Runs, die durch normale Commits ausgelöst werden, dürfen lediglich beobachtet und korrekt dokumentiert werden; keine Workflows manuell starten.
+
+
+### Ergänzung – bedarfsgesteuerter Dienst- und Worker-Start
+
+**Nutzeranforderung:** Beim Firmwarestart dürfen keine unnötigen Dienste oder Worker gestartet werden, die ohne aktuellen Bedarf dauerhaft RAM und weitere Ressourcen belegen.
+
+Verbindliche Architekturziele für den Startup-/Service-Lifecycle:
+- [ ] Beim Boot nur essenzielle Basisdienste initialisieren, die für einen funktionsfähigen Grundbetrieb unmittelbar erforderlich sind.
+- [ ] Optionale bzw. selten genutzte Dienste erst beim tatsächlichen Bedarf starten (lazy/on-demand start).
+- [ ] Vorhandene Abhängigkeiten explizit abbilden; einen Dienst nicht vorsorglich starten, nur weil eine andere Funktion ihn später eventuell benötigt.
+- [ ] Pro Dienst sicherstellen, dass höchstens die vorgesehene Task-Instanz existiert; doppelte Workerstarts verhindern.
+- [ ] Nach Ende des Bedarfs Worker kontrolliert stoppen, tatsächliches Task-Ende abwarten und zugehörige Ressourcen freigeben.
+- [ ] Wiederanlauf muss reproduzierbar sein: keine veralteten Handles, Semaphore, Queues oder Zustände wiederverwenden.
+- [ ] Falls ein Dienst aus Stabilitätsgründen dauerhaft laufen muss, den Grund und seinen minimalen Ressourcenbedarf dokumentieren.
+- [ ] Decoder-Worker und geschützte Decoder-/Audio-/DSP-Pfade sind von dieser Optimierungsrunde ausgenommen.
+
+**Review-Kriterium:** Für jeden Dienst/Worker eine Lifecycle-Matrix erstellen: Startgrund, Startzeitpunkt, Abhängigkeiten, RAM-/Stack-/Queue-Bedarf, Stop-Bedingung, Freigabe und Restart-Verhalten. Nicht benötigte Dienste dürfen beim normalen Start keine unnötigen Tasks oder dauerhaft reservierten Ressourcen erzeugen.
