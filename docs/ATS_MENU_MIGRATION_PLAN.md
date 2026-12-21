@@ -746,3 +746,10 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Adapter weiterhin gesperrt, bis die offenen Core-Abhängigkeiten belegt sind.
 
 **Arbeitsregel eingehalten:** Nur Dokumentation im Mini_OS-Branch geändert; ATS-Repository nur gelesen. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
+
+## 14.10 Physische Button-Zeitgrenzen verifiziert
+
+- [x] Button-Debounce: 50 ms; Click: 50–<500 ms; mittlerer Druck: 500–<2000 ms; echter Long-Press: ab 2000 ms während des Haltens.
+- [x] `clickHandler(..., bool shortPress)` erhält `true` für den mittleren Druck, nicht für den >=2-s-Long-Press. VFO-A/B-Klickzuordnung entsprechend präzisiert.
+- [x] Detaillierte Korrektur und Quellenbelege stehen in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 8.
+- [ ] Mini_OS-Interaktionsentscheidung zum Mitteldruck dokumentieren, bevor ein Adapter diese Bedienung übernimmt.
