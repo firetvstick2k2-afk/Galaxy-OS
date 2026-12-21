@@ -292,7 +292,7 @@ Der sichtbare Settings-Index ist nicht identisch mit dem internen Settings-Comma
 - [x] ATS-Iconheader und fehlende Verwendung im geprüften Fullscreen-/Menu-Quelltext als Prüfpunkt dokumentiert.
 - [x] Unterschiede zum aktuellen Mini_OS-Renderer festgehalten.
 - [ ] Iconheader-Verwendung in sämtlichen übrigen ATS-Quelldateien abschließend prüfen.
-- [ ] Mini_OS-Settings-Einträge vollständig einzeln auf ATS-Settings-Commands abbilden.
+- [x] Mini_OS-Settings-Einträge vollständig einzeln auf ATS-Settings-Commands abbilden.
 
 
 ## 12. Mini_OS-Settings-zu-ATS-Settings – Einzelzuordnung
@@ -341,4 +341,49 @@ Diese Funktionen bleiben erhalten. Sie werden als Mini_OS-Erweiterungen in passe
 - [x] Mini_OS-Erweiterungen separat aufgelistet.
 - [x] EiBi-Fahrplanladen von EiBi ON AIR abgegrenzt.
 - [x] Boot-Log-Toggle von ATS-Diagnose-Log abgegrenzt.
-- [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
+- [ ] Fehlende Settings erst nach Funktions-/Hardwareprüfung implementieren; bis dahin als Portierungsaufgabe kennzeichnen.
+
+## 13. Symbolische IDs und erster deklarativer Implementierungsschritt (2026-12-21)
+
+### 13.1 Verbindliche ID-Regeln
+
+- Menü-IDs, Eintrags-IDs und Command-IDs sind getrennte, typisierte Identitäten.
+- Keine ID wird aus einem sichtbaren Listenindex abgeleitet.
+- ATS-CMD-Werte werden nicht als Mini_OS-IDs übernommen.
+- Die bisherigen numerischen Mini_OS-menuPage-Werte 0–45 bleiben ausschließlich Legacy-Bestandswerte, bis jeder Handler kontrolliert migriert wurde.
+- IDs erhalten feste numerische Werte und feste Integerbreiten; keine dynamischen Strings oder Heap-Objekte für die Identität.
+- Neue oder noch nicht portierte Funktionen dürfen eine stabile Entry-/Command-ID besitzen, erhalten aber AvailabilityId::PortPending und eine dokumentierte TODO-Portstelle. Eine ID ist kein Implementierungsnachweis.
+
+### 13.2 Erste Header-Datei
+
+Neue Datei: firmware/ats-mini-os/src/menus/MenuModelIds.h.
+
+Sie definiert deklarativ:
+- MenuId: Hauptmenü, Programme, Decoder, RF-Monitor, Spektrum, UI-Layouts und Settings-Kategorien.
+- MenuEntryId: ATS-Haupteinträge in verbindlicher Reihenfolge, Programme-/Decoder-/RF-/Spectrum-Einträge, die 22 ATS-Settings sowie Mini_OS-Erweiterungseinträge.
+- CommandId: getrennte Aktions-IDs für Radio, Programme, Settings und Mini_OS-Erweiterungen.
+- MenuEntryKind, ViewKind und AvailabilityId.
+
+Die Datei wird in diesem Schritt noch von keinem Laufzeitpfad eingebunden. Das bestehende Verhalten bleibt daher unverändert. Die Header-Datei ist eine Grundlage für die spätere Definitionstabelle und den Legacy-Adapter.
+
+### 13.3 Quellabgleich vor der ersten Laufzeitintegration
+
+- Mini_OS-Hauptsketch: menuPage und menuSelection sind globale numerische Zustände; Menüauswahl und Navigation liegen aktuell in verzweigten Encoder-Handlern.
+- Mini_OS-Renderer: DisplayDriver.cpp::drawMenu() enthält die aktuelle Seiten-/Labelauswahl und Sonderrenderer-Delegation für Weather/Moon sowie den Legacy-FM-Panorama-Zweig.
+- ATS-Referenz: Menu.h definiert CMD_* als Command-/View-Zustände; sie sind keine Menülistenindizes.
+- Die neue Header-Datei führt noch keine Navigation, Serviceaufrufe oder Rendereränderungen aus.
+
+### 13.4 Fortschritt
+
+- [x] Vollständige aktuelle Spezifikation und die drei ergänzenden Menü-Dokumente erneut gelesen.
+- [x] Mini_OS- und ATS-Repository-Trees vollständig abgerufen (beide Antworten truncated=false).
+- [x] Aktuellen Mini_OS-Menü- und Rendererzustand erneut geprüft.
+- [x] Stabile typisierte Menü-, Eintrags- und Command-IDs als deklarativen Header angelegt.
+- [x] Fehlende ATS-Ports als IDs mit explizitem Availability-/Port-Pending-Konzept vorbereitet.
+- [ ] Vollständige ATS-Iconheader-Nutzung im restlichen Quellbaum abschließend ausschließen oder nachweisen.
+- [ ] Definitionstabellen mit exakter ATS-Reihenfolge und Availability je Eintrag anlegen.
+- [ ] Legacy-Page-zu-MenuId-/CommandId-Adapter vollständig anhand aller Eintritts- und Exitpfade spezifizieren.
+- [ ] Erst danach den Header in Laufzeitcode einbinden; Renderer und Handler in getrennten Schritten migrieren.
+- [ ] Statische Quellprüfung und Diff-Review nach jeder Codeintegration; Builds/Actions/Hardwaretests ausschließlich durch den Nutzer.
+
+**Arbeitsgrenze:** Nur neue deklarative Header-Datei und Markdown-Dokumentation. Keine bestehende Firmwaredatei geändert, keine Laufzeitintegration, keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
