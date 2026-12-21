@@ -1,0 +1,92 @@
+# ATS-Radio-Menü – Verhaltensmatrix für die Mini_OS-Migration
+
+**Status:** Analyse / Referenzaufnahme abgeschlossen für die unten genannten Radio-Menüpunkte; keine Runtime-Implementierung begonnen.
+**ATS-Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, Commit `f018c5181657a5199d897a88bc505a9ba48509d3`.
+**Primärquelle:** `ats-mini/Menu_german.cpp.src`, Blob `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+**Build-Sprachauswahl:** `.github/workflows/build.yml` kopiert vor dem Compile `ats-mini/Menu_german.cpp.src` nach `ats-mini/Menu.cpp`. Die Sprachdatei ist also ein Build-Eingang, keine bloße Übersetzungstabelle.
+
+## 1. Encoder-Verteilung
+
+`doSideBar(cmd, enc, enca)` ignoriert den Vorgang, wenn `enc == 0`. Die Übergabe an den jeweiligen Handler ist aber nicht einheitlich:
+
+| Menü/Zustand | Encoder-Eingang | Belegtes Verhalten |
+|---|---|---|
+| MODE | `scrollDirection * enc` | Zyklische Moduswahl; FM wird übersprungen. Frequenz wird vor Wechsel im Bandzustand gesichert; Step und Bandbreite werden auf Modus-Defaults gesetzt. |
+| STEP | `scrollDirection * enc` | Zyklische Step-Auswahl für aktuellen Modus; SI4735-Step und Seek-Spacing werden aktualisiert. |
+| AGC | `enc` | Modusabhängige Bereiche: FM 0–27, SSB 0–1, AM 0–37. Wert 0 = AGC automatisch, darüber manuell. |
+| BANDWIDTH | `scrollDirection * enc` | Zyklische Bandbreitenliste für aktuellen Modus; Bandbreite wird direkt angewendet. |
+| BAND | `scrollDirection * enc` | Navigation nur durch sichtbare Band-Presets; Bandarray-Indizes bleiben stabil. |
+| VOLUME | `enca` | Lautstärke wird auf 0–63 begrenzt und direkt an den Empfänger übergeben. |
+| BFO | `enc` | Änderung in 10-Hz-Schritten, begrenzt auf −5000 bis +5000 Hz. |
+| SOFTMUTE | `enc` | AM/SSB getrennte Indizes, zyklisch 0–32; im FM-Modus keine Änderung. |
+| AVC | `enc` | AM/SSB getrennte Werte in 2-dB-Schritten von 12 bis 90; FM wird ignoriert. |
+| MEMORY | `scrollDirection * enca` | Speicherplatz zyklisch durchlaufen; jeder Eintrag wird direkt abgestimmt, leerer/ungültiger Eintrag fällt auf `newMemory` zurück. |
+| SQUELCH | `enca` | Wert 0–127, oberstes Bit speichert RSSI/SNR-Auswahl. |
+| BRIGHTNESS | `enca` | Helligkeit in 5er-Schritten, begrenzt auf 10–255. |
+| CALIBRATION | `enca` | USB-/LSB-Kalibrierung in 10er-Schritten; nur bei SSB relevant. |
+
+**Migrationsregel:** `enc` und `enca` dürfen nicht zu einem einzigen generischen Drehwert zusammengezogen werden. Die ATS-Eingabe trennt mindestens Haupt-Encoder- und zweiten Encoder-/Beschleunigungspfad. Mini_OS muss diese Zuordnung explizit abbilden oder eine bewusste, dokumentierte UI-Entscheidung treffen.
+
+## 2. Klick- und Halteverhalten
+
+| Zustand | Kurzer Druck | Langer Druck |
+|---|---|---|
+| MODE / STEP / AGC / BANDWIDTH / SOFTMUTE / BFO / BAND | Popup/Zustand schließen (`CMD_NONE`) | In `clickHandler` identisch behandelt: schließen |
+| VOLUME | Popup schließen | Popup schließen |
+| SEEK | `seekMode(true)` auslösen/umschalten | Menü schließen |
+| SCAN | Scanablauf starten; vorher Radio-Layout zurücksetzen, Station-Info und RSSI/SNR leeren, Scan-Overlay anzeigen; danach `CMD_SCAN` setzen und Screen neu zeichnen | Menü schließen |
+| SQUELCH | RSSI/SNR-Modusbit umschalten; Schwellenwert bleibt erhalten | Menü schließen |
+| AVC | Bei SSB AVC-Hold umschalten und Hardware-AVC passend aktivieren/deaktivieren | Menü schließen; außerhalb SSB ebenfalls schließen |
+| MEMORY | Speicherplatz löschen, wenn belegt; sonst aktuelle `newMemory`-Daten in Slot schreiben | Menü schließen |
+| VFO | Aktuellen VFO-Zustand in Gegen-Slot kopieren | VFO A/B umschalten und gespeicherten Zustand wiederherstellen |
+
+Hinweis: `clickHandler` bekommt ein `bool shortPress`; die genaue physische Zeitgrenze für kurz/lang ist in dieser Menüdatei nicht festgelegt. Diese Grenze muss aus Button-/Rotary-Eingabecode separat belegt werden.
+
+## 3. Zustandswechsel und Erhalt von Radiozuständen
+
+- `clickMenu()` setzt zunächst `currentCmd = CMD_NONE` und öffnet anschließend den zum Menüeintrag gehörenden `CMD_*`-Zustand.
+- `CMD_*`-Werte sind Laufzeitzustände/Commands, keine stabilen Seiten-IDs. Mini_OS darf sie nicht als Seitenindex verwenden.
+- MODE sichert Frequenz plus BFO-Anteil in `bands[bandIdx].currentFreq`, setzt Default-Step und Default-Bandbreite des neuen Modus und ruft `selectBand()` auf.
+- BAND sichert aktuelle Frequenz plus BFO und aktuellen Modus, wechselt über `nextVisibleBandIndex()` und ruft `selectBand()` auf.
+- `selectBand()` übernimmt Band/Modus, DSP-Patch und Bandbreite, löscht Stationsinfos, identifiziert die Frequenz und verwaltet Mute-Zustand. Das ist ein fachlicher Seiteneffekt und darf nicht durch bloßes UI-Wechseln ersetzt werden.
+- VFO speichert Band, Frequenz, Modus, Step-Index und Bandbreiten-Index. Beim Wiederherstellen wird der Bandzustand gesetzt und die Frequenz wiederhergestellt.
+- MEMORY stimmt beim Drehen unmittelbar ab; die Auswahl ist kein reiner Cursor. Das muss im Mini_OS-UX ausdrücklich berücksichtigt werden.
+
+## 4. Popup-Anzeige
+
+`drawRadioMenuPopup()` stellt mindestens BAND, MODE, STEP, BANDWIDTH, SEEK, SCAN, AGC, SOFTMUTE, AVC, MEMORY, SQUELCH und BFO dar. Die Anzeige liest überwiegend denselben Runtime-Zustand, den die Handler verändern. AGC zeigt `ON` oder `MANUAL nn`; SoftMute und AVC zeigen dB-Werte; Squelch zeigt RSSI/SNR sowie OFF; BFO zeigt vorzeichenbehaftete Hz.
+
+## 5. Quellenbelege
+
+| ATS-Datei | Bereiche | Inhalt |
+|---|---:|---|
+| `Menu_german.cpp.src` | 607–611 | BFO-Schrittweite und Grenzen |
+| `Menu_german.cpp.src` | 658–707 | Volume, Squelch, Seek, Scan-Klickverhalten |
+| `Menu_german.cpp.src` | 716–733 | AVC-Bereiche und Hold |
+| `Menu_german.cpp.src` | 844–883 | Memory, Step, AGC |
+| `Menu_german.cpp.src` | 885–935 | Mode, Squelch, SoftMute, Band, Bandwidth |
+| `Menu_german.cpp.src` | 1089–1139 | VFO und Menüeintrag-Dispatch |
+| `Menu_german.cpp.src` | 1216–1312 | Encoder-Dispatch und Klick-Dispatch |
+| `Menu_german.cpp.src` | 2624–2685 | Radio-Popup-Anzeige |
+| `.github/workflows/build.yml` | Prepare German menu | `Menu_german.cpp.src` wird nach `Menu.cpp` kopiert |
+| `ats-mini/Makefile` | `SRC` | `Menu.cpp` wird als Compile-Quelle verwendet |
+
+## 6. Offene Arbeit
+
+- [x] Deutsche Menüquelle als maßgebliche Build-Referenz identifiziert.
+- [x] Encoder-Zuordnung `enc`/`enca` dokumentiert.
+- [x] Kern-Handler und kurz/lang-Verhalten der Radio-Menüpunkte dokumentiert.
+- [ ] Physische Erzeugung und Zeitgrenze von Short-/Long-Press in Button-/Rotary-Code nachverfolgen.
+- [ ] Exakte Frequenz-/Step-/Bandbreiten-Tabellen und gültige Werte je Modus erfassen.
+- [ ] Seek-Implementierung und `seekMode()`-Zustandswechsel im Radio-Core nachvollziehen.
+- [ ] Scan-Engine `scanRun()` einschließlich Stop-/Abbruch-/Rückkehrverhalten nachvollziehen.
+- [ ] Memory-Speicher-/Löschsemantik und Persistenzpfad prüfen.
+- [ ] VFO-Zustandsspeicherung und Persistenzpfad vollständig verifizieren.
+- [ ] Erst nach Abschluss dieser Punkte die Mini_OS-Adapterarchitektur festlegen.
+
+## 7. Sicherheits- und Arbeitsstatus
+
+- ATS-Repository nur gelesen.
+- Mini_OS geändert wurden ausschließlich Dokumentationsdateien; keine Runtime-Datei.
+- Kein Build, keine GitHub Action, kein Test, kein Flash und kein Hardwarezugriff gestartet.
+- Arbeitsbranch: `dev/first-build-preparation`.
