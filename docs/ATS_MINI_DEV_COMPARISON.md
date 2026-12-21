@@ -122,3 +122,30 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 
 - [x] Korrigierter `BoundedStringStream` kompiliert erfolgreich im festgelegten ESP32 Arduino Core 3.3.12.
 - [ ] Hardwaremessung der Body-Obergrenze und Weather-Stack-/Heapwerte bleibt offen.
+
+
+## MEM-10 – Weather-/News-Worker-Completion bei WLAN-Suspend (2026-12-21)
+
+### ATS WeatherService
+
+- ATS hält ein `SemaphoreHandle_t workerStopped_`.
+- `taskEntry()` signalisiert die Completion nach Rückkehr aus `taskLoop()`.
+- `stop()` setzt `stopRequested_` und wartet mit `xSemaphoreTake(workerStopped_, portMAX_DELAY)` auf das tatsächliche Worker-Ende, bevor es den Completion-Mechanismus freigibt.
+- `fetchJson()` prüft den Stopwunsch vor HTTP-Aufbau, nach `GET()` und nach dem Body-Lesen. Ein laufender synchroner Request wird nicht gewaltsam abgebrochen; `stop()` wartet auf die Rückkehr.
+- ATS verwendet 3-Sekunden-Timeouts, Mini_OS 8 Sekunden. Den Timeout nicht ungeprüft kopieren.
+
+### Mini_OS-Abweichung
+
+- Mini_OS `WeatherService::stop()` setzt nur `stopRequested_` und kehrt sofort zurück. Die Completion wird nicht abgewartet.
+- `WifiClient::suspend()` schaltet danach WLAN ab, obwohl ein synchroner Weather-Request noch laufen kann.
+- NewsService hat im geprüften ATS-Repository kein direktes Gegenstück. Mini_OS muss dessen Completion eigenständig absichern.
+
+### Entscheidung
+
+- [x] ATS-Completion-Muster identifiziert und dokumentiert.
+- [x] Unterschiede zwischen Weather und News abgegrenzt.
+- [ ] Completion-Semaphore/äquivalente Synchronisation für Weather und News in Mini_OS entwerfen.
+- [ ] WLAN-Suspend so ordnen, dass Netzwerkressourcen erst nach bestätigter Completion abgeschaltet werden.
+- [ ] Deadlock-/Timeout-/Resume-Races und Aufrufkontexte prüfen, bevor Code geändert wird.
+
+**Leitlinie:** Kein `vTaskDelete()` von außen und kein gewaltsames Abbrechen laufender TLS-/HTTP-/Parserpfade. Der WLAN-Suspend wartet auf kooperatives Ende. Decoder und AudioCapture bleiben vollständig unangetastet.
