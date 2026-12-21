@@ -248,6 +248,7 @@ struct FtxUiState {
   uint8_t volume = 32;
   char qthLocator[7] = "JO31TV";
   uint8_t actionSelection = 0;
+  uint8_t viewSelection = 0;
   uint8_t presetSelection = 0;
   uint8_t presetDecoder = 0;
   uint8_t qthCursor = 0;

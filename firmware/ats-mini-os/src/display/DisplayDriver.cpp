@@ -1025,6 +1025,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   };
   char volume[8];
   snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
+  static const char* const viewNames[] = {"MAIN", "SPLIT", "WATERFALL", "LOG", "MAP"};
   const char* values[] = {
     nullptr, nullptr, nullptr,
     uiState && uiState->offlineSync ? "ON" : "OFF",
@@ -1033,7 +1034,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
     uiState && uiState->autoScroll ? "ON" : "OFF",
     nullptr,
     uiState && uiState->logging ? "ON" : "OFF",
-    nullptr, nullptr, nullptr
+    viewNames[uiState ? uiState->viewSelection % 5 : 0], nullptr, nullptr
   };
   DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 12,
     uiState ? uiState->actionSelection : 0,
