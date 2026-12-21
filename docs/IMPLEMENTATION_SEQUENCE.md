@@ -778,3 +778,10 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Späteren MenuSSB-Dispatchzweig als im normalen Encoderpfad nicht erreichbar identifiziert.
 - [x] Bestehende MenuSSB-Dateien nicht gelöscht oder geändert.
 - [ ] Vollständige Referenzprüfung vor einer eventuellen Bereinigung.
+
+
+## ATS-Command-Baseline-Mapping (2026-12-21)
+
+- [x] ATS-`CMD_*`-Baseline für Radio, Settings und Programme dokumentiert.
+- [x] Gleichnamige, aber nicht gleichwertige Funktionen (FREQUENZ-LINE/Keypad, EiBi-Laden/EiBi ON AIR, Scanner/Spectrum, FM-Panorama/RF-Monitor) getrennt gehalten.
+- [ ] Vollständige Entry-/Selection-/Renderer-/Exit-Zuordnung je Command fertigstellen.
