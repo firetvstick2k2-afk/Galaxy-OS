@@ -1,5 +1,6 @@
 #include "StationLogoClient.h"
 #include "../system/MemoryManager.h"
+#include "../system/BootDiagnostics.h"
 
 #include <WiFi.h>
 #include <LittleFS.h>
