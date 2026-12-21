@@ -633,3 +633,17 @@ Details: `docs/MENU_MODEL_SPEC.md`, Abschnitte 11 und 12.
 - [ ] Menüdefinitionen erst nach Review mit MenuController/Dispatcher verbinden.
 
 Die Definitionstabellen enthalten 14 Arrays mit 101 Eintragsdefinitionen. Sie sind deklarativ und werden aktuell noch nicht vom Laufzeitcode eingebunden.
+
+
+## 20. Legacy-Adapter-Inventur (2026-12-21)
+
+Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
+
+- [x] Legacy-Seiten 0–45 samt bekannter Funktion und neuem ATS-Ziel dokumentiert.
+- [x] Alte Hauptmenüindizes 0–23 explizit gegen die ATS-Hierarchie abgeglichen.
+- [x] Rotation, Short-Press, Long-Press und Session-/Restore-Sonderfälle erfasst.
+- [x] Page 29 FM-Panorama, Page 12/MenuSSB-Überlappung und Page-15-Layoutanzahl als Risiken dokumentiert.
+- [x] FREQUENZ-LINE als PortPending korrigiert, da alter „Frequenz*“-Platzhalter auf Zielseite 255 zeigt und Keypad ein eigener Flow ist.
+- [ ] Page-15-Layoutanzahl und Page-12/MenuSSB-Aufrufpfade technisch auflösen.
+- [ ] Übrige Radio-Commands und Popup-Renderer vollständig auf Handler und Exitverhalten prüfen.
+- [ ] Legacy-Page-/Selection-Adapter vollständig und kollisionsfrei spezifizieren.
