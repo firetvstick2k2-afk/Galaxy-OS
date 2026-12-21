@@ -161,3 +161,27 @@ Kein Bestandteil wird allein aufgrund seiner Existenz im ATS blind kopiert. ATS 
 - [ ] Mini_OS-Seiten und Aktionen vollständig auf die ATS-Struktur abbilden.
 
 **Wichtig:** Die neu angelegte Matrix ist eine erste belastbare Bestandsaufnahme, noch keine abgeschlossene Vollinventur. Es wurden noch keine Firmwaredateien geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
+
+
+## Verbindliche Klarstellung zur Menüstruktur – Nutzerbestätigung (2026-12-21)
+
+Der Nutzer hat die gewünschte Abweichung ausdrücklich ausgeschlossen: Mini_OS soll nicht seine bisherige Menüstruktur behalten, in der einzelne Decoder, Wetterbericht oder Mondkalender direkt im Hauptmenü liegen. **Die Menüstruktur von ATS Mini Dev ist die verbindliche Vorlage für Hierarchie, Positionen und Reihenfolge.**
+
+### Zielstruktur und Konsequenzen
+
+- [x] Entscheidung bestätigt: ATS-Menübaum und Reihenfolge werden übernommen; die aktuelle Mini_OS-Hauptmenübelegung ist kein Zielzustand.
+- [ ] Mini_OS-Hauptmenü auf die ATS-Hauptmenüeinträge in exakt derselben Reihenfolge umstellen.
+- [ ] Decoder-Funktionen aus dem Hauptmenü herausnehmen und ausschließlich unter **PROGRAMME → DECODER** anbieten.
+- [ ] Wetterbericht und Mondkalender aus dem Hauptmenü herausnehmen und unter **PROGRAMME** an den ATS-Positionen anbieten.
+- [ ] Programme-Menü in ATS-Reihenfolge aufbauen: DECODER, RF-MONITOR, CW TRAINER, HF BANDMONITOR, FM-DX, EiBi ON AIR, WETTERBERICHT, MONDKALENDER, ZURÜCK.
+- [ ] Decoder-Untermenü in ATS-Reihenfolge aufbauen und die vorhandene FT8/FT4-Implementierung unverändert weiterverwenden.
+- [ ] Spektrum, UI-Layouts und Einstellungen in ihrer jeweiligen ATS-Menühierarchie und Reihenfolge nachbilden.
+- [ ] Bereits vorhandene Mini_OS-Funktionen an die passenden ATS-Menüpunkte anbinden, statt ihre bisherigen Hauptmenüpositionen beizubehalten.
+- [ ] Mini_OS-spezifische Zusatzfunktionen sinnvoll in Untermenüs/Kategorien einsortieren; keine zusätzlichen Hauptmenüeinträge ohne ausdrückliche Entscheidung.
+- [ ] Alte direkte Menüpfade und doppelte Einträge erst entfernen, wenn die neue ATS-Navigation für die jeweilige Funktion angebunden ist.
+
+### Umsetzungsprinzip
+
+Zuerst wird der ATS-Menübaum als Struktur mit Originalreihenfolge aufgebaut. Danach werden vorhandene Mini_OS-Funktionen an diese Positionen angeschlossen. Fehlende ATS-Funktionen bleiben als klar dokumentierte Portierungsaufgaben bestehen. Es wird keine vorhandene Funktion stillschweigend gelöscht und keine Funktion durch einen abweichenden Menüpfad „beibehalten“, der die gewünschte ATS-Struktur unterläuft.
+
+Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D und muss bei jeder weiteren Menüentscheidung sowie bei neuen Feature-Ideen berücksichtigt werden.
