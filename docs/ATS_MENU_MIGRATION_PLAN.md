@@ -970,3 +970,21 @@ Die ATS-Menüreihenfolge und Eintragsanzahl bleiben unverändert. Das Sternchen 
 - [ ] Nutzerseitigen Compile-/Gerätetest abwarten und Ergebnisse dokumentieren.
 
 Runtime-Grenze dieses Piloten: Die bestehenden Mini_OS-Seiten/Services bleiben die Aktionsadapter. Die neue Menüstruktur ersetzt noch nicht alle Legacy-Dialoge. PortPending-Einträge werden weiterhin nicht dispatcht. Keine Decoder-/Audio-/DSP-Implementierung, Boot-/Recovery-/Partitionslogik oder Flashparameter geändert. Kein Hardwaretest durch ChatGPT ausgeführt.
+
+
+## 2026-12-21 – Runtime-Pilot 2: ATS-Einstellungen und Mini_OS-Kategorien
+
+- [x] ATS-EINSTELLUNGEN als Runtime-Seite mit exakt 27 Einträgen eingebunden: 22 ATS-Einträge plus 5 Mini_OS-Erweiterungskategorien.
+- [x] Auswahl wird über die stabilen Settings-MenuEntryIds und findMenuEntry aufgelöst.
+- [x] isMenuEntryRoutable blockiert PortPending- und Conditional-Einträge, bevor eine Aktion ausgeführt wird.
+- [x] SPEICHER, SYSTEM/LEISTUNG, VERBINDUNG, RADIOEMPFANG und DIAGNOSE als eigene Untermenüs (Seiten 50–54) angebunden.
+- [x] Vorhandene Aktionen für Helligkeit, Themen, UI-Layouts, UKW-Stereo, UKW-Region, DSP-Patches, EiBi-Laden, WLAN-Modi/NTP, CPU-Profil, Dateimanager, Empfangsoptionen und Boot-Log als Adapter genutzt.
+- [x] Eltern-/Rücksprungkontext für Settings-Unterseiten ergänzt; Dateimanager kann zum SPEICHER-Menü zurückkehren.
+- [x] DATUM-ZEIT, UTC OFFSET, SCHLAF, SCHLAFMODUS, ZOOM-MENÜ, SCROLLRICHTUNG, RDS-RADIO TEXT, KALIBRIEREN, UPDATE FIRMWARE, USB/TCP PORT, BLUETOOTH und ÜBER bleiben bis zur echten Portierung gesperrt.
+- [x] DIAGNOSE-LOG bleibt Conditional und wird nicht mit BOOT-LOG gleichgesetzt.
+- [ ] ParameterPopup-ViewKind als echte kompakte ATS-Popup-/Sidebar-Darstellung portieren; die bestehenden Mini_OS-Aktionsseiten sind derzeit noch Vollbilddialoge.
+- [ ] ProgramScreen-Ansichten und restliche ATS-Spezialansichten abgleichen.
+- [ ] Fehlende ATS-Handler und UI-Parität anhand verifizierter Referenzimplementierungen ergänzen.
+- [ ] Nutzerseitigen Compile- und Hardwaretest abwarten.
+
+Wichtig: Die Runtime-Hierarchie ist jetzt für Hauptmenü, PROGRAMME, DECODER, RF-MONITOR, UI-LAYOUTS und EINSTELLUNGEN verdrahtet. Das ist noch keine vollständige 1:1-Parität: Insbesondere Parameter-Popups/Sidebars, Spezialansichten und einzelne ATS-Funktionen sind offen. Keine geschützten Decoder-/Audio-/DSP-/Boot-/Partitionspfade verändert.
