@@ -1,0 +1,106 @@
+# Übergabe – Mini_OS Stabilitätsaudit / Phase 1
+
+**Stand:** 21.12.2026  
+**Repository:** `firetvstick2k2-afk/Mini_OS`  
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**Zuletzt vor Erstellung dieser Übergabe verifizierter Branch-Head:** `5edac6fef7d9f1eb737320407dcab6c667836c86`  
+**Letzter Commit:** `docs: finish FTX DSP timer audit`
+
+> Diese Übergabe ist die Startstelle für die Fortsetzung. Vor jeder weiteren Änderung müssen Branch-Head, vollständiger aktueller Dateiinhalt und Blob-SHA erneut gelesen werden. Die hier genannten SHAs sind der zuletzt dokumentierte Stand und können sich durch spätere Commits ändern.
+
+## 1. Verbindliche Arbeitsregeln
+
+- [x] Ausschließlich auf `dev/first-build-preparation` arbeiten.
+- [x] `main` nicht verändern, außer der Nutzer sagt ausdrücklich: **„Please Main überschreiben“**.
+- [x] Vor jeder Dateiänderung vollständigen aktuellen Inhalt und Blob-SHA lesen.
+- [x] Jeden Arbeitsschritt, Befund, offenen Punkt und jede neue Idee in den passenden `.md`-Dateien dokumentieren.
+- [x] Erledigte Aufgaben mit `[x]`, offene Aufgaben mit `[ ]` markieren.
+- [x] Keine GitHub Actions starten.
+- [x] Keine Builds starten.
+- [x] Kein Flashen und keine Firmwareänderungen während der laufenden Phase-1-Inventur.
+- [x] Keine Erfolgsaussagen ohne tatsächliche Verifikation.
+- [x] Das gesperrte GitHub-Konto `13HN2709` nicht verwenden; nur das primäre Konto `firetvstick2k2-afk`.
+
+## 2. Ziel und Architekturprinzip
+
+Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, Speicherverbrauch und Framework-Abhängigkeiten systematisch untersucht werden. Die früheren Neustarts sind **nicht** als Speicherfehler bewiesen.
+
+**Best-of-both-Regel des Nutzers:** ATS Mini Dev ist keine pauschale Vorlage, die Mini_OS vollständig ersetzen soll. Pro Funktion wird die technisch bessere Lösung gewählt oder gezielt kombiniert. Wenn Mini_OS etwas bereits besser und ressourcenschonender macht, bleibt diese Lösung erhalten. Übernommen werden nur belegte Verbesserungen. Keine doppelten Worker, parallelen Implementierungen oder konkurrierenden Ressourcenbesitzer.
+
+## 3. Bereits erledigt und dokumentiert
+
+### Vergleich und Planung
+- [x] Vergleichsgrundlage ATS Mini Dev auf Branch `development` und Mini_OS auf dem oben genannten Branch festgelegt.
+- [x] Architekturprinzip „beste Lösung aus beiden Projekten“ in `docs/IMPLEMENTATION_SEQUENCE.md` festgehalten.
+- [x] Decoder-Matrix und Migrationsplan erstellt bzw. aktualisiert.
+- [x] Gemeinsame Decoder CW, FTX und RTTY als spätere Migrationskandidaten identifiziert.
+- [x] ATS-only Decoder NAVTEX und WEFAX erfasst; SSTV/PSK31 nicht als aktive ATS-Zielmodule gewertet.
+
+### Worker- und Timerinventur
+- [x] Direkte Anwendungscode-Suche nach FreeRTOS-Softwaretimern, ESP-Timer-Callback-APIs, Arduino-Ticker, Arduino-Hardwaretimern, GPTimer und Taskstarts durchgeführt.
+- [x] Keine direkte Verwendung von `xTimerCreate/Start/Stop/Delete/ChangePeriod`, Arduino `Ticker`, `timerBegin`, `timerAttachInterrupt`, `timerAlarm` oder `gptimer_*` in den geprüften Anwendungseinheiten gefunden.
+- [x] `esp_timer_get_time()` in AudioCapture als Zeitbasis-/Zählerabfrage eingeordnet; dieser Aufruf allein beweist keinen separaten ESP-Timer-Callback-Task.
+- [x] Zwei GPIO-Interruptregistrierungen für Encoder A/B in `EncoderInput.cpp` dokumentiert.
+- [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture, FTX Decoder, Weather, News und kurzlebiger StationLogo-Lookup.
+- [x] Eingebettete FT8/FT4-DSP-C-Dateien zusätzlich auf Task-/Timer-/Interruptstarts geprüft; keine zusätzlichen Worker-/Timerstarts gefunden.
+- [x] ATS-Aufruf `initVfo()` und Deklaration in `Menu.h` gefunden; die konkrete Funktionsdefinition ist noch nicht lokalisiert.
+
+### Worker-/Ressourcenbefunde
+- [x] AudioCapture: Worker bleibt dauerhaft aktiv; kein gespeichertes Task-Handle und kein kontrollierter Stop-/Completion-Pfad belegt.
+- [x] FTX: Queue-Worker bleibt nach `exit()` bestehen; Queue (Tiefe 160) und zwei Mutexobjekte werden nicht regulär zerstört. Phase 3 muss Worker-Stop, Wakeup, Completion und Ressourcenfreigabe zusammen behandeln.
+- [x] Weather und News: langlebige Worker ohne regulären Shutdown-Pfad dokumentiert.
+- [x] StationLogo: kurzlebiger Lookup-Task; langlebiger Mutex und Logo-Cache (bis 220000 Byte, PSRAM bevorzugt, interner RAM als Fallback) dokumentiert.
+- [x] MemoryManager: 64 Allocation-Tracking-Slots und 12 Modul-Slots; freie/größte SRAM-/PSRAM-Blöcke und Fragmentierungsindikatoren werden erfasst.
+- [x] Grenze des MemoryManager-Trackings dokumentiert: direkte Heap-Caps-, String-, HTTP-/JSON- und FreeRTOS-Queue-/Semaphore-Allokationen werden nicht automatisch als Modulallokationen erfasst.
+- [x] Optionaler FTX-Pfad `WATERFALL_USE_PHASE` geprüft. Im Sketch-Profil und Workflow-Compilerflags kein explizites Define gefunden; Pfad daher nach aktuellem Repository-Stand voraussichtlich inaktiv. Eine echte Präprozessor-/Buildbestätigung liegt ohne Build nicht vor.
+
+### Framework-/ESP-IDF-Prüfung
+- [x] Arduino-ESP32 3.3.12 auf den zugehörigen ESP-IDF-Commit `b774170ff46c393eeb5e495ea37936038d3f4f4f` (v5.5.5) zurückgeführt.
+- [x] ESP-Timer-Initialisierung, SYSTIMER-Zeitabfrage, Stack-Extra-Makros und FreeRTOS-Timer-Kconfig am exakten ESP-IDF-Commit geprüft.
+- [x] Arduino NetworkEvents, ESP-IDF Default Event Loop, lwIP TCP/IP Core, IPC-Tasks, Idle-Tasks sowie bedingte Timerdienste als Framework-Ressourcen untersucht.
+- [x] Wi-Fi-Off-Pfad eingeordnet: Wi-Fi-Treiber-Task wird deinitialisiert; Arduino-Event-, ESP-IDF-Event- und lwIP-TCP/IP-Frameworktasks können persistent bleiben.
+- [x] Framework-Stackwerte als Konfigurations-/Quellwert und nicht als gemessene Stacknutzung gekennzeichnet.
+
+## 4. Noch zu erledigen – nächste Arbeitsschritte
+
+### A. Phase 1 vollständig abschließen
+- [ ] Aktuellen Mini_OS-Branch erneut rekursiv inventarisieren und sicherstellen, dass keine seit dem letzten Tree-Abruf hinzugekommenen Quellmodule fehlen.
+- [ ] Indirekte Worker und Timer in den tatsächlich verwendeten Bibliotheken untersuchen (insbesondere LovyanGFX, SI4735 und Arduino-/ESP-IDF-Netzwerkpfade); nur die zum Projektprofil gehörenden Pfade bewerten.
+- [ ] Exakte generierte SDK-Konfiguration der Arduino-ESP32-3.3.12-Paketartefakte für OSPI und QSPI ermitteln. Die Builder-Defconfigs sind kein Ersatz für die erzeugte `sdkconfig`.
+- [ ] Prüfen, ob `esp_timer_init_os` im konkreten Firmwareimage gelinkt und ausgeführt wird. Ohne Linkmap/Runtime-Taskliste nicht als garantierten Task-Baselineposten behandeln.
+- [ ] Prüfen, ob FreeRTOS `Tmr Svc` im konkreten Image tatsächlich erzeugt wird. Kconfig-/Linkhinweise allein sind kein Laufzeitnachweis.
+- [ ] Tatsächliche Taskliste, Tasknamen, Prioritäten, Core-Zuordnung und Stack-High-Water-Marks später durch einen vom Nutzer ausgeführten Build bzw. Hardwaremessung erfassen. Keine Builds selbst starten.
+- [ ] ATS Mini Dev `initVfo()` bis zum tatsächlichen Funktionskörper und seinen Seiteneffekten zurückverfolgen. Aufruf und Deklaration sind bekannt; Implementierung bleibt offen.
+- [ ] Weitere globale Konstruktoren, statische Ressourcen, Callbacks, dynamische Allokationen und Ressourcenfreigaben vollständig gegen die rekursive Quellbauminventur abgleichen.
+- [ ] Phase-1-Abschlussbericht mit bestätigten, bedingten und noch nicht messbaren Befunden erstellen.
+
+### B. Danach gemäß freigegebener Reihenfolge
+- [ ] **Phase 2 – AudioCaptureService:** Lifecycle-Mutex, Task-Handle, Start bei erstem Subscriber, kooperatives Ende bei null Subscriber, Race-Schutz und wiederholter Start.
+- [ ] **Phase 3 – FTX:** kooperativer Stop, Queue-Wakeup, Completion-Semaphor, Decoder sauber beenden, dynamische/PSRAM-Puffer freigeben und Queue/Mutex erst nach bestätigtem Task-Ende löschen. Bei Timeout Ressourcen nicht vorzeitig freigeben.
+- [ ] **Phase 4 – Weather/News:** kontrollierter Shutdown, sicherer Neustart, WLAN Suspend/Resume und Schutz vor doppelten Workern.
+- [ ] **Phase 5 – Instrumentierung:** Stack-HWM je Task, Taskanzahl, Lifecycle-Ereignisse, freier interner Heap, größter zusammenhängender Heap-Block, PSRAM und Vorher-/Nachher-Messungen.
+- [ ] **Phase 6 – Decoder-Migration:** erst nach Stabilitätsmaßnahmen und Abhängigkeitsanalyse. Gemeinsame ATS-Decoder möglichst vollständig übernehmen; Mini_OS-exklusive Decoder wären separat zu behandeln. Keine parallelen Alt-/Neuimplementierungen.
+
+## 5. Wichtige technische Leitplanken
+
+- Statisch angeforderte Stackgröße ist nicht gleich tatsächlicher Stackverbrauch.
+- Frameworktasks nicht pauschal als garantiert vorhanden zählen, solange Linkmap oder Laufzeitmessung fehlt.
+- Ein persistenter Frameworktask ist nicht automatisch ein Leak und nicht automatisch die Ursache früherer Neustarts.
+- MemoryManager-Modultracking ist keine vollständige Heap-Aufzeichnung.
+- Decoderbefunde an alten Mini_OS-Implementierungen sind bei gemeinsamen Decodern primär Migrationshinweise, keine Aufforderung zu einer separaten Altcode-Reparatur.
+- Keine Ressourcen freigeben, solange ein Worker sie noch verwenden kann.
+- Keine Firmwareänderungen vor Abschluss der Phase-1-Inventur und entsprechender Nutzerfreigabe.
+
+## 6. Maßgebliche Dokumente
+
+- `docs/DEPENDENCY_AUDIT.md` – Quellpfade, Blob-SHAs, Framework- und Timerbefunde.
+- `docs/WORKER_LIFECYCLE_COMPARISON.md` – Worker, Ressourcenbesitz und Lifecycle-Vergleich.
+- `docs/IMPLEMENTATION_SEQUENCE.md` – verbindliche Reihenfolge und Fortschritt.
+- `docs/DECODER_MATRIX.md` – Decoderbestand und Vergleich.
+- `docs/DECODER_MIGRATION_PLAN.md` – spätere Decoder-Migration.
+
+## 7. Letzter dokumentierter Arbeitsstand
+
+**Phase 1 ist weit fortgeschritten, aber noch nicht abgeschlossen.** Der direkte Anwendungscode-Timer-/Task-Audit und die zusätzliche FTX-DSP-Abgrenzung sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, exakte OSPI-/QSPI-SDK-Konfiguration, Linkmap-/Runtime-Nachweise und die ATS-`initVfo()`-Implementierung.
+
+**Bis zur ausdrücklichen Freigabe gilt:** nur Analyse und Dokumentation; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
