@@ -844,12 +844,11 @@ void loop() {
               Serial.printf("[MENU] volume=%u/63\n", static_cast<unsigned>(radio.volume()));
             }
           } else {
-            const int16_t itemCount = menuPage == 0 ? 24 : menuPage == 26 ? (kDecoderCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderCategorySize[decoderCategoryForPage(menuPage)] + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 26 ? (kDecoderCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderCategorySize[decoderCategoryForPage(menuPage)] + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 11 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 5 :
-              menuPage == 10 ? 4 : menuPage == 11 ?
-              (radio.snapshot().modulation == RadioModulation::FM ? 10 : 14) :
-              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 5 : menuPage == 27 ? 4 :
+              menuPage == 10 ? 4 : menuPage == 11 ? 14 :
+              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 5 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
               menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
@@ -915,7 +914,7 @@ void loop() {
           }
         } else if (menuPage == 26) {
           if (menuSelection == 0) {
-            lastDecoderPreviewSelection = -1; menuPage = 0; menuSelection = 1;
+            lastDecoderPreviewSelection = -1; menuPage = 47; menuSelection = 1;
           } else {
             menuPage = static_cast<uint8_t>(30 + menuSelection - 1);
             menuSelection = 0;
@@ -1068,15 +1067,34 @@ void loop() {
             closeMenuToRadio("slider adjustment finished");
           }
         } else if ((menuPage==5 && menuSelection==4)) {fmOpen();
+        } else if (menuPage == 46) {
+          // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
+          if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
+          else if (menuSelection == 1) { menuPage = 48; menuSelection = 0; }
+          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); }
+          else if (menuSelection == 7) { menuPage = 20; menuSelection = 0; }
+          else if (menuSelection == 8) { menuPage = 0; menuSelection = 20; }
+          else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
+        } else if (menuPage == 47) {
+          // Existing decoder services are reused; CW/RTTY/NAVTEX remain blocked until ported.
+          if (menuSelection == 0) { menuPage = 46; menuSelection = 0; }
+          else if (menuSelection == 1) { menuPage = 26; menuSelection = 0; }
+          else if (menuSelection == 4 || menuSelection == 5) {
+            menuPage = 28;
+            menuSelection = menuSelection == 4 ? 0 : 1;
+          } else Serial.printf("[MENU] DECODER entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
+        } else if (menuPage == 48) {
+          if (menuSelection == 3) { menuPage = 46; menuSelection = 1; }
+          else Serial.printf("[MENU] RF-MONITOR entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 0) {
-            // Main menu without the retired FM Panorama entry.
-            static const uint8_t targetPages[24] = {
-              255, 26, 28, 21, 16, 8, 1, 19, 255, 255, 255, 12, 9,
-              24, 23, 22, 25, 7, 11, 11, 11, 5, 18, 20
+            // ATS Mini Dev main-menu order; targets are explicit legacy page adapters.
+            static const uint8_t targetPages[23] = {
+              1, 19, 8, 16, 12, 9, 24, 23, 22, 25, 7, 255,
+              11, 11, 11, 255, 255, 255, 255, 13, 46, 5, 255
             };
             const uint8_t selectedMainItem = menuSelection;
             const uint8_t targetPage = targetPages[selectedMainItem];
-            if (selectedMainItem == 0) {
+            if (selectedMainItem == 22) {
               const MiniOsMenu::MenuEntryDefinition* backEntry =
                 MiniOsMenu::findMenuEntry(
                   MiniOsMenu::MenuId::Main,
@@ -1103,34 +1121,39 @@ void loop() {
                 else Serial.printf("[CW] decoder %s; Wi-Fi mode=%u\n", entered ? "active" : "blocked (turn Wi-Fi OFF)", static_cast<unsigned>(wifi.mode()));
               }
               else if (menuPage == 8) menuSelection = static_cast<uint8_t>(radio.currentBandIndex() + 1);
-              else if (menuPage == 11 && selectedMainItem == 16) {
-                menuSelection = radio.snapshot().modulation == RadioModulation::FM ? 0 : 10;
-              } else if (menuPage == 11 && selectedMainItem == 17) menuSelection = 6;
-              else if (menuPage == 11 && selectedMainItem == 15) menuSelection = 1;
+              else if (menuPage == 7) menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
+              else if (menuPage == 9) menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
+              else if (menuPage == 16) {
+                const RadioModulation currentModulation = radio.snapshot().modulation;
+                menuSelection = currentModulation == RadioModulation::USB ? 2 :
+                  (currentModulation == RadioModulation::LSB ? 3 : 1);
+              } else if (menuPage == 11 && selectedMainItem == 12) menuSelection = 1;
+              else if (menuPage == 11 && selectedMainItem == 13) menuSelection = 10;
+              else if (menuPage == 11 && selectedMainItem == 14) menuSelection = 6;
               else menuSelection = 0;
               Serial.printf("[MENU] opened selection page %u\n", static_cast<unsigned>(menuPage));
             }
         } else if (menuPage == 18) {
-          menuPage = 0;
-          menuSelection = 22;
+          menuPage = 46;
+          menuSelection = 6;
           Serial.println("[WEATHER] report closed");
         } else if (menuPage == 20) {
-          menuPage = 0;
-          menuSelection = 23;
+          menuPage = 46;
+          menuSelection = 7;
           Serial.println("[MOON] calendar closed");
-        } else if (menuPage == 13 && menuSelection == 0) {
+        } else if (menuPage == 13 && menuSelection == 2) {
           menuPage = 0;
-          menuSelection = 9;
-        } else if (menuPage == 13 && menuSelection == 1) {
+          menuSelection = 19;
+        } else if (menuPage == 13 && menuSelection == 0) {
           menuPage = 14;
           menuSelection = display.fmLayout() == 5 ? 5 : (display.fmLayout() == 4 ? 4 : (display.fmLayout() == 3 ? 3 : (display.fmLayout() == 2 ? 2 : 1)));
-        } else if (menuPage == 13 && menuSelection == 2) {
+        } else if (menuPage == 13 && menuSelection == 1) {
           menuPage = 15;
            menuSelection = display.amLayout() == 4 ? 2 : (display.amLayout() == 7 ? 3 : (display.amLayout() == 8 ? 4 : 1));
         } else if ((menuPage == 14 || menuPage == 15) && menuSelection == 0) {
           const bool returningFromFm = menuPage == 14;
-          menuPage = 5;
-          menuSelection = returningFromFm ? 5 : 6;
+          menuPage = 13;
+          menuSelection = returningFromFm ? 0 : 1;
         } else if (menuPage == 14 && menuSelection > 0) {
           const uint8_t layout = menuSelection == 1 ? 0 : (menuSelection == 2 ? 2 : (menuSelection == 3 ? 3 : (menuSelection == 4 ? 4 : 5)));
           display.setFmLayout(layout);
@@ -1225,7 +1248,7 @@ void loop() {
           closeMenuToRadio("theme selected");
         } else if (menuPage == 12 && menuSelection == 0) {
           menuPage = 0;
-          menuSelection = 6;
+          menuSelection = 4;
         } else if (menuPage == 27 && menuSelection == 0) {
           menuPage = 3;
           menuSelection = 7;
@@ -1261,7 +1284,7 @@ void loop() {
           menuSelection = 0;
         } else if (menuPage == 25 && menuSelection == 0) {
           menuPage = 0;
-          menuSelection = 13;
+          menuSelection = 9;
         } else if (menuPage == 25 && menuSelection >= 1 && menuSelection <= 7) {
           const uint8_t threshold = menuSelection == 1 ? 0 :
             (menuSelection <= 4 ? static_cast<uint8_t>(menuSelection * 10) :
@@ -1297,7 +1320,7 @@ void loop() {
           }
         } else if (menuPage == 11 && menuSelection == 0) {
           menuPage = 0;
-          menuSelection = 5;
+          menuSelection = 12;
         } else if (menuPage == 11 && menuSelection == 1) {
           if (radio.setAgcAutomatic(true)) {
             const bool saved = settingsStore.saveAgcAutomatic(true);
@@ -1357,7 +1380,7 @@ void loop() {
           menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
         } else if (menuPage == 9 && menuSelection == 0) {
           menuPage = 0;
-          menuSelection = 4;
+          menuSelection = 5;
         } else if (menuPage == 9 && menuSelection > 0) {
           if (radio.setStepChoice(static_cast<uint8_t>(menuSelection - 1))) {
             closeMenuToRadio("step size selected");
@@ -1367,7 +1390,7 @@ void loop() {
           menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
         } else if (menuPage == 7 && menuSelection == 0) {
           menuPage = 0;
-          menuSelection = 3;
+          menuSelection = 10;
         } else if (menuPage == 7 && menuSelection > 0) {
           if (radio.setBandwidthChoice(static_cast<uint8_t>(menuSelection - 1))) {
             if (radio.snapshot().modulation == RadioModulation::LSB || radio.snapshot().modulation == RadioModulation::USB) {
@@ -1407,8 +1430,8 @@ void loop() {
               memoryEditCursor=0; memoryEditActive=true;
             } else if(memories.save(selectedMemorySlot,radio.snapshot(),radio.currentBandIndex())) Serial.printf("[MEMORY] saved slot %u\n",static_cast<unsigned>(selectedMemorySlot+1));
           }
-          else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=11; }
-          else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=10; }
+          else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=7; }
+          else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=6; }
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
           else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=20; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
