@@ -1321,3 +1321,17 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 
 **Nutzeranforderung:** Das Senderlogo darf im RAM bleiben, solange das DAB-Layout aktiv ist und es benötigt wird. Beim Wechsel auf ein anderes Layout soll der nicht mehr benötigte RAM-/PSRAM-Block freigegeben werden. Ein ATS-Verhalten ohne Freigabe wird nicht blind übernommen; eine nachweislich bessere Mini_OS-Speicherlösung hat Vorrang.
 
+
+
+## MEM-08 Umsetzung – Logo-Speicher an Layoutlebenszyklus gebunden (2026-12-21)
+
+- [x] `StationLogoClient::setLayoutActive()` ergänzt: beim Verlassen des DAB-/FM-Standardlayouts wird der retained Logo-Puffer unter dem bestehenden Logo-Mutex freigegeben.
+- [x] Renderer-Schutz: die Freigabe wartet auf einen eventuell laufenden `lockLogo()`-Nutzer; ein gelockter Bildpointer wird nicht vorzeitig invalidiert.
+- [x] Lookup-Schutz: jeder Lookup erhält eine Generation. Nach einem Layoutwechsel darf ein älterer Worker sein Ergebnis nicht mehr in den RAM-Cache installieren.
+- [x] Re-Entry: beim Deaktivieren werden Request-Key und Retry-Zeit zurückgesetzt; beim erneuten Aktivieren kann das Logo erneut aus LittleFS oder online geladen werden.
+- [x] Main-Loop koppelt die Logo-Retention an FM-Standardlayout **und** FM-Modulation; Menüeinblendung allein gibt das Logo nicht frei.
+- [ ] Nutzer-Compile-Run nach dem Firmware-Commit auswerten.
+- [ ] Hardwaretest: DAB → anderes FM-Layout → DAB; zusätzlich DAB/FM → AM → FM, während ein Logo-Lookup läuft.
+- [ ] Heap-/PSRAM-Werte vor Logo, während Logo, nach Layoutwechsel und nach erneutem Eintritt vergleichen.
+
+**Sicherheitsgrenze:** Ein bereits laufender HTTP-Aufruf wird nicht gewaltsam beendet. Sein Ergebnis wird anhand der Generation verworfen; der Worker darf normal auslaufen. Decoder-Worker und AudioCapture bleiben unverändert.

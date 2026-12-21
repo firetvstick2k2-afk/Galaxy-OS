@@ -1529,6 +1529,13 @@ void loop() {
   performance.setWaterfallActive(waterfallVisible);
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;
+  static bool stationLogoLayoutActive = false;
+  const bool keepStationLogo = display.fmLayout() == 0 &&
+    currentSnapshot.modulation == RadioModulation::FM;
+  if (stationLogoLayoutActive != keepStationLogo) {
+    stationLogoClient.setLayoutActive(keepStationLogo);
+    stationLogoLayoutActive = keepStationLogo;
+  }
   char currentLogoKey[40] = {};
   if (currentSnapshot.piCode && currentSnapshot.frequencyKHz) {
     snprintf(currentLogoKey, sizeof(currentLogoKey), "%04X_%lu",

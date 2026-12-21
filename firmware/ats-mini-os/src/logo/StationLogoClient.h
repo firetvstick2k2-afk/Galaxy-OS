@@ -9,15 +9,18 @@ class StationLogoClient {
 public:
   bool begin();
   void update(const RadioSnapshot& state, bool wifiConnected);
+  void setLayoutActive(bool active);
   bool hasLocalLogo(const RadioSnapshot& state);
   bool lockLogo(const char* cacheKey, const uint8_t*& data, size_t& length, bool& isJpg);
   bool isLookupPending(const char* cacheKey) const;
   void unlockLogo();
 private:
   static void taskEntry(void* arg);
-  void runLookup(const RadioSnapshot& state);
-  bool storeLogoInRam(const String& logo, const char* key, const char* source);
+  void runLookup(const RadioSnapshot& state, uint32_t generation);
+  bool storeLogoInRam(const String& logo, const char* key, const char* source, uint32_t generation);
   volatile bool busy_ = false;
+  bool layoutActive_ = false;
+  uint32_t lookupGeneration_ = 0;
   bool haveRequested_ = false;
   char lastRequestKey_[40] = {};
   uint32_t lastAttemptMs_ = 0;

@@ -15,7 +15,7 @@
 namespace {
 constexpr size_t kMaxLogoBytes = 220000;
 constexpr size_t kMaxSearchBytes = 45000;
-struct LookupJob { StationLogoClient* self; RadioSnapshot state; };
+struct LookupJob { StationLogoClient* self; RadioSnapshot state; uint32_t generation; };
 String httpGet(const String& url, size_t maxBytes, int& status) {
   status = -1;
   WiFiClientSecure secure;
@@ -109,11 +109,37 @@ bool StationLogoClient::lockLogo(const char* key, const uint8_t*& data, size_t& 
   return true;
 }
 void StationLogoClient::unlockLogo() { if (logoMutex_) xSemaphoreGive(logoMutex_); }
-bool StationLogoClient::isLookupPending(const char* key) const {
-  return busy_ && key && key[0] && strcmp(lastRequestKey_, key) == 0;
+
+void StationLogoClient::setLayoutActive(bool active) {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, portMAX_DELAY) != pdTRUE) return;
+  if (layoutActive_ != active) {
+    layoutActive_ = active;
+    ++lookupGeneration_;
+    if (!active) {
+      if (logoData_) MemoryManager::deallocate(logoData_);
+      logoData_ = nullptr;
+      logoLength_ = 0;
+      logoIsJpg_ = false;
+      logoKey_[0] = 0;
+      haveRequested_ = false;
+      lastRequestKey_[0] = 0;
+      lastAttemptMs_ = 0;
+      Serial.println("[LOGO] layout inactive; retained RAM logo released");
+    } else {
+      Serial.println("[LOGO] DAB layout active; logo lookup enabled");
+    }
+  }
+  xSemaphoreGive(logoMutex_);
 }
 
-bool StationLogoClient::storeLogoInRam(const String& logo, const char* key, const char* source) {
+bool StationLogoClient::isLookupPending(const char* key) const {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return false;
+  const bool pending = busy_ && key && key[0] && strcmp(lastRequestKey_, key) == 0;
+  xSemaphoreGive(logoMutex_);
+  return pending;
+}
+
+bool StationLogoClient::storeLogoInRam(const String& logo, const char* key, const char* source, uint32_t generation) {
   const bool png=isPng(logo), jpg=isJpeg(logo);
   if ((!png && !jpg) || logo.length()==0 || logo.length()>kMaxLogoBytes) {
     Serial.printf("[LOGO] rejected non-PNG/JPEG image from %s\n", source ? source : "(unknown)");
@@ -123,8 +149,13 @@ bool StationLogoClient::storeLogoInRam(const String& logo, const char* key, cons
   if (!copy) copy=static_cast<uint8_t*>(MemoryManager::allocate(logo.length(), MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT, "StationLogo"));
   if (!copy) { Serial.println("[LOGO] not enough RAM for image"); return false; }
   memcpy(copy, logo.c_str(), logo.length());
-  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, portMAX_DELAY) != pdTRUE) {
     MemoryManager::deallocate(copy); return false;
+  }
+  if (!layoutActive_ || generation != lookupGeneration_) {
+    xSemaphoreGive(logoMutex_);
+    MemoryManager::deallocate(copy);
+    return false;
   }
   if (logoData_) MemoryManager::deallocate(logoData_);
   logoData_=copy; logoLength_=logo.length(); logoIsJpg_=jpg;
@@ -188,28 +219,53 @@ bool StationLogoClient::hasLocalLogo(const RadioSnapshot& state) {
 
 void StationLogoClient::update(const RadioSnapshot& state, bool wifiConnected) {
   (void)wifiConnected;
-  if (!state.piCode || busy_) return;
+  if (!state.piCode || !logoMutex_ ||
+      xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return;
+  if (!layoutActive_ || busy_) {
+    xSemaphoreGive(logoMutex_);
+    return;
+  }
   char key[40];
   snprintf(key,sizeof(key),"%04X_%lu",static_cast<unsigned>(state.piCode),static_cast<unsigned long>(state.frequencyKHz));
-  if (haveRequested_ && strcmp(lastRequestKey_,key)==0 && millis()-lastAttemptMs_<60000) return;
+  if (haveRequested_ && strcmp(lastRequestKey_,key)==0 && millis()-lastAttemptMs_<60000) {
+    xSemaphoreGive(logoMutex_);
+    return;
+  }
   strncpy(lastRequestKey_,key,sizeof(lastRequestKey_)-1); lastRequestKey_[sizeof(lastRequestKey_)-1]=0;
   haveRequested_=true; lastAttemptMs_=millis();
-  Serial.printf("[LOGO] lookup requested: PI=%04X frequency=%lu kHz LittleFS=%s\\n",
-    static_cast<unsigned>(state.piCode), static_cast<unsigned long>(state.frequencyKHz),
-    StorageDiscovery::ready() ? "ready" : "not-ready");
-  LookupJob* job=new(std::nothrow) LookupJob{this,state};
-  if (!job) return;
-  busy_=true;
-  if (xTaskCreate(taskEntry,"stationLogo",8192,job,1,nullptr)!=pdPASS) {
-    delete job; busy_=false; Serial.println("[LOGO] could not start lookup task");
+  LookupJob* job=new(std::nothrow) LookupJob{this,state,lookupGeneration_};
+  if (!job) {
+    xSemaphoreGive(logoMutex_);
+    return;
   }
+  busy_=true;
+  const BaseType_t created = xTaskCreate(taskEntry,"stationLogo",8192,job,1,nullptr);
+  if (created != pdPASS) {
+    delete job;
+    busy_=false;
+    Serial.println("[LOGO] could not start lookup task");
+  } else {
+    Serial.printf("[LOGO] lookup requested: PI=%04X frequency=%lu kHz LittleFS=%s\\n",
+      static_cast<unsigned>(state.piCode), static_cast<unsigned long>(state.frequencyKHz),
+      StorageDiscovery::ready() ? "ready" : "not-ready");
+  }
+  xSemaphoreGive(logoMutex_);
 }
 void StationLogoClient::taskEntry(void* arg) {
   LookupJob* job=static_cast<LookupJob*>(arg);
-  StationLogoClient* self=job->self; RadioSnapshot state=job->state; delete job;
-  self->runLookup(state); self->busy_=false; vTaskDelete(nullptr);
+  StationLogoClient* self=job->self; RadioSnapshot state=job->state;
+  const uint32_t generation=job->generation;
+  delete job;
+  self->runLookup(state,generation);
+  if (self->logoMutex_ && xSemaphoreTake(self->logoMutex_, portMAX_DELAY) == pdTRUE) {
+    self->busy_=false;
+    xSemaphoreGive(self->logoMutex_);
+  } else {
+    self->busy_=false;
+  }
+  vTaskDelete(nullptr);
 }
-void StationLogoClient::runLookup(const RadioSnapshot& state) {
+void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generation) {
   char key[40];
   snprintf(key,sizeof(key),"%04X_%lu",static_cast<unsigned>(state.piCode),static_cast<unsigned long>(state.frequencyKHz));
   const String pi=String(state.piCode,HEX); String piUpper=pi; piUpper.toUpperCase();
@@ -243,7 +299,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state) {
           }
           entry.close();
           directory.close();
-          if (storeLogoInRam(image, key, path.c_str())) {
+          if (storeLogoInRam(image, key, path.c_str(), generation)) {
             localLogoFound = true;
             Serial.printf("[LOGO] local PI match: %s\\n", path.c_str());
           }
@@ -282,13 +338,13 @@ void StationLogoClient::runLookup(const RadioSnapshot& state) {
       if (clean.length()<2) continue;
       const String url=String("https://tef.noobish.eu/logos/D/")+piUpper+"_"+clean+".png";
       int status=-1; String image=httpGet(url,kMaxLogoBytes,status);
-      if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str())) return;
+      if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str(),generation)) return;
     }
     const char* exts[]={".png",".jpg",".jpeg"};
     for (const char* ext : exts) {
       const String url=String("https://tef.noobish.eu/logos/D/")+piUpper+ext;
       int status=-1; String image=httpGet(url,kMaxLogoBytes,status);
-      if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str())) return;
+      if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str(),generation)) return;
     }
   }
   // Radio Browser fallback: query exact station name in Germany and only accept
@@ -312,7 +368,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state) {
     if (normalizeName(name)!=target || country!="DE" || favicon.length()<8) continue;
     if (!(favicon.startsWith("https://") || favicon.startsWith("http://"))) continue;
     int imageStatus=-1; String image=httpGet(favicon,kMaxLogoBytes,imageStatus);
-    if (imageStatus==HTTP_CODE_OK && storeLogoInRam(image,key,favicon.c_str())) return;
+    if (imageStatus==HTTP_CODE_OK && storeLogoInRam(image,key,favicon.c_str(),generation)) return;
   }
   Serial.printf("[LOGO] no exact PNG/JPEG favicon found for '%s' in Radio Browser\n",station.c_str());
 }

@@ -53,3 +53,13 @@ Nicht pauschal ATS Mini Dev kopieren. Für jeden Bereich beide Implementierungen
 ## Prüfstand
 
 Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Build/Actions/Flash gestartet und keine Hardwaremessung durchgeführt.
+
+
+## MEM-08 – Umsetzung im Mini_OS (2026-12-21)
+
+- [x] Mini_OS MemoryManager-Allokation beibehalten; kein Wechsel zu rohen Heap-Aufrufen aus ATS.
+- [x] Layoutwechsel-Freigabe in Mini_OS ergänzt, da sie im geprüften ATS-Logo-Client nicht vorhanden war.
+- [x] Laufende Lookups über Generationstoken gegen verspätete Installation nach Layoutwechsel abgesichert.
+- [x] Renderer-/Freigabe-Synchronisation über den vorhandenen Logo-Mutex beibehalten.
+- [x] DAB-Logo bleibt bei bloßem Öffnen eines Menüs erhalten; Freigabe bei anderem FM-Layout bzw. Wegwechsel von FM.
+- [ ] Build- und Hardwareverifikation.

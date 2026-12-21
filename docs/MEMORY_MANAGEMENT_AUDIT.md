@@ -242,3 +242,19 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - Keine Änderung an Decoder-Workern oder AudioCaptureService.
 
 **Status:** Vergleich und Anforderung dokumentiert; Quelländerung noch offen. ATS Mini Dev besitzt in den verglichenen Logo-Dateien ebenfalls keinen Layoutwechsel-Freigabepfad. Mini_OS soll hier gezielt besser werden, ohne das ATS-Logo-/Radioverhalten zu verlieren.
+
+
+## MEM-08 Umsetzung – StationLogoClient Layout-Retention
+
+**Geänderte Quellen:** `StationLogoClient.h/.cpp` und der zentrale Main-Loop in `ats-mini-os.ino`.
+
+- [x] Öffentliche Layout-Aktivierung ergänzt; Logo-Block wird beim Verlassen des FM-DAB-Standardlayouts unter dem bestehenden Mutex freigegeben.
+- [x] Renderer hält den Mutex während der Bildverwendung; Freigabe kann daher keinen noch verwendeten Bildpointer invalidieren.
+- [x] Generationstoken verhindert, dass ein Lookup, der vor dem Layoutwechsel gestartet wurde, nach der Freigabe einen neuen RAM-Block installiert.
+- [x] Deaktivierung setzt Request-Throttle zurück; Re-Entry ermöglicht einen neuen lokalen/Remote-Lookup.
+- [x] Logo bleibt beim bloßen Öffnen eines Menüs erhalten; die Retention endet nur bei anderem FM-Layout oder Wechsel weg von FM.
+- [ ] Compile-Ergebnis aus dem automatisch ausgelösten Workflow auswerten.
+- [ ] Gerätetest mit Layoutwechseln und parallelem Lookup durchführen.
+- [ ] Freien Heap, größten Block, PSRAM und MemoryManager-Modulbilanz messen.
+
+**Abgrenzung:** Keine Decoder-/AudioCapture-Datei geändert. ATS Mini Dev bleibt unverändert und wurde nur als Referenz gelesen.
