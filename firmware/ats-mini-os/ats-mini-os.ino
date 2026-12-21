@@ -145,7 +145,7 @@ static int8_t decoderCategoryForPage(uint8_t page) {
     ? static_cast<int8_t>(page - 30) : -1;
 }
 
-FileManager::Entry fmEntries[FileManager::MAX_ENTRIES];
+FileManager::Entry* fmEntries = nullptr;
 char fmPath[96] = "/";
 char fmMessage[40] = "LittleFS bereit";
 char fmSelectedPath[96] = "";
@@ -660,10 +660,43 @@ uint16_t nextSpectrumPeak(const ScanService& scan, uint16_t current, int8_t dire
   }
   return best;
 }
-void fmRefresh(){ fmCount=0; if(!FileManager::list(fmPath,fmEntries,FileManager::MAX_ENTRIES,fmCount)) snprintf(fmMessage,sizeof(fmMessage),"Ordner nicht lesbar"); }
 void fmMessageSet(const char* m){ strncpy(fmMessage,m,sizeof(fmMessage)-1); fmMessage[sizeof(fmMessage)-1]=0; }
+bool fmEnsureEntries(){
+  if(fmEntries) return true;
+  const size_t bytes = sizeof(FileManager::Entry) * FileManager::MAX_ENTRIES;
+  fmEntries = static_cast<FileManager::Entry*>(
+    MemoryManager::allocate(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, "FileManager"));
+  if(!fmEntries){
+    fmCount = 0;
+    fmMessageSet("Nicht genug RAM");
+    BootDiagnostics::printf("[FILE MANAGER][ALLOC_FAIL] entries=%u bytes=%u",
+      static_cast<unsigned>(FileManager::MAX_ENTRIES), static_cast<unsigned>(bytes));
+    return false;
+  }
+  BootDiagnostics::printf("[FILE MANAGER][ALLOC] entries=%u bytes=%u",
+    static_cast<unsigned>(FileManager::MAX_ENTRIES), static_cast<unsigned>(bytes));
+  return true;
+}
+void fmReleaseEntries(){
+  if(!fmEntries) return;
+  MemoryManager::deallocate(fmEntries);
+  fmEntries = nullptr;
+  fmCount = 0;
+  fmSelection = 0;
+  BootDiagnostics::write("[FILE MANAGER][RELEASE] entry table released");
+}
+void fmRefresh(){
+  fmCount = 0;
+  if(!fmEntries){ fmMessageSet("Nicht genug RAM"); return; }
+  if(!FileManager::list(fmPath,fmEntries,FileManager::MAX_ENTRIES,fmCount))
+    fmMessageSet("Ordner nicht lesbar");
+}
 void fmParent(){ if(strcmp(fmPath,"/")==0)return; char* p=strrchr(fmPath,47); if(p==fmPath)fmPath[1]=0; else if(p)*p=0; fmSelection=0; fmRefresh(); }
-void fmOpen(){ fmMode=0; fmSelection=0; fmActionSelection=0; fmMessageSet(""); fmRefresh(); menuPage=6; menuSelection=0; }
+void fmOpen(){
+  fmMode=0; fmSelection=0; fmActionSelection=0; fmMessageSet("");
+  menuPage=6; menuSelection=0;
+  if(fmEnsureEntries()) fmRefresh();
+}
 void fmChoose(uint8_t visual){ if(visual==0){ if(fmMode==3)return; fmParent(); return; } if(fmMode==0 && visual==fmCount+1){fmPendingAction=5;fmEditName[0]=0;fmEditCursor=0;fmMode=4;return;} if(fmMode==0 && visual==fmCount+2){if(atsSettingsReturnActive)returnFromAtsSettingsChild(0,21);else{menuOpen=false;menuPage=0;menuSelection=0;}fmMessageSet("Dateimanager beendet");return;} uint8_t i=visual-1; if(i>=fmCount)return; if(fmEntries[i].directory){strncpy(fmPath,fmEntries[i].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();} else {strncpy(fmSelectedPath,fmEntries[i].path,sizeof(fmSelectedPath)-1);fmSelectedPath[sizeof(fmSelectedPath)-1]=0;strncpy(fmSelectedName,fmEntries[i].name,sizeof(fmSelectedName)-1);fmSelectedName[sizeof(fmSelectedName)-1]=0;fmMode=1;fmActionSelection=0;} }
 }
 
@@ -1792,6 +1825,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
+  if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
   const uint32_t now=millis();
   if(now-lastStatusMs>=2000) {
