@@ -160,18 +160,21 @@ static const MenuEntryDefinition kSettingsStorageEntries[] = {
   {MenuId::SettingsStorage, MenuEntryId::SettingsStorageFileManager, CommandId::OpenFileManager, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DATEIMANAGER"},
   {MenuId::SettingsStorage, MenuEntryId::SettingsStorageBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
+};
 
 static const MenuEntryDefinition kSettingsSystemEntries[] = {
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemInfo, CommandId::OpenSystemInfo, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SYSTEMINFO"},
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
+};
 
 static const MenuEntryDefinition kSettingsConnectionEntries[] = {
   {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionWifiModes, CommandId::OpenWifiModes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "WLAN-MODI"},
   {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionNtp, CommandId::OpenNtpSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "ZEITSYNCHRONISATION (NTP)"},
   {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
+};
 
 static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
   {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioRssiSnr, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RSSI/SNR"},
@@ -179,11 +182,13 @@ static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
   {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioAttenuation, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DÄMPFUNG"},
   {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioReceptionBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
+};
 
 static const MenuEntryDefinition kSettingsDiagnosticsEntries[] = {
   {MenuId::SettingsDiagnostics, MenuEntryId::SettingsDiagnosticsBootLog, CommandId::ToggleBootLog, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BOOT-LOG"},
   {MenuId::SettingsDiagnostics, MenuEntryId::SettingsDiagnosticsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
+};
 
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {
