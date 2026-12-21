@@ -326,3 +326,63 @@ Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, nicht einfach fortlaufend
 - [ ] Nach der Umstrukturierung prüfen, dass keine alten direkten Hauptmenüpfade oder doppelten Einträge die ATS-Hierarchie umgehen.
 
 **Wichtig für die Umsetzung:** Erst Menübaum, Einordnung, Reihenfolge und Navigation herstellen; danach die bereits vorhandenen Mini_OS-Funktionen an die korrekten ATS-Menüpunkte anbinden. Keine Funktion stillschweigend löschen. Ein Eintrag, dessen Funktion noch nicht portiert/verfügbar ist, wird als offene Aufgabe dokumentiert und nicht durch einen falschen Menüpfad ersetzt.
+
+
+## 12. Zweite technische Inventur: ATS-Auswahl- und Dispatchpfade (2026-12-21)
+
+**Geprüfte Quellstände:** ATS `Menu_german.cpp.src` SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`; ATS `Menu.h` SHA `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`; ATS `ats-mini.ino` SHA `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`; Mini_OS `DisplayDriver.cpp` SHA `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`; Mini_OS `ats-mini-os.ino` SHA `09cd742f8b0793b518810ac32caf7943b8c424fb`.
+
+### 12.1 ATS-Menüauswahl und Untermenü-Aktionen
+
+| Menüebene / Auswahl | ATS-Verhalten beim Klick | Zielansicht / Rückweg |
+|---|---|---|
+| Hauptmenü → PROGRAMME | `clickMenu(MENU_PROGRAMMES)` setzt Programme-Index auf 0 und `currentCmd = CMD_PROGRAMMES` | Programme-Vollbildliste |
+| PROGRAMME → DECODER | `clickProgrammesMenu(0)` setzt Decoder-Index auf 0 und `CMD_DECODER_MENU` | Decoder-Vollbildliste |
+| PROGRAMME → RF-MONITOR | `clickProgrammesMenu(1)` setzt RF-Index auf 0 und `CMD_RF_MONITOR_MENU` | RF-Monitor-Vollbildliste |
+| PROGRAMME → CW TRAINER | `morseRemoteOpen()` | eigenständige Trainer-/Remoteansicht |
+| PROGRAMME → HF BANDMONITOR | `bandOpeningUiOpen()` | eigenständige Bandmonitoransicht |
+| PROGRAMME → FM-DX | `fmDxUiOpen()` | eigenständige FM-DX-Ansicht |
+| PROGRAMME → EiBi ON AIR | `eibiOnAirUiOpen()`; bei Erfolg `CMD_EIBI_ON_AIR` | eigenständige EiBi-Ansicht |
+| PROGRAMME → WETTERBERICHT | `weatherUiOpen()`; bei Erfolg `CMD_WEATHER` | eigenständige Wetteransicht |
+| PROGRAMME → MONDKALENDER | `moonUiOpen()`; bei Erfolg `CMD_MOON_CALENDAR` | eigenständige Mondansicht |
+| DECODER → DECODER-FREQUENZEN | `decoderFrequencyOpen()` | Frequenz-/Preset-Auswahl |
+| DECODER → CW-DECODER | `cwUiOpen()`; bei Erfolg `CMD_CW_DECODER` | CW-Decoderansicht |
+| DECODER → RTTY-DECODER | `rttyUiOpen(45.45f)`; bei Erfolg `CMD_RTTY_DECODER` | RTTY-Decoderansicht |
+| DECODER → FT8 ORIGINAL | `ftxUiOpen(FtxMode::FT8, FtxEngine::Original)` | bestehende FT8-Ansicht |
+| DECODER → FT8 WATERFALL | `amberwaveFtxUiOpen()` | separate Amberwave-FT8-Ansicht |
+| DECODER → NAVTEX | `navtexUiOpen()` | NAVTEX-Ansicht |
+| RF-MONITOR → RF-WATERFALL / SIGNALHISTORIE / BANDMONITOR | `rfMonitorOpen(...)` mit `RF_MONITOR_WATERFALL/HISTORY/BAND` | jeweilige RF-Monitoransicht |
+| Untermenü → ZURÜCK | Standard-/Default-Zweig setzt übergeordneten Command | Decoder → Programme; RF-Monitor → Programme; Programme → Hauptmenü |
+
+### 12.2 ATS-Eingabe- und Renderpfade
+
+- `doSideBar(cmd, enc, enca)` behandelt Encoder-Drehung. Die Listenindizes für Hauptmenü, Programme, RF-Monitor, Decoder und Spektrum werden separat mit `wrap_range(...)` aktualisiert.
+- `clickHandler(cmd, shortPress)` verteilt Klicks an die jeweils passende Menü-/Programmaktion. Das bestätigt: Menü-Command, ausgewählter Index und Zielprogramm sind getrennte Zustände.
+- `drawFullScreenMenu(cmd)` zeichnet Hauptmenü, Einstellungen, Programme, Decoder, RF-Monitor und Spektrum als getrennte Vollbildlisten mit eigenem Index und Titel.
+- `drawSideBar(cmd, ...)` zeichnet die Radio-/Einstellungsseitenleiste; die einzelnen Radio- und Settings-Commands haben spezialisierte Renderer.
+- `drawRadioMenuPopup(cmd)` ist eine weitere, eigenständige Popup-Ansicht für Radio-Parameter.
+- ATS-Hauptloop routet Encoder-Ereignisse abhängig von `currentCmd`; nicht jeder Command läuft durch dieselbe generische Menüaktion.
+
+### 12.3 Mini_OS-Gegenbefund
+
+Die aktuelle Mini_OS-Renderdatei verwendet `drawMenu(page, selection, ...)` mit numerischen Seiten-IDs. In der geprüften Version sind unter anderem folgende Seiten erkennbar: 0 Hauptmenü, 1 Audio/Lautstärke, 2 Anzeige, 3 Radio, 4 WLAN, 5 Einstellungen, 6 Dateimanager, 7 Bandbreite, 8 Bandwahl, 9 Schrittweite, 10 Themen, 11 Empfang, 12 BFO, 13 Layoutgruppe, 14 FM-Layouts, 15 AM-Layouts, 16 Modulation, 17 CPU-Profil, 18 Wetter-Spezialseite, 19 Frequenz-Keypad, 20 Mond-Spezialseite, 21 CW-Decoder, 22 Speicher, 23 Scanner, 24 Suche/Seeker, 25 RX/FM-Optionen, 26 Decoder-Kategorien und 27 DSP-Patch.
+
+- Mini_OS-Hauptmenü in `mainItems[]` hat aktuell 24 Einträge, beginnend mit Zurück und Decoder-Frequenzen; Wetterbericht und Mondkalender stehen direkt darin.
+- ATS-Hauptmenü hat 23 Einträge, beginnend mit LAUTSTÄRKE; PROGRAMME, UI LAYOUTS, VHF SPEKTRUM, ALL BAND SPEKTRUM und EINSTELLUNGEN haben die ATS-Positionen.
+- Mini_OS hat derzeit Decoder-Kategorien als Seite 26, aber keine entsprechende ATS-Programme→Decoder-Menüebene in der sichtbaren `drawMenu`-Struktur.
+- Wetter und Mond sind in Mini_OS derzeit direkte Spezialseiten (18/20); sie müssen künftig über PROGRAMME geöffnet werden, ohne ihre spezialisierten Renderer/Funktionen zu verlieren.
+- Die vorhandenen Mini_OS-Radio-Untermenüs sind funktional bereits differenziert. Sie sollen nicht gelöscht, sondern nach dem ATS-Menübaum an die passenden Radio-/Einstellungsaktionen angebunden werden.
+
+### 12.4 Konsequenzen für die Migration
+
+- [x] ATS-Programme-Menüaktionen und eigenständige Zielansichten anhand der konkreten Handler verifiziert.
+- [x] Decoder-Menüaktionen und die Reihenfolge der sieben Einträge anhand `clickDecoderMenu()` verifiziert.
+- [x] RF-Monitor-Untermenüaktionen anhand `clickHandler()` verifiziert.
+- [x] Mini_OS-Sonderseiten für Wetter und Mond als wiederverwendbare Ansichten identifiziert.
+- [ ] Gemeinsames Mini_OS-Menümodell für ATS-Listen, Popup-/Sidebar-Aktionen und Spezialseiten entwerfen.
+- [ ] Vollständige Settings-Command-zu-Handler-Matrix erstellen, einschließlich aller nicht verfügbaren Mini_OS-Entsprechungen.
+- [ ] Alle übrigen Radio-Commands und Popup-Renderer vollständig den Mini_OS-Services zuordnen.
+- [ ] Encoder-ShortPress-/LongPress- und Zurückverhalten für jeden Menütyp einzeln abgleichen.
+- [ ] Erst nach abgeschlossener Matrix mit dem eigentlichen Menü-Codeumbau beginnen.
+
+**Status:** Zweite statische Quellinventur; keine Firmwaredatei geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
