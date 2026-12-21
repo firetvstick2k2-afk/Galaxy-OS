@@ -288,3 +288,15 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Dokumentation korrigiert, damit der Renderer nicht fälschlich als nicht vorhanden oder gefahrlos löschbar gilt.
 - [ ] Vor einer späteren Bereinigung alle Aufruf-/Referenzpfade der Legacy-FM-Panorama-Ansicht prüfen.
 
+
+## Achter Schritt – typisierte Menü-IDs vorbereitet (2026-12-21)
+
+- [x] Vollständige Spezifikation und die Menü-Matrix erneut gegen den aktuellen Branch-Stand geprüft.
+- [x] Deklarativen Header firmware/ats-mini-os/src/menus/MenuModelIds.h mit getrennten MenuId, MenuEntryId, CommandId, MenuEntryKind, ViewKind und Availability-IDs angelegt.
+- [x] ATS-Menüreihenfolge und die 22 Settings-Einträge erhalten stabile Eintrags-IDs.
+- [x] Fehlende Ports sind als vorbereitete IDs markiert; sie gelten ausdrücklich nicht als implementiert.
+- [ ] Menüdefinitionstabellen und Verfügbarkeitsstatus aus der ATS-Matrix ableiten.
+- [ ] Legacy-Adapter für die vorhandenen numerischen Seiten und Sonder-Exitpfade entwerfen.
+- [ ] Erst danach Controller/Router und Renderer in getrennten kleinen Änderungen integrieren.
+
+**Grenze dieses Schritts:** Die neue Header-Datei ist noch nicht eingebunden; bestehende Laufzeitpfade und Firmwaredateien bleiben unverändert. Keine Actions, Builds, Flash- oder Hardwaretests.
