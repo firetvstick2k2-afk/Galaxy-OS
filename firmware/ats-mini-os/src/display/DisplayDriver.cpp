@@ -1,5 +1,6 @@
 #include "DisplayDriver.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
+#include "../digital/ftx/DecoderMenuUi.h"
 #include <esp_attr.h>
 #include "ThemeManager.h"
 // #include "DisplayLayoutAM.h"  // Legacy LW/MW/KW layout disabled; retained as source only.
@@ -956,6 +957,31 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
 }
 
 template <typename Canvas>
+
+template <typename Canvas>
+void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* service,
+                          bool wifiOff, bool utcSynced) {
+  static const char* const labels[] = {
+    "FT8 - ORIGINAL ENGINE",
+    "FT8 - EXPERIMENTAL",
+    "FT4 - ORIGINAL ENGINE"
+  };
+  static const char* const values[] = {"FT8", "FT8", "FT4"};
+  char status[56] = {};
+  if (service && service->active()) {
+    snprintf(status, sizeof(status), "RUNNING: %s / %s",
+      service->mode() == FtxMode::FT4 ? "FT4" : "FT8",
+      service->engine() == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL");
+  } else if (!wifiOff) {
+    strncpy(status, "TURN WIFI / ACCESS POINT OFF", sizeof(status)-1);
+  } else if (!utcSynced) {
+    strncpy(status, "UTC TIME NOT SYNCHRONIZED", sizeof(status)-1);
+  } else {
+    strncpy(status, "READY - SELECT DECODER", sizeof(status)-1);
+  }
+  DecoderMenuUi::draw(c, "FTX DECODER", labels, values, 3,
+    static_cast<uint8_t>(selection % 3), "ROTATE: SELECT", "CLICK: START", status);
+}
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
                        bool wifiOff, bool utcSynced, uint8_t viewSelection) {
   if (!service || !service->active() || viewSelection == 0) {
@@ -964,6 +990,12 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
          service->engine() == FtxEngine::Experimental ? 1 : 0)
       : 0;
     drawFtxDecoderPage(c, state, selection, service, wifiOff, utcSynced);
+    c.fillRect(8,156,304,14,0x0008);
+    c.setTextDatum(MC_DATUM);
+    c.setFont(&lgfx::fonts::Font0);
+    c.setTextColor(0x07E0,0x0008);
+    c.drawString("ROTATE: VIEW   CLICK: ENGINE/MODE   LONG: EXIT",160,163);
+    c.setTextDatum(TL_DATUM);
     return;
   }
   static AmberwaveFtxPresentation presentation;
@@ -1073,7 +1105,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage>=30 && menuPage<=40){const uint8_t category=static_cast<uint8_t>(menuPage-30);if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,category,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,category,menuSelection);}return;}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
-    if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxDecoderPage(sprite_,s,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxDecoderPage(device_,s,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);}return;}
+    if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);}return;}
     if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);}return;}
     if(menuPage==19 && keypadView){if(useSprite_){sprite_.fillSprite(BLACK);drawFrequencyKeypad(sprite_,*keypadView);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFrequencyKeypad(device_,*keypadView);}return;}
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
