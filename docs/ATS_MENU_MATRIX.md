@@ -697,3 +697,34 @@ Detaillierte Bestandsmatrix: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [x] CW-Decoder als PortPending geführt, bis der ATS-Port vollständig ist.
 
 Bei erfolgreichem Abschluss einer Portierung wird der Stern entfernt und der Eintrag erst dann als Implemented geführt. ATS-Menüreihenfolge und Anzahl bleiben unverändert.
+
+
+## Runtime-Stand 2026-12-21 – erste ATS-Menüpfade
+
+Hauptmenü (23 Einträge): Reihenfolge und Auswahlzahl entsprechen jetzt der ATS-Referenz. Die Menüaktionen verwenden eine explizite Zielseiten-Tabelle; Arraypositionen werden nicht als dauerhafte IDs ausgegeben.
+
+PROGRAMME (9):
+1. DECODER → DECODER-Menü
+2. RF-MONITOR → RF-MONITOR-Menü
+3. CW TRAINER * → PortPending
+4. HF BANDMONITOR * → PortPending
+5. FM-DX * → PortPending
+6. EiBi ON AIR * → PortPending
+7. WETTERBERICHT → bestehende Wetterseite
+8. MONDKALENDER → bestehende Kalenderseite
+9. ZURÜCK → Hauptmenü
+
+DECODER (7):
+1. ZURÜCK → PROGRAMME
+2. DECODER-FREQUENZEN → bestehende Decoder-Frequenzkategorien
+3. CW-DECODER * → PortPending
+4. RTTY-DECODER * → PortPending
+5. FT8 ORIGINAL → vorhandener Original-Engine-Flow
+6. FT8 WATERFALL (AMBERWAVE) → vorhandener Amberwave-/Experimental-Engine-Flow
+7. NAVTEX * → PortPending
+
+RF-MONITOR (4): RF-WATERFALL *, SIGNALHISTORIE * und BANDMONITOR * bleiben PortPending; ZURÜCK führt nach PROGRAMME.
+
+Hauptmenü-Adapter: Lautstärke→Legacy-Seite 1, Keypad→19, Band→8, Modulation→16, BFO→12, Steps→9, Suche→24, Scannen→23, Speicher→22, Rauschsperre→25, Bandbreite→7, AGC/Dämpfung→11, Auto-Lautstärke→AVC-Auswahl auf Seite 11, Soft-Mute→Soft-Mute-Auswahl auf Seite 11, UI LAYOUTS→13, PROGRAMME→46, EINSTELLUNGEN→bestehende Einstellungsseite 5. FREQUENZ-LINE, DUAL RX, VFO A/B, VHF SPEKTRUM und ALL BAND SPEKTRUM sind weiterhin nicht als ATS-Funktionen portiert und werden nicht gestartet.
+
+Offen: Die ATS-Einstellungsstruktur mit 22 Einträgen ist noch nicht zur Laufzeit eingebunden. Radio-Sidebar-/Popup-Verhalten und vollständige ATS-Handler-Parität sind ebenfalls offen.
