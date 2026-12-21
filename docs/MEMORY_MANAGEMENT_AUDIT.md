@@ -371,7 +371,7 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 - ATS setzt 3-Sekunden-Timeouts, Mini_OS 8 Sekunden. Die ATS-Warte-/Completion-Semantik ist der relevante übernehmbare Mechanismus; die Timeout-Differenz bleibt eine separate Verfügbarkeitsentscheidung.
 - ATS enthält im geprüften Referenzbaum keinen NewsService. Für News muss Mini_OS eine eigene Completion-Synchronisation analog zum Prinzip des WeatherService entwickeln.
 
-**Entwurfsrichtung, noch nicht implementiert:** WLAN darf erst abgeschaltet werden, wenn beide Nicht-Decoder-Worker ihre Netzwerk-/Parserressourcen freigegeben und Completion signalisiert haben. Keine erzwungene Task-Löschung und keine Änderung an Decoder/AudioCapture.
+**Historische Entwurfsrichtung vor Umsetzung:** WLAN sollte erst nach Completion beider Nicht-Decoder-Worker abgeschaltet werden. Diese Synchronisation wurde im nachfolgenden MEM-10-Implementierungsabschnitt umgesetzt. Keine erzwungene Task-Löschung und keine Änderung an Decoder/AudioCapture.
 
 
 ### MEM-10 – Completion-Synchronisation umgesetzt (2026-12-21)
