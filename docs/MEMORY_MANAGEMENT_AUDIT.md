@@ -356,7 +356,7 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 - [ ] Race-Fälle und Resume-Wiederanlauf spezifizieren.
 - [ ] Hardwaretest mit wiederholtem Suspend/Resume während aktiver Abrufe.
 
-**Status:** Auditbefund, keine Codeänderung. Kein belegter Laufzeitfehler; der Ablauf muss vor einer Änderung vollständig bewertet werden. Decoder-Worker und AudioCapture bleiben ausgeschlossen.
+**Historischer Auditbefund vor Umsetzung:** Kein belegter Laufzeitfehler. Die fehlende Completion-Barriere wurde anschließend im MEM-10-Implementierungsschritt behoben. Decoder-Worker und AudioCapture blieben ausgeschlossen.
 
 ### MEM-09 Compile-Nachweis
 
@@ -372,3 +372,26 @@ Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino
 - ATS enthält im geprüften Referenzbaum keinen NewsService. Für News muss Mini_OS eine eigene Completion-Synchronisation analog zum Prinzip des WeatherService entwickeln.
 
 **Entwurfsrichtung, noch nicht implementiert:** WLAN darf erst abgeschaltet werden, wenn beide Nicht-Decoder-Worker ihre Netzwerk-/Parserressourcen freigegeben und Completion signalisiert haben. Keine erzwungene Task-Löschung und keine Änderung an Decoder/AudioCapture.
+
+
+### MEM-10 – Completion-Synchronisation umgesetzt (2026-12-21)
+
+- Weather verwendet jetzt ein Binary-Semaphore pro Worker-Lauf. `taskLoop()` kehrt bei Stopwunsch zurück; erst `taskEntry()` signalisiert die Completion. `waitForStop()` räumt Task-Handle und Semaphore erst nach dem Signal auf.
+- Weather prüft den Stopwunsch vor jedem Request, nach HTTP-GET und nach dem begrenzten Body-Transfer. Ein Stop während einer API-Phase verhindert die nachfolgenden Geocoding-/Current-/Forecast-Requests.
+- News verwendet ein persistentes Binary-Semaphore für seinen einzelnen globalen Worker. Das Completion-Signal wird nach dem Schließen des HTTP-Clients und dem Verlassen des Parserpfads gesendet. Der Worker wird nicht von außen gelöscht.
+- News prüft den Stopwunsch vor/nach DNS, vor/nach HTTP-GET sowie in der Streamparser-Schleife. Ein gerade blockierender DNS-/Socketaufruf wird nicht gewaltsam unterbrochen; der Worker beendet sich kooperativ nach Rückkehr.
+- `WifiClient::stopDataWorkers()` sendet zuerst beiden Workern den Stopwunsch und wartet erst anschließend auf beide Completion-Signale. Damit laufen die beiden Worker parallel aus und nicht nacheinander.
+- `WifiClient::suspend()` schaltet WLAN/Webserver/mDNS erst nach dieser Completion-Barriere ab.
+- Die Stop-/Wait-API bleibt synchron und wird aus dem zentralen WifiClient-/Main-Loop-Aufrufkontext verwendet. Decoder- und AudioCapture-Worker sind nicht Teil dieser Synchronisation und wurden nicht verändert.
+
+### Verifikation und Restrisiken
+
+- [x] Completion-Semaphore für Weather und News integriert.
+- [x] Kooperative Stop-Prüfungen an Netzwerk-/Parsergrenzen ergänzt.
+- [x] Beide Stopwünsche vor dem Warten ausgelöst.
+- [x] Kein externes `vTaskDelete()`; Worker geben ihre Ressourcen regulär frei und löschen sich selbst.
+- [ ] Automatischen Compile-Workflow für die MEM-10-Quelländerungen prüfen.
+- [ ] Hardwaretest mit Stop während DNS, TLS-Handshake, HTTP-GET, Body-Transfer und RSS-Streamparser.
+- [ ] Resume-Test: Worker nach WLAN-Neustart erneut starten und keine doppelten News-Tasks erzeugen.
+
+**Timeouts:** Weather: HTTPClient-Connect-Standard 5.000 ms im Core 3.3.12, Read-Timeout 8.000 ms. News: Connect 5.000 ms, Read 5.000 ms. Die Arduino-API `WiFi.hostByName()` bietet hier keinen eigenen Timeout-Parameter; die DNS-Auflösung folgt dem internen lwIP-Resolver. Die Completion-Wartephase bleibt deshalb bewusst `portMAX_DELAY`: WLAN wird nicht abgeschaltet, solange ein Worker noch Netzwerkressourcen verwendet. Die reale DNS-Abbruchlatenz muss auf Hardware geprüft werden.
