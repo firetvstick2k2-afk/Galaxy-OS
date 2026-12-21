@@ -324,3 +324,16 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Erst nach diesem Review Menüdefinitionen mit Laufzeitcontroller und Dispatcher verbinden.
 
 **Grenze dieses Schritts:** Zwei neue deklarative Header-Dateien insgesamt; keine bestehenden Laufzeitdateien geändert, keine Laufzeitintegration, keine Actions/Builds/Flash/Hardwaretests.
+
+
+## Zehnter Schritt – Legacy-Adapter-Inventur dokumentiert (2026-12-21)
+
+- [x] Neue Datei `docs/LEGACY_MENU_ADAPTER_MATRIX.md` erstellt.
+- [x] Legacy-Seiten 0–45 und die alte Hauptmenü-Zielseitentabelle erfasst.
+- [x] Rotation, Short-Press und Long-Press mit den wichtigen Sonderfällen dokumentiert.
+- [x] CW-/FT8-/FileManager-/Scanner-/Seek-Sessiongrenzen und Rückkehr-/Restore-Anforderungen festgehalten.
+- [x] Page 29, Page 15 und MenuSSB-/BFO-Page-12 als offene technische Risiken festgehalten.
+- [x] FREQUENZ-LINE auf PortPending korrigiert; Keypad ist kein Ersatz.
+- [ ] Page-15-Auswahlanzahl und Page-12/MenuSSB-Überlappung auflösen.
+- [ ] Verbleibende Radio-Command-/Popup-/Exitpfade vollständig prüfen.
+- [ ] Legacy-Adapter und Parent-/Back-Stack erst nach vollständigem Review festlegen.
