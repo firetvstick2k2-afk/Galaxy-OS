@@ -352,3 +352,19 @@ Mini_OS:
 - DisplayDriver.cpp Blob-SHA c10683239e7d8547cff0df253bac98e6049135d0
 
 Workflow-Status zum Dokumentationszeitpunkt: Runs #124–#126 erfolgreich; #127–#130 noch in Arbeit. Kein manuelles Dispatch, kein Flash und kein Hardwaretest.
+
+
+## 2026-12-21 – Runtime-Pilot 4: Radio- und Settings-Popups
+
+- [x] RadioMenuPopup-Adapter für Band, Bandbreite, Steps, AGC/Soft-Mute/AVC, BFO, Modulation und Receiver-Optionen.
+- [x] SettingsPopup-Adapter für WLAN, Themes, CPU-Profil und DSP-Patches.
+- [x] Bandgrenzen und aktuelle Frequenz im Band-Popup.
+- [x] Aktive WLAN-/Theme-Auswahl markiert.
+- [ ] ATS-RadioSidebar während des normalen Empfangs fehlt noch.
+- [ ] Popup-Livewerte und vollständige Encoder-/Klick-Interaktion weiter angleichen.
+- [ ] ProgramScreen/SpecialFlow-Parität weiter vervollständigen.
+
+Mini_OS Commit 55b2e261d639a4d734ca228e6540096e2b4b9e70 – Radio- und Settings-Popup-Adapter.
+DisplayDriver.cpp Blob-SHA 70fdf0c43c3b50527b891135f58ff2ec3f956907.
+
+ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. Workflow-Runs #124–#126 sind erfolgreich; #127–#131 sind zum Zeitpunkt dieses Eintrags noch in Arbeit. Kein manuelles Dispatch und kein Hardwaretest.
