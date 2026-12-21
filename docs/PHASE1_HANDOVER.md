@@ -165,3 +165,14 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [ ] Restliche globale Konstruktoren und alle indirekten Mini_OS-Treiber-/Bibliotheksressourcen weiter prüfen.
 
 **Details:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
+
+
+## DualBoot-Architektur – 16 MB physisch / 2 × 8 MB Firmware (2026-12-21)
+
+- [x] Nutzererklärung dokumentiert: DualBoot-Manager ermöglicht zwei parallel installierte Firmwares auf 16 MB physischem Flash.
+- [x] Pro Firmware gilt strikt 8 MB Slotgröße.
+- [x] Workflow-Compile-FQBN und `flash_args`-Validierung auf 8 MB gesetzt.
+- [ ] Bootmanager, Partitionstabelle, Offsets und tatsächliche Slotgrenzen konkret prüfen.
+- [ ] Bei manuellem Build Imagegröße und Flash-Kommandos gegen beide 8-MB-Slots validieren.
+- [ ] Kein Schreib-/Erase-Vorgang darf den jeweils anderen Firmware-Slot beeinträchtigen.
+
