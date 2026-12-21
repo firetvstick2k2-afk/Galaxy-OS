@@ -151,7 +151,16 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] News snapshot storage is now allocated on demand by `NewsService::begin()`, tracked as internal 8-bit RAM under module `NewsSnapshot`; no snapshot buffer is embedded in the global service object during normal boot.
 - [x] Snapshot storage is retained across worker stops to preserve the last valid headlines; it is released if a newly allocated snapshot cannot be followed by successful task creation.
 - [x] Empty snapshot behavior is defined before allocation; reads return a default empty/stale value.
-- [ ] Verify the newest automatic Actions run for commits `7106037`, `6e56f71` and `05990ea`; the latest run is #143 and was still in progress at the time of this documentation update.
+- [x] Verified Run #143 for commit `05990ea3125d831420c4c868f8586d2128ed7b88` completed successfully; Run #142 also succeeded and #141 was a failed intermediate attempt. https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50899840083
 - [ ] Hardware validation remains gated on completion of the remaining non-decoder startup/memory audit and successful compile verification.
 
 **Scope guard:** No decoder/audio, FTX/CW/RTTY, DSP, FFT/waterfall, task stack, queue, PSRAM, partition, bootloader or recovery implementation was changed.
+
+## 12. MEM-16 – Worker stack high-water diagnostics
+
+- [x] Added per-task high-water diagnostics to News, Weather and StationLogo after actual work and at cooperative stop where applicable.
+- [x] Readings are taken from within the relevant task context. Raw units are logged without assuming byte/word conversion.
+- [x] Decoder/audio/DSP/FFT/waterfall workers remain excluded.
+- [ ] Verify the newest automatic Actions run for commits `521f309`, `02b95ef` and `2ab0354`; do not start a workflow manually.
+- [ ] Device measurements and task-stack interpretation remain required before any stack-size adjustment.
+- [ ] Hardware validation remains gated on completion of the remaining non-decoder startup/memory audit and successful compile verification.
