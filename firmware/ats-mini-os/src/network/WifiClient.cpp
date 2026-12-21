@@ -29,7 +29,7 @@ void registerWifiPowerEvents() {
 
 void WifiClient::setNewsService(NewsService* service) {
   newsService_ = service;
-  if (newsService_) newsService_->setConfiguration(newsConfig_);
+  if (newsService_ && preferencesReady_) loadNewsConfig();
 }
 
 void WifiClient::setWeatherService(WeatherService* service) {
@@ -59,12 +59,11 @@ void WifiClient::begin() {
     loadNetworks();
     wifiScanHidden_ = preferences_.getBool("wifiscanhidden", false);
     tcpRemoteEnabled_ = preferences_.getBool("tcpon", false);
-    loadNewsConfig();
     const uint8_t savedMode = preferences_.getUChar("wmode", static_cast<uint8_t>(Mode::AP_CONNECT));
     mode_ = savedMode <= static_cast<uint8_t>(Mode::SYNC_ONLY)
       ? static_cast<Mode>(savedMode) : Mode::AP_CONNECT;
   }
-  if (newsService_) newsService_->setConfiguration(newsConfig_);
+  loadNewsConfig();
   // Keep the radio offline at boot. The saved operating mode is applied
   // only when a layout or an online feature explicitly requests networking.
   started_ = false;
@@ -275,20 +274,24 @@ bool WifiClient::saveNetworks() {
 
 
 void WifiClient::loadNewsConfig() {
-  if (!preferencesReady_) return;
-  newsConfig_.enabled = preferences_.getBool("newson", true);
-  newsConfig_.refreshMinutes = preferences_.getUShort("nmin", 1);
-  if (newsConfig_.refreshMinutes < 1 || newsConfig_.refreshMinutes > 1440)
-    newsConfig_.refreshMinutes = 1;
-  for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
-    char key[8];
-    snprintf(key, sizeof(key), "nurl%u", static_cast<unsigned>(i + 1));
-    String url = preferences_.getString(key, "");
-    url.toCharArray(newsConfig_.urls[i], sizeof(newsConfig_.urls[i]));
-    if (!NewsService::validFeedUrl(newsConfig_.urls[i]))
-      newsConfig_.urls[i][0] = '\0';
+  NewsService::Configuration config{};
+  if (preferencesReady_) {
+    config.enabled = preferences_.getBool("newson", true);
+    config.refreshMinutes = preferences_.getUShort("nmin", 1);
+    if (config.refreshMinutes < 1 || config.refreshMinutes > 1440)
+      config.refreshMinutes = 1;
+    for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
+      char key[8];
+      snprintf(key, sizeof(key), "nurl%u", static_cast<unsigned>(i + 1));
+      String url = preferences_.getString(key, "");
+      url.toCharArray(config.urls[i], sizeof(config.urls[i]));
+      if (!NewsService::validFeedUrl(config.urls[i]))
+        config.urls[i][0] = '\0';
+    }
+    if (!config.urls[0][0])
+      strlcpy(config.urls[0], "https://www.n-tv.de/rss", sizeof(config.urls[0]));
   }
-  if (!newsConfig_.urls[0][0]) strlcpy(newsConfig_.urls[0], "https://www.n-tv.de/rss", sizeof(newsConfig_.urls[0]));
+  if (newsService_) newsService_->setConfiguration(config);
 }
 
 void WifiClient::startWebServer() {
@@ -324,6 +327,8 @@ String WifiClient::htmlEscape(const String& value) {
 }
 
 void WifiClient::handleRoot() {
+  const NewsService::Configuration newsConfig = newsService_
+    ? newsService_->configuration() : NewsService::Configuration{};
   String page;
   page.reserve(6500);
   page += F("<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -350,10 +355,10 @@ void WifiClient::handleRoot() {
   }
   page += F("<section><h2>News-Ticker</h2><p>Eigene RSS- oder Atom-Feeds eintragen. Aktualisierung nur bei aktiver WLAN-Internetverbindung.</p>");
   page += F("<form id='news' method='post' action='/news/save'><label><input style='width:auto' type='checkbox' name='newson' value='1'");
-  if (newsConfig_.enabled) page += F(" checked");
+  if (newsConfig.enabled) page += F(" checked");
   page += F("> News-Ticker aktivieren</label>");
   page += F("<label>Aktualisierungsintervall (1–1440 Minuten)</label><input type='number' name='nmin' min='1' max='1440' step='1' required value='");
-  page += String(newsConfig_.refreshMinutes);
+  page += String(newsConfig.refreshMinutes);
   page += F("'>");
   for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
     page += F("<label>RSS-/Atom-Feed ");
@@ -361,7 +366,7 @@ void WifiClient::handleRoot() {
     page += F("</label><input type='url' name='nurl");
     page += String(i + 1);
     page += F("' maxlength='191' placeholder='https://example.org/feed.xml' value='");
-    page += htmlEscape(String(newsConfig_.urls[i]));
+    page += htmlEscape(String(newsConfig.urls[i]));
     page += F("'>");
   }
   page += F("<button type='submit'>News-Einstellungen speichern</button></form></section>");
@@ -463,8 +468,7 @@ void WifiClient::handleNewsSave() {
     server_.send(500, "text/plain; charset=utf-8", "News-Einstellungen konnten nicht vollständig gespeichert werden.");
     return;
   }
-  newsConfig_ = next;
-  if (newsService_) newsService_->setConfiguration(newsConfig_);
+  if (newsService_) newsService_->setConfiguration(next);
   server_.send(200, "text/html; charset=utf-8",
     "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>News-Einstellungen gespeichert.</p>");
 }
