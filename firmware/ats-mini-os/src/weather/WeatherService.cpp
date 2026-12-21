@@ -129,7 +129,7 @@ bool WeatherService::begin() {
   Snapshot initial;
   publish(initial);
   const BaseType_t created = xTaskCreatePinnedToCore(taskEntry, "WeatherWorker", 12288, this, 1, &taskHandle_, 0);
-  BootDiagnostics::printf("[WEATHER] worker task %s; postal_code='%s'\\n",
+  BootDiagnostics::printf("[WEATHER] worker task %s; postal_code='%s'\n",
     created == pdPASS ? "created" : "creation failed", postalCode_);
   if (created != pdPASS) {
     taskHandle_ = nullptr;
@@ -301,6 +301,10 @@ bool WeatherService::fetchJson(const String& url, String& body) {
     BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\n", requestType);
     return false;
   }
+  if (stopRequested_) {
+    http.end();
+    return false;
+  }
 
   const int status = http.GET();
   if (stopRequested_) {
@@ -318,6 +322,11 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   const int length = http.getSize();
   if (length > static_cast<int>(kMaxJsonBytes)) {
     BootDiagnostics::printf("[WEATHER] JSON too large: %d bytes\n", length);
+    http.end();
+    return false;
+  }
+
+  if (stopRequested_) {
     http.end();
     return false;
   }
