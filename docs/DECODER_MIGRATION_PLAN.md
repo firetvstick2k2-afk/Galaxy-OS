@@ -122,10 +122,10 @@ Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisheri
 ## Amberwave Actions – Controller-Mapping (2026-12-21)
 
 - [x] ATS-Referenz-Controller vollständig gelesen und Bedienfunktionen inventarisiert.
-- [x] Mini_OS besitzt bereits Renderseiten für Actions/Presets/Volume/QTH, aber noch keinen verdrahteten Zustandscontroller.
-- [ ] Mini_OS-FtxUiController mit Encoder-Navigation und klaren Zuständen erstellen.
-- [ ] FT8-/FT4-Preset-Vorschau und Abbruch-Wiederherstellung über RadioCore implementieren.
-- [ ] QTH-Editor/Validierung/Persistenz und Lautstärke-/Audiozustand portieren.
+- [x] Actions-/Preset-/Volume-/QTH-Seiten direkt im Sketch-Loop verdrahtet; kein separater `FtxUiController` als eigenständige Klasse erforderlich.
+- [x] FT8-/FT4-Preset-Vorschau mit 2-Sekunden-Idle-Delay, Übernahme per Klick und VFO-/BFO-Restore per Long-Press implementiert (Code-Commit `c3ebdd40dc4c5abcaefb77ce9018d484a9721847`).
+- [x] QTH-Locator laden/speichern über SettingsStore.
+- [ ] QTH-Validierung und schnelle/ungültige Bedienfolgen vollständig gegen ATS prüfen.
 - [ ] Start/Stop-Sequenz mit Netzwerk-/UTC-/Speakerzustand integrieren.
 - [ ] ATS-Waterfall-Refresh-/Draw-Pfad unverändert halten.
 
@@ -144,3 +144,6 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [ ] Nutzerseitiger Build und Hardwaretest von Preview, schnellem Drehen, Klick-Übernahme und Long-Press-Restore.
 
 **Implementierungsgrenze:** Nur RadioCore-/BandManager-APIs und FTX-Menü-State verwendet. Keine Änderungen an Decoderkern, DSP, Waterfall-Renderpfad, Netzwerkstart/-stop oder Audioverstärker. Kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.
+
+
+**Code-Commit:** `c3ebdd40dc4c5abcaefb77ce9018d484a9721847` (FTX-Preset-Preview/VFO-Restore). Quellcode ist implementiert, aber nicht gebaut oder auf Hardware getestet.

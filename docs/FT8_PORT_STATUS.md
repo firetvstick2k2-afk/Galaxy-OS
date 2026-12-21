@@ -181,10 +181,11 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 
 - [x] Vollständige ATS-Referenzdatei `AmberwaveFtxUi.cpp` geprüft (391 Zeilen; Start/Stop, QTH, FT8/FT4-Presets, Preview/Restore, Volume, View-Wechsel).
 - [x] Vorhandene Mini_OS-Displayseiten 42–45 und `FtxUiState` identifiziert.
-- [x] Integrationslücke festgestellt: UI-State/Encoder-Controller ist im aktuellen `ats-mini-os.ino` noch nicht verdrahtet.
-- [ ] Eigenen Mini_OS-FtxUiController implementieren und State-Transitions anbinden.
-- [ ] ATS-Preset-Preview mit RadioCore-Band-/VFO-/BFO-APIs sicher nachbilden.
-- [ ] QTH über SettingsStore persistieren; Board-Audio-/Netzwerkzustand korrekt sichern und restaurieren.
+- [x] Actions-, Preset-, Volume- und QTH-Steuerung direkt in `ats-mini-os.ino` verdrahtet; ein separater `FtxUiController` ist bewusst nicht als eigenständige Klasse angelegt.
+- [x] FT8-/FT4-Preset-Preview mit RadioCore-/BandManager-APIs sowie VFO-/BFO-Abbruch-Restore implementiert (Code-Commit `c3ebdd40dc4c5abcaefb77ce9018d484a9721847`).
+- [x] QTH-Locator über SettingsStore laden und speichern.
+- [ ] QTH-Validierung, schnelle Bedienfolgen und ungültige Eingaben vollständig gegen ATS prüfen.
+- [ ] Start/Stop-Sequenz mit Netzwerk-/UTC-/Speakerzustand integrieren.
 - [ ] Hardwaretest für Navigation und Restore-Verhalten.
 
 
@@ -219,3 +220,6 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [ ] Nutzerseitiger Build und Hardwaretest von Preview, schnellem Drehen, Klick-Übernahme und Long-Press-Restore.
 
 **Implementierungsgrenze:** Nur RadioCore-/BandManager-APIs und FTX-Menü-State verwendet. Keine Änderungen an Decoderkern, DSP, Waterfall-Renderpfad, Netzwerkstart/-stop oder Audioverstärker. Kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.
+
+
+**Code-Commit:** `c3ebdd40dc4c5abcaefb77ce9018d484a9721847` (FTX-Preset-Preview/VFO-Restore). Quellcode ist implementiert, aber nicht gebaut oder auf Hardware getestet.
