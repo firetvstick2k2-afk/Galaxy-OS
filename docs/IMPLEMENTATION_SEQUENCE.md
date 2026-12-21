@@ -1286,3 +1286,14 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Erst nach erfolgreichem Compile mit dem nächsten Menü-Routing-Pilot fortfahren.
 
 Die Änderungen liegen ausschließlich auf `dev/first-build-preparation`; `main` und das ATS-Referenzrepository bleiben unverändert.
+
+
+## 2026-12-21 – Compile-Fehler aus Run #107
+
+- [x] Run #107 ausgewertet: Bibliotheks- und Plattforminstallation erfolgreich, Fehler im Compile-Schritt reproduzierbar.
+- [x] Ursache Renderer: FTX-Layout akzeptierte nur `LGFX_Device`, der aufrufende generische Displaycode liefert auch `LGFX_Sprite`.
+- [x] Ursache Makro-Leak: `trim` aus `ExperimentalSymbols.h` überschreibt `String::trim()` in fremden Translation Units.
+- [x] Gemeinsame Korrektur vorbereitet: Renderer-Overloads für beide Canvas-Typen und lokale Makro-Isolation im Decoder-Service-Header.
+- [ ] Automatischen Folge-Compile-Run prüfen; erst danach nächste Menü-Routing-Arbeit beginnen.
+
+Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine allgemeinen Arduino-/C++-Bezeichner in Produktions-Headern nach außen leaken.

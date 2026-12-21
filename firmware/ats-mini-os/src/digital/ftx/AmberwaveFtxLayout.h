@@ -11,3 +11,6 @@ void amberwaveFtxLayoutSetView(AmberwaveFtxView view);
 void drawAmberwaveFtxLayout(lgfx::LGFX_Device& canvas,
                             const AmberwaveFtxPresentation::Snapshot& snapshot,
                             uint32_t frequencyKHz);
+void drawAmberwaveFtxLayout(lgfx::LGFX_Sprite& canvas,
+                            const AmberwaveFtxPresentation::Snapshot& snapshot,
+                            uint32_t frequencyKHz);

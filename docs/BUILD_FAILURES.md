@@ -70,3 +70,27 @@ Dieses Dokument hält fehlgeschlagene Compile-Runs, ihre nachgewiesenen Ursachen
 
 - Warnungen zu veralteten `volatile`-Inkrementen und Format-Spezifizierern sind vorhanden, waren aber nicht die Ursache für den Abbruch.
 - Keine Änderung an `main`, dem ATS-Referenzrepository oder der Menü-Routing-Logik.
+
+
+## 2026-12-21 – ATS Mini OS First Compile, Run #107
+
+- **Branch:** `dev/first-build-preparation`
+- **Commit des Runs:** `bd4adf33b4fadc7aee4342398a41f40bd529988d`
+- **Run:** [GitHub Actions #107](https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50749088869)
+- **Ergebnis:** Setup, Checkout, ESP32-Core 3.3.12, SI4735, LovyanGFX und ArduinoJson erfolgreich; Compile-Schritt fehlgeschlagen.
+
+### Nachgewiesene Compilerfehler
+
+1. `DisplayDriver.cpp`: `drawAmberwaveFtxLayout(lgfx::LGFX_Device&)` akzeptierte kein `lgfx::LGFX_Sprite`. Der generische Displaypfad instanziiert den FTX-Bildschirm sowohl für Sprite als auch Device.
+2. `WifiClient.cpp`: `String::trim()` wurde durch `#define trim experimental_trim` aus `ExperimentalSymbols.h` umgeschrieben. Das Makro gelangte über `FtxDecoderService.h` in fremde Produktions-TUs und erzeugte den Fehler `String has no member named experimental_trim`.
+
+### Korrekturen
+
+- [x] Vor Änderungen aktuelle Blob-SHAs aller betroffenen Quell- und Dokumentationsdateien abgerufen.
+- [ ] Renderer-Einstieg für `LGFX_Device` und `LGFX_Sprite` über eine gemeinsame interne Template-Implementierung bereitstellen.
+- [ ] Das `trim`-Makro beim Einbinden des experimentellen Decoders in `FtxDecoderService.h` per `push_macro/pop_macro` lokal isolieren.
+- [ ] Folge-Run nach dem gemeinsamen Commit auswerten.
+
+### Einordnung
+
+Die vorherigen Korrekturen aus Run #105 wurden vom Compiler passiert: die vorherigen `BootDiagnostics`- und `drawFitText`-Fehler erscheinen nicht mehr als Fehler. Warnungen zu Format-Spezifizierern, `volatile` und IRAM-Attributen bleiben Nebenbefunde und waren nicht der Abbruchgrund dieses Runs.

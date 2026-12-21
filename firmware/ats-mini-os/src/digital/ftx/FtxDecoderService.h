@@ -5,7 +5,9 @@
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include "FtxDecoder.h"
+#pragma push_macro("trim")
 #include "experimental/ExperimentalFtxDecoder.h"
+#pragma pop_macro("trim")
 #include "../../audio/AudioCaptureService.h"
 
 class FtxDecoderService {
