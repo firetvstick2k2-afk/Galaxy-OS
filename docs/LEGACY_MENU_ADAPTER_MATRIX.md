@@ -219,3 +219,93 @@ Long-Press ist ausdrücklich kein universeller Menüschließer.
 - [ ] Erst nach Nutzer-Build und Hardwareprüfung alte Pfade/Duplikate entfernen.
 
 **Aktueller Umfang:** Nur Dokumentation und deklarative Menüdefinitionen. Keine bestehende Laufzeitdatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests gestartet.
+
+
+## 10. ATS-Command-zu-Mini_OS-Bestandsmapping
+
+Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, keine Menüindizes. Die neue `CommandId`-Ebene bleibt davon getrennt.
+
+### 10.1 Radio- und Hauptmenücommands
+
+| ATS-Command | Mini_OS-Bestand | Status / Adapterhinweis |
+|---|---|---|
+| `CMD_VOLUME` | Seite 1, Lautstärke-Slider | Vorhanden |
+| `CMD_FREQ_KEYPAD` | Seite 19, FrequencyKeypad | Vorhanden; eigener Eingabeflow |
+| `CMD_BAND` | Seite 8 | Vorhanden |
+| `CMD_MODE` | Seite 16 | Vorhanden |
+| `CMD_BFO` | Seite 12 | Vorhanden; Page-12-Überlappung gesondert klären |
+| `CMD_STEP` | Seite 9 | Vorhanden |
+| `CMD_SEEK` | Seite 24 / SeekService | Vorhanden; kein Ersatz für Spektrum |
+| `CMD_SCAN` | Seite 23 / ScanService | Vorhanden; kein Ersatz für ATS VHF-/All-Band-Spektrum |
+| `CMD_MEMORY` | Seite 22 / MemoryService | Vorhanden |
+| `CMD_SQUELCH` | Seite 25, Auswahlbereich Squelch | Vorhanden |
+| `CMD_BANDWIDTH` | Seite 7 | Vorhanden |
+| `CMD_FREQ` | alter Hauptmenü-Platzhalter „Frequenz*“ mit Zielseite 255 | PortPending; Keypad ist nicht gleich FREQUENZ-LINE |
+| `CMD_AGC` | Seite 11 | Vorhanden |
+| `CMD_AVC` | Seite 11 | Vorhanden |
+| `CMD_SOFTMUTE` | Seite 11 | Vorhanden |
+| `CMD_DUAL_RX` | alter Platzhalter ohne Zielseite | PortPending |
+| `CMD_SPECTRUM` | Seite 23 ist Scanner/Peakliste | PortPending; keine Funktionsgleichheit nachgewiesen |
+| `CMD_SPECTRUM_MENU` | kein verbundener Mini_OS-Menüpfad | Separates ATS-Referenzmenü angelegt; Einträge PortPending |
+| `CMD_SPECTRUM_INPUT` | kein bestätigter unabhängiger VHF-Spectrum-Keypad-Flow | PortPending |
+| `CMD_ALL_SPECTRUM` | kein gleichwertiger Mini_OS-Renderer nachgewiesen | PortPending |
+| `CMD_ALL_SPECTRUM_INPUT` | kein gleichwertiger Mini_OS-Eingabeflow nachgewiesen | PortPending |
+| `CMD_DECODER_FREQUENCIES` | Seite 26 und dynamische Seiten 30–40 | Vorhanden; Live-Preview und Radio-Rollback erhalten |
+
+### 10.2 ATS-Settings-Commands
+
+| ATS-Command | Mini_OS-Bestand | Status / Adapterhinweis |
+|---|---|---|
+| `CMD_BRT` | Seite 2, Auswahl 1 | Vorhanden |
+| `CMD_CAL` | kein entsprechender Menühandler gefunden | PortPending; Hardware-/DSP-Abgleich erforderlich |
+| `CMD_RDS` | kein RDS-Radiotext-Menühandler gefunden | PortPending |
+| `CMD_UTCOFFSET` | Seite 5 zeigt festen UTC-Text | PortPending; kein Editor |
+| `CMD_FM_REGION` | Seite 25, Auswahl 13–15 | Vorhanden |
+| `CMD_THEME` | Seite 10 | Vorhanden |
+| `CMD_UI` | Seiten 13–15 | Vorhanden; mehrere alte Einstiege |
+| `CMD_ZOOM` | kein Gegenstück gefunden | PortPending |
+| `CMD_SCROLL` | kein Gegenstück gefunden | PortPending |
+| `CMD_SLEEP` | kein Gegenstück gefunden | PortPending |
+| `CMD_SLEEPMODE` | kein Gegenstück gefunden | PortPending |
+| `CMD_LOADEIBI` | Seite 5, Auswahl 8 | Vorhanden; nur EiBi-Datei/Fahrplan laden |
+| `CMD_USBMODE` | kein Gegenstück gefunden | PortPending |
+| `CMD_TCPMODE` | kein Gegenstück gefunden | PortPending |
+| `CMD_BLEMODE` | kein Gegenstück gefunden | PortPending |
+| `CMD_WIFIMODE` | Seite 5, Auswahl 9 → Seite 4 | Vorhanden; WLAN-Modi und NTP sind in Mini_OS zusammengefasst |
+| `CMD_DATETIME` | SystemClock/NTP vorhanden, kein manueller Editor | PortPending |
+| `CMD_UPDATEFW` | kein entsprechender Menühandler gefunden | PortPending; geschützte Update-/Bootpfade nicht ungeprüft verändern |
+| `CMD_FM_STEREO` | Seite 25, Auswahl 16–18 | Vorhanden |
+| `CMD_DSP_PATCHES` | Seite 27 | Vorhanden |
+| `CMD_ABOUT` | kein About-Menühandler gefunden | PortPending; Lizenz-/Claim-System bleibt geschützt |
+
+### 10.3 Programme und Spezialansichten
+
+| ATS-Command | Mini_OS-Bestand | Status / Adapterhinweis |
+|---|---|---|
+| `CMD_PROGRAMMES` | kein gleichwertiges Programme-Untermenü | Neue ATS-Menütabelle vorbereitet |
+| `CMD_DECODER_MENU` | Seite 26 zeigt Decoder-Kategorien, nicht die vollständige ATS-Decoderliste | Neue ATS-Untermenüstruktur erforderlich |
+| `CMD_CW_DECODER` | Seite 21 / CW-Decoder | Vorhanden; WLAN suspend/restore beachten |
+| `CMD_FTX_DECODER` | Seiten 28, 41–45 | FT8/FT4 vorhanden; nicht erneut portieren |
+| `CMD_RTTY_DECODER` | kein bestätigter RTTY-Decoder | PortPending |
+| `CMD_AMBERWAVE_FTX` | kein bestätigter Amberwave-FT8-View | PortPending; nicht mit vorhandenen FT8-Views gleichsetzen |
+| `CMD_WEFAX_DECODER` | kein bestätigter WEFAX-Decoder | PortPending |
+| `CMD_NAVTEX_DECODER` | kein bestätigter NAVTEX-Decoder | PortPending |
+| `CMD_FM_DX` | kein bestätigter FM-DX-Programmport | PortPending |
+| `CMD_BAND_OPENING` | kein bestätigter HF-Bandmonitor-Port | PortPending; EiBi-Ladeliste ist nicht gleichwertig |
+| `CMD_MORSE_REMOTE` | kein bestätigter CW-Trainer-/Morse-Remote-Port | PortPending |
+| `CMD_RF_MONITOR_MENU` | kein gleichwertiges RF-Monitor-Untermenü | Neue ATS-Menütabelle vorbereitet; Kinder PortPending |
+| `CMD_RF_MONITOR` | FM-Panorama-Renderer auf Legacy-Seite 29 | Keine Gleichwertigkeit nachgewiesen; PortPending |
+| `CMD_EIBI_ON_AIR` | EiBi-Datei laden auf Seite 5 | PortPending; On-Air-Stationsbrowser ist eine andere Funktion |
+| `CMD_WEATHER` | Seite 18 | Vorhandener Spezialbildschirm |
+| `CMD_MOON_CALENDAR` | Seite 20 | Vorhandener Spezialbildschirm |
+| `CMD_WIFI_INFO` | WLAN-Statusinformationen werden im Display verwendet; Seite 4 ist primär Modusauswahl | Teilweise; Read-only-Informationsansicht gesondert abgleichen |
+
+### 10.4 Verbindliche Adapterregeln
+
+- [x] ATS-`CMD_*`-Werte bleiben von Mini_OS-Commands getrennt.
+- [x] Vorhandene Mini_OS-Funktionen werden nur dann als Implemented markiert, wenn ein konkreter Handler/Service vorhanden ist.
+- [x] Ein vorhandenes ähnlich benanntes Feature ist kein Gleichwertigkeitsnachweis.
+- [x] `CMD_FREQ` / FREQUENZ-LINE bleibt von `CMD_FREQ_KEYPAD` getrennt.
+- [x] EiBi-Datei laden bleibt von EiBi ON AIR getrennt.
+- [x] Scanner/Seek/FM-Panorama bleiben von ATS-Spektrum und RF-Monitor getrennt.
+- [ ] Für jeden Command den finalen Adapter mit Ziel-MenuId, Ziel-EntryId, Legacy-Seite, Auswahlargument und Exit-/Restore-Verhalten festlegen.
