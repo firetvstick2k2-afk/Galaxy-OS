@@ -1,0 +1,222 @@
+# Aktuelle Übergabe – Mini_OS Memorymanagement & Startup-Audit
+
+**Stand:** 21.12.2026  
+**Repository:** https://github.com/firetvstick2k2-afk/Mini_OS  
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**Letzter Code-Commit zum Zeitpunkt dieser Übergabe:** `d6e9629fec00eb4934979b987af88b298e9dacc6`  
+**Commit:** `fix(build): include BootDiagnostics in StationLogo worker`
+
+> Dieses Dokument ist die aktuelle Einstiegshilfe für einen neuen Chat. Bei Abweichungen zwischen älteren Übergaben und diesem Dokument gilt der neuere, durch GitHub verifizierte Stand. Vor jeder weiteren Änderung Branch, HEAD, Dateiinhalt und Blob-SHA erneut abrufen.
+
+---
+
+## 1. Verbindliche Arbeitsregeln
+
+- [x] Ausschließlich Branch `dev/first-build-preparation` bearbeiten.
+- [x] `main` niemals verändern, außer der Nutzer sagt ausdrücklich: **„Please Main überschreiben“**.
+- [x] Vor jeder Dateiänderung den vollständigen aktuellen Dateiinhalt und den aktuellen Blob-SHA von GitHub abrufen.
+- [x] Änderungen mit genau diesem aktuellen Blob-SHA durchführen.
+- [x] Jeden erledigten Schritt, offene Aufgaben, Fehler, Korrekturen und neue Ideen in passenden `.md`-Dateien dokumentieren.
+- [x] Erledigte Punkte mit `[x]`, offene Punkte mit `[ ]` markieren.
+- [x] Kleine, logisch getrennte Commits verwenden.
+- [x] Ausschließlich das primäre GitHub-Konto `firetvstick2k2-afk` verwenden (Link-ID `link_6af0594eadd081918bb824402ed84c2a`). Konto `13HN2709` nicht verwenden.
+- [x] ATS-Referenzrepository `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, nur lesend verwenden.
+- [x] GitHub Actions/Builds niemals manuell starten oder dispatchen. Firmware-Pushes lösen den eingerichteten automatischen Workflow aus; reine Dokumentations-Commits lösen laut Workflow-Pfadfilter keinen Compile-Run aus.
+- [x] Keine Build-, Test- oder Hardware-Erfolge behaupten, ohne den konkreten Run bzw. Test tatsächlich geprüft zu haben.
+- [x] Kein Flashen durch den Assistenten. Nutzer führt eigene Builds und Hardwaretests aus.
+
+## 2. Projektziel und aktueller Fokus
+
+Aktueller Fokus ist die kontrollierte Vorbereitung des ATS Mini / Mini_OS durch **Memorymanagement, RAM-/PSRAM-/Heap-/Stack-Optimierung und sicheren Lebenszyklus nicht zeitkritischer Hintergrunddienste**.
+
+Leitgedanke des Nutzers:
+
+> Beim Start keine Worker, Dienste oder Ressourcen unnötig im RAM reservieren. Optionale Funktionen sollen möglichst erst bei tatsächlichem Bedarf aktiviert werden und nach Ende des Bedarfs sicher freigeben, sofern keine begründete Notwendigkeit für residenten Zustand besteht.
+
+Dabei gilt:
+- Stabilität und nachvollziehbare Lebenszyklen vor maximaler RAM-Ersparnis.
+- Keine spekulativen Optimierungen ohne konkreten Befund.
+- Keine Task-Stack-Größen reduzieren, bevor echte High-Water-Messwerte vorliegen.
+- Decoder-Portierung und geschützte Echtzeitpfade sind nicht Teil dieses Startup-/Memory-Abschluss-Gates.
+- Hardwaretests erst anfordern, wenn die übrige statische Prüfung abgeschlossen und der relevante Compile-Stand erfolgreich verifiziert ist.
+
+## 3. Harte Schutzbereiche – nicht verändern
+
+### Decoder / Audio / DSP
+Keine Änderungen an:
+- FT8/FT4 (FTX), CW, RTTY und zukünftigen NAVTEX-/WEFAX-Decodern.
+- Shared AudioCaptureService, Decoder-Queues, Mutexen, Completion-Synchronisierung und DSP-/PSRAM-Allokationen.
+- Timing-sensitiven Signal-, FFT- und Waterfall-Pfaden.
+- Decoder-Worker-Instrumentierung oder Decoder-Stackgrößen.
+
+FT8 und FT4 sind bereits integriert. CW/RTTY und spätere Decoder-Portierungen bleiben eigenständige, nachgelagerte Themen und blockieren nicht den Abschluss des nicht-decoderbezogenen Startup-Audits.
+
+### Boot / Partition / DualBoot
+- Keine Änderungen an Bootloader, Recovery, DualBoot-Manager, Partitionstabelle, Flash-Offsets, Slotgrößen oder Flash-Konfiguration.
+- `FlashSize=8M` bleibt unverändert.
+- App-Slot-Grenze bleibt 3.670.016 Byte (3584 KB).
+- Die bestehende Partitionierung wird als Nutzerentscheidung akzeptiert und nicht erneut umgebaut.
+
+## 4. Aktueller Actions-Stand
+
+Actions-Übersicht des Branches:
+https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst-build-preparation
+
+**Immer die Übersicht öffnen und den neuesten Run oben prüfen.** Branch, Commit-SHA, Commit-Nachricht, Workflow-/Job-Ergebnis und Compile-/Artifact-Schritte kontrollieren. Bei mehreren Runs für denselben Commit den neuesten relevanten abgeschlossenen Run nennen und ältere Zwischenfehler unterscheiden.
+
+### Letzter bekannter Stand
+
+- **Run #148** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
+  - Commit: `d6e9629fec00eb4934979b987af88b298e9dacc6`
+  - Nachricht: `fix(build): include BootDiagnostics in StationLogo worker`
+  - Status bei Erstellung dieser Übergabe: **in_progress**.
+  - Compile-Ergebnis noch nicht bekannt. Nicht als grün melden.
+- **Run #147** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
+  - Commit: `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`
+  - Ergebnis: **failure**.
+  - Nachgewiesener Compilerfehler in `StationLogoClient.cpp`: `BootDiagnostics has not been declared` beim neuen Stack-Watermark-Log.
+- **Run #146** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50903893018
+  - Commit: `2ab0354cc04574bbb09675ecc9336c198e2ec368`
+  - Ergebnis: **failure**. Der konkrete Fehler wurde im aktuellen Ablauf durch den nachfolgenden Run #147-Log genauer eingegrenzt; nicht pauschal als zusätzlicher unabhängiger Fehler werten.
+- **Run #145** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50903885194
+  - Weather-Stackdiagnose, **success**.
+- **Run #144** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50903878191
+  - News-Stackdiagnose, **success**.
+
+### Korrektur zu Run #147
+
+- [x] Vollständiges Log von Run #147 geprüft.
+- [x] Fehlerursache festgestellt: `StationLogoClient.cpp` verwendete `BootDiagnostics::printf()`, ohne `../system/BootDiagnostics.h` einzubinden.
+- [x] Aktuellen vollständigen Quelltext und Blob-SHA vor Änderung abgerufen.
+- [x] Fehlenden direkten Include ergänzt.
+- [x] Korrektur committed als `d6e9629fec00eb4934979b987af88b298e9dacc6`.
+- [ ] Run #148 abwarten und vollständig prüfen.
+- [ ] Erst nach erfolgreichem Compile MEM-16/MEM-17 Compile-Verifikation als abgeschlossen markieren.
+
+**Wichtig:** Die Korrektur ändert keinen Task-Lifecycle, keine Stackgröße und keine Decoder-/Audiofunktion. Sie ergänzt ausschließlich die fehlende Deklaration.
+
+## 5. Memorymanagement – erledigte Arbeiten
+
+### MEM-08 – StationLogo-Mutex lazy
+- [x] Eager `stationLogoClient.begin()` aus Setup entfernt.
+- [x] Mutex wird bei tatsächlicher Aktivierung des Logo-Layouts angelegt.
+- [x] Fehler bei Mutex-Allokation führt zu sicherem Nicht-Aktivieren und späterem Retry.
+- [x] Nicht mehr benötigter Logo-RAM wird beim Deaktivieren freigegeben.
+- [x] Run #137 war erfolgreich.
+- [x] In `MEMORY_MANAGEMENT_AUDIT.md` und `BACKGROUND_TASK_AUDIT.md` dokumentiert.
+
+### MEM-09 – Weather-/News-HTTP-Speicher
+- [x] Weather-HTTP-Antworten begrenzt, auch bei unbekannter/chunked Content-Length.
+- [x] Abbruch bei Überschreiten der Grenze von 65.535 Byte.
+- [x] News-RSS-Verarbeitung nutzt bereits begrenzteren Stream-/Parser-Pfad.
+- [x] Compilerproblem um `String::capacity()` durch eigenes `reservedCapacity_`-Tracking behoben.
+- [ ] Laufzeitmessungen auf Hardware auswerten.
+
+### MEM-10 – Worker Completion Synchronization
+- [x] WeatherService und NewsService besitzen kooperative Stop-Anforderung und Completion-Wartepfad.
+- [x] Beide Worker erhalten Stop-Anforderung, danach wird auf tatsächliches Ende gewartet.
+- [x] Kein erzwungenes externes Task-Löschen.
+- [x] Run #122 war erfolgreich.
+- [ ] Auf Hardware DNS-/TLS-/HTTP-Stop-Latenz und Suspend/Resume testen.
+
+### MEM-11 – News-Konfiguration nur einmal halten
+- [x] Doppelte persistente URL-Konfiguration in WifiClient entfernt.
+- [x] NewsService ist zentrale Konfigurationsquelle.
+- [x] Web-Einstellungen lesen Snapshot bei Bedarf und schreiben direkt in den Service.
+- [x] Run #139 erfolgreich.
+
+### MEM-12 – FileManager Entry-Tabelle lazy
+- [x] Globale feste Entry-Tabelle durch nullable Pointer ersetzt.
+- [x] Tabelle wird erst beim Öffnen des FileManagers über MemoryManager allokiert.
+- [x] Beim Verlassen der Seite nach dem Rendern freigegeben.
+- [x] Fehlerpfad und leere Anzeige bei Allokationsfehler abgesichert.
+- [x] Run #140 erfolgreich.
+- [ ] Tatsächliche ABI-Größe und Heap-Differenz auf Zielhardware messen.
+
+### MEM-13 – News Snapshot lazy
+- [x] Snapshot wird erst beim Start des NewsService dynamisch allokiert.
+- [x] Snapshot bleibt über kooperative Worker-Stopps erhalten, um Headlines als stale anzeigen zu können.
+- [x] Bei Task-Erstellungsfehler nach frischer Allokation wird der Speicher freigegeben.
+- [x] Run #143 erfolgreich.
+- [ ] Laufzeitwerte und tatsächlichen RAM-Vorteil auf Hardware erfassen.
+
+### MEM-14 – MemoryManager Diagnose-Footprint
+- [x] Tracker verwendet feste statische Tabellen (64 Allocation Records, 12 Module Records).
+- [x] Keine zusätzliche Heap-Allokation oder Task-Erzeugung für diese Tabellen beim Boot.
+- [x] Bei vollem Tracker wird eine neue Allokation nicht ungetrackt weitergegeben.
+- [ ] Exakten statischen Footprint mit Zieltoolchain messen.
+- [ ] Tracker-Peaks/Overflow auf Hardware beobachten; Tabellen nicht ohne Messdaten verkleinern.
+
+### MEM-15 – Weather Snapshot
+- [x] Snapshot bleibt bewusst eingebettet: kleiner Zustand mit aktuellen Werten und fünf Tagesübersichten.
+- [x] Weather-Worker startet nur bei gültiger Konfiguration und verfügbaren Datendiensten.
+- [x] Dynamische Allokation wäre für die kleine Struktur zusätzliche Lifetime-/Fehlerkomplexität.
+- [ ] ABI-Größe und Stack-High-Water auf Hardware messen.
+
+### MEM-16 – Worker Stack High-Water Diagnostik
+- [x] News-Worker misst Stack-High-Water nach Aktualisierungszyklus und beim kooperativen Stop.
+- [x] Weather-Worker misst nach vollständigem Abruf und beim Stop.
+- [x] StationLogo misst nach Lookup.
+- [x] Messungen erfolgen im jeweiligen Worker-Kontext.
+- [x] Rohwert wird als `high_water_raw` ausgegeben; Einheiten nicht ungeprüft als Bytes interpretieren.
+- [x] News Run #144 erfolgreich.
+- [x] Weather Run #145 erfolgreich.
+- [ ] StationLogo und Gesamtstand nach erfolgreichem Run #148 verifizieren.
+- [ ] Erst echte Messwerte sammeln, dann mögliche Stackgrößen bewerten.
+
+### MEM-17 – BootDiagnostics Mutex lazy
+- [x] `begin(false)` legt keinen persistenten Logging-Mutex mehr an.
+- [x] Späteres `setEnabled(true)` legt den Mutex bei Bedarf an und kann nach Allokationsfehler erneut versuchen.
+- [x] Deaktivieren ohne zuvor erzeugten Mutex ist sicher.
+- [x] Bestehender Mutex wird nicht während möglicher paralleler Nutzung gelöscht.
+- [ ] Compile-Verifikation nach Korrektur in Run #148.
+- [ ] Auf Hardware deaktivierten Start und späteres Aktivieren des persistenten Logs testen.
+
+### MEM-18 – Weather No-Location Gate
+- [x] Geprüft: `hasConfiguredLocation()` wird vor Semaphore- und Task-Allokation ausgewertet.
+- [x] Ohne Postleitzahl wird kein Weather-Worker und kein 12.288-Byte-Task-Stack erzeugt.
+- [x] Gültige Einstellungen setzen den Gate-Status zurück und ermöglichen späteren Start.
+- [x] Kein Quellcodeeingriff erforderlich; anfängliche Vermutung wurde durch Call-Path-Prüfung widerlegt.
+
+## 6. Aktueller Startup-/Worker-Befund
+
+- [x] Wi-Fi startet nicht unconditionally beim Setup; `ensureStarted()` wird erst durch Bedarf/Funktion aufgerufen.
+- [x] News und Weather starten nur bei verbundenem Netzwerk, freigegebenen Datendiensten und gültiger Konfiguration.
+- [x] TCP-Remote-Listener und mDNS sind bedarfs-/netzwerkabhängig; keine eigene permanente Anwendungstask für den Listener gefunden.
+- [x] EiBi-Download nur bei expliziter Anforderung.
+- [x] SNTP wird über ClockService bei verfügbarem Netzwerk gesteuert, nicht als eigener Setup-Worker.
+- [x] StationLogo ist eine One-shot-Task, kein dauerhafter Worker; Remote-Lookup nur bei bestehender Wi-Fi-Verbindung.
+- [x] FileManager-Tabelle und News-Snapshot werden bedarfsabhängig allokiert.
+- [ ] Weitere nicht-decoderbezogene globale Puffer und Startup-Ressourcen mit konkretem Nutzen-/Lebensdauerbefund prüfen.
+- [ ] Für jeden verbleibenden optionalen Worker festhalten: Startgrund, Zeitpunkt, Dependencies, Stack-/Queue-/RAM-Bedarf, Stop-Bedingung, Freigabe und Restart-Verhalten.
+
+## 7. Nächste konkrete Schritte im neuen Chat
+
+1. [ ] Actions-Übersicht erneut öffnen und neuesten Run prüfen. Wenn #148 noch läuft, Status nicht als Erfolg darstellen.
+2. [ ] Bei abgeschlossenem Run #148 Job, Compile-Schritt und Artifact-Schritte prüfen; falls rot, den tatsächlichen Fehler aus dem Log isolieren.
+3. [ ] Nach erfolgreichem Compile MEM-16/MEM-17 in beiden Audit-Dokumenten aktualisieren. Vorher jeweils vollständigen aktuellen Inhalt und Blob-SHA abrufen.
+4. [ ] Nicht-decoderbezogene Startup-Allokationen und globale Puffer weiter statisch prüfen; in kleinen Batches vorgehen.
+5. [ ] Keine Änderungen ohne konkreten Befund. Keine Stackreduktion ohne echte Messwerte.
+6. [ ] Wenn die statische Prüfung vollständig ist und der relevante Stand kompiliert, eine geordnete Hardware-Test-Checkliste vorbereiten. Nutzer führt Tests selbst durch.
+7. [ ] Alle Ergebnisse, offenen Punkte und neue Ideen unmittelbar in den passenden Markdown-Dateien festhalten.
+
+### Hardwaretest-Gate
+
+**Noch keine Hardwaretests anfordern.** Zuerst muss die vollständige statische Prüfung der nicht-decoderbezogenen Startup-Dienste, Worker und Memory-Lifecycles abgeschlossen und dokumentiert sein. Danach erfolgreicher Compile-Stand. Hardwarevalidierung erfolgt anschließend durch den Nutzer.
+
+## 8. Relevante Dokumente
+
+- `docs/CURRENT_HANDOFF.md` – diese aktuelle Übergabe.
+- `docs/MEMORY_MANAGEMENT_AUDIT.md` – MEM-01 bis MEM-18 und RAM-/Heap-Befunde.
+- `docs/BACKGROUND_TASK_AUDIT.md` – Worker-Inventar, Lifecycle und Startup-Gates.
+- `docs/BUILD_FAILURES.md` – historische Compilefehler und Korrekturen.
+- `docs/COMPILE_AND_FLASH_SAFETY.md` – Build-/Flash-Schutzregeln.
+- `docs/PARTITIONS_AND_BOOT.md` – unveränderte Partition-/Boot-Vorgaben.
+- `docs/PHASE1_HANDOVER.md` – ältere Projekt-/FTX-Übergabe; ältere Abschnitte nicht als aktuellen Memory-Audit-Status missverstehen.
+- `docs/IMPLEMENTATION_SEQUENCE.md` – übergeordnete Reihenfolge der Implementierung.
+
+## 9. Verbindlicher Arbeitsstil
+
+Der Nutzer möchte in kleinen, nachvollziehbaren Schritten gemeinsam entwickeln. Bei GitHub-Arbeiten wird jeder Schritt dokumentiert; erledigte Punkte werden abgehakt, offene Aufgaben bleiben sichtbar und neue Ideen werden ebenfalls festgehalten. Keine unnötigen Rückfragen zu bereits dokumentierten Regeln. Qualität und Stabilität stehen vor Tempo.
+
+**Leitsatz:** „Das Bessere gewinnt.“
