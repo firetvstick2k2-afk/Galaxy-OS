@@ -418,7 +418,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Keine direkte Verwendung dieser Timer-Erzeugungs-/Callback-APIs in den geprüften Anwendungseinheiten gefunden.
 - [x] `esp_timer_get_time()` als einzige direkte ESP-Timer-API-Nutzung identifiziert und korrekt als Zeitbasis-/Zählerabfrage, nicht als Beleg für den separaten ESP-Timer-Callback-Worker, eingeordnet.
 - [x] Zwei GPIO-Interruptregistrierungen für den Encoder in `EncoderInput.cpp` dokumentiert.
-- [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture, FTX Decoder, Weather, News und kurzlebiger StationLogo-Lookup.
+- [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture (4096 B), FTX Decoder (8192 B), Weather (12288 B), News (8192 B) und kurzlebiger StationLogo-Lookup (8192 B).
 - [x] FTX-Monitor-Speicherpfad geprüft; optionaler `WATERFALL_USE_PHASE`-Pfad enthält eine noch zu bestätigende Freigabelücke für `ifft_work`.
 - [ ] Effektive Compile-Makros für `WATERFALL_USE_PHASE` im tatsächlich verwendeten Firmwareprofil bestätigen.
 - [ ] Exakte Linkmap/Runtime-Taskliste ergänzen, insbesondere für bedingte `Tmr Svc`- und `esp_timer`-Tasks.
