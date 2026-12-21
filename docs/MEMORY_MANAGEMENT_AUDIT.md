@@ -443,3 +443,27 @@ Die auf dem Gerät angezeigte Partitionstabelle bestätigt zwei gleich große Ap
 **Expected effect:** one optional FreeRTOS mutex and its control block are no longer reserved during normal boot when the logo layout is not used. Exact heap savings must be measured on the device; no numeric saving is claimed.
 
 **Remaining verification:** user-run build and later hardware comparison of free internal heap at boot and after activating/deactivating the logo layout. No build, Actions run or flash was started as part of this source change.
+
+## MEM-11 – News resident buffers and snapshot-copy pressure (2026-12-21)
+
+### Static source findings
+
+- `NewsService` owns a persistent `Configuration` containing four 192-byte URL buffers (768 bytes of URL payload) and a persistent `Snapshot` containing twelve 192-byte headline buffers plus per-headline/source metadata (at least 2,316 bytes of headline payload, before structure padding and snapshot metadata).
+- `WifiClient` also owns a second `NewsService::Configuration` with the same four URL buffers. The configuration is copied into `NewsService` by `setConfiguration()`; the duplicate URL storage therefore remains resident even while News is disabled and no worker exists.
+- `NewsService::snapshot()` returns the complete Snapshot by value and copies it while holding `snapshotMux_`. The main loop obtains a full local Snapshot for display each iteration. The News worker also builds/publishes complete Snapshot values.
+- `NewsService::configuration()` similarly returns a complete Configuration by value; WifiClient makes local configuration copies when deciding whether to start News.
+
+### Assessment
+
+This is fixed resident RAM and stack-copy pressure, not an unnecessary FreeRTOS worker. The data is useful for the News feature, but the duplicated configuration and repeated whole-snapshot copies are candidates for a carefully synchronized memory/API redesign. The current critical-section copy also deserves timing review because it copies the entire headline array while holding the snapshot spinlock.
+
+### Next steps
+
+- [x] Confirm buffer dimensions and ownership in `NewsService.h` and `WifiClient.h`.
+- [x] Confirm by-value snapshot/configuration accessors and copy sites in `NewsService.cpp` and `WifiClient.cpp`.
+- [ ] Measure exact `sizeof(NewsService::Snapshot)` and `sizeof(NewsService::Configuration)` with the target toolchain or compile-time diagnostics; do not infer ABI padding from source alone.
+- [ ] Measure main-loop and News-worker stack high-water marks with a populated 12-headline snapshot.
+- [ ] Evaluate one authoritative configuration owner to remove the duplicate resident URL buffers without weakening thread safety or web-configuration behavior.
+- [ ] Evaluate a bounded/double-buffered snapshot handoff to reduce large copies inside critical sections and on the main-loop stack; preserve renderer snapshot lifetime and concurrency safety.
+
+**Scope guard:** No News parser, worker lifecycle, queue, decoder/audio, DSP, FFT/waterfall, PSRAM, partition or boot code was changed. No source optimization is claimed yet; this is a documented candidate pending measurements and a safe design.
