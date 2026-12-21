@@ -511,3 +511,13 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [x] Mini_OS-Startreihenfolge bestätigt: Storage/Settings/Diagnostics, Display, Radio und Services; `WifiClient::begin()` lädt Einstellungen und registriert Events, lässt WLAN aber mit `started_ = false` aus.
 - [ ] Restliche globale Konstruktoren, indirekte Frameworktasks und Callback-Lebensdauern weiter inventarisieren.
 
+
+
+## DualBoot – Speichergrenzen als Architekturvorgabe
+
+- [x] 16 MB physischer Flash mit zwei Firmware-Slots zu je 8 MB dokumentiert.
+- [x] Build-Firmwareprofil auf 8 MB je Slot festgelegt.
+- [ ] DualBoot-Bootloader/Partitionstabelle und Slot-Offsets gegen die tatsächliche Implementierung prüfen.
+- [ ] Imagegröße und Flash-Offsets im nächsten manuellen Build verifizieren.
+- [ ] Update-/Erase-Pfade darauf prüfen, dass ausschließlich der aktive Slot beschrieben wird.
+
