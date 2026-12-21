@@ -309,3 +309,26 @@ Quellstände nach den Änderungen:
 - ats-mini-os.ino: e543d3c6a09deb6d81aa1956b2b6bf79c72f0383
 
 Keine manuelle Action/Build-Auslösung und kein Flash-/Hardwaretest durch ChatGPT. Ein automatisch durch den Firmware-Push gestarteter Compile-Run wird separat verifiziert; ein erfolgreicher Compile wird erst nach Abschluss gemeldet.
+
+
+## 2026-12-21 – Runtime-Pilot 2: Settings-Hierarchie
+
+- [x] ATS-EINSTELLUNGEN mit 27 Einträgen zur Laufzeit eingebunden (22 ATS + 5 Mini_OS-Kategorien).
+- [x] Settings-Entry-Auswahl über MenuEntryIds und zentralen Katalog.
+- [x] PortPending-/Conditional-Sperre über isMenuEntryRoutable.
+- [x] Fünf Erweiterungs-Untermenüs für Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
+- [x] Elternpfade für Helligkeit, Themen, UI-Layouts, DSP-Patches, WLAN, CPU-Profil und Radioempfang ergänzt.
+- [x] Dateimanager-Rückkehr in das Speicher-Untermenü ergänzt.
+- [ ] Kompakte ATS ParameterPopup-/Sidebar-Darstellung und ProgramScreen-Ansichten fehlen noch.
+- [ ] Vollständige Handler-/Exit-/Restore-Parität und abschließender Nutzer-Hardwaretest offen.
+
+Commits auf dev/first-build-preparation:
+- 5bcbc48590d144e78c3d7cb0981d9c3da33dbe46 – Settings-Rendering.
+- 507850fb000192665fd8335f1cd03b7ce37ed9e7 – Settings-Runtime und Kategorien.
+- ce2a98ba5dccfb1b73327cbb898d3d2fcf9c6e62 – Dateimanager-Rückkehr zum Speicher-Untermenü.
+
+Aktuelle Quellstände:
+- DisplayDriver.cpp: 928770d616d2e977ca926db5a3637882f3abc126
+- ats-mini-os.ino: a47537e1d639978ddd03527c5b4950837ac4c3c6
+
+Automatische Compile-Workflow-Runs aus den Firmware-Pushes #124 bis #129 wurden beobachtet; keine davon wurde manuell gestartet. Der neueste Stand wird noch auf Abschluss geprüft. Kein Flash-/Hardwaretest ausgeführt.
