@@ -264,3 +264,19 @@ Wichtig: Für den Basistest keine Stackgrößen reduzieren und keine Decoder-/FT
 ### Dokumentationsregel für den Gerätetest
 
 Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante, Testschritte, vollständiges Log, beobachtetes Ergebnis und offene Auffälligkeiten. Neue Ideen aus dem Test werden als eigene offene Punkte notiert, nicht nebenbei ungeprüft umgesetzt.
+
+
+## GALAXY OS – Bootbranding und Splash-Vorbereitung (21.12.2026)
+
+- [x] Projektname und Bootbranding festgelegt: **GALAXY OS**.
+- [x] Claim festgelegt: **Born from Zero. Built for the Future.**
+- [x] Visuelle Richtung festgelegt: Deep Space, Satellitenschüsseln, Electric Royal Blue/Neonblau, keine Cyan-/Türkis-Akzente.
+- [x] Bootgrafik für das ATS-Mini-Panel auf 320 × 170 Pixel vorbereitet; PNG-Original und RGB565 Little Endian Export lokal bereitgestellt.
+- [x] Zielverzeichnis in korrekter Kleinschreibung angelegt: `firmware/ats-mini-os/assets/` (über `.gitkeep`, da Git leere Verzeichnisse nicht versioniert).
+- [ ] Nutzer lädt `galaxy_os_boot_320x170_rgb565_le.bin` in `firmware/ats-mini-os/assets/` hoch.
+- [ ] Nach Upload Dateipfad, Größe und Inhalt prüfen; anschließend BootSplash-Modul und Anzeigeintegration planen.
+- [ ] Bootpause mit kleinem, mittigem `CLICK TO START` am unteren Displayrand implementieren; Encoder-Klick startet den Übergang in die Hauptoberfläche.
+- [ ] Startup-Lifecycle prüfen: keine blockierende Verzögerung und keine unnötig verzögerte sicherheits-/systemrelevante Initialisierung. Logo bis zum bewussten Start sichtbar halten; kein automatischer Timeout gemäß Nutzerwunsch.
+- [ ] Dokumentieren und prüfen, dass bestehende Display-, Radio-, Bootdiagnose- und Speicherpfade unverändert korrekt funktionieren.
+
+**Sicherheits-/Scope-Hinweis:** Bislang wurde ausschließlich das Verzeichnis mit einem Platzhalter angelegt. Noch keine Bild-Binärdatei, kein BootSplash-Code, keine Display- oder Encoderlogik und keine Boot-/Partitionskonfiguration geändert. Die bestehende Verzeichnisstruktur `firmware/ats-mini-os/Assets/` (Großschreibung) wurde nicht verändert.
