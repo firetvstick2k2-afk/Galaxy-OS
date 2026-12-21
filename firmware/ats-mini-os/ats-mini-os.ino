@@ -1298,8 +1298,23 @@ void loop() {
           if (menuSelection == 0) { menuPage = 46; menuSelection = 0; }
           else if (menuSelection == 1) { menuPage = 26; menuSelection = 0; }
           else if (menuSelection == 4 || menuSelection == 5) {
-            menuPage = 28;
-            menuSelection = menuSelection == 4 ? 0 : 1;
+            // Launch the chosen FT8 engine directly from PROGRAMME > DECODER.
+            const FtxEngine selectedEngine = menuSelection == 4
+              ? FtxEngine::Original : FtxEngine::Experimental;
+            const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
+              selectedEngine == FtxEngine::Original;
+            const bool entered = enterFtxDecoderSession(
+              FtxMode::FT8, offlineSignalSync, selectedEngine);
+            if (entered) {
+              menuPage = 41;
+              menuSelection = 0;
+              ftxUiState.viewSelection = 0;
+              ftxUiState.autoScroll = true;
+              resetFtxUiHistory();
+            }
+            BootDiagnostics::printf("[FTX] direct programme launch engine=%s result=%s",
+              selectedEngine == FtxEngine::Original ? "ORIGINAL" : "EMBERWAVE",
+              entered ? "active" : "failed");
           } else Serial.printf("[MENU] DECODER entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 48) {
           if (menuSelection == 3) { menuPage = 46; menuSelection = 1; }
@@ -1329,6 +1344,11 @@ void loop() {
                 static_cast<unsigned>(selectedMainItem));
             } else {
               menuPage = targetPage;
+              if (selectedMainItem == 0) {
+                // One click opens the live volume overlay; no extra AUDIO submenu.
+                menuSelection = 1;
+                sliderAdjustmentActive = true;
+              }
               if (menuPage == 18) wifi.ensureStarted();
               if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
               else if (menuPage == 21) {
