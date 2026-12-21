@@ -874,6 +874,8 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   const bool serviceActive = service && service->active();
   const bool selectionActive = serviceActive && service->mode() == selectedMode &&
                                service->engine() == selectedEngine;
+  const bool offlineSyncActive = uiState && uiState->offlineSync && serviceActive &&
+    service->mode() == FtxMode::FT8 && service->engine() == FtxEngine::Original;
   c.fillScreen(navy);
   c.fillRect(8,5,304,27,blueA);
   c.drawRect(8,5,304,27,blueB);
@@ -891,12 +893,12 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   c.setTextColor(0xBDF7,blueA);
   c.drawString(selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",282,14);
 
-  if (!wifiOff || !utcSynced || !serviceActive || !selectionActive) {
+  if (!wifiOff || (!utcSynced && !offlineSyncActive) || !serviceActive || !selectionActive) {
     c.setTextDatum(MC_DATUM);
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(0xFFE0,navy);
     const char* message = !wifiOff ? "PLEASE TURN WIFI / AP OFF" :
-      !utcSynced ? "UTC TIME NOT SYNCHRONIZED" :
+      (!utcSynced && !offlineSyncActive) ? "UTC TIME NOT SYNCHRONIZED" :
       (serviceActive && !selectionActive) ? "CLICK TO SWITCH DECODER" :
       !service ? "FTX SERVICE UNAVAILABLE" : "DECODER NOT STARTED";
     c.drawString(message,160,76);
@@ -973,12 +975,12 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
     snprintf(status, sizeof(status), "RUNNING: %s / %s",
       service->mode() == FtxMode::FT4 ? "FT4" : "FT8",
       service->engine() == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL");
+  } else if (!wifiOff) {
+    strncpy(status, "WIFI PAUSES AUTOMATICALLY ON START", sizeof(status)-1);
   } else if (selection == 0 && uiState && uiState->offlineSync) {
     strncpy(status, "OFFLINE SIGNAL SYNC ENABLED", sizeof(status)-1);
-  } else if (!wifiOff) {
-    strncpy(status, "TURN WIFI / ACCESS POINT OFF", sizeof(status)-1);
   } else if (!utcSynced) {
-    strncpy(status, "UTC TIME NOT SYNCHRONIZED", sizeof(status)-1);
+    strncpy(status, "UTC NOT SYNCED - ENABLE OFFLINE SYNC", sizeof(status)-1);
   } else {
     strncpy(status, "READY - SELECT DECODER", sizeof(status)-1);
   }
