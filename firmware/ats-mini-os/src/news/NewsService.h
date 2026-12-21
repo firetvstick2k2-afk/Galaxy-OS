@@ -26,5 +26,5 @@ public:
   static bool validFeedUrl(const char* url);
 private:
   Configuration configuration_{};
-  Snapshot snapshot_{};
+  Snapshot* snapshot_ = nullptr;
 };
