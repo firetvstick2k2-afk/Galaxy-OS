@@ -830,3 +830,26 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] ATS-Menümodell-Status `Implemented` künftig nicht mit „neuer Runtime-Dispatcher aktiv“ verwechseln.
 
 **Status:** Das Menümodell bildet die ATS-Struktur bereits ab, steuert die laufende Firmware aber noch nicht. Architektur-/Dokumentationsbefund, keine Runtime-Änderung.
+
+## 14.18 Adapter-Vertrag und Legacy-Index-Grenze dokumentiert
+
+**Neuer Prüfpunkt 2026-12-21 – nur Quelltextanalyse, keine Runtime-Änderung.**
+
+- [x] Felder von `MenuEntryDefinition` vollständig erfasst: Parent, Entry-ID, Command-ID, Kind, Availability, Zielmenü, View-Kind und Label.
+- [x] 14 separate Menütabellen in `MenuModelDefinitions.h` identifiziert.
+- [x] Festgestellt: Es existiert noch kein zentraler `MenuId -> Tabelle + Anzahl`-Katalog; `menuEntryCount()` ist nur ein Array-Helfer.
+- [x] Sketch-Includes und Eventfluss geprüft: Das neue Definitions-Header wird nicht eingebunden; Legacy-Klickpfad verwendet `menuPage`, `menuSelection` und `targetPages[24]`.
+- [x] Kritische Abweichung festgestellt: Legacy-Hauptmenüindex 0 = Zurück, Modellindex 0 = Lautstärke. Ein Mapping über Arraypositionen ist ausdrücklich verboten.
+- [x] `AvailabilityId::Implemented` als Modellstatus und nicht als Runtime-Routing-Nachweis eingeordnet.
+- [ ] Legacy-Seiten und ATS-`MenuId` explizit und vollständig einander zuordnen.
+- [ ] Alle `CommandId`-Werte gegen existierende Mini_OS-Handler und echte Funktionsverfügbarkeit prüfen.
+- [ ] Adapter-API mit Menü-Katalog, Lookup über stabile IDs, Availability-Prüfung, expliziter Command-Registry und typisiertem Fehlerstatus spezifizieren.
+- [ ] Einen risikoarmen Submenu-/Back-Pilot auswählen; keine positionsbasierte Hauptmenüübernahme.
+- [ ] Erst nach dokumentierter Freigabe Adapter-Runtime implementieren und Legacy-Pfad parallel erhalten.
+
+**Vorgeschlagene Schnittstellengrenze:** Die Modellschicht bleibt deklarativ. Ein Adapter löst `MenuId + MenuEntryId` in einen geprüften Eintrag auf und übergibt eine explizit registrierte Aktion an bestehende Mini_OS-Handler. Er reimplementiert keine Radio- oder Persistenzlogik. `PortPending` wird nicht dispatcht; `Conditional` benötigt eine echte Runtime-Prüfung.
+
+**Quellen:** `MenuModelDefinitions.h` Blob `372c7059ced6aaad97eddb54ac03951211adf865`; `MenuModelIds.h` Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`; `ats-mini-os.ino` Blob `7b9408c438c73670bf0f1a3288447396326510a6`. Details: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.1.
+
+**Arbeitsregel:** Nur Markdown-Dokumentation geändert. Keine Builds, Actions, Tests oder Hardwarezugriffe gestartet.
+
