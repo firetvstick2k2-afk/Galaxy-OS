@@ -775,3 +775,27 @@ Mini_OS Renderer-Commit: 050e6c000cbc969dda427e2d0a4d53f6685b3949
 DisplayDriver.cpp Blob-SHA: c10683239e7d8547cff0df253bac98e6049135d0
 
 Offen bleiben RadioSidebar, RadioMenuPopup und die übrigen SettingsPopup-/ProgramScreen-Ansichten.
+
+
+## Runtime-Visualisierung 2026-12-21 – Popup-Adapter
+
+| Mini_OS-Seite | Darstellung |
+|---|---|
+| 1 Lautstärke | Slider-Popup während aktiver Änderung |
+| 2 Helligkeit | Slider-Popup während aktiver Änderung |
+| 4 WLAN-Modi | SettingsPopup mit aktiver Modusmarkierung |
+| 7 Bandbreite | RadioMenuPopup |
+| 8 Band | RadioMenuPopup mit Bandgrenzen und aktueller Frequenz |
+| 9 Schrittweite | RadioMenuPopup |
+| 10 Themes | SettingsPopup mit aktiver Theme-Markierung |
+| 11 AGC / Soft-Mute / AVC | RadioMenuPopup |
+| 12 BFO | RadioMenuPopup |
+| 16 Modulation | RadioMenuPopup |
+| 17 CPU-Profil | SettingsPopup |
+| 25 Receiver-Optionen | RadioMenuPopup |
+| 27 DSP-Patches | SettingsPopup |
+
+Diese Darstellung ist ein erster Mini_OS-Adapter auf Basis der ATS-Referenz. Die vollständige ATS-Kompakt-Sidebar im normalen Radioempfang, alle dynamischen Livewerte und die vollständige Eingabe-/Kommandozustandsmaschine sind weiterhin offen.
+
+Renderer-Commit: 55b2e261d639a4d734ca228e6540096e2b4b9e70
+DisplayDriver.cpp Blob-SHA: 70fdf0c43c3b50527b891135f58ff2ec3f956907
