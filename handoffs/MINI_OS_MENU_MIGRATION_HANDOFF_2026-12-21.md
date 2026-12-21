@@ -387,3 +387,19 @@ ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. W
 
 - [x] Zusatzwunsch umgesetzt: Quick Menu enthält nun **Exit** als siebten Eintrag. Kurzer Encoder-Druck auf Exit schließt ausschließlich das Overlay; das Radio bleibt auf dem aktuellen Bildschirm und alle Einstellungen bleiben unverändert.
 - [ ] Hardwaretest: Exit anwählen und bestätigen, dass der normale Radio-Bildschirm ohne Einstellungsänderung sichtbar bleibt.
+
+
+## 2026-12-21 – Verbindliche Testfreigabe erst nach vollständiger Fertigstellung
+
+**Entscheidung des Nutzers:** Es wird erst getestet, wenn die vollständige Mini_OS-Vorbereitung abgeschlossen ist. Das gilt ausdrücklich auch für Memory Management und den gesamten Boot-Bereich. Decoder-Portierungen sind von dieser Fertigstellungsbedingung ausgenommen.
+
+- [ ] ATS-Menüsystem einschließlich aller noch offenen Radio-/Settings-Parameter-Sidebars, ProgramScreen-/SpecialFlow-Ansichten, Navigation, Exit-/Restore-Verhalten und statischer Paritätsprüfung vollständig abschließen.
+- [ ] Memory Management vollständig abschließen und per Code-Review prüfen: Speicherlimits/Begrenzungen, Task-/Worker-Lebenszyklen, Stop-/Wait-Synchronisierung, Ressourcenfreigabe, Fehler-/Abbruchpfade sowie dokumentierte offene Risiken.
+- [ ] Boot-/Startup-/OTA-/Recovery-Pfade vollständig prüfen und alle offenen Korrekturen abschließen. Die bestehende Partitionstabelle, Flashgröße, App-Slot-Größen, Offsets, Bootloader- und Recovery-Konfiguration bleiben geschützt und dürfen nicht verändert werden.
+- [ ] Alle übrigen Nicht-Decoder-Module und Integrationspfade auf Vollständigkeit, Fehlerbehandlung und Seiteneffekte prüfen.
+- [ ] Abschlussreview: Code-Diff, Querverweise, statische Prüfungen und Dokumentation synchronisieren; keine unbelegten Aussagen zu Build- oder Hardwarestatus.
+- [ ] Erst nach Erledigung aller oben genannten Punkte eine gemeinsame Hardware-Testcheckliste erstellen und dem Nutzer zur Durchführung übergeben.
+
+**Ausnahme Decoder:** FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) gelten als bereits integriert. Noch nicht vollständig portierte Decoder/Programme (z. B. CW, RTTY, NAVTEX) bleiben sichtbar mit `*` bzw. `PortPending` markiert. An den geschützten Decoder-, Audio-, DSP-, PSRAM- und zeitkritischen Waterfallpfaden wird im Rahmen dieser Vorbereitungsrunde nicht gearbeitet.
+
+**Test-Sperre:** Bis zur vollständigen Erledigung dieser Checkliste keine Aufforderung zu Geräte-/Flash-/Hardwaretests und keine vorgezogene Testphase. Automatische CI-Runs, die durch normale Commits ausgelöst werden, dürfen lediglich beobachtet und korrekt dokumentiert werden; keine Workflows manuell starten.
