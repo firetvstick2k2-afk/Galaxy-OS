@@ -749,3 +749,29 @@ Die vorherige Zeile mit 2304 Byte als Basiswert war nur der generische ESP-IDF-D
 ESP-IDF v5.5 addiert bei Newlib ohne Nano-Format 512 Byte Task-Extra-Stack. `CONFIG_LWIP_TCPIP_CORE_LOCKING` hat im geprüften IDF-Kconfig den Default `n` und wird in den Builder-Defconfigs nicht überschrieben. Daraus ergeben sich als erwartete Task-Stacks 2560 Byte für `sys_evt` und 4608 Byte für lwIP TCP/IP. Der Arduino-eigene `arduino_events` bleibt davon getrennt bei 4096 Byte Core-Default.
 
 Die Werte sind aus dem zum Paketrelease zeitlich passenden Builder-Defconfig abgeleitet. Die generierte `sdkconfig` aus dem exakten Paketarchiv wurde noch nicht extrahiert; deshalb sind 2560/4608 Byte als erwartete, nicht als abschließend paketintern verifizierte Werte markiert. OSPI/QSPI-Varianten unterscheiden sich in den PSRAM-Boot-/Modus-Configs, nicht in den genannten gemeinsamen Stack-Overrides.
+
+
+## Weitere permanente und bedingte System-Worker – Phase 1
+
+Zusätzlich zu den Netzwerk-Workern wurden die ESP-IDF-/FreeRTOS-Systemtasks geprüft:
+
+| Task | Stack laut Builder-Konfiguration | Lebensdauer / Status |
+|---|---:|---|
+| Idle Task Core 0 | 1024 B | dauerhaft |
+| Passive Idle Task Core 1 | 1024 B | dauerhaft |
+| IPC Task `ipc0` | 2048 B | dauerhaft |
+| IPC Task `ipc1` | 2048 B | dauerhaft |
+| ESP-IDF `sys_evt` | erwartet 2560 B | dauerhaft nach Default-Eventloop-Init |
+| lwIP TCP/IP | erwartet 4608 B | dauerhaft nach ESP-NETIF-Init |
+| Arduino `arduino_events` | 4096 B | dauerhaft nach Arduino NetworkEvents-Init |
+| FreeRTOS `Tmr Svc` | 3120 B | bedingt: wenn Timerimplementierung gelinkt/erstellt |
+| ESP Timer `esp_timer` | erwartet 8704 B | bedingt: wenn ESP Timer API referenziert/initialisiert |
+
+**Befunde:**
+- ESP-IDF erzeugt auf dem Dual-Core-ESP32-S3 zwei IPC-Tasks über einen statischen Konstruktor. Sie warten auf Inter-Processor-Aufträge und sind nicht WLAN-spezifisch.
+- FreeRTOS SMP erzeugt beim Schedulerstart zwei Idle-Tasks.
+- Der Xtensa-Port verwendet `StackType_t = uint8_t`; Stacktiefen sind hier Bytewerte.
+- Die FreeRTOS-Timer-Konfiguration ist standardmäßig aktiv und der ESP32-S3-Builder setzt 3120 Byte. Ob der Timer-Service-Task tatsächlich im Mini_OS-Link enthalten ist, muss über Linkmap oder Laufzeit-Taskliste bestätigt werden.
+- ESP Timer besitzt einen separaten Task. Der Builder setzt 8192 Byte Basisstack; mit dem IDF-Extraanteil sind 8704 Byte zu erwarten. Er wird nur eingebunden, wenn ein gelinkter Bestandteil ESP Timer APIs verwendet.
+
+Diese Tasks gehören zur System-Grundlast bzw. zu bedingten Frameworkdiensten. Sie dürfen nicht mit App-Worker-Lifecycles verwechselt werden. Für die spätere Messung zählen tatsächliche Taskliste und Stack-High-Water-Marks, nicht nur konfigurierte Stackreserven.
