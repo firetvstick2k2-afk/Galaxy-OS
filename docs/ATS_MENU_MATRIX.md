@@ -246,3 +246,66 @@ Mini_OS besitzt mehrere Display-Layouts und Layoutgruppen, aber diese Liste ist 
 - [ ] Erst nach abgeschlossenem Audit Menüarchitektur und Implementierungsreihenfolge festlegen.
 
 **Arbeitsstatus:** Erste Inventur und Matrix angelegt; Menü-Code noch nicht geändert. Keine Builds, keine GitHub Actions, kein Flash und keine Hardwaretests gestartet.
+
+
+## 8. Darstellung im ATS – bestätigte technische Details
+
+### 8.1 Vollbild-Menülisten
+
+Quelle: `drawFullScreenMenu(uint16_t cmd)` in `Menu_german.cpp.src`.
+
+- Schwarzer Hintergrund.
+- Doppelte Rahmenlinie: cyan und blau; zusätzlicher cyanfarbener Seitenmarker.
+- Titel links oben, Produktname „ATS MINI“, Zähler rechts oben.
+- Drei sichtbare Zeilen; Auswahlfenster wird um die aktuelle Auswahl zentriert und bei Listenanfang/-ende begrenzt.
+- Auswahl wird mit zwei abgerundeten Rahmen und seitlichen cyanfarbenen Markern hervorgehoben; kein vollflächiger farbiger Balken.
+- Nummerierte Listeneinträge und horizontale Trennlinien.
+- Vertikale Scrollanzeige rechts.
+- Footer links „DREHEN: WÄHLEN“, rechts „KLICK: OK“.
+- Menütexte werden über XXL-Textfunktionen ausgegeben; die konkrete Schriftdefinition und Größenkonstanten müssen noch bis zu ihren Definitionen verfolgt werden.
+
+### 8.2 Kompakte Radio-/Sidebar-Menüs
+
+Quellen: `drawCommon()`, `drawMenu()`, `drawSettings()` und die spezialisierten `draw...`-Funktionen.
+
+- Kompakte abgerundete Karte im Radio-Layout, Grundmaß 76 × 110 Pixel plus dynamischer Breitenzuschlag.
+- Kopfzeile und Trennlinie; Auswahlhintergrund in der mittleren Zeile.
+- Fünf sichtbare Einträge (zwei oberhalb, aktiver Eintrag, zwei darunter), vertikaler Abstand 16 Pixel.
+- Aktiver Text wird über `drawZoomedMenu()` vergrößert; normale Einträge nutzen die kleine Standardschrift.
+- Theme-Farben für Hintergrund, Rahmen, Text, Hervorhebung und Parameter; nicht pauschal die Vollbild-Cyanpalette übernehmen.
+- Radio-Popups wie Lautstärke, Band, Modulation, Step, Bandbreite, Seek, Scan, AGC, Soft-Mute, AVC, Memory, Squelch und BFO haben jeweils eigene Parameter-/Grafikdarstellungen.
+- `drawRadioMenuPopup(cmd)` ist eine separate, größere Popupdarstellung mit Abschnittspfad, Parameterkarte, optionalem Balken und Bedienhinweisen. Sie ist nicht mit der kompakten Sidebar-Karte identisch.
+
+### 8.3 Icon-System
+
+Quelle: `XXLMenuIcons.h`.
+
+- 17 Bitmap-/Icon-Slots und getrennte Zuordnungstabellen für Hauptmenü (18 Einträge) und Einstellungen (22 Einträge).
+- Die Icon-Grafiken sind 1-Bit-Bitmapdaten; die aktuelle Zeichenfunktion rendert die Symbole als Vektor-/Liniengrafik in einem cyanfarbenen Neonstil.
+- Icon-Kategorien umfassen u. a. Gear, Modulation, Band, Lautstärke, Keypad, Dual RX, Signalwelle, Scan, Speicher, Squelch, Slider/Bandbreite, WLAN, Bluetooth, Uhr, Display, Radio-Text und Update.
+- Die Zuordnungstabellen referenzieren Icon-Indizes, sind nicht identisch mit Menü-Command-IDs.
+- Mini_OS besitzt derzeit in der geprüften Menü-Renderfunktion keine entsprechende ATS-Menü-Icon-Zuordnung. Icon-Übernahme wird separat geprüft; sie darf die Lesbarkeit und die vorhandene Darstellung nicht verschlechtern.
+
+## 9. Erste Command-/Ansichtsklassifizierung
+
+Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, nicht einfach fortlaufende Menüpositionen. Die Werte werden deshalb nicht ungeprüft als Mini_OS-`menuPage`-IDs übernommen.
+
+| ATS-Command-Gruppe | ATS-Verwendung | Mini_OS-Erstbefund |
+|---|---|---|
+| `CMD_MENU`, `CMD_SETTINGS` | Vollbild-Hauptmenü und Einstellungen | Seiten 0/5 und weitere Menüseiten vorhanden, Struktur abweichend |
+| `CMD_PROGRAMMES`, `CMD_DECODER_MENU`, `CMD_RF_MONITOR_MENU`, `CMD_SPECTRUM_MENU` | Vollbild-Untermenüs | Keine deckungsgleiche zentrale Untermenüstruktur |
+| `CMD_VOLUME`, `CMD_BAND`, `CMD_MODE`, `CMD_STEP`, `CMD_BANDWIDTH`, `CMD_SEEK`, `CMD_SCAN`, `CMD_AGC`, `CMD_SOFTMUTE`, `CMD_AVC`, `CMD_SQUELCH`, `CMD_BFO`, `CMD_MEMORY` | Radio-/Einstellungsaktionen mit Popup-/Sidebar-Renderern | Funktionen/Services teilweise vorhanden; Menüeinbindung und Popup-Typ abweichend |
+| `CMD_BRT`, `CMD_THEME`, `CMD_UI`, `CMD_DATETIME`, `CMD_UTCOFFSET`, `CMD_SLEEP`, `CMD_SLEEPMODE`, `CMD_RDS`, `CMD_FM_REGION`, `CMD_FM_STEREO`, `CMD_CAL`, `CMD_DSP_PATCHES`, `CMD_USBMODE`, `CMD_TCPMODE`, `CMD_BLEMODE`, `CMD_WIFIMODE`, `CMD_UPDATEFW`, `CMD_ABOUT` | Einstellungsaktionen und jeweilige Popups/Seiten | Einzelne Entsprechungen vorhanden, andere fehlen oder sind Mini_OS-spezifisch; vollständiger Abgleich offen |
+| `CMD_FREQ_KEYPAD`, `CMD_FREQ`, `CMD_DUAL_RX`, `CMD_SPECTRUM`, `CMD_ALL_SPECTRUM`, `CMD_DECODER_FREQUENCIES` | Spezielle Radio-/Eingabeansichten | Teilweise vorhanden; Verhalten und ATS-Äquivalenz offen |
+| `CMD_FTX_DECODER`, `CMD_RTTY_DECODER`, `CMD_CW_DECODER`, `CMD_AMBERWAVE_FTX`, `CMD_WEFAX_DECODER`, `CMD_NAVTEX_DECODER`, `CMD_EIBI_ON_AIR`, `CMD_WEATHER`, `CMD_MOON_CALENDAR`, `CMD_FM_DX`, `CMD_BAND_OPENING`, `CMD_RF_MONITOR`, `CMD_MORSE_REMOTE` | Eigenständige Programm-/Decoderansichten | Teilweise implementiert; Zuordnung, Reifegrad und spätere Portierung getrennt dokumentieren |
+
+## 10. Aktualisierter Auditfortschritt
+
+- [x] ATS-Vollbildlistenrenderer mit Zeilenfenster, Auswahlrahmen, Zähler und Footer untersucht.
+- [x] Kompakte Sidebar-/Popup-Renderer und die unterschiedlichen Darstellungsformen identifiziert.
+- [x] Icon-Datenstruktur und getrennte Menü-/Einstellungszuordnung untersucht.
+- [x] ATS-Command-IDs als Zustands-/Aktions-IDs von Menülistenpositionen unterschieden.
+- [ ] Alle `CMD_*`-Werte vollständig auf konkreten Handler, Renderer und Exit-Pfad abbilden.
+- [ ] Alle spezialisierten Popup-/Sidebar-Draw-Funktionen und ihre zugehörigen Bedienpfade vervollständigen.
+- [ ] Icon-Mapping für jeden sichtbaren Eintrag abschließend dokumentieren.
+- [ ] Schriftkonstanten, tatsächliche Fontdateien und Displaymaße vollständig belegen.
