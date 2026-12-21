@@ -540,9 +540,8 @@ void loop() {
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
           if(menuPage==41) {
             if (menuSelection == 0 && !ftxUiState.autoScroll) {
-              FtxDecodedMessage messages[FtxDecoderService::kResultCapacity] = {};
-              const size_t count = ftxDecoder.copyResults(messages, FtxDecoderService::kResultCapacity);
-              const int maxOffset = count > 4 ? static_cast<int>(count - 4) : 0;
+              const int maxOffset = ftxUiState.recentCount > 4
+                ? static_cast<int>(ftxUiState.recentCount - 4) : 0;
               const int next = constrain(static_cast<int>(ftxUiState.messageScrollOffset) + rotationDelta, 0, maxOffset);
               ftxUiState.messageScrollOffset = static_cast<uint8_t>(next);
             } else {
@@ -772,6 +771,7 @@ void loop() {
                 const bool entered = ftxDecoder.enter(FtxMode::FT8, wifi.isOff(),
                   systemClock.synchronized(), nextOfflineSync, audioCapture, FtxEngine::Original);
                 if (!entered) restoreWifiAfterDecoder();
+                else { ftxUiState.autoScroll = true; resetFtxUiHistory(); }
               }
             }
           } else if (action == 4) {

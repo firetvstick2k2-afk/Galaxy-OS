@@ -926,10 +926,11 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     c.fillRect(x,36,6,8,segment<activeSegments?zone:0x2104);
   }
 
-  FtxDecodedMessage serviceMessages[FtxDecoderService::kResultCapacity]{};
-  const size_t serviceCount = service->copyResults(serviceMessages, FtxDecoderService::kResultCapacity);
+  static FtxDecodedMessage fallbackMessages[FtxDecoderService::kResultCapacity] = {};
+  const size_t fallbackCount = !uiState
+    ? service->copyResults(fallbackMessages, FtxDecoderService::kResultCapacity) : 0;
   const bool haveHistory = uiState && uiState->recentCount > 0;
-  const size_t count = haveHistory ? uiState->recentCount : serviceCount;
+  const size_t count = haveHistory ? uiState->recentCount : fallbackCount;
   const size_t scrollStart = uiState && !uiState->autoScroll
     ? (uiState->messageScrollOffset < count ? uiState->messageScrollOffset : 0) : 0;
   const uint16_t rowColors[4]={blueA,blueB,blueA,blueB};
@@ -943,7 +944,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
                               (scrollStart + row)) % FtxUiState::kRecentCapacity;
         message = &uiState->recentMessages[index];
       } else {
-        message = &serviceMessages[scrollStart + row];
+        message = &fallbackMessages[scrollStart + row];
       }
     }
     if(message && message->text[0]) {
