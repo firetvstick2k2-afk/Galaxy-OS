@@ -326,3 +326,13 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [ ] Vor/nach Abruf freien Heap, größten Block, Minimum-Free-Heap und Weather-Stack-HWM vergleichen.
 
 **Risiko-/Scope-Hinweis:** Die Grenze schützt den gespeicherten Body-Puffer. HTTPClient benötigt zusätzlich seinen festen Empfangspuffer und TLS-/Netzwerkressourcen; diese sind nicht Teil des 65.535-Byte-Body-Limits. Decoder und AudioCapture bleiben unberührt.
+
+
+### MEM-09 – Compile-Fehler und Korrektur
+
+Run #111 scheiterte beim Kompilieren, weil `String::capacity()` im ESP32 Arduino Core 3.3.12 als geschützte Methode deklariert ist. Der begrenzte Sink fragt diese Methode nicht mehr ab. Er führt nun einen eigenen `reservedCapacity_`-Zähler und wächst die String-Reserve kontrolliert bis höchstens zum Body-Limit. Damit bleibt die harte Größenbegrenzung erhalten, ohne auf interne String-Implementierungsdetails zuzugreifen.
+
+- [x] Ursache anhand des vollständigen GitHub-Actions-Logs identifiziert.
+- [x] Zugriff auf geschützte Methode entfernt.
+- [x] Reservierung mit lokal verwalteter Kapazität umgesetzt.
+- [ ] Erneuten Compile-Lauf abwarten und auswerten.
