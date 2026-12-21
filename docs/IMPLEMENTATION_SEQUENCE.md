@@ -514,20 +514,10 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 
 
 
-## DualBoot – Speichergrenzen und Build-FlashSize
+## Flash-/DualBoot-Arbeitsgrenze
 
-- [x] 16 MB physischer Flash und zwei parallel vorhandene Firmware-Versionen dokumentiert.
-- [x] `FlashSize=8M` als Buildvorgabe festgelegt – nicht als Behauptung über 8-MB-App-Slots.
-- [x] DBFM-v4.2.2-Unterlagen mit App0/App1 je 3,5 MiB und Referenz-CSV mit App0/App1 je 3 MiB als unterschiedliche Layouts festgehalten.
-- [ ] Aktiven Bootmanager, Partitionslayout und Slot-Offsets konkret nachweisen.
-- [ ] Imagegröße und Flash-Offsets im nächsten manuellen Build verifizieren.
-- [ ] Update-/Erase-Pfade darauf prüfen, dass ausschließlich der richtige Slot beschrieben wird.
+`FlashSize=8M` bleibt als bestätigte Buildvorgabe bestehen. Die bestehende Partitionierung und DualBoot-Konfiguration gelten laut Nutzer als korrekt und werden nicht verändert oder weiter untersucht.
 
-
-
-## Präzisierung der DualBoot-Speicherbegriffe (2026-12-21)
-
-`FlashSize=8M` ist die bestätigte Buildvorgabe, aber nicht automatisch die Kapazität jedes einzelnen DualBoot-App-Slots. Die vorhandenen Unterlagen enthalten unterschiedliche Partitionslayouts (DBFM v4.2.2: App0/App1 je 3,5 MiB; ATS-Referenz-CSV: je 3 MiB). Vor einer Flashfreigabe muss das tatsächlich aktive Layout festgestellt werden.
 
 
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
