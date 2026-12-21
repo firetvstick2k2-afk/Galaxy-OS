@@ -1,6 +1,6 @@
 # Build-Fehlerprotokoll
 
-Dieses Dokument hält fehlgeschlagene manuelle Compile-Runs, ihre nachgewiesenen Ursachen, Korrekturen und die noch ausstehenden Prüfungen fest.
+Dieses Dokument hält fehlgeschlagene Compile-Runs, ihre nachgewiesenen Ursachen, Korrekturen und die noch ausstehenden Prüfungen fest.
 
 ## 2026-12-21 – ATS Mini OS First Compile, Run #104
 
@@ -29,7 +29,7 @@ Dieses Dokument hält fehlgeschlagene manuelle Compile-Runs, ihre nachgewiesenen
 - [ ] Ergebnis und gegebenenfalls nächste Compilerfehlermeldung prüfen.
 - [ ] Erst nach erfolgreichem Compile weitere Menü-Routing-Piloten ausbauen.
 
-**Wichtig:** Die Include-Korrektur ist committed, aber noch nicht durch einen erneuten Build verifiziert. Es wird kein Build und keine GitHub Action automatisch gestartet.
+**Wichtig:** Die Include-Korrektur ist committed, aber noch nicht durch einen erneuten Build verifiziert. Firmware-Commits auf diesem Arbeitsbranch starten gemäß der dokumentierten Freigabe automatisch einen Compile-Run.
 
 
 ## 2026-12-21 – Workflow auf Commit-Push umgestellt
@@ -42,3 +42,31 @@ Dieses Dokument hält fehlgeschlagene manuelle Compile-Runs, ihre nachgewiesenen
 - [ ] Ersten automatisch ausgelösten Run nach diesem Workflow-Commit auswerten.
 
 **Hinweis:** Der Commit der Workflow-Datei selbst löst wegen des Pfadfilters einen Compile-Run aus. Weitere Firmware-Commits auf diesem Branch lösen ebenfalls einen Run aus. Dokumentations-Commits allein lösen keinen Run aus.
+
+
+## 2026-12-21 – ATS Mini OS First Compile, Run #105
+
+- **Repository:** `firetvstick2k2-afk/Mini_OS`
+- **Branch:** `dev/first-build-preparation`
+- **Commit des Runs:** `d62942385c814d140a8c4bc841d73c9c26621945`
+- **Workflow:** ATS Mini OS - First Compile (commit + manual)
+- **Run:** [GitHub Actions #105](https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50748236389)
+- **Ergebnis:** fehlgeschlagen beim Schritt `Compile ATS Mini OS scaffold`; Setup, Checkout, ESP32-Core-Installation und Bibliotheksprüfungen waren erfolgreich.
+
+### Nachgewiesene Compilerfehler
+
+- `FtxDecoderService.cpp`: `BootDiagnostics` war nicht deklariert, obwohl `BootDiagnostics.h` unter `src/system/` vorhanden ist. Es fehlte der relative Include `../../system/BootDiagnostics.h`.
+- `AmberwaveFtxLayout.cpp`: Zwei Aufrufe von `drawFitText()` übergaben vier Argumente; die Template-Funktion erwartet zusätzlich das Canvas-Objekt als erstes Argument.
+
+### Korrekturen
+
+- [x] Aktuellen Stand und Blob-SHA von `FtxDecoderService.cpp` vor Änderung abgerufen: `5bb8a67ce8a692fbb0ff52d3c5b4dd38ae9adf32`.
+- [x] Fehlenden Include für `BootDiagnostics.h` ergänzt.
+- [x] Aktuellen Stand und Blob-SHA von `AmberwaveFtxLayout.cpp` vor Änderung abgerufen: `9e54ea16492c0ace1d0072f49fcdcf834f26c004`.
+- [x] Beide Aufrufe um das fehlende `canvas`-Argument ergänzt.
+- [ ] Nächsten automatisch ausgelösten Compile-Run auswerten; die Korrekturen sind noch nicht durch einen Build bestätigt.
+
+### Nebenbefunde
+
+- Warnungen zu veralteten `volatile`-Inkrementen und Format-Spezifizierern sind vorhanden, waren aber nicht die Ursache für den Abbruch.
+- Keine Änderung an `main`, dem ATS-Referenzrepository oder der Menü-Routing-Logik.
