@@ -1379,9 +1379,12 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [x] Weather-Worker geprüft: Stop wird im Taskloop erkannt; während `fetchWeather()` erfolgt die nächste Prüfung erst nach Abschluss der synchronen HTTP-/JSON-Phasen. HTTP-Timeout liegt bei 8 Sekunden je Request.
 - [x] News-Worker geprüft: Stop wird zwischen Feedabrufen und nach dem Feed-Durchlauf geprüft; ein laufender DNS-/TLS-/HTTP-/Streamvorgang wird nicht aktiv abgebrochen. Connect-/Read-Timeout jeweils 5 Sekunden.
 - [x] Resume-Pfad geprüft: Worker-Start wird bei aktiver Datenverbindung erneut versucht; ein noch auslaufender alter Worker kann den Neustart zunächst verzögern.
-- [ ] ATS-Referenzverhalten für Weather-/News-Worker-Stop und WLAN-Abschaltung gegen den exakten Referenzstand vergleichen.
+- [x] ATS-WeatherService-Stop verglichen: Binary-Semaphore signalisiert Worker-Completion; `stop()` wartet vor Rückkehr auf das Ende. ATS besitzt im geprüften Stand keinen entsprechenden NewsService.
 - [ ] Sichere Completion-/Join-Strategie entwerfen, ohne Tasks während aktiver Netzwerk-/Parserressourcen zu löschen.
 - [ ] Race-Fälle Suspend während DNS, TLS-Handshake, HTTP-Body und JSON-Parsing spezifizieren.
 - [ ] Erst nach dokumentierter Entscheidung und Nutzerfreigabe Code ändern; danach Compile und Hardware-Suspend/Resume-Test.
 
 **Vorläufige Bewertung:** Der aktuelle Stop ist kooperativ, aber `WifiClient::suspend()` wartet nicht auf bestätigte Worker-Completion, bevor WLAN/TCP-Ressourcen abgeschaltet werden. Das ist ein Lifecycle-Prüfpunkt, noch kein belegter Laufzeitfehler. Keine Codeänderung in MEM-10; Decoder, AudioCapture und Partitionierung bleiben unangetastet.
+
+
+**MEM-10 – ATS-Abgleich (2026-12-21):** ATS `WeatherService` verwendet `workerStopped_` als Completion-Signal. `taskEntry()` gibt das Semaphore nach `taskLoop()` frei; `stop()` wartet mit `portMAX_DELAY`, bevor es den Taskzustand bereinigt und zurückkehrt. `fetchJson()` prüft `stopRequested_` vor dem Request sowie nach GET und Body-Lesen. Mini_OS hat derzeit keine gleichwertige Completion-Barriere. Der ATS-Timeout beträgt 3 Sekunden, Mini_OS 8 Sekunden; der Timeout wird nicht automatisch übernommen. News bleibt Mini_OS-spezifisch und braucht eine eigene Completion-Strategie.
