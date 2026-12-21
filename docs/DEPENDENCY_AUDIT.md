@@ -358,3 +358,55 @@ Der Aufruf von `esp_timer_get_time()` in `AudioCaptureService.cpp` belegt eine d
 - `components/esp_system/startup.c`: ESP-IDF `v5.5`, Ausführung der gesammelten Systeminitialisierungsfunktionen.
 
 **Status:** Statische Quellcodeanalyse. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – Anwendungseinheiten: vollständige Timer-/Task-API-Inventur (2026-12-21)
+
+**Prüfumfang:** Der aktuelle rekursive Git-Tree von `dev/first-build-preparation` wurde ausgewertet. Die Anwendungstranslationseinheiten unter `firmware/ats-mini-os` (`.ino`, `.cpp`, `.c`) wurden dateiweise auf Timer-, Interrupt-, Task- und dynamische Allokations-APIs geprüft. Timer-relevante Service-Header wurden ergänzend kontrolliert. Die eingebettete KISS-FFT-DSP-Bibliothek wurde nicht als eigenständige Task-/Timer-Implementierung bewertet; `ft8_lib/common/monitor.c` wurde wegen ihrer PSRAM-Allokationen separat geprüft.
+
+### Timer und Interrupts
+
+- [x] Keine direkte Verwendung von FreeRTOS-Softwaretimer-Erzeugung/-Steuerung (`xTimerCreate`, `xTimerStart`, `xTimerStop`, `xTimerDelete`, `xTimerChangePeriod`) in den geprüften Mini_OS-Anwendungseinheiten gefunden.
+- [x] Keine direkte Arduino-`Ticker`-Instanz oder `Ticker`-Callbackregistrierung gefunden.
+- [x] Keine direkte Arduino-Hardwaretimer-Erzeugung/-Konfiguration (`timerBegin`, `timerAttachInterrupt`, `timerAlarm`) und keine ESP-IDF-GPTimer-API (`gptimer_*`) gefunden.
+- [x] Keine direkte Registrierung von ESP-Timer-Callbacks über `esp_timer_create/start/stop/delete` gefunden.
+- [x] Einzige direkte ESP-Timer-API-Nutzung bleibt `esp_timer_get_time()` in `AudioCaptureService.cpp`; sie dient als monotone Zeitbasis für das Sample-Timing und belegt allein keinen ESP-Timer-Callback-Worker.
+- [x] Einzige im Anwendungscode gefundene GPIO-Interruptregistrierung: zwei `attachInterrupt()`-Aufrufe für Encoder A/B in `EncoderInput.cpp`. Diese sind GPIO-Interrupts, keine Softwaretimer.
+- [x] Zeitgesteuerte Abläufe über `millis()`, `vTaskDelay()` oder Schleifen sind als Polling/Task-Warteverhalten einzuordnen, nicht als zusätzlich erzeugte Timerobjekte.
+
+### Anwendungseigene Taskstarts
+
+Die geprüften Anwendungseinheiten enthalten folgende Taskstarts:
+
+| Worker | Erzeugung | Stack | Lifecycle-Befund |
+|---|---|---:|---|
+| `audio-capture` | `xTaskCreatePinnedToCore` | 4096 B | Endlosschleife; kein gespeichertes Task-Handle und kein Stop-/Completion-Pfad |
+| `ftx-decoder` | `xTaskCreatePinnedToCore` | 8192 B | blockiert auf Queue; `exit()` deaktiviert/entkoppelt Decoder, beendet den Worker aber nicht |
+| `WeatherWorker` | `xTaskCreatePinnedToCore` | 12288 B | Endlosschleife mit 1-s-Warteintervall; kein kontrollierter Shutdown |
+| `NewsFeed` | `xTaskCreatePinnedToCore` | siehe `NewsService.h` | statischer Workerstatus; kein regulärer Stop-/Completion-Pfad |
+| `stationLogo` | `xTaskCreate` | 8192 B | kurzlebiger Lookup; Jobobjekt wird im Task-Einstieg freigegeben, Task löscht sich nach Abschluss selbst |
+
+- [x] Keine weiteren direkten Task-Erzeugungs-APIs in den geprüften Mini_OS-Anwendungseinheiten gefunden.
+- [x] Keine direkten `std::thread`-Starts gefunden.
+- [ ] Tatsächliche Laufzeit-Taskliste und Stack-High-Water-Marks nach Nutzer-Build/Hardwaremessung erfassen; statische Stackwerte sind keine Messung der tatsächlichen Nutzung.
+- [ ] Bedingte Frameworktasks `Tmr Svc` und `esp_timer` weiterhin anhand exakter Linkmap/Taskliste bestätigen.
+
+### Zusätzlicher FTX-Speicherbefund (nur dokumentiert, keine Änderung)
+
+- [x] `ft8_lib/common/monitor.c` – Blob `521f38b793e08bcadf0573736c76d73c1c270ffc` – geprüft.
+- [x] Große Monitor-/Waterfall-Puffer werden mit `heap_caps_malloc/calloc(..., MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)` angelegt; `monitor_free()` gibt die regulären Puffer über `free()` frei.
+- [x] `FtxDecoder::begin()` prüft die erforderlichen regulären Monitorpuffer und ruft bei fehlgeschlagener Initialisierung `monitor_free()` auf; `FtxDecoder::end()` gibt bei initialisiertem Decoder die Monitorressourcen frei.
+- [ ] Bedingter Sonderfall: Unter `WATERFALL_USE_PHASE` wird zusätzlich `me->ifft_work` mit `malloc()` angelegt. `monitor_free()` gibt dieses Feld im geprüften Quellstand nicht frei. Ob dieses Compile-Makro im aktuellen Mini_OS-Build aktiviert ist, ist noch nicht nachgewiesen. Vor einer späteren Decoder-Migration/Änderung muss die effektive Makro-Konfiguration geklärt und der bedingte Freigabepfad behandelt werden.
+- [ ] Die DSP-Bibliothek nicht isoliert reparieren: Der Nutzer hat festgelegt, dass die gemeinsamen Decoder später möglichst vollständig aus ATS Mini Dev migriert werden. Dieser Befund ist deshalb ein Migrations-/Integrationshinweis und kein Auftrag, die alte Mini_OS-Decoderimplementierung jetzt umzubauen.
+
+**Relevante aktuelle Blob-SHAs:**
+- `AudioCaptureService.cpp`: `a834fcfeb0e4c7f0a52e9f5d1617319279175101`
+- `FtxDecoderService.cpp`: `1f49d417fc92ed9fbb00c2fc67a070c0b3f3c1a2`
+- `FtxDecoder.cpp`: `08d9375c4a0ae8fec8afcd8e53f80a24cb41ad80`
+- `monitor.c`: `521f38b793e08bcadf0573736c76d73c1c270ffc`
+- `WeatherService.cpp`: `25cf78d2f7ad8b79967958ceb57c4d052bf99d21`
+- `NewsService.cpp`: `733b7ec1362d3ad5a3b76d96e9924f087db505d3`
+- `StationLogoClient.cpp`: `89e3cca7c8cea35b8bfcba6562256002f7dcb97d`
+- `EncoderInput.cpp`: `432d2de58adcda1528d4bec1dd45eba18b50f322`
+
+**Ergebnis und Grenzen:** In den geprüften Anwendungseinheiten ist kein eigener Software- oder Hardwaretimer-Worker nachgewiesen. Die Timer-API-Inventur ist für die Mini_OS-Anwendungsdateien abgeschlossen; indirekte Timer-/Task-Erzeugung innerhalb der Arduino-/ESP-IDF-/LovyanGFX-/SI4735-Bibliotheken bleibt Gegenstand der Framework-/Linkmap-Prüfung. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
