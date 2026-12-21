@@ -133,3 +133,12 @@ Static review of `setup()` and the corresponding service entry points:
 - [ ] Continue static inventory of resident global objects and fixed buffers; identify only evidence-backed opportunities before changing ownership or lifetimes.
 
 **Conclusion:** The reviewed setup calls perform configuration, readiness checks or pointer wiring. They do not create the optional network workers/services during normal boot. The default DAB StationLogo path remains the intentional exception that activates its small mutex and can request Wi-Fi when a remote logo is actually needed.
+
+## 10. GitHub Actions verification routine
+
+- [x] Use the repository Actions overview filtered to `dev/first-build-preparation`: https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst-build-preparation
+- [x] Always inspect the newest run at the top before reporting build status; do not assume an earlier run ID is still the latest.
+- [x] Verify the run's branch, commit SHA, commit message, workflow/job conclusion and relevant compile/artifact steps. If several runs target the same commit, report the newest relevant completed run and distinguish older failures.
+- [x] Never manually dispatch GitHub Actions or builds; repository pushes trigger the configured workflow. Hardware build/test remains user-run.
+- [x] Run #139 completed successfully for commit `81904fad809f030cb113535ada9e3e3907385fd0` (`perf(memory): remove duplicate News config storage`). Run #138 for the same commit attempt failed; #139 is the later successful run.
+- [ ] Run #140 for commit `22da59234f7d27166421d26285c288999291c4c1` (`perf(memory): allocate FileManager entries on demand`) is pending at the time of this documentation update; inspect the newest run again before claiming its result.
