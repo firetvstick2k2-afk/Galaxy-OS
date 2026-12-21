@@ -756,3 +756,22 @@ Die Einstellungsseite enthält 27 Einträge in der Modellreihenfolge: 22 ATS-Ein
 | DIAGNOSE | BOOT-LOG |
 
 Die Settings-Auswahl wird über MenuEntryIds und den zentralen Katalog aufgelöst. Nicht verfügbare oder bedingte Einträge werden nicht dispatcht. ParameterPopup ist noch nicht visuell umgesetzt; die vorhandenen Aktionsseiten bleiben vorerst die Mini_OS-Adapter.
+
+
+## Runtime-Visualisierung 2026-12-21 – FullScreenList
+
+Die ATS-Referenz trennt klar zwischen FullScreenList, RadioSidebar, ParameterPopup/RadioMenuPopup und ProgramScreen/SpecialFlow. Die aktuellen Mini_OS-Listen (Hauptmenü, PROGRAMME, DECODER, RF-MONITOR, Einstellungen, Settings-Kategorien und UI-Layouts) verwenden nun das ATS-Listenlayout mit drei sichtbaren Zeilen, Nummern, Auswahlrahmen und Scroll-Indikator.
+
+Lautstärke und Helligkeit zeigen bei aktiver Änderung eigene Slider-Popups. Die übrigen Parameterseiten nutzen noch die vorhandenen Mini_OS-Dialogdarstellungen; das ist keine vollständige ATS-Parität.
+
+Referenzfunktionen in ats-mini/Menu_german.cpp.src (SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb):
+- doSideBar ab Zeile 1216; clickHandler ab 1263.
+- drawFullScreenMenu ab 2075.
+- drawVolumePopup ab 2164; drawBrightnessPopup ab 2192.
+- drawSettingsPopup ab 2270; drawSideBar ab 2346.
+- drawRadioMenuPopup ab 2624.
+
+Mini_OS Renderer-Commit: 050e6c000cbc969dda427e2d0a4d53f6685b3949
+DisplayDriver.cpp Blob-SHA: c10683239e7d8547cff0df253bac98e6049135d0
+
+Offen bleiben RadioSidebar, RadioMenuPopup und die übrigen SettingsPopup-/ProgramScreen-Ansichten.
