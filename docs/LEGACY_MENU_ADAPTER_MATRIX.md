@@ -13,7 +13,7 @@ Dieses Dokument hält fest, wie die bestehenden Mini_OS-Seiten, Handler und Sond
 - [x] Hauptmenü-Zielseiten und die zentralen Short-/Long-Press-Sonderpfade geprüft.
 - [x] Decoder-, FT8-, FileManager-, Scanner-, Seek- und Layout-Sonderzustände berücksichtigt.
 - [ ] Alle Entry-/Exit-Pfade der übrigen Radio-Commands und Popup-Renderer vollständig prüfen.
-- [ ] Page-15-Layout-Anzahl-Differenz auflösen.
+- [x] Page-15-Layout-Anzahl-Differenz auflösen.
 - [ ] MenuSSB-/BFO-Page-12-Überlappung vollständig klären.
 - [ ] Adapter-Mapping für jeden alten Seitenwert und jede relevante Auswahl fertigstellen.
 - [ ] Erst nach Review Controller/Dispatcher mit der Laufzeit verbinden.
@@ -202,7 +202,7 @@ Long-Press ist ausdrücklich kein universeller Menüschließer.
 1. **FREQUENZ-LINE:** Der alte Hauptmenüeintrag „Frequenz*“ hat Zielseite 255 und ist nicht implementiert. Die vorhandene Keypad-Seite 19 ist ein eigener Flow. ATS FREQUENZ-LINE bleibt daher `PortPending`.
 2. **DUAL RX / VFO A/B:** Alte Hauptmenüeinträge sind Platzhalter (Zielseite 255). Vorhandene Labels sind kein Funktionsnachweis.
 3. **Spectrum/RF-Monitor:** Scanner, Seek und FM-Panorama sind keine nachgewiesenen ATS-Äquivalente.
-4. **Page 15 Layoutanzahl:** Der Encoder-Rotationscode zählt für Seite 15 sechs Auswahlpositionen, während der Display-Renderer fünf Labels (Zurück plus vier Layouts) enthält und die Auswahlabbildung vier Layout-IDs besitzt. Vor dem Adapter klären, ob eine Position veraltet oder ein Layout fehlt.
+4. **Page 15 Layoutanzahl – korrigiert:** Der Encoder-Rotationscode wurde von sechs auf fünf Auswahlpositionen korrigiert. Das entspricht den fünf gerenderten Labels (Zurück plus vier Layouts) und den vier vorhandenen Layout-IDs. Keine Layoutoption wurde entfernt.
 5. **Page 12 / MenuSSB:** `MenuSSB::kPage` ist symbolisch und hat den Wert 12, der zugleich als BFO-Seite verwendet wird. `MenuSSB::kItemCount` ist 8, während der geprüfte BFO-Renderer/Seitenpfad zwei Einträge verwendet. Keine neue stabile Page-ID daraus ableiten; alle Aufrufpfade und die tatsächliche Nutzung vor Migration klären.
 6. **Legacy-FM-Panorama Page 29:** Renderer vorhanden, aber im geprüften Hauptsketch kein aktiver Menüeinstieg/Handler nachgewiesen. Vor Bereinigung Quellbaumreferenzen prüfen.
 7. **Doppelte Layout-Einstiege:** Die alten Settings-Seiten 5/6/7 und Layoutgruppe 13/14/15 führen teilweise zu denselben Layoutseiten. Erst entfernen, wenn ATS UI LAYOUTS vollständig verbunden ist.
@@ -210,7 +210,7 @@ Long-Press ist ausdrücklich kein universeller Menüschließer.
 
 ## 9. Nächste Schritte
 
-- [ ] Page-15-Anzahl-Differenz anhand Encoder-, Renderer- und Layout-IDs auflösen.
+- [x] Page-15-Anzahl-Differenz anhand Encoder-, Renderer- und Layout-IDs auflösen.
 - [ ] MenuSSB-/BFO-Page-12-Überlappung und tatsächliche Aufrufpfade klären.
 - [ ] Vollständige Command-/Popup-/Renderer-/Exit-Matrix für übrige Radiofunktionen erstellen.
 - [ ] Legacy-Page-Adapter mit typisierten Legacy-IDs und klaren Zielmenüs spezifizieren.
@@ -309,3 +309,11 @@ Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, keine Menüindizes. Die n
 - [x] EiBi-Datei laden bleibt von EiBi ON AIR getrennt.
 - [x] Scanner/Seek/FM-Panorama bleiben von ATS-Spektrum und RF-Monitor getrennt.
 - [ ] Für jeden Command den finalen Adapter mit Ziel-MenuId, Ziel-EntryId, Legacy-Seite, Auswahlargument und Exit-/Restore-Verhalten festlegen.
+
+## 11. Korrigierter Page-15-Auswahlzähler (2026-12-21)
+
+- [x] Vorhandene AM/KW/MW/LW-Layoutliste im Renderer geprüft: fünf sichtbare Positionen (Zurück plus vier Layouts).
+- [x] Vorhandene Layout-ID-Abbildung geprüft: vier auswählbare Layout-IDs.
+- [x] Encoder-Rotationsgrenze auf fünf Positionen korrigiert; die nicht gerenderte sechste Auswahl ist entfernt.
+- [x] Keine Layoutoption, Layout-ID oder bestehende Renderfunktion entfernt.
+- [ ] Nutzerseitigen Build und Hardwaretest durchführen; durch den Nutzer.
