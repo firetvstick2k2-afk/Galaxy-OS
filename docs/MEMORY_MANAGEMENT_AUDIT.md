@@ -221,3 +221,24 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 **Ergebnis:** Aus dieser Bestandsaufnahme ergibt sich derzeit kein sicher begründeter Grund, Framework-/lwIP-/Eventloop-/Wi-Fi-/SNTP-Tasks manuell zu beenden. Keine Änderung an diesen Systemdiensten vorgenommen. Sie werden ausschließlich über die vorgesehenen Arduino-/ESP-IDF-APIs bzw. den vorhandenen WLAN-Lifecycle gesteuert.
 
 **Verweis:** Vollständige Komponentenabgrenzung und Begründung siehe `docs/BACKGROUND_TASK_AUDIT.md`. Keine Builds, GitHub Actions, Flashvorgänge oder Hardwaretests gestartet.
+
+
+## MEM-08 – StationLogo RAM an Layoutbedarf koppeln (Vergleich 2026-12-21)
+
+**Quellvergleich:** `firetvstick2k2-afk/Mini_OS` Branch `dev/first-build-preparation` gegen `firetvstick2k2-afk/ats-mini-dev` Branch `development`.
+
+- Beide `StationLogoClient`-Implementierungen halten genau einen zuletzt geladenen Logo-Block dauerhaft im RAM (PSRAM bevorzugt, interner RAM als Fallback).
+- Beide geben den bisherigen Block beim erfolgreichen Ersetzen durch ein neues Logo frei.
+- In den verglichenen Dateien existiert kein expliziter `clear/release`-Pfad für einen Layoutwechsel.
+- Mini_OS verwendet für die retained Logo-Kopie `MemoryManager::allocate/deallocate`; ATS verwendet direkte `heap_caps_malloc/heap_caps_free`. Die Mini_OS-Anbindung ist für die vorhandene Speicherbilanzierung vorzuziehen.
+- Mini_OS `DisplayDriver::setFmLayout()` setzt aktuell nur die Layout-ID und invalidiert das Redraw-Generation-Flag. Im Renderer wird das Logo nur bei `fmLayout_ == 0` und FM-Modulation gelockt/angezeigt.
+- Der Lookup ist ein kurzlebiger Task ohne gespeichertes Task-Handle/Completion-Steuerung durch den Layoutwechsel. Ein bloßes Freigeben des aktuellen Puffers reicht deshalb nicht: Ein bereits laufender Lookup könnte anschließend erneut einen Logo-Block installieren.
+
+**Zielverhalten nach Nutzerentscheidung:**
+- Logo-RAM bleibt belegt, solange das DAB-/FM-Standardlayout aktiv ist und das Logo gebraucht wird.
+- Beim Wechsel auf ein anderes Layout wird der nicht mehr benötigte retained Logo-Block freigegeben.
+- Bei erneutem Eintritt ins DAB-Layout muss ein Lookup wieder möglich sein.
+- Freigabe und Installation müssen unter dem Logo-Mutex race-sicher koordiniert werden; kein Renderer darf einen bereits freigegebenen Pointer verwenden.
+- Keine Änderung an Decoder-Workern oder AudioCaptureService.
+
+**Status:** Vergleich und Anforderung dokumentiert; Quelländerung noch offen. ATS Mini Dev besitzt in den verglichenen Logo-Dateien ebenfalls keinen Layoutwechsel-Freigabepfad. Mini_OS soll hier gezielt besser werden, ohne das ATS-Logo-/Radioverhalten zu verlieren.

@@ -1303,3 +1303,21 @@ Die Änderungen liegen ausschließlich auf `dev/first-build-preparation`; `main`
 - [ ] Automatischen Folge-Compile-Run prüfen; erst danach nächste Menü-Routing-Arbeit beginnen.
 
 Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine allgemeinen Arduino-/C++-Bezeichner in Produktions-Headern nach außen leaken.
+
+
+## Nutzerentscheidung: Best-of-both-Systeme und Logo-RAM-Lebenszyklus (2026-12-21)
+
+**Verbindliches Vergleichsprinzip:** Mini_OS und ATS Mini Dev werden nicht nach dem Prinzip „ATS immer kopieren“ bewertet. Für jede Funktion werden beide aktuellen Quellstände verglichen. Bewährtes Radio-/Layoutverhalten aus ATS Mini Dev wird übernommen, sofern es passt; bessere Speicher-, RAM-/PSRAM-, Lifecycle- oder Stabilitätslösungen aus Mini_OS bleiben erhalten. Die jeweils technisch bessere und im Zielsystem sichere Lösung gewinnt. Unterschiede und Gründe werden in `docs/ATS_MINI_DEV_COMPARISON.md` festgehalten.
+
+- [x] Nutzerentscheidung „das Beste aus beiden Systemen“ dokumentiert.
+- [x] StationLogoClient beider Repositories verglichen: beide behalten das letzte Logo im RAM und geben den vorherigen Block erst beim Ersetzen frei.
+- [x] Mini_OS-Vorteil dokumentiert: Logoallokation läuft über MemoryManager (PSRAM zuerst, interner RAM als Fallback); ATS nutzt dafür direkte heap_caps-Allokation.
+- [x] Kein Freigabepfad beim Verlassen des DAB-Layouts in den verglichenen Client-/Layout-Dateien gefunden.
+- [x] Zentrale Mini_OS-Layoutsteuerung lokalisiert: DisplayDriver::setFmLayout() ändert aktuell nur die Layout-ID; der Renderer nutzt das Logo nur bei FM-Standardlayout (fmLayout_ == 0) und FM-Modulation.
+- [ ] Logo-RAM beim Verlassen des DAB-/FM-Standardlayouts sicher freigeben, ohne einen laufenden Lookup-Task oder gelockte Renderer-Daten zu invalidieren.
+- [ ] Beim erneuten Aktivieren des DAB-Layouts erneuten Lookup zuverlässig ermöglichen.
+- [ ] Lookup-/Release-Race, Mutex-Synchronisation und Fehlerpfade prüfen; erst danach gezielte Quelländerung.
+- [ ] Hardwaremessung: PSRAM/interner Heap vor DAB, während Logo aktiv, nach Layoutwechsel und nach erneutem Eintritt vergleichen.
+
+**Nutzeranforderung:** Das Senderlogo darf im RAM bleiben, solange das DAB-Layout aktiv ist und es benötigt wird. Beim Wechsel auf ein anderes Layout soll der nicht mehr benötigte RAM-/PSRAM-Block freigegeben werden. Ein ATS-Verhalten ohne Freigabe wird nicht blind übernommen; eine nachweislich bessere Mini_OS-Speicherlösung hat Vorrang.
+
