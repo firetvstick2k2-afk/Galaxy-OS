@@ -107,3 +107,12 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 - [x] Begrenzten Response-Sink integriert.
 - [x] Weather-Stack-HWM zu Phasenlogs ergänzt.
 - [ ] Compile- und Hardwareverifikation.
+
+
+### MEM-09 – Compilerkorrektur nach Core-3.3.12-Prüfung
+
+- Run #111 deckte auf, dass `String::capacity()` im verwendeten ESP32-Core geschützt ist.
+- Mini_OS fragt diese interne Methode nicht mehr ab. Der Stream-Sink verwaltet die eigene Reservegröße und nutzt öffentliche String-Methoden.
+- Das Design der harten Body-Grenze bleibt unverändert; die Korrektur betrifft nur die Kapazitätsbuchführung.
+- [x] Compilerdiagnose dokumentiert und korrigiert.
+- [ ] Folge-Compile abwarten.
