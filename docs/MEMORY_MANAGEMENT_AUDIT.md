@@ -189,6 +189,19 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [x] Fehlgeschlagene FTX-Teilstarts rufen jetzt exit() auf und geben die angelegten Ressourcen nach Worker-Completion frei.
 - [ ] MEM-03/MEM-04 Laufzeitbilanz (Heap/PSRAM, Taskzahl, Stack-HWM) nach Start/Stop bleibt offen; Quellcode allein belegt keine tatsächlichen Laufzeitwerte.
 - [ ] FTX-Worker- und AudioCapture-Stack-HWM unter realer Decoderlast erfassen.
-- [ ] News-/Weather-Worker, die bei WLAN-Suspend aktiv bleiben, separat bewerten; keine pauschale Tasklöschung.
+- [x] News-/Weather-Worker beim WLAN-Suspend kooperativ stoppen und ihre Task-Stacks nach Rückkehr aus Netzwerkaufrufen freigeben; Framework-/lwIP-Tasks bleiben davon unberührt.
 
 **Abgrenzung:** Die alten MEM-03/MEM-04 Risikoformulierungen sind als historische Vor-Port-Analyse zu lesen, nicht als Beschreibung des aktuellen ATS-portierten Quellstands.
+
+## News-/Weather-Taskstack – WLAN-Suspend und Wiederanlauf (2026-12-21)
+
+- [x] Statische Analyse: News reserviert 8.192 Byte Taskstack, Weather 12.288 Byte; beide Tasks blieben zuvor beim WLAN-Suspend resident.
+- [x] Kooperative Stop-Anforderung ergänzt; keine Task wird während DNS-/HTTPS-/Parsingcode gewaltsam gelöscht.
+- [x] Nach Rückkehr aus dem aktuellen Netzwerkvorgang beendet jeder Worker sich selbst und gibt seinen Taskstack frei.
+- [x] WifiClient stoppt die Worker bei WLAN-Suspend, fehlender Verbindung und Modi ohne Datendienst (OFF/AP_ONLY/SYNC_ONLY).
+- [x] Bei wiederhergestellter Verbindung startet WifiClient die benötigten Worker erneut; Running-Status verhindert parallele Doppelstarts.
+- [x] Letzter Wetter-Snapshot und News-Cache bleiben erhalten; Wetter-Snapshot wird beim Stop als stale markiert.
+- [ ] Heap-/Tasklistenmessung vor/nach Start, Stop und Resume auf Hardware.
+- [ ] DNS-/HTTPS-Abbruchlatenz und wiederholte Suspend-/Resume-Races unter realer Netzlast messen.
+
+**Wichtig:** Quellcodeänderung implementiert, aber noch nicht gebaut oder auf Hardware verifiziert. Der frei werdende Speicher ist der jeweilige Taskstack; Framework-/lwIP-/Eventloop-Tasks bleiben davon unberührt.
