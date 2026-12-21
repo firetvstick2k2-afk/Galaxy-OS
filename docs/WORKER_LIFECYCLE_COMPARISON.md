@@ -645,3 +645,37 @@ Befunde:
 - [ ] Nach Boot tatsächlich aktive Tasks/Dienste anhand der Modus- und Featurepfade weiter vervollständigen.
 
 **Einordnung:** Die sichtbaren ATS-Befunde zeigen zusätzliche Konstruktoraktivität vor `setup()` und einen modusabhängig gestarteten asynchronen Webserver. Sie beweisen für sich allein weder einen Speicherfehler noch eine Ursache früherer Neustarts. Keine Firmwareänderung, kein Build, keine Actions, kein Flash.
+
+
+## Ergänzung – BLE-Objekte und tatsächlicher Workerstart nach Boot (2026-12-21)
+
+### ATS Mini Dev – BLE-Objekte und Modusabhängigkeit
+
+Geprüfter Quellstand: `ats-mini/BleMode.cpp`, Blob `ebda9d6a0528b7bfa3a599ddf089dda98b5b2bda`.
+
+- [x] Statische globale Objekte `BLESerial` (BLE-UART-Peripheral), `BLEHid` (BLE-HID-Central) und `remoteBLEState` werden vor `setup()` konstruiert.
+- [x] `bleInit()` ruft zuerst `bleStop()` auf. Die BLE-Stacks werden nicht pauschal vollständig deinitialisiert; der Quelltext nennt dafür Crash-Risiken.
+- [x] `BLE_OFF` aktiviert den Controller nicht. `BLE_ADHOC` startet das UART-Peripheral, `BLE_HID` startet den HID-Central.
+- [x] `BLE_UNPAIR_ALL` initialisiert BLE bei Bedarf ausdrücklich, löscht Bond-Daten und deaktiviert danach den Controller.
+- [x] Der eigentliche BLE-Betrieb ist damit vom gespeicherten Modus abhängig. Die statischen Wrapper-Objekte allein beweisen keine aktive BLE-Funkverbindung oder laufenden BLE-Anwendungsworker.
+- [ ] Interne Konstruktor-/Stack-/Task-Wirkung der verwendeten BLE-Bibliotheken und Controller-Version anhand der exakt aufgelösten Quellen prüfen.
+
+### Mini_OS – tatsächliche News-/Weather-Worker-Aktivierung
+
+Geprüfter Quellstand: `firmware/ats-mini-os/src/network/WifiClient.cpp`, Blob `e2e3bba44b000f1eb9375a73bbe1ac5b68642f44`.
+
+- [x] `WifiClient::begin()` lädt Einstellungen und registriert WiFi-Events, setzt danach aber `started_ = false`; WLAN wird beim Boot ausdrücklich nicht aktiviert.
+- [x] `WifiClient::update()` kehrt bei `!started_` sofort zurück. Solange kein Feature/Layout `ensureStarted()` anfordert, läuft deshalb weder Netzwerkupdate noch der Workerstartpfad.
+- [x] News-/Weather-Worker werden erst gestartet, wenn WiFi verbunden ist, Datendienste erlaubt sind und mindestens einer der Worker tatsächlich benötigt wird. Der Startversuch wird zeitlich begrenzt und wiederholt.
+- [x] News startet nur bei aktivierter Konfiguration und mindestens einem Feed. Weather startet nur, wenn der Standort-/Konfigurationsstatus noch geprüft werden muss.
+- [x] Die Worker werden also nicht allein dadurch erzeugt, dass `newsService.update()` und `weatherService.update()` im Hauptloop aufgerufen werden. Der Start liegt hinter der Netzwerk-/Konfigurationsbedingung.
+- [x] `suspend()` stoppt weiterhin WLAN/Webserver/TCP/mDNS/Scanner, ruft aber keinen Stop-Pfad für bereits gestartete News-/Weather-Worker auf. Diese Differenz bleibt ein Lifecycle-Risiko für die spätere Umbauphase.
+
+### Aktualisierte Boot-Aktivitätsbewertung
+
+| System | Nach `setup()` unmittelbar aktiv | Nur bei Modus/Feature-Bedarf |
+|---|---|---|
+| Mini_OS | Hauptloop, bereits initialisierte synchrone Services; WLAN ist zunächst aus; Audio-/Decoderworker noch nicht gestartet. | WiFi/Webserver/mDNS bei `ensureStarted()`; News/Weather bei verbundenem WLAN und gültiger Konfiguration; Audio-/Decoderworker bei Subscriber/Decoderaktivierung; Logo-Lookup bei passender Anfrage. |
+| ATS Mini Dev | Hauptloop; Netzwerkmodus wird am Ende von `setup()` ausgewertet; je nach Modus WiFi/AP, AsyncWebServer und mDNS. | BLE-UART/HID abhängig von BLE-Modus; WiFi-Verbindungs-/NTP-Pfad abhängig vom Netzwerkmodus; weitere Scanner/Decoder/Services durch Benutzeraktionen. |
+
+**Einordnung:** Das ist eine statische Ableitung der Startbedingungen, keine Laufzeitmessung der tatsächlichen Taskliste. Treiber und Frameworks können zusätzliche interne Tasks erzeugen; dafür sind Quellprüfung der exakten Versionen und spätere Gerätediagnostik erforderlich.
