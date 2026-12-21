@@ -1263,3 +1263,15 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Geänderte Dateien:** `src/menus/MenuModelCatalog.h` (neu), `ats-mini-os.ino`.  
 **Buildregel eingehalten:** Keine GitHub Actions oder Builds durch ChatGPT gestartet.
+
+
+## 2026-12-21 – Build-Workflow nach Nutzerfreigabe automatisiert
+
+- [x] Nutzerfreigabe erhalten: Firmware-Commits sollen den Compile-Workflow automatisch starten, damit ChatGPT Änderungen committen und anschließend den zugehörigen Run auswerten kann.
+- [x] Trigger auf `push` für `dev/first-build-preparation` begrenzen.
+- [x] Pfadfilter: `firmware/ats-mini-os/**` und die Workflow-Datei selbst.
+- [x] `workflow_dispatch` als manueller Auslöser beibehalten.
+- [x] Reine `.md`-Dokumentations-Commits lösen keinen Compile-Run aus.
+- [ ] Ersten automatisch ausgelösten Compile-Run auswerten und bei Folgefehlern im `docs/BUILD_FAILURES.md` dokumentieren.
+
+**Neue verbindliche Build-Regel ab dieser Freigabe:** Code-Commits im Firmware-Pfad auf `dev/first-build-preparation` lösen automatisch den Compile-only-Workflow aus. ChatGPT startet keine zusätzlichen manuellen oder doppelten Runs; es wertet den durch den Commit ausgelösten Run aus. `main` bleibt unberührt.
