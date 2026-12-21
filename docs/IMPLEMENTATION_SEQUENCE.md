@@ -350,3 +350,18 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** docs/DEPENDENCY_AUDIT.md, Abschnitt „ESP-IDF 5.5 – Default Event Loop, lwIP and Wi-Fi driver lifecycle“, sowie docs/WORKER_LIFECYCLE_COMPARISON.md, gleichnamiger Fortsetzungsabschnitt.
 
 **Status:** Ausschließlich statische Quellcodeanalyse und Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – Korrektur der konkreten ESP32-S3 Netzwerk-Stackwerte (2026-12-21)
+
+- [x] Generic ESP-IDF defaults mit Arduino-ESP32 Builder-Defconfigs verglichen; generischer Event-Loop-Wert 2304 und lwIP-Wert 3072 gelten nicht als passende Projektwerte.
+- [x] Zeitlich zum Paket `idf-release_v5.5-b774170f-v3` passende Espressif Builder-Config geprüft: Commit `d523be75f992c131930adeac7580e8d2bab9a825` vom 15.09.2026; Paketasset am 16.09.2026 veröffentlicht.
+- [x] Gemeinsame Defconfig setzt Event-Loop-Basisstack 2048 Byte und lwIP TCP/IP-Basisstack 4096 Byte; lwIP CPU-Affinität CPU0.
+- [x] ESP32-S3 Defconfig aktiviert SPIRAM-Präferenz für Wi-Fi/lwIP; Wi-Fi Pufferkonfiguration RX=8, TX=8, Cache TX=16.
+- [x] IDF Stack-Extra-Bytes und Core-Locking-Default berücksichtigt: erwartete Task-Stacks 2560 Byte (`sys_evt`) und 4608 Byte (lwIP), noch unter Vorbehalt der Paket-internen sdkconfig-Verifikation.
+- [ ] Exakte generierte sdkconfig aus dem `b774170f-v3` Paketarchiv extrahieren und OSPI/QSPI-Profilwerte endgültig vergleichen.
+- [ ] Hardwaremessung der Stack-High-Water-Marks und PSRAM-/internen Heap-Zuordnung bleibt spätere Instrumentierungsarbeit.
+
+**Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md`, Abschnitt „Correction – ESP32-S3 package builder defconfig values“; `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Korrektur – konkrete Arduino ESP32-S3 Builder-Stackwerte“.
+
+**Status:** Nur Upstream-Defconfig- und Quellcodeanalyse plus Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
