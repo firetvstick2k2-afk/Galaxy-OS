@@ -763,3 +763,38 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Adapter-API und schrittweises Routing entwerfen; bestehende Legacy-Funktionen bis zur erfolgreichen Einzelmigration beibehalten.
 
 **Korrektur des früheren offenen Memory-Punkts:** Es ist nicht mehr offen, ob ATS `clickMemory()` einen gezielten `SAVE_MEMORIES`-Request stellt; im untersuchten lokalen Klickpfad tut es das nicht. Ein späterer allgemeiner `SAVE_ALL`-Vorgang kann die Änderung mitnehmen, ist aber keine direkte Persistenzgarantie.
+
+## Ergänzung 2026-12-21: Adapter-Lookup und Legacy-Index-Abweichung
+
+### Deklaratives Modell
+
+- [x] `MenuEntryDefinition` enthält Parent-ID, stabile Entry-ID, Command-ID, Entry-Kind, Availability, Zielmenü, View-Kind und Label.
+- [x] 14 getrennte Definitionstabellen erkannt.
+- [x] Noch kein zentraler Katalog vorhanden, der `MenuId` in Tabellenzeiger und Count auflöst.
+- [x] `menuEntryCount()` ist nur ein Template-Helfer für eine bereits bekannte Tabelle und kein Lookup-Dispatcher.
+
+### Legacy-Runtime
+
+- [x] `ats-mini-os.ino` bindet `MenuModelDefinitions.h` nicht ein.
+- [x] Menü-Klicks werden weiterhin anhand von `menuPage` und `menuSelection` in expliziten Zweigen behandelt.
+- [x] Das Legacy-Hauptmenü verwendet `targetPages[24]`.
+- [x] **Nicht kompatible Position 0:** Legacy-Hauptmenüindex 0 schließt das Menü (Zurück); Modelltabellenindex 0 ist `MainVolume`. Deshalb darf keine direkte Indexkonvertierung erfolgen.
+- [ ] Vollständige Zuordnung aller Legacy-Menüseiten zu stabilen `MenuId`-Werten erstellen.
+- [ ] Vollständige Zuordnung aller Modell-Commands zu existierenden Runtime-Handlern erstellen.
+
+### Adapter-Vertrag – Entwurfsentscheidung
+
+1. Katalog: `MenuId -> {entries, count}`, mit expliziten Fällen für alle unterstützten Menüs.
+2. Lookup: `MenuId + MenuEntryId -> const MenuEntryDefinition*`; Parent-ID und eindeutige ID validieren.
+3. Gate: `PortPending` blockieren; `Conditional` nur nach konkreter Runtime-Prüfung zulassen.
+4. Routing: `CommandId` nur über explizite Registry auf bestehende Handler abbilden.
+5. Navigation: Submenu/Back nur über validiertes `targetMenu`; Legacy-Seite separat abbilden.
+6. Fehler: typed result statt stiller No-op oder implizitem Fallback.
+7. Übergang: Legacy-Seiten und Services bleiben zunächst aktiv; keine Radio-/Persistenzlogik duplizieren.
+
+- [x] Vertragsanforderungen und Indexrisiko dokumentiert.
+- [ ] Adapterheader/-quelle erst nach Abschluss des Seiten- und Command-Mappings implementieren.
+- [ ] Einen risikoarmen Submenu-/Back-Pilot nachweisbar auswählen.
+
+**Quellstände:** `MenuModelDefinitions.h` `372c7059ced6aaad97eddb54ac03951211adf865`; `ats-mini-os.ino` `7b9408c438c73670bf0f1a3288447396326510a6`. Keine Runtime-Datei geändert.
+
