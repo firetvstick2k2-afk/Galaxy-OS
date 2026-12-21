@@ -223,3 +223,23 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 
 
 **Code-Commit:** `c3ebdd40dc4c5abcaefb77ce9018d484a9721847` (FTX-Preset-Preview/VFO-Restore). Quellcode ist implementiert, aber nicht gebaut oder auf Hardware getestet.
+
+## FTX-Start-/Stopp-Lifecycle und Audiozustand (2026-12-21)
+
+- [x] ATS-Referenzverhalten aus der gespiegelten AmberwaveFtxUi.cpp geprüft: Netzwerkmodus vor netStop() merken, bei fehlgeschlagenem Start Netzwerk wieder initialisieren, beim Beenden Decoder stoppen und den vorherigen Speaker-Mute-/Amplifier-Zustand exakt wiederherstellen.
+- [x] Mini_OS-WLANpfad geprüft: WifiClient::suspend() lässt mode_ unverändert; ensureStarted() wendet denselben gespeicherten Modus erneut an. SNTP wird im Hauptloop bei fehlender WLAN-Verbindung gestoppt und nach wiederhergestellter Verbindung erneut gestartet. Die gültige Systemzeit bleibt dabei erhalten.
+- [x] FTX-Worker-Rollback ergänzt: Wenn Engine-/Offline-Pufferinitialisierung oder Audio-Subscriber-Registrierung nach dem Workerstart fehlschlägt, ruft FtxDecoderService::enter() jetzt selbst exit() auf und gibt Worker, Queue, Mutexes und Semaphore nach bestätigtem Workerende frei.
+- [x] Tuner-Audioausgabe als expliziten Zustand über TunerDriver und RadioCore verfügbar gemacht: GPIO 3 (Mute, aktiv HIGH) und GPIO 10 (Amplifier Enable, aktiv HIGH).
+- [x] Beim erfolgreichen FTX-Start den vorherigen Amplifier-/Mute-Zustand erfassen; Amplifier während der Sitzung aktivieren, aber die vorherige Hörbarkeit respektieren.
+- [x] Beim regulären FTX-Ende zuerst den Decoder-Worker geordnet beenden und erst danach den exakten Audioausgabezustand und den zuvor aktiven WLAN-Modus wiederherstellen.
+- [x] Alle FTX-Startpfade auf die gemeinsame Session-Funktion umgestellt: Presetstart, direkte FT8-/FT4-Auswahl und erneuter Start beim Umschalten des Offline-Sync.
+- [x] FTX-Presetstart meldet einen fehlgeschlagenen Start jetzt tatsächlich als fehlgeschlagen; die UI übernimmt die Vorschau nicht und bleibt auf der Auswahlseite.
+- [ ] Nutzerseitiger Build und Hardwaretest: Lautsprecher vorher aktiv/stumm, Amplifier vorher an/aus, FTX-Start/Stop und Rückkehrzustand prüfen.
+- [ ] WLAN-Modi OFF, AP_ONLY, AP_CONNECT, CONNECT und SYNC_ONLY jeweils vor/nach FTX prüfen; die tatsächliche Wiederverbindung bleibt asynchron und muss am Gerät beobachtet werden.
+- [ ] SNTP Stop/Resume sowie FT8/FT4-Start mit gültiger UTC-Zeit und FT8-Offline-Sync ohne UTC am Gerät prüfen.
+- [ ] Fehlerpfade (Engine-Init, PSRAM-Allokation, Subscriber-Registrierung) sowie wiederholtes Starten/Stoppen und Offline-Sync-Umschalten testen.
+- [ ] Separater Folgepunkt: News-/Weather-Worker werden von WifiClient::suspend() nicht beendet. Ihre Behandlung bleibt bewusst unverändert und muss vor einer eigenen Lifecycle-Änderung separat entschieden werden.
+- [ ] Speaker-Zustand während einer laufenden Preset-Preview (kurzzeitig hörbar schalten und danach zurücksetzen) ist noch nicht portiert; die neue Zustands-API schafft dafür die Grundlage.
+
+**Sicherheitsgrenze:** Keine Änderung an Decoderalgorithmen, DSP, Waterfall-Renderpfad, Frequenz-/Timingparametern, Radio-Pins oder Netzwerkzugangsdaten. Kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.
+
