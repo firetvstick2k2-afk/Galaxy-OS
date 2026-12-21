@@ -121,12 +121,23 @@ bool WeatherService::begin() {
     BootDiagnostics::write("[WEATHER] worker not started: no postal code configured");
     return false;
   }
+  workerStopped_ = xSemaphoreCreateBinary();
+  if (!workerStopped_) {
+    BootDiagnostics::write("[WEATHER] worker start failed: completion semaphore allocation failed");
+    return false;
+  }
   Snapshot initial;
   publish(initial);
   const BaseType_t created = xTaskCreatePinnedToCore(taskEntry, "WeatherWorker", 12288, this, 1, &taskHandle_, 0);
-  BootDiagnostics::printf("[WEATHER] worker task %s; postal_code='%s'\n",
+  BootDiagnostics::printf("[WEATHER] worker task %s; postal_code='%s'\\n",
     created == pdPASS ? "created" : "creation failed", postalCode_);
-  return created == pdPASS;
+  if (created != pdPASS) {
+    taskHandle_ = nullptr;
+    vSemaphoreDelete(workerStopped_);
+    workerStopped_ = nullptr;
+    return false;
+  }
+  return true;
 }
 void WeatherService::loadSettings() {
   Preferences preferences;
@@ -187,9 +198,24 @@ void WeatherService::publish(const Snapshot& value) {
 }
 void WeatherService::requestRefresh() { refreshRequested_ = true; }
 void WeatherService::stop() {
-  if (!taskHandle_ || stopRequested_) return;
+  if (!taskHandle_) return;
+  wifiConnected_ = false;
+  refreshRequested_ = false;
   stopRequested_ = true;
-  BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested");
+  BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested; waiting for worker completion");
+  if (!workerStopped_ || xSemaphoreTake(workerStopped_, portMAX_DELAY) != pdTRUE) {
+    BootDiagnostics::write("[WEATHER][TASK] completion wait failed; keeping worker state intact");
+    return;
+  }
+  taskHandle_ = nullptr;
+  vSemaphoreDelete(workerStopped_);
+  workerStopped_ = nullptr;
+  stopRequested_ = false;
+  Snapshot current = snapshot();
+  current.fetching = false;
+  current.stale = true;
+  publish(current);
+  BootDiagnostics::write("[WEATHER][TASK] worker completion confirmed");
 }
 void WeatherService::update(bool wifiConnected) {
   static bool lastReported = false;
@@ -203,7 +229,12 @@ void WeatherService::update(bool wifiConnected) {
       strlen(postalCode_) == 5 ? "yes" : "no");
   }
 }
-void WeatherService::taskEntry(void* context) { static_cast<WeatherService*>(context)->taskLoop(); }
+void WeatherService::taskEntry(void* context) {
+  WeatherService* self = static_cast<WeatherService*>(context);
+  self->taskLoop();
+  if (self->workerStopped_) xSemaphoreGive(self->workerStopped_);
+  vTaskDelete(nullptr);
+}
 void WeatherService::taskLoop() {
   BootDiagnostics::write("[WEATHER] worker task entered");
   BootDiagnostics::printf("[WEATHER][MEM] stage=worker_start free_heap=%u max_block=%u min_free=%u task_stack_high_water=%u",
@@ -219,8 +250,6 @@ void WeatherService::taskLoop() {
       current.stale = true;
       publish(current);
       BootDiagnostics::write("[WEATHER][TASK] stop requested; worker releasing task stack");
-      taskHandle_ = nullptr;
-      vTaskDelete(nullptr);
       return;
     }
     const uint32_t now = millis();
@@ -259,6 +288,7 @@ void WeatherService::taskLoop() {
   }
 }
 bool WeatherService::fetchJson(const String& url, String& body) {
+  if (stopRequested_) return false;
   const char* requestType = url.indexOf("openplzapi.org") >= 0 ? "postcode" :
     url.indexOf("geocoding-api.open-meteo.com") >= 0 ? "geocoding" :
     url.indexOf("current_weather") >= 0 ? "current" : "forecast";
@@ -273,6 +303,10 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   }
 
   const int status = http.GET();
+  if (stopRequested_) {
+    http.end();
+    return false;
+  }
   BootDiagnostics::printf("[WEATHER] HTTP response type=%s status=%d\n", requestType, status);
   if (status != HTTP_CODE_OK) {
     BootDiagnostics::printf("[WEATHER] HTTP status=%d error=%s\n",
@@ -293,6 +327,10 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   BoundedStringStream boundedBody(body, kMaxJsonBytes);
   const int copiedBytes = http.writeToStream(&boundedBody);
   http.end();
+  if (stopRequested_) {
+    body.clear();
+    return false;
+  }
 
   if (copiedBytes < 0 || static_cast<size_t>(copiedBytes) != body.length()) {
     BootDiagnostics::printf(
@@ -333,7 +371,7 @@ bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
     String localityBody;
     const String localityUrl = String("https://openplzapi.org/de/Localities?postalCode=") +
       postalCode + "&page=1&pageSize=5";
-    if (!fetchJson(localityUrl, localityBody)) {
+    if (stopRequested_ || !fetchJson(localityUrl, localityBody)) {
       BootDiagnostics::write("[WEATHER] OpenPLZ postcode lookup failed");
       return false;
     }
@@ -381,7 +419,7 @@ bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
     String geoBody;
     const String geoUrl = String("https://geocoding-api.open-meteo.com/v1/search?name=") +
       urlEncode(searchName) + "&count=5&language=de&countryCode=DE&format=json";
-    if (!fetchJson(geoUrl, geoBody)) return false;
+    if (stopRequested_ || !fetchJson(geoUrl, geoBody)) return false;
 
     JsonDocument geo;
     if (deserializeJson(geo, geoBody)) {
@@ -418,7 +456,7 @@ bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
   logMemory("current_before");
   {
     String currentBody;
-    if (!fetchJson(String("https://api.brightsky.dev/current_weather") + locationArgs, currentBody))
+    if (stopRequested_ || !fetchJson(String("https://api.brightsky.dev/current_weather") + locationArgs, currentBody))
       return false;
 
     JsonDocument currentDoc;
@@ -474,7 +512,7 @@ bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
   logMemory("forecast_before");
   {
     String forecastBody;
-    if (!fetchJson(forecastUrl, forecastBody)) return false;
+    if (stopRequested_ || !fetchJson(forecastUrl, forecastBody)) return false;
 
     JsonDocument forecast;
     {
