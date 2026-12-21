@@ -1407,3 +1407,30 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [ ] Hardwaretest: wiederholtes WLAN-Suspend/Resume und prüfen, dass Worker sauber neu starten.
 
 **Timeout-Entscheidung:** Die Completion-Wartephase nutzt wie ATS `portMAX_DELAY`. Ein künstlicher Abbruch der Wartezeit würde riskieren, WLAN abzuschalten, während ein Worker noch darauf zugreift. Weather nutzt im ESP32-Core 3.3.12 5 Sekunden Standard-Connect-Timeout und 8 Sekunden Read-Timeout; News setzt 5 Sekunden für Connect und Read. `WiFi.hostByName()` stellt in der verwendeten Arduino-API keinen eigenen Timeout-Parameter bereit; hier gilt das interne lwIP-DNS-Verhalten. Diese DNS-Latenz bleibt ein gezielter Hardware-Prüfpunkt.
+
+  
+## Hardware-Referenz: Dual-Boot-Partitionen und Recovery-Preflight (Nutzerangaben/Fotos, 2026-12-21)
+
+**Verbindliche Hardwaredaten des Geräts:**
+
+| Partition | Start | Größe |
+|---|---:|---:|
+| nvs | 0x009000 | 20 KB |
+| otadata | 0x00E000 | 8 KB |
+| app0 | 0x010000 | 3584 KB |
+| app1 | 0x390000 | 3584 KB |
+| ffat | 0x710000 | 1344 KB |
+| recovery | 0x860000 | 1664 KB |
+| littlefs | 0xA00000 | 5716 KB |
+| rec_settings | 0xF95000 | 32 KB |
+| settings | 0xFBD000 | 128 KB |
+| coredump | 0xFDF000 | 128 KB |
+
+- [x] Nutzer hat die tatsächliche Partitionstabelle auf dem Gerät fotografisch bestätigt.
+- [x] Harte App-Grenze: **3584 KB = 3.670.016 Byte je App-Slot** (app0 und app1).
+- [x] Nutzer bestätigt aus Hardwarepraxis: Das Recovery verweigert den Flashvorgang bereits vor dem Schreiben, wenn das Image größer als der App-Slot ist.
+- [x] Nutzer bestätigt außerdem: Ein Image mit unpassender 16-MB-FlashSize-Konfiguration wird ebenfalls vor dem Flashen abgewiesen; vorgesehen ist die bestehende 8-MB-Konfiguration.
+- [ ] Recovery-Prüfimplementierung bei Gelegenheit separat im Quellcode nachvollziehen; bis dahin ist das Verhalten als bestätigte Nutzer-Hardwarebeobachtung dokumentiert, nicht als Code-Audit.
+- [ ] Compile-/Image-Prüfung weiterhin gegen den festen Slotwert ausführen.
+
+**Unveränderliche Schutzregeln:** Partitionstabelle, Startadressen, Slotgrößen, Flash-Offsets, FlashSize=8M, DualBoot, Bootloader und Recovery werden nicht geändert. Wenn ein Image zu groß ist oder eine falsche FlashSize-Konfiguration trägt, wird die Firmware bzw. Build-Konfiguration korrigiert – niemals das Partitionsschema. Die Recovery-Prüfung ist eine zusätzliche letzte Schutzschicht und ersetzt nicht unsere frühzeitige Build-Prüfung.
