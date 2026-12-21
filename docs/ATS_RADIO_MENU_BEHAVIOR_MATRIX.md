@@ -491,8 +491,8 @@ Warum dieser Pilot:
 - [x] Mini_OS-Spezialseiten und dynamische Seiten dokumentiert.
 - [x] Nicht gleichwertige Funktionen ausdrücklich als offen markiert.
 - [x] Risikoärmsten Pilotkandidaten ausgewählt.
-- [ ] Adapter-Katalog und Lookup-API implementieren.
-- [ ] Pilot-Routing implementieren, erst nach gesondertem Startsignal.
+- [x] Adapter-Katalog und Lookup-API implementieren.
+- [x] Pilot-Routing für `MainBack` nach Freigabe implementiert; weitere Commands bleiben gesperrt.
 - [ ] Nutzer führt Build und Hardwaretest selbst aus.
 
 **Quellen:** `MenuModelIds.h` Blob `aae5e47b26ce6d8091ff14f81ae5083392632439`; `MenuModelDefinitions.h` Blob `372c7059ced6aaad97eddb54ac03951211adf865`; `ats-mini-os.ino` Blob `7b9408c438c73670bf0f1a3288447396326510a6`; `DisplayDriver.cpp` Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`.
