@@ -166,10 +166,22 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [ ] Einheitliche Diagnosepunkte für Start/Stop, Decoderzustand, Queue-Auslastung, Fehler/Timeouts, freie Heap-/PSRAM-Blöcke und Stack-High-Water-Marks vorsehen, ohne zeitkritische DSP-/Waterfall-Schleifen zu belasten.
 - [ ] Nach jeder Decodergruppe Nutzer-Build und Gerätetest abwarten; keine Builds oder GitHub Actions durch den Assistenten starten.
 
-### Mögliche zusätzliche ATS-Decoder
+### Vollständiger ATS-Decoderumfang
 
-ATS Mini Dev enthält außerdem NAVTEX und WEFAX, für die Mini_OS bisher keinen aktiven Decoderbestand ausweist. Ob diese beiden Decoder ebenfalls Teil der vollständigen Testbasis werden sollen, ist noch offen und wird vor einer Portierung ausdrücklich abgestimmt.
+Die Übernahme umfasst ausdrücklich **alle aktiven Decoder aus ATS Mini Dev**, nicht nur die Decoder, für die Mini_OS bereits einen Altbestand hat:
 
-**Wichtig:** „1:1“ bedeutet unveränderte ATS-Decoderlogik und möglichst vollständige Übernahme der zugehörigen Ressourcen-/Lifecycle-Implementierung. Nur die notwendige Mini_OS-Integrationsschicht (RadioCore/AudioCapture/Display/Input/Settings/MemoryManager) darf angepasst werden. Jede Abweichung wird dokumentiert. Bestehende Mini_OS-Vorteile außerhalb des Decoderkerns werden nicht pauschal ersetzt.
+- [ ] CW vollständig inklusive ATS-Backend, Capture-/Audioanbindung, Funktionen und vollständiger CW-UI.
+- [ ] RTTY vollständig inklusive Decoder, RTTY-Service, Audioverarbeitung, Funktionen und vollständiger RTTY-UI.
+- [ ] NAVTEX vollständig inklusive Decoder, Service, Signalverarbeitung, Funktionen und vollständiger UI.
+- [ ] WEFAX vollständig inklusive Decoder, Service, Signalverarbeitung, Funktionen und vollständiger UI.
+- [x] FT8/FT4 bleibt der bereits begonnene Referenz-Port mit beiden ATS-Engines und beiden UI-Designs; offene UI-Integrationspunkte bleiben Teil dieses Gesamtziels.
 
-**Aktueller Status:** Planung dokumentiert, noch keine CW-/RTTY-Codeänderung aufgrund dieser neuen Idee.
+**1:1-Anforderung – verbindlich:** Funktionen, Signal-/Audioverarbeitung, Decoderlogik, Bedienabläufe, Menüs, Anzeigen, Design, UI und Layout sollen dem aktiven ATS-Mini-Dev-Stand entsprechen. Eine reine Übernahme des DSP-Kerns mit vereinfachter Mini_OS-Oberfläche erfüllt den Auftrag ausdrücklich nicht.
+
+**Integrationsgrenze:** Anpassungen sind nur dort zulässig, wo Mini_OS andere Hardware-, Display-, Input-, Audio- oder zentrale Service-APIs besitzt. Diese Anpassungen müssen das ATS-Verhalten und die visuelle Gestaltung erhalten und einzeln dokumentiert werden. ATS Mini Dev bleibt read-only.
+
+**Austauschregel:** Bei CW und RTTY werden die vorhandenen Mini_OS-Altimplementierungen erst entfernt, nachdem die vollständige ATS-Version einschließlich UI, Menüs, Audio-/Servicepfaden und Abhängigkeiten integriert ist. NAVTEX/WEFAX werden als neue vollständige Decoder ergänzt. Keine parallelen Alt-/Neupfade, kein stiller Fallback.
+
+**Nächste Reihenfolge:** FT8/FT4-Port einschließlich beider UI-Pfade vervollständigen; danach CW, RTTY, NAVTEX und WEFAX jeweils als vollständige, abgeschlossene Portpakete. Nach jedem Paket Dokumentation aktualisieren und Nutzer-Build/-Gerätetest abwarten. Der Assistent startet keine Builds oder GitHub Actions.
+
+**Aktueller Status:** Umfang und verbindliche 1:1-Design-/Funktionsanforderung dokumentiert. Noch keine CW-/RTTY-/NAVTEX-/WEFAX-Codeänderung aufgrund dieser Entscheidung.
