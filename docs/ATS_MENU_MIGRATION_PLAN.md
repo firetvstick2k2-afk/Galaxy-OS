@@ -877,9 +877,9 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] Echte Entsprechung von bloß ähnlicher Funktion getrennt: z. B. Frequenz-Keypad ≠ Frequency Line, EiBi-Download ≠ EiBi ON AIR, AVC ≠ Auto-Volume, Scanner ≠ VHF-Spektrum, Boot-Log ≠ ATS-Diagnose-Log.
 - [x] Dynamische Seiten und zusammengelegte Mini_OS-Dialoge dokumentiert; Seite 11 und Seite 25 dürfen nicht pauschal einem einzelnen Command zugeordnet werden.
 - [x] Pilotkandidat festgelegt: `MainBack` (stabile ID) → `CommandId::Back` → vorhandenes `closeMenuToRadio()`.
-- [ ] Menü-Katalog und Lookup nach stabilen IDs implementieren.
-- [ ] Parent-/Availability-/Kind-Prüfung in Adapter integrieren.
-- [ ] Pilot-Routing implementieren, ohne Legacy-Menü zu entfernen.
+- [x] Menü-Katalog und Lookup nach stabilen IDs implementieren.
+- [x] Parent-/Availability-/Kind-Prüfung für den Pilot integriert.
+- [x] MainBack-Pilot geroutet, ohne Legacy-Menü zu entfernen.
 - [ ] Build und Hardwareprüfung durch den Nutzer.
 
 **Pilotbegründung:** Der Zurück-Pfad ändert keine Radio- oder Speicherzustände und hat bereits eine eindeutige Legacy-Aktion. Der Adapter darf die Auswahl nicht über Arrayindex oder numerische Menüposition ableiten.
