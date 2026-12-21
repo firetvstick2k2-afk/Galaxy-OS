@@ -1232,3 +1232,19 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 **Details:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.2.  
 **Wichtig:** Keine direkte Übergabe der ATS-Modellposition an Legacy-`menuSelection`; Darstellung und Routing müssen über explizite stabile IDs und geprüften Navigationskontext verbunden werden.
 
+## 14.20 Command-Zuordnung abgeschlossen – Pilot vorbereitet
+
+- [x] Hauptmenü-Commands auf Legacy-Pfade abgebildet oder als nicht vorhanden markiert.
+- [x] Programme, Decoder und RF-Monitor geprüft.
+- [x] UI-Layouts und Settings geprüft.
+- [x] Spezialseiten und dynamische Legacy-Seiten berücksichtigt.
+- [x] Semantisch ähnliche, aber nicht gleichwertige Funktionen getrennt dokumentiert.
+- [x] Erster Pilot gewählt: `MainBack` / `Back` → bestehendes `closeMenuToRadio()`.
+- [ ] ID-basierter Menü-Katalog und Entry-Lookup implementieren.
+- [ ] Parent-/Availability-/Kind-Validierung ergänzen.
+- [ ] Pilot-Routing nach gesondertem Startsignal implementieren.
+- [ ] Nutzer-Build und Hardwaretest.
+
+**Mapping-Details:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3.  
+**Arbeitsgrenze:** Noch keine Runtime-Implementierung; keine Builds/Actions durch ChatGPT starten.
+
