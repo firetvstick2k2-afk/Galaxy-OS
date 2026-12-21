@@ -264,3 +264,18 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
 - [ ] Nach Abschluss dieser beiden Punkte Spezifikation final reviewen; danach erst Codeänderungen.
 
+
+
+## Siebte Inventurphase – Mini_OS-Settings-Mapping (2026-12-21)
+
+- [x] Alle 22 ATS-Settings einzeln auf Mini_OS-Bestandsseiten und Handler geprüft.
+- [x] Vorhandene und teilweise vorhandene Gegenstücke dokumentiert.
+- [x] Fehlende Settings ohne nachgewiesenen Mini_OS-Handler als offen markiert.
+- [x] Mini_OS-Erweiterungen (Dateimanager, CPU-Profil, WLAN/NTP, Boot-Log, RX/FM-Optionen, Layoutgruppen) als Erhaltungsumfang aufgenommen.
+- [x] EiBi-Fahrplanladen nicht mit EiBi ON AIR gleichgesetzt.
+- [x] Boot-Log-Toggle nicht mit ATS-Diagnose-Log gleichgesetzt.
+- [x] Wahrscheinliche ATS-UI-/Rendererdateien und drei Sprachvarianten auf Iconheader-Referenzen geprüft; keine Treffer in diesen Dateien.
+- [ ] Restlichen ATS-Quellbaum bei Bedarf gezielt auf Iconheader-Einbindung prüfen.
+- [ ] Fehlende Settings nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
+- [ ] Spezifikation final reviewen; danach erst Firmwaremigration.
+
