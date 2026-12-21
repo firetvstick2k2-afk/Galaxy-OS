@@ -602,3 +602,8 @@ Die bereits im Repository dokumentierte DBFM-v4.2.2-Partitionsübersicht nennt A
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
 
 **Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
+
+
+## Memorymanagement-Audit – Referenz (2026-12-21)
+
+Die statische Prüfung der Memory-/Task-Lifecycle-Pfade ist in `docs/MEMORY_MANAGEMENT_AUDIT.md` zusammengefasst. Offene Punkte und priorisierte Risiken sind dort nach MEM-01 bis MEM-07 dokumentiert. Partitionierung und DualBoot bleiben unangetastet.
