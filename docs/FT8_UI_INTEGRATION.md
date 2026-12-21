@@ -73,7 +73,7 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - [x] ATS-UI-Dateien als Referenzbestand im Mini_OS-Repository vorhanden.
 - [x] Aktive Mini_OS-Display-, Input-, Settings-, Radio- und FTX-Service-Anknüpfungspunkte lokalisiert.
 - [x] Fehlende ATS-Globale/Subsysteme und Integrationsgrenzen identifiziert.
-- [ ] Canvas-basierte DecoderMenuUi-Adaptierung.
+- [x] Canvas-basierte DecoderMenuUi-Adaptierung unter `src/digital/ftx/DecoderMenuUi.h`; ATS-Geometrie, 3-Zeilen-Fenster, Farben und Fontzuordnung erhalten, globales `spr` entfernt.
 - [ ] Amberwave-Layout und Map-Ansicht aktiv integrieren.
 - [ ] Amberwave-Aktionen und QTH-Persistenz integrieren.
 - [ ] ATS-Haupt-FTX-UI vollständig integrieren.
@@ -81,3 +81,14 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - [ ] Referenzvergleich und Nutzer-Hardwaretest.
 
 **Arbeitsgrenzen:** Nur Branch `dev/first-build-preparation`; keine Partition-/DualBoot-/FlashSize-Änderung; kein Build, keine GitHub Actions und kein Flash durch den Assistenten.
+
+
+### Erster UI-Code-Schritt (2026-12-21)
+
+- [x] `DecoderMenuUi.h` als aktive Mini_OS-Datei angelegt.
+- [x] ATS-Referenz-SHA: `f5879ba3410d2d8492d8d8584cab1be8d25c58e0`.
+- [x] Mini_OS-SHA: `0589b57e96f24a99e9c99c4b6cdb49cf73174474`.
+- [x] Zeichnen erfolgt über `Canvas&`; kein globales `spr`-Objekt mehr erforderlich.
+- [x] ATS-Menügeometrie (x=20, y=8, 280×154), Farben, Scrollfenster und Schriftrollen übernommen.
+- [ ] Renderer im aktiven FTX-Aktionsoverlay verwenden; danach Amberwave-Layout adaptieren.
+- [ ] Kein Build ausgeführt; Kompatibilität bleibt bis zum Nutzer-Build unbestätigt.
