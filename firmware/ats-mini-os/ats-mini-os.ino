@@ -478,14 +478,19 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     const FtxMode mode = preset.decoder == DecoderKind::FT4 ? FtxMode::FT4 : FtxMode::FT8;
     const bool offlineSignalSync = settingsStore.ftxOfflineSync() && mode == FtxMode::FT8 && engine == FtxEngine::Original;
     const bool entered = enterFtxDecoderSession(mode, offlineSignalSync, engine);
+    if (!entered) {
+      lastDecoderPreviewSelection = -1;
+      BootDiagnostics::printf("[DECODER] preset=%s kind=%s start failed; state rolled back",
+        preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8");
+      return false;
+    }
     menuOpen = true; menuPage = 41; menuSelection = 0;
     ftxUiState.viewSelection = 0;
     ftxUiState.autoScroll = true;
     resetFtxUiHistory();
     lastDecoderPreviewSelection = -1;
-    BootDiagnostics::printf("[DECODER] preset=%s kind=%s %s wifiOff=%u utc=%u",
-      preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8",
-      entered ? "active" : "opened with diagnostic", wifi.isOff(), systemClock.synchronized());
+    BootDiagnostics::printf("[DECODER] preset=%s kind=%s active wifiOff=%u utc=%u",
+      preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8", wifi.isOff(), systemClock.synchronized());
     return true;
   }
   closeMenuToRadio("listen-only decoder frequency selected");
