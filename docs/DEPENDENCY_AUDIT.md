@@ -126,7 +126,7 @@ Findings:
 - [x] Mini_OS `WifiClient::suspend()` ultimately calls `WiFi.mode(WIFI_OFF)`. In Arduino-ESP32, this stops/deinitializes the WiFi driver and removes the WiFi system callback, but the inspected WiFi shutdown path does not destroy the global `Network` object or invoke `NetworkEvents::~NetworkEvents()`.
 - [x] The event worker's normal loop is indefinite; the only explicit task deletion found in this class is in the `NetworkEvents` destructor. No normal WiFi-off stop/sentinel path was found in the inspected source.
 - [x] Therefore, after the first actual WiFi activation, the Arduino event-dispatch worker and its queue/group/mutex can remain resident even after Mini_OS suspends WiFi. This is a persistent framework service, not a task leak proven by itself.
-- [ ] Inspect the ESP-IDF default event-loop task created by `esp_event_loop_create_default()` and the WiFi driver task set, including their configured stack sizes and shutdown behavior.
+- [x] Inspect the ESP-IDF default event-loop task and Wi-Fi driver lifecycle; see the sections below. Effective stack configuration is further refined in the builder-config audit.
 - [ ] Verify whether the core tag's default 4096-byte Arduino event-task stack is overridden by the selected ESP32-S3 build configuration; no override has been established in this audit.
 - [ ] Include this framework worker in later task-count/stack-HWM measurements before and after the first WiFi activation and after repeated suspend/resume cycles.
 
@@ -169,8 +169,8 @@ Sources:
 - [x] NetworkEvents::initNetworkEvents() calls esp_event_loop_create_default() before creating the Arduino-specific arduino_events task.
 - [x] The ESP-IDF default event loop creates its own task named sys_evt; it is separate from Arduino's arduino_events task.
 - [x] The default event-loop task uses ESP_TASKD_EVENT_STACK, ESP_TASKD_EVENT_PRIO and core 0 in the inspected ESP-IDF v5.5 source.
-- [x] The base Kconfig default for CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE is 2304 bytes.
-- [x] Stack-size correction: 2304 bytes is not necessarily the final allocated task stack. ESP_TASKD_EVENT_STACK adds TASK_EXTRA_STACK_SIZE (0 with CONFIG_LIBC_NEWLIB_NANO_FORMAT, otherwise 512 bytes) and adds another 2048 bytes when CONFIG_LWIP_TCPIP_CORE_LOCKING is enabled. The effective Mini_OS value remains unverified until the exact bundled ESP32-S3 sdkconfig is inspected.
+- [x] Generic ESP-IDF v5.5 Kconfig default is 2304 bytes, but the Arduino ESP32-S3 builder configuration overrides it to 2048 bytes (see the later builder-config correction).
+- [x] Stack formula: ESP_TASKD_EVENT_STACK adds TASK_EXTRA_STACK_SIZE (0 with CONFIG_NEWLIB_NANO_FORMAT, otherwise 512 bytes) and adds another 2048 bytes when CONFIG_LWIP_TCPIP_CORE_LOCKING is enabled. The package builder config sets the base to 2048 bytes; the resulting expected stack is 2560 bytes when core locking remains at its ESP-IDF default n. Exact generated sdkconfig is still not extracted.
 - [x] The Arduino event task separately defaults to 4096 bytes through ARDUINO_NETWORK_EVENT_TASK_STACK_SIZE; a repository-wide source search found no project override. The core permits a compile-time override.
 - [x] No call to esp_event_loop_delete_default() occurs in the inspected Arduino Wi-Fi OFF/deinit path. The default sys_evt loop is therefore not torn down by WiFi.mode(WIFI_OFF) in this path.
 - [x] The Arduino NetworkEvents object also has no normal Wi-Fi-off destructor path; its arduino_events task, event group, queue and mutex remain resident after first initialization.
@@ -219,10 +219,37 @@ ATS Mini-OS design implication: the application should own and stop its own serv
 
 ### Remaining Phase-1 checks
 
-- [ ] Obtain/inspect the exact effective ESP32-S3 sdkconfig from the Arduino-ESP32 3.3.12 package for both OSPI and QSPI profiles.
-- [ ] Record effective CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE, CONFIG_LWIP_TCPIP_CORE_LOCKING, CONFIG_LWIP_TCPIP_TASK_STACK_SIZE, Wi-Fi task configuration and relevant buffer settings.
+- [ ] Extract the generated sdkconfig from the exact Arduino-ESP32 3.3.12 package for both OSPI and QSPI profiles to close the remaining artifact-level verification.
+- [x] Record upstream builder defconfig values for event-loop stack, lwIP stack/affinity, Wi-Fi buffers and SPIRAM Wi-Fi/lwIP allocation preference (see correction section below).
+- [ ] Verify the final generated CONFIG_LWIP_TCPIP_CORE_LOCKING and CONFIG_NEWLIB_NANO_FORMAT values from the package's sdkconfig.
 - [ ] Include the three persistent network framework tasks in later before/after task-count and stack-HWM measurements.
 - [ ] Measure Wi-Fi driver resources before activation, while active and after successful OFF/deinit on hardware.
 - [ ] Continue the remaining Phase-1 inventory; no framework teardown or firmware changes are authorized by this audit.
 
 Boundary: static source audit only. No firmware source changed, no build or GitHub Actions run started, and no device was flashed.
+
+
+## Correction – ESP32-S3 package builder defconfig values (2026-12-21)
+
+The earlier comparison used generic ESP-IDF defaults (event loop 2304 bytes, lwIP TCP/IP stack 3072 bytes). That was too generic for the Arduino ESP32-S3 package: Espressif's upstream Arduino library builder supplies explicit overrides.
+
+Evidence inspected:
+- Arduino-ESP32 3.3.12 package manifest: selects `esp32-arduino-libs-idf-release_v5.5-b774170f-v3`; package archive SHA-256 `6650b01ec53cb746cc0e6c7d92b31bffb256617bce552d86e6b24d20dc836121`.
+- Matching upstream release asset was published 2026-09-16.
+- Upstream builder configuration snapshot `espressif/esp32-arduino-lib-builder` commit `d523be75f992c131930adeac7580e8d2bab9a825`, dated 2026-09-15, immediately before that package asset publication.
+- Builder recipe `build.sh` combines `defconfig.common`, `defconfig.esp32s3`, debug config and target feature configs; the ESP32-S3 IDF library build also applies `qio`, `80m` and `qio_ram`. Memory variants include OPI RAM variants too.
+- Relevant source files: `configs/defconfig.common`, `configs/defconfig.esp32s3`, `configs/defconfig.qio_ram`, `configs/defconfig.opi_ram`, `configs/builds.json`.
+
+Builder-config findings:
+- [x] `CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2048` (not generic default 2304).
+- [x] `CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=4096` (not generic default 3072).
+- [x] `CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y`.
+- [x] `CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=8`, `CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=8`, `CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=16`.
+- [x] ESP32-S3 target config enables `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y` and `CONFIG_SPIRAM=y`.
+- [x] The QIO/OPI memory config files change PSRAM boot/mode details, not the event-loop or lwIP stack overrides; the common and ESP32-S3 values therefore apply to both package memory variants at the builder-config level.
+- [x] ESP-IDF v5.5 Kconfig default for `CONFIG_LWIP_TCPIP_CORE_LOCKING` is `n`; builder configs inspected do not override it.
+- [x] ESP-IDF v5.5 `esp_task.h` adds `TASK_EXTRA_STACK_SIZE` (512 bytes unless Newlib nano is enabled) to event-loop and lwIP task stack values. Based on the builder's Newlib configuration and core-locking default, expected stacks are 2560 bytes for `sys_evt` and 4608 bytes for lwIP TCP/IP, pending artifact-level sdkconfig confirmation.
+- [ ] Extract and inspect the actual generated `sdkconfig` packaged for the exact `b774170f-v3` archive; the builder snapshot is strongly time-aligned with the release asset but is not itself the generated sdkconfig.
+- [ ] Confirm whether the Arduino package's selected OSPI/QSPI prebuilt variants carry any generated configuration differences beyond the PSRAM mode.
+
+**Interpretation:** this is a correction to the earlier generic stack estimate, not evidence that a worker is leaking. The Wi-Fi/lwIP PSRAM allocation preference is relevant to future heap/PSRAM measurements; it does not prove that every Wi-Fi/lwIP allocation lands in PSRAM.
