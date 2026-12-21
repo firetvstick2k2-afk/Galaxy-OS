@@ -119,3 +119,18 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 **Inventur-Commit:** `74f702b86bdfd699bcaac468eef432a36a13228b`.
 
 **Sicherheitsgrenze:** Nur Markdown-Dokumentation geändert. Keine Firmwaredatei, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Fortsetzung Phase 1 – Buildprofil-Drift und VFO-Suchstand (2026-12-21)
+
+- [x] Branch-Head vor der Fortsetzung verifiziert: `482f0bb48a6a3d11871fb460b7c08501f7d6bcbd`.
+- [x] Rekursiver ATS Mini Dev-Tree auf `development` vollständig abgerufen: 438 Einträge, `truncated=false`.
+- [x] ATS-Aufruf `initVfo()` nach `patchesInit()` in `ats-mini/ats-mini.ino` und Deklaration in `ats-mini/Menu.h` bestätigt.
+- [ ] ATS-Implementierung von `initVfo()` und deren Seiteneffekte abschließend lokalisieren; Code-Suche mit unvollständigem Index ist kein negativer Beweis.
+- [x] Wichtige Konfigurationsabweichung gefunden: `firmware/ats-mini-os/sketch.yaml` setzt OSPI und QSPI auf `FlashSize=8M`; der manuelle Workflow übergibt beim Compile dagegen `FlashSize=16M` und prüft `16MB`.
+- [x] Abweichung in `docs/DEPENDENCY_AUDIT.md` dokumentiert und die bisher missverständliche Profilbeschreibung im Firmware-README korrigiert.
+- [ ] Richtige Zielkonfiguration erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Profilangleichung und kein Build.
+- [ ] LovyanGFX-/SI4735-Konstruktoren anhand unveränderlicher, festgelegter Upstream-Revisionen untersuchen. Der Workflow pinnt diese Git-Abhängigkeiten derzeit nicht.
+- [ ] Exakte Paket-`sdkconfig`, Linkmap und reale Task-/Stackwerte bleiben ohne Build bzw. Hardwaremessung offen.
+
+**Sicherheit:** Keine Firmwarequelle geändert. Kein Build, keine GitHub Actions, kein Flash.
