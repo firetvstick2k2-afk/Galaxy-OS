@@ -535,7 +535,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const decoderItems[] = {
     "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER *", "RTTY-DECODER *",
-    "FT8 ORIGINAL", "FT8 WATERFALL (AMBERWAVE)", "NAVTEX *"
+    "FT8 ORIGINAL", "EMBERWAVE", "NAVTEX *"
   };
   static const char* const rfMonitorItems[] = {
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
@@ -641,7 +641,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   if ((page == 1 || page == 2) && selection == 1 && sliderAdjustmentActive) {
     const bool volumePopup = page == 1;
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
-    canvas.fillScreen(BLACK);
+    // Keep the radio layout rendered in the previous frame visible beneath this overlay.
+    canvas.fillRoundRect(20, 45, 280, 92, 8, 0x0008);
+    canvas.drawRoundRect(20, 45, 280, 92, 8, cyan);
     canvas.fillRect(8, 7, 4, 22, cyan);
     drawMenuDigitalText(canvas, volumePopup ? "MENÜ / LAUTSTÄRKE" : "EINSTELLUNGEN / HELLIGKEIT",
       18, 8, white, &lgfx::fonts::FreeSansBold9pt7b);
@@ -654,19 +656,19 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     snprintf(valueText, sizeof(valueText), "%u", static_cast<unsigned>(volumePopup ? volume : brightness));
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(white, BLACK);
-    canvas.setFont(&lgfx::fonts::Orbitron_Light_24);
-    canvas.drawString(valueText, 274, 56);
+    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawString(valueText, 274, 62);
     canvas.fillRoundRect(42, 103, 236, 10, 5, 0x39E7);
     const int maximum = volumePopup ? 63 : 255;
     const int minimum = volumePopup ? 0 : 10;
     const int current = volumePopup ? volume : brightness;
     const int width = constrain(current - minimum, 0, maximum - minimum) * 236 / (maximum - minimum);
     if (width > 0) canvas.fillRoundRect(42, 103, width, 10, 5, white);
-    drawMenuDigitalText(canvas, "DREHEN: EINSTELLEN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 151, cyan, &lgfx::fonts::Font0);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    canvas.drawString(volumePopup ? "KLICK: BESTÄTIGEN" : "KLICK: ZURÜCK", 308, 151);
+    canvas.setFont(&lgfx::fonts::Font0);
+    canvas.drawString(volumePopup ? "KLICK: OK" : "KLICK: ZURÜCK", 308, 151);
     return;
   }
 
@@ -731,7 +733,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     canvas.drawFastVLine(313, 40, 105, blue);
     const int thumbY = 40 + (count > visibleRows ? static_cast<int>(selection) * 80 / (count - 1) : 0);
     canvas.fillRoundRect(311, thumbY, 5, 25, 2, cyan);
-    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 151, cyan, &lgfx::fonts::Font0);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
     canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
@@ -782,7 +784,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       }
       canvas.setTextDatum(MC_DATUM);
       canvas.setTextColor(white, BLACK);
-      canvas.setFont(&lgfx::fonts::Orbitron_Light_24);
+      canvas.setFont(&lgfx::fonts::FreeSans9pt7b);
       canvas.drawString(detail, 160, 96);
       char frequency[40];
       if (frequencyKHz >= 1000) snprintf(frequency, sizeof(frequency), "AKTUELL %.3f MHz", frequencyKHz / 1000.0f);
@@ -797,8 +799,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    canvas.drawString("KLICK: AUSWÄHLEN", 308, 151);
+    canvas.setFont(&lgfx::fonts::Font0);
+    canvas.drawString("KLICK: OK", 308, 151);
     return;
   }
 
@@ -890,7 +892,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         static_cast<unsigned long>(band.minimumKHz),
         static_cast<unsigned long>(band.maximumKHz));
     }
-    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.setFont(&lgfx::fonts::FreeSans9pt7b);
     canvas.setTextDatum(MC_DATUM);
     canvas.setTextColor(menuCyan, BLACK);
     canvas.drawCenterString(rangeText, w/2, 101);
@@ -1478,12 +1480,14 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);}return;}
     if(menuPage==19 && keypadView){if(useSprite_){sprite_.fillSprite(BLACK);drawFrequencyKeypad(sprite_,*keypadView);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFrequencyKeypad(device_,*keypadView);}return;}
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
+    const bool liveSliderOverlay = sliderAdjustmentActive &&
+      ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
-      sprite_.fillSprite(BLACK);
+      if (!liveSliderOverlay) sprite_.fillSprite(BLACK);
       drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, bootLogEnabled, weatherSnapshot, moonSnapshot);
       sprite_.pushSprite(0,0);
     } else {
-      device_.fillScreen(BLACK);
+      if (!liveSliderOverlay) device_.fillScreen(BLACK);
       drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, bootLogEnabled, weatherSnapshot, moonSnapshot);
     }
     return;
