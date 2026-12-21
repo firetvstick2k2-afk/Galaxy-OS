@@ -267,6 +267,8 @@ void StationLogoClient::taskEntry(void* arg) {
   const uint32_t generation=job->generation;
   delete job;
   self->runLookup(state,generation);
+  BootDiagnostics::printf("[LOGO][STACK] stage=after_lookup high_water_raw=%u",
+    static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   if (self->logoMutex_ && xSemaphoreTake(self->logoMutex_, portMAX_DELAY) == pdTRUE) {
     self->busy_=false;
     xSemaphoreGive(self->logoMutex_);
