@@ -1,0 +1,221 @@
+# Legacy-Menü-/Adapter-Matrix Mini_OS
+
+Stand: 2026-12-21  
+Branch: `dev/first-build-preparation`  
+Referenz: ATS Mini Dev, Branch `development`
+
+## Zweck und Sicherheitsgrenzen
+
+Dieses Dokument hält fest, wie die bestehenden Mini_OS-Seiten, Handler und Sonderzustände in die neue ATS-Menühierarchie überführt werden können. Es ist eine Bestands- und Adapterplanung, keine Freigabe zur sofortigen Laufzeitumstellung.
+
+- [x] Aktuellen Hauptsketch, Menürenderer und Menüdefinitionen erneut geprüft.
+- [x] Legacy-Seiten 0–45 mit bekannten Handler-/Rendererpfaden erfasst.
+- [x] Hauptmenü-Zielseiten und die zentralen Short-/Long-Press-Sonderpfade geprüft.
+- [x] Decoder-, FT8-, FileManager-, Scanner-, Seek- und Layout-Sonderzustände berücksichtigt.
+- [ ] Alle Entry-/Exit-Pfade der übrigen Radio-Commands und Popup-Renderer vollständig prüfen.
+- [ ] Page-15-Layout-Anzahl-Differenz auflösen.
+- [ ] MenuSSB-/BFO-Page-12-Überlappung vollständig klären.
+- [ ] Adapter-Mapping für jeden alten Seitenwert und jede relevante Auswahl fertigstellen.
+- [ ] Erst nach Review Controller/Dispatcher mit der Laufzeit verbinden.
+
+**Nicht verhandelbar:** Keine Änderung an Package/Application-ID, Lizenz-/TSL1-/Licence-Studio-/Product-Claim-/Admin-Aktivierung, Hardwarepins, RadioCore, Bootloader/Recovery/Partitionen/Slots/Offsets, `FlashSize=8M`, DSP-/Decoder-Kern oder Waterfall-Performancepfad. Keine bestehenden Mini_OS-Funktionen still entfernen. Keine Actions/Builds/Flash-/Hardwaretests durch den Assistenten.
+
+## 1. Aktueller Legacy-Zustand
+
+Der Hauptsketch verwendet derzeit getrennte globale Zustände:
+
+- `menuOpen`: Menü geöffnet/geschlossen.
+- `menuPage`: numerische Bestandsseite 0–45.
+- `menuSelection`: aktuelle Auswahl innerhalb der Seite.
+- zusätzliche Spezialzustände wie `sliderAdjustmentActive`, `fmMode`, `memoryEditActive`, Decoder-/FT8-Session- und Preview-Zustände.
+
+Diese Werte sind nicht austauschbar. Die neue `MenuId`, `MenuEntryId` und `CommandId` ersetzen sie nicht automatisch. Die Adapterebene muss die alte Seite, Auswahl und den jeweiligen Sessionzustand gemeinsam behandeln.
+
+## 2. Legacy-Seiten 0–45
+
+| Legacy-Seite | Aktuelle Funktion | Ziel in der ATS-Hierarchie | Adapterhinweis |
+|---:|---|---|---|
+| 0 | Altes Hauptmenü mit 24 Positionen | ATS-Hauptmenü | Alte Indizes nicht übernehmen; neue 23 ATS-Einträge verwenden |
+| 1 | Lautstärke / Slider | Hauptmenü → LAUTSTÄRKE | Slider-Aktivierung und Speichern erhalten |
+| 2 | Anzeige: Helligkeit, Layout-Label, Farbschema | EINSTELLUNGEN → HELLIGKEIT / THEMEN; Layouts unter UI LAYOUTS | Helligkeit und Theme getrennt routen; Auswahl „Layout“ im aktuellen Renderer gesondert prüfen |
+| 3 | Radio-Untermenü | Aufteilen auf MODULATION, BAND, BANDBREITE, STEPS, RAUSCHSPERRE, BFO, AGC/DÄMPFUNG, AUTO-LAUTSTÄRKE, SOFT-MUTE und DSP-PATCHES | Kein zusätzliches Radio-Untermenü auf ATS-Hauptmenüebene behalten |
+| 4 | WLAN-Modi inkl. NTP | EINSTELLUNGEN → VERBINDUNG | WLAN-Modus und NTP als getrennte Ziele erhalten |
+| 5 | Legacy-EINSTELLUNGEN mit Anzeige, CPU, Systeminfo-Platzhalter, Dateimanager, UTC-Text, Layouts, EiBi, WLAN, Boot-Log | ATS-EINSTELLUNGEN plus fünf Mini_OS-Unterkategorien | Direkte Altpfade erst entfernen, wenn die neuen Ziele funktionieren |
+| 6 | Dateimanager / Explorer mit internem `fmMode` | EINSTELLUNGEN → SPEICHER → DATEIMANAGER | Interne Datei-/Ordner-, Kopier-, Verschiebe-, Lösch-, Umbenenn- und Erstellzustände erhalten |
+| 7 | Bandbreite | Hauptmenü → BANDBREITE | Modulationsabhängige Auswahl erhalten |
+| 8 | Bandwahl | Hauptmenü → BAND | Aktuellen Bandindex und Rückkehrzustand erhalten |
+| 9 | Schrittweite | Hauptmenü → STEPS | Aktuelle Schrittwahl erhalten |
+| 10 | Themen/Farbschema | EINSTELLUNGEN → THEMEN | Theme-Speichern und Radio-Rückkehr erhalten |
+| 11 | AGC, Soft-Mute, AVC | Hauptmenü → AGC/DÄMPFUNG, AUTO-LAUTSTÄRKE, SOFT-MUTE | Auswahlbereiche und getrennte Werte nicht vermischen |
+| 12 | BFO-Einstellung | Hauptmenü → BFO | BFO-Feinabstimmung und Speichern erhalten; siehe Page-12-Überlappung |
+| 13 | Legacy-Layoutgruppe | Hauptmenü → UI LAYOUTS | Neue ATS-Einstiegshierarchie verwenden |
+| 14 | UKW/FM-Layoutauswahl | UI LAYOUTS → UKW/FM | Bestehende fünf Layoutoptionen und Layout-IDs erhalten |
+| 15 | LW/MW/KW-Layoutauswahl | UI LAYOUTS → LW/MW/KW | Vier vorhandene Layoutoptionen und Legacy-IDs erhalten; Auswahlanzahl-Differenz prüfen |
+| 16 | Modulation | Hauptmenü → MODULATION | Bandabhängige AM/FM/USB/LSB-Auswahl erhalten |
+| 17 | CPU-Profil | EINSTELLUNGEN → SYSTEM/LEISTUNG → CPU-PROFIL | Profilwahl und Persistenz erhalten |
+| 18 | Wetter-Sonderbildschirm | PROGRAMME → WETTERBERICHT | Bestehenden Spezialrenderer und WLAN-/Datenstart erhalten |
+| 19 | Frequenz-Keypad | Hauptmenü → KEYPAD | Keypad-Session und Radio-Snapshot erhalten; nicht mit ATS FREQUENZ-LINE gleichsetzen |
+| 20 | Mondkalender-Sonderbildschirm | PROGRAMME → MONDKALENDER | Bestehenden Spezialrenderer erhalten |
+| 21 | CW-Decoder | PROGRAMME → DECODER → CW-DECODER | Decoder-Eintritt, WLAN-Suspend und WLAN-Restore erhalten |
+| 22 | Speicherplätze / Umbenennen | Hauptmenü → SPEICHER | Speichern, Abrufen, Umbenennen und ausgewählten Slot erhalten |
+| 23 | Scanner / Peaks | Hauptmenü → SCANNEN | Scannerstart/-stopp, Peak-Auswahl und Tuning erhalten; nicht als ATS-Spektrum deklarieren |
+| 24 | Seek | Hauptmenü → SUCHE | Seekstart/-stopp und Rückkehrzustand erhalten |
+| 25 | RX-/FM-Optionen: Squelch, RSSI/SNR, ATT, Region, Stereo | EINSTELLUNGEN → RADIOEMPFANG; passende ATS-Settings | Squelch separat dem Hauptmenüpunkt RAUSCHSPERRE zuordnen; FM-Region/Stereo als Settings |
+| 26 | Decoder-Kategorien | PROGRAMME → DECODER → DECODER-FREQUENZEN | Kategorien und Unterseiten 30–40 zusammenhalten; Live-Preview und Rücksetzung erhalten |
+| 27 | DSP-Patch-Profile | EINSTELLUNGEN → DSP PATCHES | Profile und Persistenz erhalten |
+| 28 | FT8/FT4-Auswahl / Engine | PROGRAMME → DECODER → FT8 ORIGINAL bzw. bestehende FT8/FT4-Session | FT8/FT4 ist bereits vorhanden; nicht neu portieren |
+| 29 | Legacy-FM-Panorama-Sonderrenderer in `drawRadioUtilityPage()` | Kein bestätigtes ATS-Ziel | Im geprüften Hauptsketch kein aktiver Menüeinstieg/Handler nachgewiesen; vor jeder Bereinigung alle Referenzen prüfen |
+| 30–40 | Dynamische Decoder-Preset-Kategorieseiten | PROGRAMME → DECODER → DECODER-FREQUENZEN | Seitenwerte dynamisch über Kategoriezuordnung; nicht als feste neue MenuId verwenden |
+| 41 | FT8-Hauptansicht | PROGRAMME → DECODER → FT8 ORIGINAL | Bestehende Session-/Ansichtslogik erhalten |
+| 42 | FT8-Aktionsansicht | FT8-Sitzungsunteransicht | Aktionen und Rückkehr zur FT8-Hauptansicht erhalten |
+| 43 | FT8-Presetvorschau | FT8-Sitzungsunteransicht | Radiozustand vor Preview sichern; Abbruch muss zuverlässig zurückrollen |
+| 44 | FT8-Lautstärke-Unteransicht | FT8-Sitzungsunteransicht | Lautstärkeänderung und Rückkehr zur Aktionsebene erhalten |
+| 45 | FT8-QTH-/Locator-Eingabe | FT8-Sitzungsunteransicht | Cursor, Eingabevalidierung und Speichern erhalten |
+
+## 3. Altes Hauptmenü: explizite Indexabbildung
+
+Der aktuelle Renderer enthält 24 alte Positionen. Die zugehörige `targetPages[24]`-Tabelle verwendet unter anderem `255` für nicht implementierte Platzhalter. Diese Indizes dürfen nicht in die neue ATS-Liste übernommen werden.
+
+| Alte Auswahl | Alter Eintrag | Aktueller Zielseitenwert | Neuer ATS-Zielpunkt |
+|---:|---|---:|---|
+| 0 | Zurück | Sonderfall | Menü schließen / Radio |
+| 1 | Decoder-Frequenzen | 26 | PROGRAMME → DECODER → DECODER-FREQUENZEN |
+| 2 | FT8 / FT4 Decoder | 28 | PROGRAMME → DECODER → FT8 ORIGINAL / bestehende FT4-Auswahl |
+| 3 | CW DECODER | 21 | PROGRAMME → DECODER → CW-DECODER |
+| 4 | Modulation | 16 | MODULATION |
+| 5 | Bänder | 8 | BAND |
+| 6 | Lautstärke | 1 | LAUTSTÄRKE |
+| 7 | Keypad | 19 | KEYPAD |
+| 8 | DUAL RX* | 255 | DUAL RX – PortPending |
+| 9 | VFO A/B* | 255 | VFO A/B – PortPending |
+| 10 | Frequenz* | 255 | FREQUENZ-LINE – PortPending; Keypad ist kein Ersatz |
+| 11 | BFO | 12 | BFO |
+| 12 | STEP | 9 | STEPS |
+| 13 | Suche | 24 | SUCHE |
+| 14 | Scannen | 23 | SCANNEN |
+| 15 | Speicher | 22 | SPEICHER |
+| 16 | Rauschsperre | 25 | RAUSCHSPERRE / Radioempfang-Unterfunktionen |
+| 17 | Bandbreite | 7 | BANDBREITE |
+| 18 | AGC/Dämpfung | 11 | AGC/DÄMPFUNG |
+| 19 | Auto-Lautstärke | 11 | AUTO-LAUTSTÄRKE |
+| 20 | Soft-Mute | 11 | SOFT-MUTE |
+| 21 | Einstellungen | 5 | EINSTELLUNGEN |
+| 22 | Wetterbericht | 18 | PROGRAMME → WETTERBERICHT |
+| 23 | Mondkalender | 20 | PROGRAMME → MONDKALENDER |
+
+Die alten Einträge Decoder-Frequenzen, FT8/FT4, CW, Wetter und Mond werden aus dem Hauptmenü entfernt, sobald die neuen ATS-Pfade verbunden sind. Vorher keine Altpfade löschen.
+
+## 4. Encoder-Rotation
+
+Rotation wird aktuell zentral im Encoder-Eventloop verarbeitet. Sie ist nicht für alle Seiten ein generisches „Auswahlindex erhöhen“.
+
+Besondere Rotationspfade:
+
+- FT8-Seite 41: Ansichtsauswahl oder Nachrichten-Scrollposition.
+- FT8-Seite 42: Aktionsauswahl.
+- FT8-Seite 43: Presetauswahl und verzögerte Presetvorschau.
+- FT8-Seite 44: Lautstärke ändern.
+- FT8-Seite 45: QTH-Locator-Zeichen ändern.
+- Scanner-Seite 23: bei gestopptem Scanner Peaks auswählen und Frequenz tunen.
+- Decoder-Kategorien 26 sowie dynamische Seiten 30–40: Kategorie-/Presetauswahl; Presetvorschau erst nach Encoder-Ruhezeit.
+- Speicher-Seite 22: Slot oder gerade bearbeitetes Namenszeichen.
+- CW-Seite 21: Kanal-/Frequenzauswahl.
+- Keypad-Seite 19: Frequenz-Keypad-Eingabe.
+- Dateimanager-Seite 6: Dateiauswahl, Aktionen, Zielordner und Namenszeichen abhängig von `fmMode`.
+- Lautstärke-/Helligkeitsseiten 1/2: bei aktivem Slider Werte verändern.
+- Alle übrigen Menüseiten: Auswahl zyklisch anhand der jeweiligen Seitenanzahl.
+
+Während ein Menü geöffnet ist, wird die Rotation auf einen logischen Schritt pro Rastung begrenzt. Beschleunigung ist für normales Frequenz-Tuning vorgesehen, nicht für Menüs.
+
+## 5. Short-Press und Auswahlaktionen
+
+- Ohne geöffnetes Menü: ausstehendes Frequenz-Tuning bestätigen; bei passendem Decoder-Preset ggf. Decoder direkt starten; sonst Hauptmenü öffnen.
+- Seite 0: alte Hauptmenüauswahl über `targetPages` routen; `255` ist ein nicht implementierter Platzhalter.
+- Seiten 26 und 30–40: Kategorie öffnen, zurück zur Kategorie oder Preset starten; Preview-/Tuningzustand beachten.
+- Seite 22: Speicher abrufen, speichern oder Namenscursor bewegen.
+- Seite 23: Scanner starten/stoppen und Peak übernehmen.
+- Seite 24: Seek starten/stoppen.
+- Seiten 41/42: FT8-Ansicht und Aktionsmenü navigieren; Aktion kann Preview, QTH, Audio, Logging, Scrollen oder Sessionende auslösen.
+- Seite 43: ausgewähltes Preset nach erfolgreicher Vorschau starten und Preview-Zustand committen.
+- Seiten 44/45: zurück zur FT8-Aktionsebene bzw. QTH-Zeichen bewegen/speichern.
+- Seite 28: FT8-/FT4-Modus und Engine auswählen und Session starten.
+- Seite 21: CW-Decoder verlassen und WLAN-Zustand wiederherstellen.
+- Seite 19: Keypad-Eingabe übernehmen oder abschließen.
+- Seite 6: Datei-/Ordneraktionen abhängig von `fmMode`.
+- Seiten 1/2: Slider aktivieren bzw. beenden.
+- Seiten 13–15: Layoutgruppen öffnen, Layout anwenden oder zurückkehren.
+- Seite 18/20: Wetter-/Mond-Sonderbildschirm schließen.
+- Seite 5: Legacy-Einstellungszweige wie CPU-Profil, Dateimanager, Layout, EiBi, WLAN und Boot-Log.
+- Seiten 4/17: WLAN-Modus bzw. CPU-Profil wählen.
+- Seiten 10/27: Theme bzw. DSP-Patch-Profil wählen.
+- Seiten 7/8/9/16: Bandbreite, Band, Schrittweite bzw. Modulation wählen.
+- Seiten 11/25: AGC, Soft-Mute, AVC, Squelch, ATT, FM-Region oder Stereo einstellen.
+- Seite 12: BFO-Feinabstimmung starten bzw. BFO-Auswahl anwenden.
+
+## 6. Long-Press und Aufräumaktionen
+
+Long-Press ist ausdrücklich kein universeller Menüschließer.
+
+- BFO-Feinabstimmung: beenden und ausstehenden Wert speichern.
+- Speicher-Seite 22: Rename-Modus starten oder Umbenennung speichern; abhängig vom Zustand auch Speicheraktion.
+- Scanner-Seite 23: Scanner stoppen und zur alten Hauptmenüauswahl zurückkehren.
+- Seek-Seite 24: Seek stoppen und zurückkehren.
+- CW-Seite 21: Decoder verlassen, WLAN wiederherstellen und zum alten Menü zurückkehren.
+- FT8-Seite 41: Decoder-Session stoppen und zum alten Hauptmenü zurückkehren.
+- FT8-Seite 42: zurück zur FT8-Hauptansicht.
+- FT8-Seite 43: Preset-Preview abbrechen; ursprünglichen Radiozustand wiederherstellen. Bei fehlgeschlagener Wiederherstellung nicht blind weiter navigieren.
+- FT8-Seiten 44/45: zurück zur FT8-Aktionsebene; QTH-Eingabezustand ggf. wiederherstellen.
+- FT8-Seite 28: bei aktiver Session zurück zur Aktionsebene, sonst zum alten Hauptmenü.
+- Decoder-Preset-Seiten 30–40: zurück zur Decoder-Kategorieauswahl und Preview-Status zurücksetzen.
+- Slider: Slider beenden und Menü schließen.
+- Dateimanager-Seite 6: je nach `fmMode` Umbenennung/Erstellung speichern, Ordner verlassen, Aktion abbrechen oder Dateimanager beenden.
+- Sonstiger Menüfall: ausstehende Helligkeit/Theme-Werte speichern und Menü schließen.
+
+`closeMenuToRadio()` speichert ausstehende Helligkeits-/Themeänderungen, setzt Sliderstatus zurück, schließt das Menü und setzt die Legacy-Seite/Auswahl auf 0. Diese Aufräumsemantik darf nicht durch einen generischen Parent-Pop ersetzt werden.
+
+## 7. Session- und Servicegrenzen
+
+### CW-Decoder
+- WLAN kann vor dem Eintritt suspendiert werden.
+- Audio-Capture-/Decoder-Eintritt kann fehlschlagen oder blockiert sein.
+- Beim Verlassen muss WLAN wiederhergestellt werden.
+- Ein Decoder-Preset kann CW direkt starten.
+
+### FT8/FT4
+- FT8/FT4 ist bereits implementiert und wird nicht erneut portiert.
+- Sessioneintritt verwaltet Audio-Ausgabe, WLAN-Modus, UTC-Synchronisation und Decoderengine.
+- Presetvorschau sichert Radio-/VFO-/BFO-Zustand und muss bei Abbruch vollständig zurückrollen.
+- Long-Press beendet oder verlässt je nach Unterseite unterschiedliche Sessionebenen.
+
+### Dateimanager
+- `menuPage == 6` enthält einen eigenen Zustandsautomaten `fmMode` für Liste, Dateiaktionen, Löschbestätigung, Zielordner und Namensbearbeitung.
+- Kopieren, Verschieben, Löschen, Umbenennen und Ordnererstellung müssen erhalten bleiben.
+- Ein Rücksprung in den Settings-Bereich darf nicht versehentlich den Explorerzustand zerstören.
+
+### Scanner und Seek
+- Scanner und Seek sind eigenständige Services mit Start-/Stop-/Tick-Verhalten.
+- Scanner-Peak-Auswahl kann die Radiofrequenz ändern und das Menü schließen.
+- Diese Funktionen sind nicht gleichbedeutend mit ATS VHF-/All-Band-Spektrum oder RF-Monitor.
+
+## 8. Erkannte Unklarheiten und Risiken
+
+1. **FREQUENZ-LINE:** Der alte Hauptmenüeintrag „Frequenz*“ hat Zielseite 255 und ist nicht implementiert. Die vorhandene Keypad-Seite 19 ist ein eigener Flow. ATS FREQUENZ-LINE bleibt daher `PortPending`.
+2. **DUAL RX / VFO A/B:** Alte Hauptmenüeinträge sind Platzhalter (Zielseite 255). Vorhandene Labels sind kein Funktionsnachweis.
+3. **Spectrum/RF-Monitor:** Scanner, Seek und FM-Panorama sind keine nachgewiesenen ATS-Äquivalente.
+4. **Page 15 Layoutanzahl:** Der Encoder-Rotationscode zählt für Seite 15 sechs Auswahlpositionen, während der Display-Renderer fünf Labels (Zurück plus vier Layouts) enthält und die Auswahlabbildung vier Layout-IDs besitzt. Vor dem Adapter klären, ob eine Position veraltet oder ein Layout fehlt.
+5. **Page 12 / MenuSSB:** `MenuSSB::kPage` ist symbolisch und hat den Wert 12, der zugleich als BFO-Seite verwendet wird. `MenuSSB::kItemCount` ist 8, während der geprüfte BFO-Renderer/Seitenpfad zwei Einträge verwendet. Keine neue stabile Page-ID daraus ableiten; alle Aufrufpfade und die tatsächliche Nutzung vor Migration klären.
+6. **Legacy-FM-Panorama Page 29:** Renderer vorhanden, aber im geprüften Hauptsketch kein aktiver Menüeinstieg/Handler nachgewiesen. Vor Bereinigung Quellbaumreferenzen prüfen.
+7. **Doppelte Layout-Einstiege:** Die alten Settings-Seiten 5/6/7 und Layoutgruppe 13/14/15 führen teilweise zu denselben Layoutseiten. Erst entfernen, wenn ATS UI LAYOUTS vollständig verbunden ist.
+8. **Rückkehrindizes:** Alte Sonderseiten setzen teilweise feste `menuSelection`-Werte im alten Hauptmenü. Diese Werte dürfen nicht ungeprüft auf die neue 23-Einträge-Liste übertragen werden.
+
+## 9. Nächste Schritte
+
+- [ ] Page-15-Anzahl-Differenz anhand Encoder-, Renderer- und Layout-IDs auflösen.
+- [ ] MenuSSB-/BFO-Page-12-Überlappung und tatsächliche Aufrufpfade klären.
+- [ ] Vollständige Command-/Popup-/Renderer-/Exit-Matrix für übrige Radiofunktionen erstellen.
+- [ ] Legacy-Page-Adapter mit typisierten Legacy-IDs und klaren Zielmenüs spezifizieren.
+- [ ] Parent-Stack-/Zurückverhalten entwerfen, das Session-Restore und Sonder-Aufräumaktionen explizit ausführt.
+- [ ] Statische Quellprüfung und Review vor der ersten Runtime-Integration.
+- [ ] Erst nach Nutzer-Build und Hardwareprüfung alte Pfade/Duplikate entfernen.
+
+**Aktueller Umfang:** Nur Dokumentation und deklarative Menüdefinitionen. Keine bestehende Laufzeitdatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests gestartet.
