@@ -40,7 +40,7 @@ The logo client uses the wrapper for its retained logo buffer. The FTX monitor u
 | FtxDecoderService | 16384 | Queue depth 160 of `AudioChunk`, engine/result mutexes, worker-completion semaphore, decoder object and DSP buffers | Cooperative stop request wakes worker; `exit()` waits for worker completion before releasing task, queue, mutexes and semaphore. |
 | WeatherService | 12288 | HTTP/TLS state, response Strings, ArduinoJson documents | Cooperative stop after active network work returns; task self-deletes and is restarted when data services resume. |
 | NewsService | 8192 | HTTP/TLS state, feed snapshots and parser Strings | Cooperative stop before the next refresh/between feed fetches; task self-deletes and is restarted when data services resume. |
-| StationLogoClient lookup | 8192 | Temporary `LookupJob`, response String, retained PSRAM/internal logo copy | One-shot task; performs local lookup and, if Wi-Fi is connected, bounded remote lookup; deletes its job at entry and self-deletes after completion. No persistent worker. |
+| StationLogoClient lookup | 8192 | On-demand mutex, temporary `LookupJob`, response String, retained PSRAM/internal logo copy | Mutex is created only when the logo layout is activated. One-shot lookup task starts only when needed and self-deletes after completion; retained image is released when the layout becomes inactive. |
 | CwDecoderService | none | Decoder object and mutex | No dedicated worker; mutex is retained after initialization; samples arrive through shared AudioCapture task. |
 | FmAudioFftService | none | Fixed sample ring, waterfall and smoothing arrays in global object | No dedicated worker; fixed buffers remain reserved in the global service object. |
 
@@ -114,7 +114,7 @@ News uses a stream parser rather than buffering the full RSS XML response. It ca
 
 Source: `src/logo/StationLogoClient.cpp/.h`.
 
-A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old retained image is freed when the new image is installed. A temporary response `String` and the copied image coexist during storage, so peak use can briefly approach both sizes. Lookup tasks are short-lived and self-delete; the retained logo buffer and mutex persist.
+A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old retained image is freed when the new image is installed. A temporary response `String` and the copied image coexist during storage, so peak use can briefly approach both sizes. Lookup tasks are short-lived and self-delete. The logo mutex is now created on demand when the logo layout becomes active; the retained image is released when that layout becomes inactive.
 
 **Assessment:** lifecycle is broadly bounded by the maximum logo size and one retained image, but the temporary response/copy overlap should be included in peak measurements. Logo allocation is currently the visible use of the MemoryManager wrapper.
 
@@ -428,3 +428,18 @@ Die auf dem Gerät angezeigte Partitionstabelle bestätigt zwei gleich große Ap
 **Nachweis:** https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50857977969
 
 **Status:** MEM-10 ist quellcode-seitig implementiert und Compile-seitig erfolgreich geprüft. Hardwarevalidierung bleibt offen; DNS-Latenz und kooperatives Auslaufen synchroner Netzwerkoperationen sind weiterhin gezielt zu beobachten.
+
+
+### MEM-08 – StationLogo startup mutex deferred
+
+**Implemented on branch `dev/first-build-preparation`:**
+- [x] Removed the eager `StationLogoClient::begin()` mutex allocation from firmware setup.
+- [x] Create the logo mutex only when the logo layout is first activated.
+- [x] If allocation fails, keep the layout inactive and retry activation on a later main-loop pass.
+- [x] Gate logo lookup and its associated Wi-Fi activation on successful layout activation.
+- [x] Keep the one-shot lookup task, logo cache behavior, allocation policy and image-release behavior unchanged.
+- [x] No decoder/audio, FFT/waterfall, DSP, PSRAM, task-stack or queue code changed.
+
+**Expected effect:** one optional FreeRTOS mutex and its control block are no longer reserved during normal boot when the logo layout is not used. Exact heap savings must be measured on the device; no numeric saving is claimed.
+
+**Remaining verification:** user-run build and later hardware comparison of free internal heap at boot and after activating/deactivating the logo layout. No build, Actions run or flash was started as part of this source change.
