@@ -126,6 +126,9 @@ bool FtxDecoderService::enter(FtxMode mode, bool wifiOff, bool utcSynchronized, 
       BootDiagnostics::write("[FTX][FREE] offline PSRAM buffer");
     }
     offlineSignalSync_ = false;
+    // The worker, queue and mutexes were already created by begin(). Roll
+    // them back as well; callers must never inherit a half-started service.
+    exit();
     return false;
   }
 
@@ -136,6 +139,9 @@ bool FtxDecoderService::enter(FtxMode mode, bool wifiOff, bool utcSynchronized, 
     if (engineStarted_) { engineEnd(); engineStarted_ = false; }
     xSemaphoreGive(engineMutex_);
     BootDiagnostics::write("[FTX][START_FAIL] audio subscriber registration failed");
+    // Match the ATS UI's explicit cleanup on failed entry, but enforce it at
+    // the service boundary so every caller gets the same rollback guarantee.
+    exit();
     return false;
   }
   return true;
