@@ -175,3 +175,28 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 
 - [x] SEEK-Modus-Persistenz geklärt: statischer RAM-Zustand, nicht gespeichert.
 - [x] SCAN_POINTS und Polling-Konstante belegt.
+
+## 11. VFO- und Memory-Persistenz
+
+### VFO A/B
+- [x] VFO-Zustand enthält Frequenz, Band, Modus, Step-Index und Bandbreiten-Index.
+- [x] Beim VFO-Klickpfad wird nach Slotwechsel oder Slotkopie prefsRequestSave(SAVE_SETTINGS | SAVE_BANDS) aufgerufen.
+- [x] Storage.cpp speichert beide Slots als VFOSlots sowie den aktiven Index als VFOActive im bands-Namespace.
+- [x] Beim Laden werden beide Slots validiert; bei ungültigen/fehlenden Slots werden beide neu initialisiert. initVfo() stellt den aktiven Slot wieder her.
+
+### Memory-Slots
+- [x] Memory-Slots liegen in einem mutex-geschützten RAM-Array; getMemory() liefert eine Kopie, setMemory() aktualisiert den Slot und markiert den Namensindex als dirty.
+- [x] Storage.cpp besitzt getrennte prefsSaveMemory()/prefsLoadMemory()-Funktionen und speichert alle Slots nur bei SAVE_MEMORIES.
+- [x] Startup lädt SAVE_MEMORIES; falls Laden/Versionsprüfung scheitert, wird der aktuelle Speicherbestand gespeichert.
+- [ ] Im untersuchten clickMemory()-Pfad wird setMemory() aufgerufen, aber kein prefsRequestSave(SAVE_MEMORIES) angefordert. Auch im Main-Loop-Dispatch des Menü-Klicks ist kein expliziter SAVE_MEMORIES-Aufruf sichtbar. Vor einer Mini_OS-Übernahme muss geklärt werden, ob ein anderer Hintergrundpfad diese Änderung speichert oder ob das ein ATS-Referenzfehler ist.
+- [ ] Memory-Slot-Lösch-/Schreibsemantik (mittlerer Druck) mit tatsächlicher Speicherpersistenz auf Gerät verifizieren; keine Hardwaretests in dieser Analyse.
+
+**Quellenbelege:**
+- ats-mini/Menu_german.cpp.src: clickMemory() und doMemory().
+- ats-mini/Memories.cpp: getMemory(), setMemory(), setMemories().
+- ats-mini/Storage.cpp: prefsSaveMemory(), prefsLoadMemory(), SAVE_MEMORIES, VFO-Slot-Speicherung und -Laden.
+- ats-mini/ats-mini.ino: Startup-Aufruf prefsLoad(SAVE_MEMORIES | SAVE_VERIFY).
+
+- [x] VFO-Persistenzpfad dokumentiert.
+- [x] Memory-RAM- und Preferences-Pfade dokumentiert.
+- [ ] Mögliche fehlende SAVE_MEMORIES-Anforderung nach Menüänderung auflösen.
