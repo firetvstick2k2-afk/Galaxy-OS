@@ -1219,3 +1219,16 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 **Detaillierte Analyse:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.1.  
 **Status:** Designgrundlage dokumentiert; Runtime-Implementierung ausdrücklich noch nicht begonnen.
 
+## 14.19 Legacy-Anzeige und Sonderseiten klassifizieren
+
+- [x] `DisplayDriver::drawMenu()` als eigenständige Legacy-Menüliste identifiziert.
+- [x] Unterschied zur ATS-Modellreihenfolge und zusätzliche Mini_OS-Menüpunkte dokumentiert.
+- [x] Dynamische Auswahlseiten (Band, Modulation, Bandbreite, Schrittweite) erkannt.
+- [x] Separat gerenderte Spezialseiten (Memory, SEEK, SCAN, Decoder, CW, FT8) erfasst.
+- [ ] Legacy-Seiten als ATS-Entsprechung, Mini_OS-Erweiterung oder Spezialansicht klassifizieren.
+- [ ] Datenquellen, Interaktion und Rücksprungkontext pro Pilotpfad erfassen.
+- [ ] Erst danach Pilot-Command/Submenu auswählen.
+
+**Details:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.2.  
+**Wichtig:** Keine direkte Übergabe der ATS-Modellposition an Legacy-`menuSelection`; Darstellung und Routing müssen über explizite stabile IDs und geprüften Navigationskontext verbunden werden.
+
