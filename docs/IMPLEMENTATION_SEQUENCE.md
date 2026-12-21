@@ -664,7 +664,7 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Neue Architekturdatei `docs/MENU_MODEL_SPEC.md` erstellt.
 - [x] Matrix, Migration Plan und Implementierungsreihenfolge aktualisiert.
 - [ ] Spezifikation gegen alle verbleibenden ATS-Renderer-/Settings-Details reviewen.
-- [ ] Symbolische Menü-/Command-IDs finalisieren.
+- [x] Symbolische Menü-/Command-IDs finalisieren.
 - [ ] Erst danach strukturelle Firmwaremigration starten.
 
 **Grundsatz für die nächste Phase:** Zuerst Datenmodell und symbolische IDs einführen, ohne das aktuelle Verhalten zu verändern. Danach Controller/Router anschließen, anschließend ATS-Menübaum und Reihenfolge umstellen. Bestehende Spezialansichten, Session-Aufräumarbeiten und Mini_OS-Erweiterungen bleiben erhalten.
@@ -718,7 +718,7 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Fehlende ATS-Programme/Unterfunktionen mit vorbereiteten IDs und Port-Pending-Status modelliert.
 - [x] Spezifikation, Matrix und Migrationsplan aktualisiert.
 - [ ] ATS-Iconheader-Verwendung im restlichen Quellbaum abschließend verifizieren.
-- [ ] Menüdefinitionstabellen mit exakter Reihenfolge, Elternmenü, ViewKind und Availability erstellen.
+- [x] Menüdefinitionstabellen mit exakter Reihenfolge, Elternmenü, ViewKind und Availability erstellen.
 - [ ] Vollständige Legacy-Adapter-/Exit-Matrix fertigstellen.
 - [ ] Erst danach Runtime-Integration in kleinen Schritten beginnen.
 
@@ -728,4 +728,23 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Mini_OS-Erweiterungen in fünf Settings-Unterkategorien aufgeteilt: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
 - [x] Die 22 ATS-Settings bleiben als zusammenhängender, unveränderter Block vor den Mini_OS-Erweiterungen.
 - [x] Kategorie-Entry-IDs und eigene Open-Commands im MenuModelIds-Header ergänzt.
-- [ ] Die konkreten Untermenüpositionen und Rücksprungziele in der Definitionstabelle festlegen.
+- [x] Die konkreten Untermenüpositionen und Rücksprungziele in der Definitionstabelle festlegen.
+
+
+## ATS-Menüsystem – statische Definitionstabellen (2026-12-21)
+
+- [x] `firmware/ats-mini-os/src/menus/MenuModelDefinitions.h` erstellt.
+- [x] Elternmenü, stabile Entry-ID, Command-ID, Entry-Kind, Availability, Zielmenü und ViewKind pro Eintrag festgelegt.
+- [x] 23 ATS-Haupteinträge und PROGRAMME-/DECODER-/RF-MONITOR-Hierarchie in Originalreihenfolge definiert.
+- [x] Spectrum-Referenzliste separat belassen und nicht mit bestehenden Scanner-/Panorama-Funktionen gleichgesetzt.
+- [x] Bestehende UKW/FM- und LW/MW/KW-Layoutoptionen in getrennte Tabellen überführt.
+- [x] 22 ATS-Settings in Originalreihenfolge plus fünf Mini_OS-Settings-Unterkategorien definiert.
+- [x] Rücksprungziele für alle neu definierten Untermenüs festgelegt.
+- [x] PortPending-Einträge mit TODO(PORT)-Kommentaren markiert.
+- [x] Statische Größenprüfungen für Hauptmenü, Programme, Decoder, RF-Monitor und Settings ergänzt.
+- [ ] Legacy-Page-zu-MenuId-/CommandId-Mapping vollständig erstellen.
+- [ ] Alle Entry-Handler, Short-Press-/Long-Press-Verhalten und Rückkehr-/Aufräumaktionen erfassen.
+- [ ] Decoder-, FT8-, Dateimanager- und Radio-Sessions auf sichere Wiederherstellung prüfen.
+- [ ] Erst danach MenuController und Dispatcher in kleinen, getrennten Schritten einbinden.
+
+**Technischer Umfang:** Die beiden neuen Header-Dateien enthalten ausschließlich deklarative Daten/IDs. Keine bestehende Firmwaredatei angepasst, keine Laufzeitpfade umgestellt. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
