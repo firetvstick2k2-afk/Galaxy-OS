@@ -115,4 +115,10 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 - Mini_OS fragt diese interne Methode nicht mehr ab. Der Stream-Sink verwaltet die eigene Reservegröße und nutzt öffentliche String-Methoden.
 - Das Design der harten Body-Grenze bleibt unverändert; die Korrektur betrifft nur die Kapazitätsbuchführung.
 - [x] Compilerdiagnose dokumentiert und korrigiert.
-- [ ] Folge-Compile abwarten.
+- [x] Run #112 erfolgreich: `Compile-only / esp32s3-ospi` abgeschlossen (`success`, Run-ID `50854973208`).
+
+
+### MEM-09 – Compile-Nachweis und Hardwarestatus
+
+- [x] Korrigierter `BoundedStringStream` kompiliert erfolgreich im festgelegten ESP32 Arduino Core 3.3.12.
+- [ ] Hardwaremessung der Body-Obergrenze und Weather-Stack-/Heapwerte bleibt offen.
