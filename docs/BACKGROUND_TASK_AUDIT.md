@@ -161,7 +161,7 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] Added per-task high-water diagnostics to News, Weather and StationLogo after actual work and at cooperative stop where applicable.
 - [x] Readings are taken from within the relevant task context. Raw units are logged without assuming byte/word conversion.
 - [x] Decoder/audio/DSP/FFT/waterfall workers remain excluded.
-- [ ] Verify the newest automatic Actions run for commits `521f309`, `02b95ef` and `2ab0354`; do not start a workflow manually.
+- [x] StationLogo stack-diagnostic compile path verified by successful Run #148 on corrective commit `d6e9629fec00eb4934979b987af88b298e9dacc6`.
 - [ ] Device measurements and task-stack interpretation remain required before any stack-size adjustment.
 - [ ] Hardware validation remains gated on completion of the remaining non-decoder startup/memory audit and successful compile verification.
 
@@ -169,7 +169,7 @@ Static review of `setup()` and the corresponding service entry points:
 
 - [x] Boot log mutex is no longer created when persistent logging is disabled at boot.
 - [x] Enabling persistent logging later creates the mutex on demand; disabling logging remains safe when the mutex was never created.
-- [ ] Verify the automatic Actions run for commit `26c4e8d`; do not dispatch manually.
+- [x] Compile verification after the corrective include completed successfully in Run #148 (`d6e9629`).
 - [ ] Hardware-check persistent logging disabled at boot and enabled later.
 
 ## 14. MEM-18 – Weather no-location worker gate confirmed
@@ -183,7 +183,19 @@ Static review of `setup()` and the corresponding service entry points:
 - [x] Rechecked the newest Actions run from the branch overview: Run #147, commit `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`, completed with failure.
 - [x] Compile log isolated the fatal error to `StationLogoClient.cpp`: `BootDiagnostics` was undeclared at the new worker stack-watermark log call.
 - [x] Added the missing `../system/BootDiagnostics.h` include in commit `d6e9629fec00eb4934979b987af88b298e9dacc6`. No task lifecycle, stack depth, decoder/audio or timing-sensitive code changed.
-- [ ] Verify the automatically triggered Actions run for the corrective commit; never dispatch manually.
-- [ ] Hardware testing remains blocked until the remaining static audit and successful compile verification are complete.
+- [x] Verified Run #148 for the corrective commit: `completed / success`; the `Compile-only / esp32s3-ospi` job and compile step succeeded.
+- [ ] Hardware testing remains blocked until the remaining static audit is complete; compile success alone does not establish runtime behavior.
 
 Run #147: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
+
+
+## 12. Run #148 – successful compile verification
+
+- [x] Run #148 (`50906670989`) verified on `dev/first-build-preparation`, commit `d6e9629fec00eb4934979b987af88b298e9dacc6`.
+- [x] Workflow conclusion: `success`; job `Compile-only / esp32s3-ospi`: `success`.
+- [x] Sketch compile, DBFM app-slot validation, firmware binary preparation and artifact upload all completed successfully.
+- [x] MEM-16 StationLogo stack-diagnostic and MEM-17 BootDiagnostics include compile gate passed.
+- [ ] Continue static audit of remaining non-decoder startup allocations and fixed global buffers.
+- [ ] Hardware measurements remain deferred until static audit completion; do not infer runtime stack/heap results from CI compile success.
+
+Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
