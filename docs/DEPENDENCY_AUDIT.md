@@ -133,3 +133,20 @@ Findings:
 **Lifecycle implication:** Mini_OS's own `WifiClient::suspend()` can stop the radio/network interface without returning the Arduino core's event-dispatch infrastructure to the pre-WiFi task baseline. Later memory/task comparisons must distinguish this one-time persistent framework worker from application News/Weather/decoder workers.
 
 **Boundary:** this is a source-level finding against the pinned Arduino-ESP32 3.3.12 tag. It does not establish that the persistent worker caused earlier resets, nor does it quantify the WiFi driver's full memory footprint.
+
+
+## Arduino-ESP32 3.3.12 – synchronous WebServer and HTTPClient paths
+
+Inspected upstream tag `3.3.12`:
+- `libraries/WebServer/src/WebServer.cpp`
+- `libraries/Network/src/NetworkServer.cpp`
+- `libraries/HTTPClient/src/HTTPClient.cpp`
+
+- [x] Mini_OS's `WebServer` is the synchronous Arduino `WebServer` implementation, not the separate ESP Async WebServer library.
+- [x] `WebServer::begin()` delegates to `NetworkServer::begin()`; request processing is performed by `WebServer::handleClient()`.
+- [x] Mini_OS calls `server_.handleClient()` from `WifiClient::update()`, so request parsing/handlers execute through the regular update path, not through an application-created WebServer task.
+- [x] No `xTaskCreate`/task-handle creation path was found in the inspected `WebServer.cpp` or `NetworkServer.cpp` implementation.
+- [x] The inspected `HTTPClient.cpp` provides synchronous `begin()`/request methods such as `GET()`; no application worker is created by those calls in this file.
+- [ ] The underlying ESP-IDF/lwIP socket and network-driver infrastructure remains a separate framework layer and must not be mistaken for an application HTTP worker.
+
+**Assessment:** distinguish the persistent Arduino Network event-dispatch task from Mini_OS's synchronous WebServer request handling. News/Weather HTTP calls still run in the context of their own Mini_OS workers where those services invoke HTTPClient; HTTPClient itself is not evidence of another independent task.
