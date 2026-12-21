@@ -139,3 +139,26 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - [x] Canvas-Templates für Auswahl-/Aktivseite korrigiert.
 - [ ] ATS-Amberwave-Actions-Overlay (QTH, Presets, Lautstärke, Aktionen) auf Mini_OS-Services portieren.
 - [ ] ATS-Refresh-/Tick-Verhalten gegen Mini_OS-Redraw-Intervall abgleichen; keine langsamere Waterfall-Aktualisierung zulassen.
+
+
+## ATS-Amberwave-Aktionslogik – Mapping (2026-12-21)
+
+Die ATS-Referenz `reference/ats-mini-dev/ftx/AmberwaveFtxUi.cpp` wurde vollständig geprüft (391 Zeilen, SHA `582f174e69da6b84aa8f114cb56020f90dda18c1`). Die Bedienlogik umfasst:
+
+- [ ] Start-/Stop-Sequenz: Wi-Fi/AP sicher pausieren, UTC prüfen, FTX-Service mit Experimental-Engine starten, Speaker-/Amp-Zustand sichern und später wiederherstellen.
+- [ ] QTH-Locator: sechsstellige Maidenhead-Validierung, Zeicheneditor und persistente Speicherung.
+- [ ] FT8-/FT4-Presets: Decoder-spezifische Liste, 11-m-Erweiterungen CH24/CH25 für FT8, Vorschau nach 2 s und Rückkehr zum ursprünglichen VFO/BFO bei Abbruch.
+- [ ] Lautstärke: 0–63 mit Receiver-API und verzögerter Persistenz.
+- [ ] Ansichtswechsel und Actions-Overlay ohne Eingriff in den Waterfall-Renderpfad.
+- [ ] Snapshot-Erfassung im ATS-Takt von 180 ms als separater UI-Tick; auf Mini_OS-Takt und Draw-Invalidierung abbilden.
+
+### Mini_OS-Bestand / Integrationslücken
+
+- [x] Mini_OS besitzt bereits `FtxUiState` und Display-Renderseiten für Actions (42), Presets (43), Volume (44) und QTH (45).
+- [x] `DecoderFrequencyList.h` enthält FT8- und FT4-Grundfrequenzen.
+- [ ] Diese vier Renderseiten sind noch nicht durch einen vollständigen `FtxUiState`-Controller mit Encoder-Ereignissen verdrahtet; die aktuelle Hauptschleife enthält dafür keine aktiven `FtxUiState`-Referenzen.
+- [ ] ATS-Preview-/Restore-Logik ist nicht gleichbedeutend mit der vorhandenen Mini_OS-Preset-Vorschau. VFO/BFO- und Bandzustand müssen über `RadioCore`-APIs gesichert/wiederhergestellt werden, nicht durch ATS-Globals.
+- [ ] Mini_OS-Netzwerkpause, UTC-Quelle und Audio-Mute-/Amp-Pins müssen anhand vorhandener Services/Boarddefinitionen gemappt werden; keine ATS-Pinnummern ungeprüft übernehmen.
+- [ ] QTH-Speicherung in `SettingsStore` integrieren, nicht ATS-`prefs`/Partitionsnamen übernehmen.
+
+**Nächster Code-Schritt:** Ein eigener Mini_OS-`FtxUiController` mit klarer Zustandsmaschine für Action-/Preset-/QTH-/Volume-Navigation. Danach die bestehenden Displayseiten 42–45 an diesen Controller binden. Keine zusätzlichen Snapshot-Kopien im Waterfall-Pfad.
