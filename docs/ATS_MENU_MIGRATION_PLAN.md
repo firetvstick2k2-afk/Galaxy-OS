@@ -945,3 +945,28 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Bei jeder abgeschlossenen Portierung Sternchen entfernen und Availability/Kind erst nach tatsächlicher Integration auf Implemented setzen.
 
 Die ATS-Menüreihenfolge und Eintragsanzahl bleiben unverändert. Das Sternchen ist ausschließlich ein sichtbarer Statushinweis, kein zusätzlicher Menüpunkt.
+
+
+## 2026-12-21 – Runtime-Pilot 1: ATS-Hauptmenü und erste Untermenüs
+
+- [x] Legacy-Hauptmenü auf die ATS-Reihenfolge mit exakt 23 sichtbaren Einträgen umgestellt.
+- [x] Hauptmenü-Rotation, Auswahlanzahl und explizite Zielseiten-Tabelle auf 23 Einträge synchronisiert.
+- [x] ZURÜCK an die letzte ATS-Position verschoben und über MenuEntryId::MainBack / CommandId::Back validiert.
+- [x] PROGRAMME mit 9 Einträgen als eigene Runtime-Seite angebunden.
+- [x] DECODER mit 7 Einträgen als eigene Runtime-Seite angebunden.
+- [x] RF-MONITOR mit 4 Einträgen als eigene Runtime-Seite angebunden.
+- [x] Encoder-Zählung und Rücksprungpfade für diese Untermenüs ergänzt.
+- [x] DECODER-FREQUENZEN in den bestehenden Frequenzkategorien-Flow eingebunden; dessen Zurück-Pfad führt wieder in das ATS-DECODER-Menü.
+- [x] FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) auf die bestehenden FT8-Auswahlpfade geroutet. FtxEngine::Experimental ist in ExperimentalFtxDecoder.h ausdrücklich als Amberwave-basierter DSP-Engine dokumentiert.
+- [x] WETTERBERICHT und MONDKALENDER aus PROGRAMME erreichbar gemacht; Rückkehr erfolgt an den jeweiligen Eintrag im PROGRAMME-Menü.
+- [x] UI-LAYOUTS-Reihenfolge auf UKW/FM, LW/MW/KW, ZURÜCK angepasst; FM-/AM-Unterseiten kehren in die Layoutgruppe zurück.
+- [x] AGC-/Soft-Mute-/AVC-Auswahl auf alle 14 vorhandenen Optionen erweitert, damit die ATS-Hauptmenüeinträge Auto-Lautstärke und Soft-Mute erreichbar bleiben.
+- [x] PortPending-Programme bleiben sichtbar, lösen aber keine nicht vorhandenen Funktionen aus.
+- [x] Sternchen nur bei unvollständig portierten PROGRAMME-/DECODER-/RF-MONITOR-Funktionen; normale Hauptmenü-Radiofunktionen behalten ihre Modellbeschriftung ohne Sternchen.
+- [ ] ATS-EINSTELLUNGEN mit allen 22 Originaleinträgen und den Mini_OS-Erweiterungskategorien als eigene Runtime-Hierarchie anbinden.
+- [ ] Radio-Sidebar-/Parameter-Popup-Ansichten vollständig gemäß ATS-Verhalten integrieren; die bisherigen Mini_OS-Dialogseiten sind noch nicht 1:1.
+- [ ] Sämtliche Encoder-, Short-/Long-Press-, Exit- und Radio-State-Restore-Pfade gegen ATS final abgleichen.
+- [ ] ATS-Icons und restliche Detailparität ergänzen.
+- [ ] Nutzerseitigen Compile-/Gerätetest abwarten und Ergebnisse dokumentieren.
+
+Runtime-Grenze dieses Piloten: Die bestehenden Mini_OS-Seiten/Services bleiben die Aktionsadapter. Die neue Menüstruktur ersetzt noch nicht alle Legacy-Dialoge. PortPending-Einträge werden weiterhin nicht dispatcht. Keine Decoder-/Audio-/DSP-Implementierung, Boot-/Recovery-/Partitionslogik oder Flashparameter geändert. Kein Hardwaretest durch ChatGPT ausgeführt.
