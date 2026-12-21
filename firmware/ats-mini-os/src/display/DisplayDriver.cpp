@@ -1397,6 +1397,16 @@ bool DisplayDriver::begin(uint8_t initialBrightness) {
   return true;
 }
 
+void DisplayDriver::showBootSplash(const uint16_t* image) {
+  if (!ready_ || !image) return;
+  device_.pushImage(0, 0, 320, 170, image);
+  device_.setTextDatum(MC_DATUM);
+  device_.setFont(&lgfx::fonts::Font0);
+  device_.setTextColor(0x249F, 0x0000);
+  device_.drawCenterString("CLICK TO START", device_.width() / 2, device_.height() - 9);
+  device_.setTextDatum(TL_DATUM);
+}
+
 void DisplayDriver::setBrightness(uint8_t value) {
   if (value < 10) value = 10;
   brightness_ = value;
