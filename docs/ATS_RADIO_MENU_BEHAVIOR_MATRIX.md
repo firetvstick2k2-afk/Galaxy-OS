@@ -200,3 +200,37 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - [x] VFO-Persistenzpfad dokumentiert.
 - [x] Memory-RAM- und Preferences-Pfade dokumentiert.
 - [ ] Mögliche fehlende SAVE_MEMORIES-Anforderung nach Menüänderung auflösen.
+
+## 12. Memory-Persistenz: Menüpfad abschließend eingegrenzt
+
+### ATS-Referenz – tatsächliches Verhalten
+
+- `clickMemory(idx, shortPress)` liest den Slot, setzt bei einem belegten Slot die Frequenz auf 0 (Löschen) oder übernimmt bei einem leeren Slot `newMemory`; anschließend wird ausschließlich `setMemory(idx, memory)` aufgerufen.
+- `setMemory()` aktualisiert das mutex-geschützte RAM-Array und markiert den abgeleiteten Namensindex als dirty. Es schreibt nicht selbst in Preferences.
+- `Storage.cpp` persistiert Memory-Slots nur, wenn `prefsSave(SAVE_MEMORIES)` ausgeführt wird. Beim Start werden die Slots mit `prefsLoad(SAVE_MEMORIES | SAVE_VERIFY)` geladen; bei ungültiger/fehlender Version wird der aktuelle RAM-Bestand gespeichert.
+- Im Main-Loop wird bei Encoderbewegung innerhalb eines normalen Menü-Commands pauschal `prefsRequestSave(SAVE_ALL)` angefordert. Das kann Änderungen an Memory-Slots indirekt mitpersistieren, ist aber kein verlässlicher Ersatz für einen Save-Aufruf im eigentlichen Klick-/Änderungspfad.
+- Der normale Menü-Klick-Dispatch ruft `clickHandler(currentCmd, pb1st.wasShortPressed)` auf. Direkt nach diesem Dispatch wird kein `prefsRequestSave(SAVE_MEMORIES)` angefordert. Der untersuchte Remote-Memory-Setter ruft ebenfalls `setMemory()`; ein eigener Save-Aufruf ist dort im Setter nicht sichtbar. Remote-Ereignisse können an anderer Stelle einen allgemeinen `REMOTE_PREFS`-Save anfordern, das ändert aber nichts am fehlenden expliziten Save im lokalen Menüpfad.
+
+**Ergebnis:** Die bisherige offene Frage ist auf Quelltextebene beantwortet: Der lokale ATS-Menüpfad fordert nach dem Speichern/Löschen keinen gezielten Memory-Persistenz-Request an. Ein zuvor oder später ausgelöster allgemeiner `SAVE_ALL` kann die Änderung zufällig mitnehmen; ohne einen solchen Request bleibt die Änderung zunächst nur im RAM. Das ist ein belegter Persistenz-Risikopfad und sollte vor einer 1:1-Übernahme nicht als gewünschtes Verhalten übernommen werden. Ob und wann es auf einem konkreten Gerät zu Datenverlust kommt, wurde nicht hardwareseitig getestet.
+
+### Mini_OS-Abgleich
+
+- `MemoryService::save()`, `rename()` und `erase()` aktualisieren den Slot und rufen anschließend direkt `persist()` auf.
+- `persist()` schreibt alle 99 Slots in drei NVS-Chunks; `begin()` lädt diese Chunks beim Start.
+- Damit ist der Servicevertrag in Mini_OS bereits eindeutiger: erfolgreiche Slotänderungen werden unmittelbar persistent geschrieben, statt auf einen allgemeinen späteren Save-Request zu warten.
+- Die konkrete ATS-Menü-Adapter-Anbindung an `MemoryService` ist noch nicht nachgewiesen und bleibt offen. Der bestehende Service darf nicht durch eine schwächere, verzögerte Persistenzlogik ersetzt werden.
+
+**Quellen und Belege:**
+- ATS `Menu_german.cpp.src`, Blob `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`: `clickMemory()` / `doMemory()`, ca. Zeilen 844–855.
+- ATS `Memories.cpp`, Blob `c4dc1e0e02cf88c6ec6d7f92d1bebbe2c69f9b47`: `setMemory()` aktualisiert RAM und `indexDirty`.
+- ATS `Storage.cpp`, Blob `65b6f1003602d9381a840d665b98494ab71090b5`: `prefsSaveMemory()`, `SAVE_MEMORIES`-Schleife und `prefsLoadMemory()`.
+- ATS `ats-mini.ino`, Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`: Menü-Rotationspfad fordert `SAVE_ALL` an; lokaler Klickpfad dispatcht `clickHandler()` ohne expliziten Memory-Save.
+- Mini_OS `MemoryService.cpp`, Blob `d51d7b08ed330e0341060cfdf5ced47e71efaa5a`: Laden, `persist()`, `save()`, `rename()`, `erase()`.
+
+- [x] ATS-RAM-Setter und Preferences-Persistenz getrennt nachgewiesen.
+- [x] Lokalen Menü-Klickpfad auf fehlenden gezielten SAVE_MEMORIES-Request geprüft.
+- [x] Indirekten SAVE_ALL-Pfad als nicht deterministische Absicherung eingeordnet.
+- [x] Mini_OS-Servicevertrag für sofortige Persistenz gegengeprüft.
+- [ ] Adapter-/UI-Anbindung von MemoryService im Mini_OS-Menü nachweisen und dokumentieren.
+- [ ] Interaktionsentscheidung treffen: ATS-Mitteldruck als Aktion übernehmen oder eine besser sichtbare Save-/Delete-Bedienung nutzen; unmittelbare Persistenz beibehalten.
+- [ ] Späterer Nutzer-Hardwaretest: Slot schreiben, löschen, umbenennen, Gerät neu starten und alle Zustände kontrollieren.
