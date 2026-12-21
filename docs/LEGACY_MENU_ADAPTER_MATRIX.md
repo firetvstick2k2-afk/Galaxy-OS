@@ -798,3 +798,18 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Quellstände:** `MenuModelDefinitions.h` `372c7059ced6aaad97eddb54ac03951211adf865`; `ats-mini-os.ino` `7b9408c438c73670bf0f1a3288447396326510a6`. Keine Runtime-Datei geändert.
 
+## Ergänzung 2026-12-21: Display- und Seitenmodell-Abgleich
+
+- [x] `DisplayDriver::drawMenu()` zeigt eine eigenständige Legacy-Hauptmenüliste (24 Positionen).
+- [x] Legacy beginnt mit „Zurück“ und enthält zusätzliche Mini_OS-Funktionen wie Decoder-Frequenzen, FT8/FT4, CW-Decoder, Wetter und Mondkalender.
+- [x] ATS-Modell-Hauptmenü beginnt mit Lautstärke und hat andere Hierarchie-/Eintragsstruktur.
+- [x] Dynamische Listen (Band, Modulation, Bandbreite, Schrittweite) hängen vom aktuellen Radiozustand bzw. BandManager ab.
+- [x] Memory, SEEK, SCAN, CW, Decoder und FT8 werden als eigene Spezialseiten gerendert.
+- [ ] Legacy-Seiten vollständig in ATS-Entsprechung / Mini_OS-Erweiterung / Spezialansicht klassifizieren.
+- [ ] Dynamische Datenquellen und Rücksprungkontext für jeden Pilotpfad dokumentieren.
+- [ ] Pilot erst auswählen, wenn Rendering und Eingabe-Semantik gemeinsam abgeglichen sind.
+
+**Adapter-Regel:** Keine neue ATS-Tabelle ungeprüft an die alte `drawMenu()`-Auswahl übergeben. Stabile Entry-IDs sind notwendig, aber allein nicht ausreichend; auch Darstellung, dynamische Auswahl und Navigationskontext müssen explizit zugeordnet sein.
+
+**Quelle:** `DisplayDriver.cpp` Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`.
+
