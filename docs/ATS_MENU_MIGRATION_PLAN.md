@@ -1004,3 +1004,17 @@ Wichtig: Die Runtime-Hierarchie ist jetzt für Hauptmenü, PROGRAMME, DECODER, R
 **Verifizierte ATS-Referenz:** ats-mini/Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. Die zuvor als nicht gefunden notierten Funktionen sind jetzt in der Referenzdatei lokalisiert: doSideBar (ab Zeile 1216), clickHandler (ab 1263), drawFullScreenMenu (ab 2075), drawVolumePopup (ab 2164), drawBrightnessPopup (ab 2192), drawSettingsPopup (ab 2270), drawSideBar (ab 2346) und drawRadioMenuPopup (ab 2624). Menu.h SHA 2f96e589f4d90e98795c3f3f4bd938650ef6e00b.
 
 Die ATS-Referenz bleibt read-only. Der Runtime-Pilot bildet die FullScreenList-Seiten jetzt deutlich näher nach; RadioSidebar, RadioMenuPopup und SettingsPopup sind ausdrücklich noch offen.
+
+
+## 2026-12-21 – Runtime-Pilot 4: RadioMenuPopup / SettingsPopup
+
+- [x] Für Band, Bandbreite, Steps, AGC/Soft-Mute/AVC, BFO, Modulation und Receiver-Optionen eine eigene ATS-artige Parameter-Popup-Darstellung ergänzt.
+- [x] Für WLAN-Modi, Themes, CPU-Profil und DSP-Patches eine SettingsPopup-Darstellung ergänzt.
+- [x] Band-Popup zeigt zusätzlich Bandgrenzen und aktuelle Frequenz.
+- [x] WLAN-/Theme-Popup markiert die aktive Auswahl.
+- [x] Lautstärke und Helligkeit behalten eigene Slider-Popups.
+- [ ] Popup-Werte und Interaktionen vollständig gegen die ATS-Livewerte abgleichen; aktuelle Adapter zeigen je nach Seite vor allem die ausgewählte Option.
+- [ ] Kompakte RadioSidebar während des normalen Radioempfangs portieren. Das ist ein eigener Interaktionszustand und noch nicht umgesetzt.
+- [ ] ProgramScreen/SpecialFlow für Dual RX, Scanner, Decoder, Wetter und Mondkalender weiter angleichen.
+
+Die ATS-Referenzfunktionen drawRadioMenuPopup und drawSettingsPopup wurden gefunden und ausgewertet; Mini_OS besitzt jetzt erste passende Popup-Adapter. Die kompakte drawSideBar-Ansicht und die dazugehörige ATS-Kommando-/Encoder-Zustandsmaschine bleiben offen.
