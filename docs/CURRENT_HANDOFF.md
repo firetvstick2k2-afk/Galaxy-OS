@@ -372,8 +372,8 @@ Commits:
 ### Dritter UI-Feinschliff – EmberWave-Angleichung (22.12.2026)
 
 - [x] EmberWave-Spezialansicht geprüft: Sie verwendet eine eigene Layout-Datei und war damit unabhängig von der bereits kompaktierten Original-FT8-Oberfläche.
-- [x] Unterstützende Beschriftungen in `AmberwaveFtxLayout.cpp` von der größeren Font2-Schrift auf FreeSans Bold 9pt umgestellt; die große Frequenzanzeige bleibt erhalten.
-- [x] Cyan-Akzent der EmberWave-Spezialansicht auf Electric Royal Blue umgestellt; keine Cyan-/Türkis-Akzente mehr in diesem Layout.
+- [x] Vorherige Änderung an `AmberwaveFtxLayout.cpp` anhand des Commit-Diffs identifiziert.
+- [x] Die versehentliche Änderung der EmberWave-Spezialansicht vollständig auf Font2 und den ursprünglichen Cyan-Farbwert zurückgesetzt; Datenlayout und Originalfarben sind wiederhergestellt.
 - [ ] Quickmenü-Flackern: Ursache weiter eingegrenzt. Der Radio-Renderer überträgt zunächst das vollständige Sprite auf das Panel; unmittelbar danach wird das Quickmenü separat direkt auf das physische Display gezeichnet. Diese zwei getrennten Display-Schreibvorgänge können sichtbares Flackern erzeugen. Eine saubere Ein-Pass-Komposition ist noch offen; keine riskante Änderung am Renderpfad ohne vollständige Prüfung.
 - [ ] Quickmenü als gemeinsames Sprite-Frame komponieren und erst danach einmal übertragen; alle Layoutvarianten (Standard, HJB, FFT/Waterfall, Decoder) berücksichtigen.
 - [ ] EmberWave-Spezialansicht auf dem Gerät gegen FT8 Original prüfen; Frequenzanzeige und Datenlayout bleiben hardwareseitig zu bestätigen.
@@ -381,3 +381,20 @@ Commits:
 
 Commit:
 - [x] c9fab977310921728f75bcced4de217787aa2d43 – fix(ftx-ui): align EmberWave typography and blue palette.
+
+
+### Korrektur nach Gerätefoto – Decoder-Menüschrift (22.12.2026)
+
+- [x] Nutzerfoto ausgewertet: Im Menü DECODER war der Eintrag „FT8 WATERFALL (AMBERWAVE)“ deutlich kleiner als „FT8 ORIGINAL“.
+- [x] Ursache im Renderer gefunden: `DisplayDriver.cpp` verwendete für Menüzeilen über 238 Pixel Breite automatisch `Font0` statt FreeSans Bold 9pt. Der lange EmberWave-Text löste genau diesen Fallback aus.
+- [x] Für Seite 47 (DECODER) den kleinen Font-Fallback deaktiviert; Decoder-Einträge behalten die gemeinsame FreeSans-Bold-9pt-Schrift.
+- [x] Der Decoder-Eintrag ist im aktuellen Quelltext bereits auf „EMBERWAVE“ verkürzt; damit passt er in die einheitliche Menüschrift.
+- [x] Rechte Fußzeile „KLICK: ÖFFNEN“ ebenfalls auf Font0 verkleinert, passend zur linken Bedienhilfe.
+- [x] EmberWave-Spezialansicht auf Originalzustand zurückgesetzt; nur die Decoder-Menüanzeige wurde angepasst.
+- [ ] Commit-getriggerte Compile-Workflows abwarten/prüfen; keine Actions manuell starten.
+- [ ] Nutzer testet nach eigenem Build: EmberWave-Menüeintrag muss dieselbe Schriftgröße wie FT8 ORIGINAL haben; laufende EmberWave-Oberfläche muss wieder dem ursprünglichen Layout entsprechen.
+- [ ] Hardwareprüfung der Bedienhilfe und Zeilenbreite auf dem 320×170-Panel.
+
+Commits:
+- [x] `e7e001478b456406f286c4b7480c46d15c4b3db1` – Restore des ursprünglichen EmberWave-Layouts.
+- [x] `cece9c83079170080d9483243e6230909215322c` – einheitliche Menüschrift und kompakter rechter Footer.
