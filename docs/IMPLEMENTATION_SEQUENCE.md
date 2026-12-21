@@ -1364,3 +1364,10 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [ ] Wiederholte WLAN-Suspend-/Resume-Zyklen mit Weather-Abruf prüfen.
 
 **Abgrenzung:** Nur `WeatherService.cpp` geändert. News, Decoder, AudioCapture, Partitionierung und DualBoot unverändert. Kein Build manuell gestartet und kein Flash durchgeführt.
+
+
+### MEM-09 – Compile-Korrektur (2026-12-21)
+
+- [x] Fehler aus Run #111 ausgewertet: `String::capacity()` ist im ESP32 Arduino Core 3.3.12 geschützt und darf vom externen Stream-Sink nicht aufgerufen werden.
+- [x] Sink verwaltet seine reservierte Kapazität jetzt selbst (`reservedCapacity_`) und verwendet nur öffentliche `String::reserve()`-/ `concat()`-Methoden.
+- [ ] Neuen automatischen Compile-Lauf auswerten.
