@@ -5,6 +5,7 @@
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
 #include "FtxDiagnostics.h"
+#include "../../system/BootDiagnostics.h"
 
 namespace {
 constexpr size_t kAudioQueueDepth = 160;
