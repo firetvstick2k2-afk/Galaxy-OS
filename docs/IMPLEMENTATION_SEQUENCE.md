@@ -697,3 +697,12 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung portieren.
 - [ ] Spezifikation final reviewen; danach erst Firmwarecode ändern.
 
+
+
+### Korrektur: Legacy-FM-Panorama-Seite 29 (2026-12-21)
+
+- [x] Vorhandenen FM-Panorama-Renderer auf Bestandsseite 29 erkannt.
+- [x] Fehlenden aktiven Einstieg im aktuellen Hauptmenü davon getrennt dokumentiert.
+- [x] Spezifikation und Matrix korrigiert; keine Löschung oder Wiederbelegung der Seite ableiten.
+- [ ] Vor späterer Bereinigung alle Referenz-/Aufrufpfade prüfen.
+
