@@ -127,9 +127,9 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [x] Rekursiver ATS Mini Dev-Tree auf `development` vollständig abgerufen: 438 Einträge, `truncated=false`.
 - [x] ATS-Aufruf `initVfo()` nach `patchesInit()` in `ats-mini/ats-mini.ino` und Deklaration in `ats-mini/Menu.h` bestätigt.
 - [x] ATS-Implementierung von `initVfo()` in `Menu_german.cpp.src` lokalisiert; Build-Einbindung und sichtbare Anwendungscode-Seiteneffekte dokumentiert. Externe SI4735-Interna bleiben separat offen.
-- [x] Wichtige Konfigurationsabweichung gefunden: `firmware/ats-mini-os/sketch.yaml` setzt OSPI und QSPI auf `FlashSize=8M`; der manuelle Workflow übergibt beim Compile dagegen `FlashSize=16M` und prüft `16MB`.
-- [x] Abweichung in `docs/DEPENDENCY_AUDIT.md` dokumentiert und die bisher missverständliche Profilbeschreibung im Firmware-README korrigiert.
-- [ ] Richtige Zielkonfiguration erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Profilangleichung und kein Build.
+- [x] Frühere Abweichung zwischen `sketch.yaml` (8 MB) und manuellem Workflow (16 MB) korrigiert: Nutzer bestätigt `FlashSize=8M` ausdrücklich als Buildvorgabe; Workflow-FQBN und `flash_args`-Prüfung sind synchronisiert.
+- [x] Build-FlashSize von App-Slot-Größe und physischem 16-MB-Flash getrennt dokumentiert.
+- [ ] Konkrete App-Slot-Größen/Offsets anhand des tatsächlich verwendeten DualBoot-Managers belegen; DBFM-Dokumentation nennt App0/App1 mit jeweils 3,5 MiB.
 - [ ] LovyanGFX-/SI4735-Konstruktoren anhand unveränderlicher, festgelegter Upstream-Revisionen untersuchen. Der Workflow pinnt diese Git-Abhängigkeiten derzeit nicht.
 - [ ] Exakte Paket-`sdkconfig`, Linkmap und reale Task-/Stackwerte bleiben ohne Build bzw. Hardwaremessung offen.
 
@@ -167,12 +167,18 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 **Details:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
 
 
-## DualBoot-Architektur – 16 MB physisch / 2 × 8 MB Firmware (2026-12-21)
+## DualBoot-Architektur – 16 MB physisch / zwei Firmware-Versionen (2026-12-21)
 
-- [x] Nutzererklärung dokumentiert: DualBoot-Manager ermöglicht zwei parallel installierte Firmwares auf 16 MB physischem Flash.
-- [x] Pro Firmware gilt strikt 8 MB Slotgröße.
-- [x] Workflow-Compile-FQBN und `flash_args`-Validierung auf 8 MB gesetzt.
-- [ ] Bootmanager, Partitionstabelle, Offsets und tatsächliche Slotgrenzen konkret prüfen.
-- [ ] Bei manuellem Build Imagegröße und Flash-Kommandos gegen beide 8-MB-Slots validieren.
-- [ ] Kein Schreib-/Erase-Vorgang darf den jeweils anderen Firmware-Slot beeinträchtigen.
+- [x] Nutzererklärung dokumentiert: DualBoot-Manager hält zwei Firmware-Versionen parallel auf 16 MB physischem Flash vor.
+- [x] `FlashSize=8M` als ausdrückliche Buildvorgabe festgehalten.
+- [x] Festgehalten, dass `FlashSize=8M` nicht automatisch eine 8-MB-App-Slotgröße bedeutet.
+- [x] Vorhandene DBFM-Unterlagen nennen App0/App1 mit jeweils 3,5 MiB; das Referenz-CSV ist ein separates 8-MB-Layout mit je 3-MiB-App-Partitionen.
+- [ ] Tatsächlich aktives DualBoot-Layout und Slot-Offsets konkret belegen.
+- [ ] App-Imagegröße und Flash-Kommandos gegen den nachgewiesenen Zielslot prüfen.
+- [ ] Kein Schreib-/Erase-Vorgang darf die jeweils andere Firmware oder Recovery beeinträchtigen.
 
+
+
+## Korrektur – FlashSize ist nicht die App-Slot-Größe (2026-12-21)
+
+Die vorherige Zwischenüberschrift „2 × 8 MB Firmware“ und die Aussage „8 MB je Firmware-Slot“ waren zu weitgehend und sind nicht als technische Slotmessung zu verstehen. `FlashSize=8M` bleibt die ausdrückliche Buildvorgabe des Nutzers. Die vorhandene DBFM-v4.2.2-Dokumentation weist App0/App1 mit je 3,5 MiB aus; die ATS-Referenz-CSV wiederum enthält zwei App-Partitionen mit je 3 MiB in einem 8-MB-Layout. Vor einem Flash muss das konkrete aktive DualBoot-Layout geklärt sein.
