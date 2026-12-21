@@ -471,3 +471,7 @@ Neue Datei: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
 - [ ] Page-15-Layout-Anzahl und MenuSSB-/BFO-Page-12-Überlappung klären.
 - [ ] Vollständige Radio-Command-/Popup-/Exit-Matrix abschließen.
 - [ ] Legacy-Adapter erst nach vollständigem Review spezifizieren.
+
+### 15.1 Page-15-Layout-Auswahlzähler korrigiert
+
+Die bestehende LW/MW/KW-Layoutseite rendert fünf Positionen (Zurück plus vier Layouts) und besitzt vier Layout-IDs. Der Encoder-Rotationszähler war auf sechs Positionen gesetzt und erlaubte eine nicht gerenderte, nicht ausführbare Auswahl. Dieser Zähler wurde auf fünf korrigiert. Die vier Layoutoptionen und ihre IDs bleiben unverändert.
