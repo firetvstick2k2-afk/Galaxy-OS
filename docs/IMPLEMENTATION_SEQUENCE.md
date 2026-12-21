@@ -1187,3 +1187,10 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] Details und Quellenstellen: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 9.
 - [ ] `seekMode()`-Persistenz und `SCAN_POINTS`-Konstante nachweisen.
 - [ ] ATS-SCAN mit bestehender Mini_OS-Scanner-Engine vergleichen; nichts ersetzen, bevor die Semantik klar ist.
+
+## 14.12 SEEK-/SCAN-Konstanten und SEEK-Zustand abgeschlossen
+
+- [x] SEEK-Modus ist ein nicht persistenter static-RAM-Zustand; Zeitplan ist nur aktiv, wenn kein FM-Modus, EiBi-Daten und Uhr verfügbar sind.
+- [x] SCAN verwendet 256 Punkte und 10-ms-Polling; Tune-Complete-Fallback nach 350 ms.
+- [x] Detaillierte Belege: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 10.
+- [ ] Memory-Speicher-/Löschpfad und VFO-Persistenz noch prüfen.
