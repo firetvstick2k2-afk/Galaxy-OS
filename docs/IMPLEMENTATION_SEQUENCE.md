@@ -6,7 +6,7 @@
 
 ## Aktuell gültige Reihenfolge
 
-- [ ] **1. Vollständige Start- und Modul-Inventur (Quellbaum vollständig erfasst; technische Abschlussprüfung läuft):** Rekursiver Git-Tree ist vollständig geprüft (`truncated=false`); 115 Firmware-Quell-/Headerdateien sind mit Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` erfasst. Direkte Anwendungscode-Task-/Timerpfade und wesentliche Boot-/Worker-Lifecycles sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, effektive OSPI-/QSPI-SDK-Konfiguration, Link-/Runtime-Nachweise und ATS-`initVfo()`.
+- [ ] **1. Vollständige Start- und Modul-Inventur (Quellbaum vollständig erfasst; technische Abschlussprüfung läuft):** Rekursiver Git-Tree ist vollständig geprüft (`truncated=false`); 115 Firmware-Quell-/Headerdateien sind mit Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` erfasst. Direkte Anwendungscode-Task-/Timerpfade und wesentliche Boot-/Worker-Lifecycles sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, effektive OSPI-/QSPI-SDK-Konfiguration und Link-/Runtime-Nachweise.
 - [ ] **2. Audio-Capture:** Den AudioCaptureService nach dem bewährten Lifecycle-Prinzip aus ATS Mini Dev umbauen: bedarfsgerechter Start beim ersten Subscriber und kontrollierte Selbstbeendigung, wenn keine Subscriber mehr vorhanden sind. Race Conditions beim gleichzeitigen Subscribe/Shutdown absichern.
 - [ ] **3. FTX:** FTX-Worker mit kooperativem Stop-Request, Queue-Wakeup, Completion-Synchronisation und sicherer Ressourcenfreigabe versehen. Ressourcen bei nicht bestätigtem Worker-Ende nicht voreilig löschen.
 - [ ] **4. Weather und News:** Beide Worker mit kontrolliertem Shutdown und sicherer Wiederstartbarkeit ausstatten. WLAN-Suspend/Resume und die tatsächliche Abhängigkeit der Dienste berücksichtigen.
@@ -89,7 +89,7 @@ Der Nutzer hat zusätzlich klargestellt: Die Decoder in Mini_OS sollen später d
 - [x] `memoriesInit()` geprüft: statischer Mutex plus dynamische PSRAM-Allokation.
 - [x] `patchesInit()` geprüft: Mutex, Bereinigung temporärer Dateien und ungültige Patchauswahl.
 - [x] `netInit()` geprüft: WiFi-Modus, synchroner Verbindungs-/NTP-Pfad, AsyncWebServer und mDNS.
-- [ ] `initVfo()`-Definition bzw. externe Abhängigkeit lokalisieren.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert; der Build-Workflow kopiert sie vor dem Compile nach `Menu.cpp`.
 
 ### Neue Erkenntnisse / Risiken
 
@@ -149,7 +149,7 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 - [x] Mini_OS-Hauptdatei: globale Service-Instanzen vor `setup()` erfasst; ihre Konstruktor-Nebenwirkungen bleiben zu prüfen.
 - [x] `initVfo()`-Aufruf in ATS bestätigt; in den bisher geprüften lokalen Quelldateien und der Repository-Code-Suche keine Definition gefunden.
 - [ ] Konstruktoren und indirekte Bibliotheks-/Treiber-Nebenwirkungen der globalen Objekte prüfen.
-- [ ] `initVfo()` in verbleibenden Quelldateien oder externen Abhängigkeiten lokalisieren.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert; externe SI4735-Interna bleiben gesonderter Prüfpunkt.
 - [ ] Tatsächlich aktive Dienste und Tasks nach abgeschlossenem Boot vollständig erfassen.
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
@@ -167,7 +167,7 @@ Neue Nutzerpriorität festgehalten: **Nicht nur einzelne Neustartursachen suchen
 - [x] ATS: globale Netzwerkobjekte (WiFiMulti, AsyncWebServer, WiFiUDP, NTPClient) dokumentiert; Bibliotheksinterne Ressourcen bleiben offen.
 - [ ] Externe Bibliothekskonstruktoren und indirekte Memberkonstruktoren auf Heap-/Timer-/Task-Nebenwirkungen prüfen.
 - [ ] Restliche globale Mini_OS-/ATS-Objekte abschließend inventarisieren.
-- [ ] `initVfo()`-Definition lokalisieren.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert.
 - [ ] Tatsächlich aktive Tasks und Dienste nach abgeschlossenem Boot erfassen.
 
 **Phase 1 bleibt offen.** Keine Firmware-Codeänderung, kein Build, keine Actions, kein Flash.
@@ -239,7 +239,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Phase-1-Inventur mit den übrigen Mini_OS-Modulen, globalen Objekten, Bibliotheks-/Treiber-Nebenwirkungen und aktiven Boot-Diensten fortsetzen.
 - [x] `WATERFALL_USE_PHASE`-Prüfung der alten Mini_OS-FTX-Implementierung aus dem aktiven Audit herausgenommen; bei Bedarf erst im Rahmen der späteren Migration/Integration wieder aufgreifen.
 - [ ] FM-Audio-FFT-Stackbedarf separat im Mini_OS-Audit weiterverfolgen; er ist kein Teil des Decoder-Austauschs.
-- [ ] Externe Bibliotheksquellen der tatsächlich verwendeten Versionen, übrige globale Ressourcen, `initVfo()` und tatsächliche aktive Dienste nach Boot weiter untersuchen.
+- [ ] Externe Bibliotheksquellen der tatsächlich verwendeten Versionen, übrige globale Ressourcen und tatsächlich aktive Dienste nach Boot weiter untersuchen.
 
 **Nächster Arbeitsschritt:** Allgemeine Phase-1-Inventur an der zuletzt offenen Stelle fortsetzen; keine Decoder-Altcode-Reparaturen vorziehen. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
 
@@ -248,7 +248,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 
 - [x] ATS-Mini-Dev-Dateibaum auf `development` erneut rekursiv nach Pfaden mit `vfo` durchsucht; kein entsprechend benannter Quell-/Headerpfad gefunden.
 - [x] GitHub-Code-Suche nach `initVfo`, `initVfo()` und `initVfo definition` im ATS-Mini-Dev-Repository ausgeführt; keine Treffer erhalten.
-- [ ] Definition von `initVfo()` weiterhin lokalisieren; mögliche externe/indirekte Einbindung oder nicht indexierte Quelldatei bleibt offen.
+- [x] Definition von `initVfo()` in `Menu_german.cpp.src` gefunden; die externe SI4735-Aufrufseite bleibt gesondert offen.
 - [ ] Danach übrige globale Instanzen, indirekte Bibliotheks-/Treiberressourcen und tatsächlich aktive Dienste nach Boot weiter inventarisieren.
 
 **Einordnung:** Die Suche ist kein Beweis, dass die Funktion nicht existiert; die Definition ist mit den verfügbaren Repository-Suchen noch nicht gefunden. Keine Codeänderung, kein Build, keine Actions, kein Flash.
@@ -263,7 +263,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] ATS-Netzwerkpfad weiter verfolgt: `netInit()` stoppt zuerst vorherige Netzwerkinfrastruktur, registriert den Power-Level-Callback nur einmal, verbindet je nach Modus synchron, versucht NTP-Synchronisierung und startet für Nicht-`NET_SYNC` den AsyncWebServer sowie mDNS.
 - [x] Modusabhängigkeit festgehalten: `NET_OFF` startet keinen Webserver; `NET_SYNC` trennt nach Zeitabgleich und startet ebenfalls keinen Webserver/mDNS-Dienst.
 - [x] `initVfo()`-Aufrufkontext eingegrenzt: direkt nach `patchesInit()`, vor Lautstärke-/Seek-Konfiguration und Splashscreen.
-- [ ] `initVfo()`-Definition oder externe Einbindung weiterhin lokalisieren.
+- [x] `initVfo()`-Definition und Build-Einbindung in `Menu_german.cpp.src` lokalisiert.
 - [ ] Exakte externe Bibliotheksquellen auf Konstruktor-, Task-, Timer- und Callback-Nebenwirkungen prüfen.
 - [ ] Restliche globale Mini_OS-/ATS-Instanzen vervollständigen und tatsächlich aktive Dienste nach Boot bestimmen.
 
@@ -496,3 +496,8 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Keine eigenen Task-/Timer-/Interruptstarts in diesen geprüften Anwendungscodepfaden gefunden.
 - [ ] SI4735-interne Seiteneffekte separat prüfen, sobald die exakte verwendete Bibliotheksrevision festgelegt ist.
 
+
+
+## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
+
+Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
