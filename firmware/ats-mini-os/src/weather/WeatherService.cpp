@@ -261,20 +261,20 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   const char* requestType = url.indexOf("openplzapi.org") >= 0 ? "postcode" :
     url.indexOf("geocoding-api.open-meteo.com") >= 0 ? "geocoding" :
     url.indexOf("current_weather") >= 0 ? "current" : "forecast";
-  BootDiagnostics::printf("[WEATHER] HTTP request start type=%s\\n", requestType);
+  BootDiagnostics::printf("[WEATHER] HTTP request start type=%s\n", requestType);
   body.clear();
 
   WiFiClientSecure client; client.setTimeout(8000); client.useBuiltinCACertBundle();
   HTTPClient http; http.setTimeout(8000); http.setReuse(false);
   if (!http.begin(client, url)) {
-    BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\\n", requestType);
+    BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\n", requestType);
     return false;
   }
 
   const int status = http.GET();
-  BootDiagnostics::printf("[WEATHER] HTTP response type=%s status=%d\\n", requestType, status);
+  BootDiagnostics::printf("[WEATHER] HTTP response type=%s status=%d\n", requestType, status);
   if (status != HTTP_CODE_OK) {
-    BootDiagnostics::printf("[WEATHER] HTTP status=%d error=%s\\n",
+    BootDiagnostics::printf("[WEATHER] HTTP status=%d error=%s\n",
       status, http.errorToString(status).c_str());
     http.end();
     return false;
@@ -282,7 +282,7 @@ bool WeatherService::fetchJson(const String& url, String& body) {
 
   const int length = http.getSize();
   if (length > static_cast<int>(kMaxJsonBytes)) {
-    BootDiagnostics::printf("[WEATHER] JSON too large: %d bytes\\n", length);
+    BootDiagnostics::printf("[WEATHER] JSON too large: %d bytes\n", length);
     http.end();
     return false;
   }
@@ -295,17 +295,17 @@ bool WeatherService::fetchJson(const String& url, String& body) {
 
   if (copiedBytes < 0 || static_cast<size_t>(copiedBytes) != body.length()) {
     BootDiagnostics::printf(
-      "[WEATHER] bounded HTTP body read failed type=%s result=%d bytes=%u limit=%u\\n",
+      "[WEATHER] bounded HTTP body read failed type=%s result=%d bytes=%u limit=%u\n",
       requestType, copiedBytes, static_cast<unsigned>(body.length()),
       static_cast<unsigned>(kMaxJsonBytes));
     body.clear();
     return false;
   }
 
-  BootDiagnostics::printf("[WEATHER] HTTP body type=%s bytes=%u\\n",
+  BootDiagnostics::printf("[WEATHER] HTTP body type=%s bytes=%u\n",
     requestType, static_cast<unsigned>(body.length()));
   if (body.length() <= 16) {
-    BootDiagnostics::printf("[WEATHER] invalid body size type=%s bytes=%u\\n",
+    BootDiagnostics::printf("[WEATHER] invalid body size type=%s bytes=%u\n",
       requestType, static_cast<unsigned>(body.length()));
     body.clear();
     return false;
@@ -317,11 +317,12 @@ bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
   // Keep each HTTP body and parsed JSON document inside its own phase. The
   // published Snapshot contains the only data that must survive each phase.
   auto logMemory = [](const char* stage) {
-    BootDiagnostics::printf("[WEATHER][MEM] stage=%s free_heap=%u max_block=%u min_free=%u\n",
+    BootDiagnostics::printf("[WEATHER][MEM] stage=%s free_heap=%u max_block=%u min_free=%u task_stack_high_water=%u\n",
       stage,
       static_cast<unsigned>(ESP.getFreeHeap()),
       static_cast<unsigned>(ESP.getMaxAllocHeap()),
-      static_cast<unsigned>(ESP.getMinFreeHeap()));
+      static_cast<unsigned>(ESP.getMinFreeHeap()),
+      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   };
 
   logMemory("postcode_before");
