@@ -507,7 +507,7 @@ The entry table is allocated when FileManager is opened and released after the r
 - [x] Release the tracked table after the display render on the first loop pass where the FileManager page is no longer active; this preserves pointer validity throughout input handling and rendering.
 - [x] Add allocation, allocation-failure and release diagnostics under the `[FILE MANAGER]` prefix.
 - [x] Confirmed preceding News single-owner change via newest successful Actions run #139 (`81904fad809f030cb113535ada9e3e3907385fd0`); the older #138 failed attempt was superseded by #139.
-- [ ] Check the newest automatic GitHub Actions run for commit `22da59234f7d27166421d26285c288999291c4c1`; do not start a workflow manually.
+- [x] Verified newest Actions overview run #140 for commit `22da59234f7d27166421d26285c288999291c4c1`; branch `dev/first-build-preparation`, final conclusion `success`, Compile-only / esp32s3-ospi job and app-slot validation completed successfully. https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50882775743
 - [ ] Verify menu rendering and repeated open/close cycles on hardware; compare boot free heap and MemoryManager live-allocation counts.
 - [ ] Verify allocation-failure behavior under constrained internal RAM on hardware or a controlled test build.
 
@@ -521,3 +521,15 @@ The entry table is allocated when FileManager is opened and released after the r
 - The table is released through `MemoryManager::deallocate()` only after the render call has completed and the page/menu is no longer FileManager. This keeps it alive through the entire input/render pass.
 - Allocation failure leaves a valid zero-entry view and does not pass a null table to `FileManager::list()`.
 - The exact ABI size and actual free-heap delta remain unmeasured until target build/runtime observations. The change removes the table's permanent boot-time reservation; it does not claim an exact net heap saving before measurement.
+
+
+### MEM-11 – additional consumer/lifetime audit (2026-12-21)
+
+- [x] Confirmed the News snapshot is required by the display only for FM layout 3 (TEF6686 Newsfeed); all other FM layouts return through separate rendering branches without reading headline data.
+- [x] Confirmed the main loop nevertheless calls `newsService.snapshot()` and copies the complete snapshot on every loop pass, regardless of selected layout or whether News is enabled.
+- [x] Confirmed the renderer receives a pointer to the loop-local copy and reads headline data synchronously during `display.render()`; the pointer must remain valid until that render call returns.
+- [x] Confirmed the worker builds a local `Snapshot fresh` and publishes it under `snapshotMux`; the current accessor and publisher copy the full fixed-size structure while holding the spinlock.
+- [ ] Design a bounded, lifetime-safe snapshot handoff before changing ownership. Any lazy allocation must preserve cached headlines while appropriate, prevent freeing storage while the renderer/worker can access it, avoid heap allocation inside the critical section, and retain a safe empty snapshot when News is disabled.
+- [ ] Measure exact target ABI sizes and task/loop stack high-water before selecting the implementation. Source dimensions indicate at least 2,316 bytes of headline character payload, not the exact structure size.
+
+**Assessment:** The snapshot is a stronger resident-RAM candidate than the already-removed duplicate URL configuration, but its renderer lifetime and worker synchronization make a direct pointer conversion unsafe without a dedicated design. No News snapshot code was changed in this audit.
