@@ -206,7 +206,7 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 
 ### Hardwaretest-Gate
 
-**Noch keine Hardwaretests anfordern.** Zuerst muss die vollständige statische Prüfung der nicht-decoderbezogenen Startup-Dienste, Worker und Memory-Lifecycles abgeschlossen und dokumentiert sein. Danach erfolgreicher Compile-Stand. Hardwarevalidierung erfolgt anschließend durch den Nutzer.
+Der kontrollierte Kaltstart-/Idle-Basistest ist nach dem dokumentierten Startup-Review und Run #148 freigegeben. Weitergehende Last-, Decoder-, Netzwerk- und Stacktests bleiben bis zur Auswertung des Baseline-Logs gestaffelt.
 
 ## 8. Relevante Dokumente
 
@@ -224,3 +224,43 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
 Der Nutzer möchte in kleinen, nachvollziehbaren Schritten gemeinsam entwickeln. Bei GitHub-Arbeiten wird jeder Schritt dokumentiert; erledigte Punkte werden abgehakt, offene Aufgaben bleiben sichtbar und neue Ideen werden ebenfalls festgehalten. Keine unnötigen Rückfragen zu bereits dokumentierten Regeln. Qualität und Stabilität stehen vor Tempo.
 
 **Leitsatz:** „Das Bessere gewinnt.“
+
+
+## 10. Hardwaretest – Baseline-Boot freigegeben (21.12.2026)
+
+### Statischer Abschlussblock vor dem ersten Gerätetest
+
+- [x] Aktuellen Branch und die maßgeblichen Audit-Dokumente erneut von GitHub gelesen.
+- [x] Hauptsketch ats-mini-os.ino auf oberster Ebene inventarisiert (globale Service-Objekte, feste Zustände und Puffer); Setup-/Loop-Einstieg geprüft.
+- [x] Setup-Reihenfolge geprüft: Storage/Settings, BootDiagnostics, MemoryManager, EiBi/FileManager, Display, Radio, danach verdrahtete und zunächst deaktivierte WLAN-Dienste.
+- [x] WLAN-Bootpfad geprüft: WifiClient::begin() lädt Konfiguration und registriert Events, hält started_ = false; WLAN/AP/Webserver/mDNS werden erst bei Bedarf aktiviert.
+- [x] Clock/SNTP bleibt bis zur verfügbaren WLAN-Verbindung aus; EiBi-Download wird nur explizit angefordert.
+- [x] FileManager-Entry-Tabelle bleibt lazy und wird beim Verlassen freigegeben.
+- [x] Verbliebene feste Puffer/Objekte klassifiziert. Keine weitere sichere, evidenzbasierte Änderung vor dem Basistest gefunden.
+- [x] Keine Quellcodeänderung vorgenommen. Keine Decoder-, Audio-, DSP-, FFT-/Waterfall-, Boot-, Partition- oder Flash-Konfiguration verändert.
+
+### Bewusste Resident-Ressourcen – derzeit nicht anfassen
+
+- FmAudioFftService: feste Sample-Ring-/Waterfall-/Smoothing-Puffer; funktional und zeitkritisch. Nicht für einen schnellen Vorabtest umbauen.
+- DisplayDriver: eigener 64×64 FFT-Renderpuffer sowie LovyanGFX-Geräte-/Sprite-Zustand; Rendering-/Timing-Risiko bei einer Lazy-Allokationsänderung.
+- FtxUiState und Decoderzustände: Decoderbereich bleibt außerhalb dieses Optimierungsblocks.
+- WifiClient, TcpRemoteService und EiBiService: begrenzte feste Konfigurations-/Zeilenpuffer und Framework-Objekte; Dienste werden bereits bedarfsabhängig gestartet. Kein belegter Vorteil, der das Risiko einer Objekt-Lifetime-Änderung rechtfertigt.
+- Radio, Display, Encoder und grundlegende UI-Modelle sind Kernfunktionen und bleiben resident.
+
+### Hardwaretest-Gate
+
+Der erste Hardwaretest darf jetzt als kontrollierter Boot-/Idle-Basistest stattfinden. Er ist ausdrücklich noch kein vollständiger Stabilitäts-, Decoder- oder Lasttest.
+
+1. [ ] Nutzer erstellt/flasht den eigenen Build; Assistent führt keinen Flashvorgang aus.
+2. [ ] Seriellen Monitor mit 115200 Baud öffnen und vollständigen Kaltstart ab Beginn mitschneiden.
+3. [ ] Bootmeldungen sichern: Reset-Grund, Storage-/Settings-Status, Display-/Radio-Initialisierung, MEM-Snapshots und setup complete.
+4. [ ] Nach dem Start mindestens 30–60 Sekunden im Radio-Hauptbildschirm im Leerlauf beobachten.
+5. [ ] Freien Heap, größten freien Block und Minimum-Free aus Boot-/15-Sekunden-Logs notieren; TRACKED ausdrücklich nicht als gesamten RAM-Verbrauch interpretieren.
+6. [ ] Prüfen, ob Radio und Display bereit sind, ob unerwartete Neustarts/Watchdogs auftreten und ob WLAN beim Boot tatsächlich deferred bleibt.
+7. [ ] Log hier bereitstellen; erst danach gezielte WLAN-/Suspend-/Resume- und Funktionsprüfungen planen.
+
+Wichtig: Für den Basistest keine Stackgrößen reduzieren und keine Decoder-/FTX-/FFT-Last erzwingen. Offene Runtime-Messungen (Stack-HWM, Netzwerk-Stop-Latenz, Heap-Peaks und reale Taskliste) bleiben offen und werden anhand echter Gerätelogdaten ausgewertet.
+
+### Dokumentationsregel für den Gerätetest
+
+Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante, Testschritte, vollständiges Log, beobachtetes Ergebnis und offene Auffälligkeiten. Neue Ideen aus dem Test werden als eigene offene Punkte notiert, nicht nebenbei ungeprüft umgesetzt.
