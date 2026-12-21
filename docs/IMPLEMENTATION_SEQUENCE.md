@@ -684,3 +684,16 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] Spezifikation final reviewen.
 - [ ] Danach strukturelle Firmwaremigration in kleinen Schritten starten.
 
+
+
+## Mini_OS-Settings-Mapping (2026-12-21)
+
+- [x] Alle 22 ATS-Settings einzeln auf Mini_OS abgebildet.
+- [x] Vorhandene, teilweise vorhandene und fehlende Settings unterschieden.
+- [x] Mini_OS-Erweiterungen als zu erhaltende Funktionen dokumentiert.
+- [x] EiBi-Fahrplanladen und Boot-Log-Toggle von ATS-EiBi-ON-AIR bzw. Diagnose-Log abgegrenzt.
+- [x] Weitere wahrscheinliche ATS-UI-/Rendererdateien und drei Sprachvarianten ohne Iconheader-Referenztreffer geprüft.
+- [ ] Restlichen ATS-Quellbaum bei Bedarf gezielt auf Iconheader-Einbindung prüfen.
+- [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung portieren.
+- [ ] Spezifikation final reviewen; danach erst Firmwarecode ändern.
+
