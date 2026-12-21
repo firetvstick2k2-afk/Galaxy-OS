@@ -580,3 +580,17 @@ Quellen: ATS Mini Dev `ats-mini/ats-mini.ino`, `Storage.cpp`, `Memories.cpp`, `P
 - [ ] Mini_OS-Bootpfad separat weiter auf indirekte globale Konstruktor- und Frameworkeffekte prüfen.
 
 **Wichtig:** Das ist eine statische Analyse des ATS-Referenzprojekts. Keine Build-/Actions-/Flash-Aktion wurde ausgeführt.
+
+
+## Verbindliche Flash-/DualBoot-Architektur (Nutzerklärung, 2026-12-21)
+
+Die Hardware besitzt 16 MB physischen Flash. Der DualBoot-Manager teilt diesen Speicher für zwei parallel vorhandene Firmware-Installationen auf: **Slot A = 8 MB, Slot B = 8 MB**. Jede Firmware muss innerhalb ihres zugewiesenen 8-MB-Bereichs bleiben. 16 MB als Firmware-FlashSize wäre deshalb nicht das gewünschte Profil und könnte die zweite Installation bzw. die DualBoot-Speicheraufteilung gefährden.
+
+- [x] Nutzerentscheidung dokumentiert: 8 MB je Firmware-Slot, 2 Firmware-Slots auf 16 MB physischem Flash.
+- [x] OSPI-/QSPI-Compile-FQBN auf `FlashSize=8M` festgelegt.
+- [x] Generierte `flash_args`-Prüfung auf `--flash-size 8MB` festgelegt.
+- [ ] Tatsächliche Partitionstabelle, Bootloader-/DualBoot-Offsets und Slot-Grenzen anhand der konkreten DualBoot-Manager-Implementierung gegenprüfen.
+- [ ] Beim nächsten manuellen Build die erzeugten Images/Flash-Argumente auf Slotgröße und Offsets prüfen; ChatGPT startet keinen Build.
+- [ ] Sicherstellen, dass kein Erase-/Write-Schritt den jeweils anderen Slot berührt.
+
+Die physische 16-MB-Kapazität darf in keiner Dokumentation mit der pro Firmware zulässigen 8-MB-Slotgröße verwechselt werden.
