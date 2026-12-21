@@ -557,3 +557,14 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Confirm allocation-failure and task-creation-failure paths leave no dangling pointer and permit a later retry.
 
 **Status:** Source implementation committed; compile verification pending. No hardware test has been requested or performed.
+
+
+## MEM-14 – MemoryManager diagnostic footprint review (2026-12-21)
+
+- [x] Confirmed `MemoryManager::begin()` is called during setup after storage/settings and BootDiagnostics are ready, before optional Wi-Fi/News worker startup.
+- [x] Confirmed the tracker uses fixed static tables: 64 allocation records and 12 module records, plus static statistics/snapshot storage and a spinlock. The tracking arrays do not allocate a task or heap block at boot.
+- [x] Confirmed the tracked allocator reserves a slot before returning success; if all 64 records are occupied, it frees the just-created heap block, reports a tracking overflow and returns `nullptr`. This prevents untracked ownership from silently proceeding.
+- [ ] Do not shrink the 64-slot table based on guesswork. Capture peak live allocation count and tracking-overflow count on hardware under representative feature use first.
+- [ ] Measure exact static tracker footprint with the target toolchain before deciding whether any diagnostic-table reduction is worthwhile.
+
+**Assessment:** MemoryManager is an intentional diagnostic subsystem, not an optional worker. Its fixed tracking tables are retained for reliable allocation accounting; changing their capacity before runtime evidence risks rejecting valid feature allocations. No MemoryManager source change was made.
