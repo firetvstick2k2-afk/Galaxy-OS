@@ -134,7 +134,7 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 - [x] DSP-/Engine-Kern beider Decoder und beide DSP-Unterbauten in den aktiven Mini_OS-Baum übernehmen; Tests vorhanden, Hardwareprüfung offen.
 - [x] FTX-Service-/Worker-Lifecycle aus ATS übernommen und mit Mini_OS-Diagnostik verbunden; Laufzeitprüfung offen.
 - [x] Beide Monitor-Allokationspfade über Memory-Bridge an MemoryManager-Tracking angebunden; Laufzeitbilanz offen.
-- [ ] ATS-UI- und Amberwave-Design vollständig auf Mini_OS-Display/Input/Storage adaptieren (Referenzkopien liegen bereit).
+- [ ] ATS-UI- und Amberwave-Design vollständig auf Mini_OS-Display/Input/Storage adaptieren (Referenzkopien liegen bereit; Canvas-basiertes Decoder-Menü ist als erster Baustein portiert).
 - [ ] Menü-/Navigation-/Draw-/Tick-Integration in Mini_OS abschließen.
 - [ ] Alte Mini_OS-FTX-Implementierung erst nach vollständiger Integration entfernen.
 - [ ] Datei-für-Datei-SHA-Vergleich gegen ATS durchführen; Abweichungen nur für klar dokumentierte Mini_OS-Adapter zulassen.
@@ -158,3 +158,9 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 - [x] ATS-UI-Globals und fehlende ATS-Subsysteme dokumentiert; keine Dummy-Globals vorgesehen.
 - [x] UI-Integrationsplan erstellt: `docs/FT8_UI_INTEGRATION.md`.
 - [ ] Als nächstes Canvas-basiertes Decoder-Menü und Amberwave-Layout adaptieren.
+
+
+## Erster aktiver UI-Baustein (2026-12-21)
+
+- [x] `src/digital/ftx/DecoderMenuUi.h` Canvas-basiert portiert; ATS-Layout-/Farb-/Fontregeln übernommen.
+- [ ] In FTX-Aktionsoverlay einhängen und Amberwave-Layout als nächsten Baustein adaptieren.
