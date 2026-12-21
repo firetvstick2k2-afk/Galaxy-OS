@@ -13,7 +13,49 @@ namespace {
 constexpr char kWeatherNamespace[] = "weather";
 constexpr uint32_t kRefreshIntervalMs = 15UL * 60UL * 1000UL;
 constexpr uint32_t kRetryIntervalMs = 60UL * 1000UL;
-constexpr size_t kMaxJsonBytes = 65536;
+
+constexpr size_t kMaxJsonBytes = 65535;
+
+// HTTPClient::getString() buffers an entire response before the caller can
+// enforce a size limit. This Stream accepts response bytes only while the
+// accumulated body remains within the configured hard limit.
+class BoundedStringStream final : public Stream {
+public:
+  BoundedStringStream(String& target, size_t limit) : target_(target), limit_(limit) {}
+
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  void flush() override {}
+
+  size_t write(uint8_t value) override {
+    return write(&value, 1);
+  }
+
+  size_t write(const uint8_t* data, size_t size) override {
+    if (!data || size == 0) return 0;
+
+    const size_t current = target_.length();
+    if (current > limit_ || size > limit_ - current) return 0;
+
+    const size_t required = current + size;
+    if (required > target_.capacity()) {
+      size_t nextCapacity = target_.capacity();
+      if (nextCapacity < 256) nextCapacity = 256;
+      while (nextCapacity < required) {
+        const size_t doubled = nextCapacity * 2;
+        nextCapacity = doubled > limit_ ? limit_ : doubled;
+      }
+      if (!target_.reserve(static_cast<unsigned int>(nextCapacity))) return 0;
+    }
+
+    return target_.concat(data, static_cast<unsigned int>(size)) ? size : 0;
+  }
+
+private:
+  String& target_;
+  const size_t limit_;
+};
 
 int32_t civilDayNumber(int year, unsigned month, unsigned day) {
   year -= month <= 2;
@@ -219,33 +261,58 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   const char* requestType = url.indexOf("openplzapi.org") >= 0 ? "postcode" :
     url.indexOf("geocoding-api.open-meteo.com") >= 0 ? "geocoding" :
     url.indexOf("current_weather") >= 0 ? "current" : "forecast";
-  BootDiagnostics::printf("[WEATHER] HTTP request start type=%s\n", requestType);
+  BootDiagnostics::printf("[WEATHER] HTTP request start type=%s\\n", requestType);
+  body.clear();
+
   WiFiClientSecure client; client.setTimeout(8000); client.useBuiltinCACertBundle();
   HTTPClient http; http.setTimeout(8000); http.setReuse(false);
   if (!http.begin(client, url)) {
-    BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\n", requestType);
+    BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\\n", requestType);
     return false;
   }
+
   const int status = http.GET();
-  BootDiagnostics::printf("[WEATHER] HTTP response type=%s status=%d\n", requestType, status);
+  BootDiagnostics::printf("[WEATHER] HTTP response type=%s status=%d\\n", requestType, status);
   if (status != HTTP_CODE_OK) {
-    BootDiagnostics::printf("[WEATHER] HTTP status=%d error=%s\n", status, http.errorToString(status).c_str());
-    http.end(); return false;
+    BootDiagnostics::printf("[WEATHER] HTTP status=%d error=%s\\n",
+      status, http.errorToString(status).c_str());
+    http.end();
+    return false;
   }
+
   const int length = http.getSize();
   if (length > static_cast<int>(kMaxJsonBytes)) {
-    BootDiagnostics::printf("[WEATHER] JSON too large: %d bytes\n", length); http.end(); return false;
+    BootDiagnostics::printf("[WEATHER] JSON too large: %d bytes\\n", length);
+    http.end();
+    return false;
   }
-  body = http.getString(); http.end();
-  BootDiagnostics::printf("[WEATHER] HTTP body type=%s bytes=%u\n",
+
+  // This sink also limits chunked and unknown-length responses. A short
+  // write makes HTTPClient abort instead of growing the String past the cap.
+  BoundedStringStream boundedBody(body, kMaxJsonBytes);
+  const int copiedBytes = http.writeToStream(&boundedBody);
+  http.end();
+
+  if (copiedBytes < 0 || static_cast<size_t>(copiedBytes) != body.length()) {
+    BootDiagnostics::printf(
+      "[WEATHER] bounded HTTP body read failed type=%s result=%d bytes=%u limit=%u\\n",
+      requestType, copiedBytes, static_cast<unsigned>(body.length()),
+      static_cast<unsigned>(kMaxJsonBytes));
+    body.clear();
+    return false;
+  }
+
+  BootDiagnostics::printf("[WEATHER] HTTP body type=%s bytes=%u\\n",
     requestType, static_cast<unsigned>(body.length()));
-  if (body.length() <= 16 || body.length() > kMaxJsonBytes) {
-    BootDiagnostics::printf("[WEATHER] invalid body size type=%s bytes=%u\n",
+  if (body.length() <= 16) {
+    BootDiagnostics::printf("[WEATHER] invalid body size type=%s bytes=%u\\n",
       requestType, static_cast<unsigned>(body.length()));
+    body.clear();
     return false;
   }
   return true;
 }
+
 bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
   // Keep each HTTP body and parsed JSON document inside its own phase. The
   // published Snapshot contains the only data that must survive each phase.
