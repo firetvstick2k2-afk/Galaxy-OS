@@ -581,7 +581,7 @@ Die Spezifikation trennt Menüdefinition, Command/Aktion, ViewKind/Renderer und 
 - [x] Mini_OS-Renderer-Unterschied: derzeit überwiegend einzelne große Auswahl statt ATS-Dreizeilenliste; Spezialrenderer für Weather/Moon/Decoder/Utilities bleiben getrennt.
 - [x] Iconheader mit 17 Bitmap-Slots und Maps 18/22 Einträge geprüft. Die Maps werden im untersuchten `Menu_german.cpp.src` und `drawFullScreenMenu()` nicht referenziert; nicht ungeprüft übernehmen.
 - [ ] Iconheader-Verwendung in sämtlichen übrigen ATS-Quelldateien abschließend prüfen.
-- [ ] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
+- [x] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
 - [ ] Danach Spezifikation final reviewen und erst dann strukturelle Firmwaremigration beginnen.
 
 Details: `docs/MENU_MODEL_SPEC.md`, Abschnitt 11.
@@ -609,3 +609,9 @@ Details: `docs/MENU_MODEL_SPEC.md`, Abschnitte 11 und 12.
 - [x] Deklarative Grundlage: firmware/ats-mini-os/src/menus/MenuModelIds.h.
 - [ ] ATS-Definitionstabellen mit Eintragsreihenfolge, Elternmenü, Renderer und Availability ergänzen.
 - [ ] Jede alte Mini_OS-Seite/Handler-/Exitkombination auf die neuen IDs abbilden.
+### 18.1 Settings-Erweiterungen
+
+- [x] Mini_OS-Erweiterungen erhalten eigene Unterkategorien unter EINSTELLUNGEN: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
+- [x] Die 22 ATS-Settings-Einträge bleiben als unveränderte, zusammenhängende Reihenfolge erhalten.
+- [x] Eintrags- und Command-IDs für die Kategorien sind im MenuModelIds-Header ergänzt.
+- [ ] Konkrete Reihenfolge der fünf Erweiterungs-Untermenüs nach den ATS-Settings in der Definitionstabelle festlegen.
