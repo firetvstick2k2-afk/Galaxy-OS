@@ -82,3 +82,10 @@ Die Profilangaben sind derzeit **nicht konsistent**:
 - Der manuelle Compile-Workflow übergibt im tatsächlichen `arduino-cli compile`-FQBN `FlashSize=16M` und validiert anschließend `16MB`.
 
 Daher darf die bisherige Kurzbeschreibung „beide verwenden FlashSize=8M“ nicht als Beschreibung des aktuellen Workflow-Compile-Aufrufs verstanden werden. Welche Einstellung für die spätere Zielkonfiguration korrekt ist, bleibt bis zum Hardware-/Bootmanager-Abgleich offen. Diese Dokumentation legt keine der beiden Varianten fest und erteilt keine Build- oder Flash-Freigabe.
+
+
+## DualBoot-Flashlayout – 16 MB physisch, 8 MB je Firmware
+
+Die Zielhardware verfügt über 16 MB physischen Flash. Der DualBoot-Manager verwendet diesen Speicher für zwei parallel installierte Firmware-Versionen. **Jede Firmware ist auf einen 8-MB-Slot begrenzt.** Daher müssen OSPI und QSPI mit `FlashSize=8M` gebaut werden. Die 16-MB-Hardwarekapazität ist keine Freigabe, eine einzelne Firmware auf 16 MB auszulegen.
+
+Die Slot-Offsets, Partitionstabelle, Bootloadergrenzen sowie Update-/Erase-Pfade müssen separat gegen den konkreten DualBoot-Manager verifiziert werden, bevor ein Flashvorgang freigegeben wird.
