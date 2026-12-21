@@ -151,3 +151,17 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 ## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
 
 Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
+
+
+## Phase 1 – Bootpfadvergleich ATS Mini Dev / Mini_OS (2026-12-21)
+
+- [x] ATS-`setup()` in Reihenfolge nachvollzogen: Storage/LittleFS, Logo-Migration, Logo-Mutex, PSRAM-Memory-Array, Tuner, Preferences, Patch-Mutex, VFO-Restore, Encoder-Interrupts, Netzwerk und BLE.
+- [x] Direkte Ressourcen im ATS-Startpfad dokumentiert: dynamische Patch-/Logo-Mutexe, statischer Memory-Mutex, PSRAM-Memory-Array, temporärer `std::vector<String>` in Logo-Migration und späterer 8192-Byte-Logo-Lookup-Task.
+- [x] ATS Netzwerkstart als synchroner Wi-Fi-/NTP-Start plus AsyncWebServer-Startpfad eingeordnet; `NET_SYNC` trennt danach die Verbindung wieder.
+- [x] ATS BLE-Off-Pfad dokumentiert: Endpunkte beenden und Controller deaktivieren, aber Stack nicht vollständig deinitialisieren.
+- [x] Mini_OS-Bootreihenfolge direkt in `ats-mini-os.ino` geprüft: Storage/Settings, Diagnostics/MemoryManager, Services, Display/Sprite, Memories, Radio, danach `wifi.begin()` mit `started_ = false`.
+- [x] Mini_OS aktiviert layoutabhängiges WLAN erst aus dem ersten Loop bzw. durch explizite Online-Funktion; der Bootpfad startet WLAN nicht unmittelbar.
+- [ ] Externe BLE-/Async-Netzwerk-Interna der ATS-Referenz bleiben bis zur exakten Quellenprüfung offen; diese Dienste dürfen nicht mit Mini_OS' synchronem WebServer gleichgesetzt werden.
+- [ ] Restliche globale Konstruktoren und alle indirekten Mini_OS-Treiber-/Bibliotheksressourcen weiter prüfen.
+
+**Details:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
