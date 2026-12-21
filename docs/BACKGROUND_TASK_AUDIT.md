@@ -58,7 +58,7 @@ This table records the ownership visible at the application source boundary. Exa
 ## 5. Safe next steps
 
 - [x] Verify branch `dev/first-build-preparation` and source baseline HEAD before the audit.
-- [x] Review the firmware source tree and inspect the main sketch plus candidate worker/service modules for application task creation/deletion APIs.
+- [x] Statically scan all 43 firmware `.cpp` files plus the main sketch for application task creation/deletion and background-service APIs; inspect task-owning modules and lifecycle implementations.
 - [x] Inspect task ownership, stack constants and shutdown paths for each application-created worker found.
 - [x] Separate application-owned workers from framework-managed networking/time services.
 - [ ] On-device: capture task list and free heap at boot, after Wi-Fi connect, during FTX, after FTX exit and after Wi-Fi suspend.
