@@ -409,3 +409,20 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Leitsatz:** Nicht Mini_OS an ATS Mini Dev angleichen, sondern aus beiden Projekten die technisch beste, ressourcenschonendste und stabilste Gesamtlösung formen.
 
 **Arbeitsstatus:** Architekturregel festgehalten. Phase 1 läuft weiter; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – Anwendungseinheiten: Timer- und Task-Inventur (2026-12-21)
+
+- [x] Rekursiven Git-Tree des Branches `dev/first-build-preparation` als Grundlage der Quellinventur abgerufen.
+- [x] Mini_OS-Anwendungstranslationseinheiten (`.ino`, `.cpp`, `.c`) auf direkte FreeRTOS-Softwaretimer-, ESP-Timer-Callback-, Arduino-Ticker-, Arduino-Hardwaretimer- und ESP-IDF-GPTimer-APIs geprüft.
+- [x] Keine direkte Verwendung dieser Timer-Erzeugungs-/Callback-APIs in den geprüften Anwendungseinheiten gefunden.
+- [x] `esp_timer_get_time()` als einzige direkte ESP-Timer-API-Nutzung identifiziert und korrekt als Zeitbasis-/Zählerabfrage, nicht als Beleg für den separaten ESP-Timer-Callback-Worker, eingeordnet.
+- [x] Zwei GPIO-Interruptregistrierungen für den Encoder in `EncoderInput.cpp` dokumentiert.
+- [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture, FTX Decoder, Weather, News und kurzlebiger StationLogo-Lookup.
+- [x] FTX-Monitor-Speicherpfad geprüft; optionaler `WATERFALL_USE_PHASE`-Pfad enthält eine noch zu bestätigende Freigabelücke für `ifft_work`.
+- [ ] Effektive Compile-Makros für `WATERFALL_USE_PHASE` im tatsächlich verwendeten Firmwareprofil bestätigen.
+- [ ] Exakte Linkmap/Runtime-Taskliste ergänzen, insbesondere für bedingte `Tmr Svc`- und `esp_timer`-Tasks.
+- [ ] ATS-Mini-Dev-Aufruf `initVfo()` bis zur tatsächlichen Definition/Implementierung und ihren Abhängigkeiten zurückverfolgen; die Definition wurde in den bisher geprüften naheliegenden ATS-Dateien nicht gefunden.
+- [ ] Arduino-/ESP-IDF-/Bibliotheks-interne Worker und indirekte Timerpfade anhand exakter Paketquellen/Linkmap weiter abgrenzen.
+
+**Status:** Anwendungscode statisch geprüft und dokumentiert. Die Phase-1-Gesamtinventur ist noch nicht abgeschlossen, solange bedingte Frameworktasks, Bibliotheks-Worker, effektive Compile-Konfiguration und Laufzeit-Taskliste offen sind. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
