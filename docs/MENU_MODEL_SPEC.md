@@ -137,7 +137,7 @@ Die bisherige Implementierung verwendet `menuPage` als numerischen Sammelzustand
 | 26 | Decoder-Kategorien | PROGRAMME → DECODER → DECODER-FREQUENZEN |
 | 27 | DSP-Patch-Profil | EINSTELLUNGEN → DSP PATCHES |
 | 28 | FT8/FT4-Auswahl/Session-Einstieg | PROGRAMME → DECODER; vorhandenen FT8/FT4-Decoder erhalten, nicht erneut portieren |
-| 29 | Im geprüften Hauptsketch kein aktiver Eintritt/Renderer gefunden | Als ungenutzt/unbestätigt behandeln; nicht neu belegen, bis vollständige Referenzprüfung abgeschlossen |
+| 29 | Legacy-FM-Panorama-Spezialrenderer vorhanden (`drawRadioUtilityPage`), aber im geprüften Hauptsketch kein aktiver Menüeinstieg/Handler und kein aktuelles Main-Menü-Ziel | Altpfad/Funktion dokumentiert erhalten; vor späterer Bereinigung alle Referenzen prüfen, nicht neu belegen |
 | 30–40 | Decoder-Preset-Kategorien (dynamisch aus Kategorieindex) | Unter DECODER-FREQUENZEN; keine separaten Top-Level-Menüs |
 | 41 | FT8-Decoder-Hauptansicht | PROGRAMME → DECODER → FT8; bestehende Ansicht erhalten |
 | 42 | FT8-Aktions-/Ansichtsauswahl | FT8-SpecialFlow |
