@@ -585,3 +585,17 @@ Die Spezifikation trennt Menüdefinition, Command/Aktion, ViewKind/Renderer und 
 - [ ] Danach Spezifikation final reviewen und erst dann strukturelle Firmwaremigration beginnen.
 
 Details: `docs/MENU_MODEL_SPEC.md`, Abschnitt 11.
+
+
+## 17. Mini_OS-Settings-Mapping abgeschlossen (2026-12-21)
+
+- [x] Alle 22 ATS-Settings einzeln gegen Mini_OS-Seiten/Handler geprüft.
+- [x] Vorhanden: Helligkeit, Theme, UI-Layouts, UKW-Stereo/Region, DSP-Patches, EiBi-Fahrplanladen, WLAN/NTP, Boot-Log-Toggle.
+- [x] Teilweise/kein direktes Gegenstück: Datum/Zeit-Editor, UTC-Offset (derzeit statischer Text), Diagnose-Log (Boot-Log ist nicht gleichwertig).
+- [x] Offen/kein Menü-Handler nachgewiesen: Schlaf, Schlafmodus, Zoom-Menü, Scrollrichtung, RDS-Text, Kalibrierung, Firmwareupdate, USB, TCP, Bluetooth, About.
+- [x] Mini_OS-Erweiterungen Dateimanager, CPU-Profil, Systeminfo-Platzhalter und RX-/FM-Zusatzoptionen als solche markiert.
+- [x] ATS-Iconheader gegen weitere wahrscheinliche UI-/Renderdateien und alle drei Sprachvarianten der Menüdatei geprüft; keine Referenzen auf die Icon-Maps in diesen geprüften Dateien gefunden. Der übrige Quellbaum ist noch nicht vollständig ausgeschlossen.
+- [ ] Restlichen ATS-Quellbaum bei Bedarf gezielt auf Iconheader-Einbindung prüfen.
+- [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
+
+Details: `docs/MENU_MODEL_SPEC.md`, Abschnitte 11 und 12.
