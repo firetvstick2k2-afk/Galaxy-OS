@@ -1,0 +1,248 @@
+# ATS Mini Dev ↔ Mini_OS – Menü-Migrationsmatrix
+
+**Zielbranch:** `dev/first-build-preparation`  
+**ATS-Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development` (read-only)  
+**ATS-Referenz-HEAD:** `f018c5181657a5199d897a88bc505a9ba48509d3`  
+**Mini_OS-HEAD bei Auditbeginn:** `fcc93608a98b3c3c96ae89198489abe3efa59c8e`  
+**Auditdatum:** 2026-12-21
+
+> Diese Matrix ist die lebende Arbeitsgrundlage. Ein Status „vorhanden“ bedeutet nur, dass ein entsprechender Mini_OS-Bestandteil im Quellcode gefunden wurde – nicht, dass er bereits ATS-paritätisch ist oder auf Hardware getestet wurde.
+
+## 1. Referenzdateien und geprüfte Quellstände
+
+| Projekt | Datei | Blob-SHA | Rolle |
+|---|---|---|---|
+| ATS | `ats-mini/Menu.h` | `2f96e589f4d90e98795c3f3f4bd938650ef6e00b` | Command-IDs, Seitenmodi, UI- und Menü-API |
+| ATS | `ats-mini/Menu_german.cpp.src` | `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb` | Menütexte, Reihenfolgen, Zustände, Navigation und Draw-Funktionen |
+| ATS | `ats-mini/Display.h` | `c26f839c645fd073aa461d563d0be41899754e3a` | Display-/Canvas-Grundlage |
+| ATS | `ats-mini/XXLMenuIcons.h` | `05faec25d8e249e1530c50eac2ba49e9310340b7` | Icon-Bitmapdaten und Zuordnung |
+| ATS | `ats-mini/ats-mini.ino` | `7e6080223c60184c54b2e540e22a1ad5b9d3bd80` | Encoder- und Hauptloop-Anbindung |
+| Mini_OS | `firmware/ats-mini-os/ats-mini-os.ino` | `09cd742f8b0793b518810ac32caf7943b8c424fb` | Menüstatus, Bedienereignisse und Aktionen |
+| Mini_OS | `firmware/ats-mini-os/src/display/DisplayDriver.cpp` | `df6db75597b6a41ae61ca6e2e5d32104ecc298d4` | Menü-Rendering und Displayausgabe |
+| Mini_OS | `firmware/ats-mini-os/src/display/DisplayDriver.h` | `e7e6bd7852b2a2cf207ea06d0138b4cbbd8aa926` | Render-Schnittstelle und Displayzustand |
+| Mini_OS | `firmware/ats-mini-os/src/input/EncoderInput.cpp` | `432d2de58adcda1528d4bec1dd45eba18b50f322` | Encoder-Events |
+| Mini_OS | `firmware/ats-mini-os/src/input/EncoderInput.h` | `973cc010968a9d03143c31d46e99507336a80475` | Encoder-Eventtypen |
+| Mini_OS | `firmware/ats-mini-os/src/menus/MenuSSB.cpp` | `18b99378942eb45729357f0894eb76cd1df2eca2` | Bestehendes separates SSB-Menü |
+
+## 2. Zentrale Erkenntnis: ATS hat mehrere Menü-/Ansichtstypen
+
+ATS verwendet nicht ein einziges Vollbildmenü für alles:
+
+1. **Vollbild-Listenmenüs:** Hauptmenü, Einstellungen, Spektrum-Untermenü, Decoder-Untermenü, Programme-Untermenü und RF-Monitor-Untermenü. Diese werden über `drawFullScreenMenu(uint16_t cmd)` dargestellt. Es werden drei Listeneinträge gleichzeitig angezeigt, mit Scrollfenster, Positionszähler und hervorgehobener Auswahl.
+2. **Radio-/Einstellungs-Popups bzw. Seitenleistenansichten:** normale Radiofunktionen wie Band, Modulation, Step, Seek, Scan, Bandbreite, Lautstärke und BFO werden über eigene Draw-Funktionen und die kompakte Seitenleisten-/Popupdarstellung ausgegeben. Die kompakte Darstellung zeigt fünf Zeilen um die Auswahl und vergrößert den aktiven Eintrag.
+3. **Spezialisierte Programmoberflächen:** Decoder, RF-Monitor, Wetter, Mondkalender, EiBi usw. haben eigene Ansichten und Bedienlogik. Sie sind keine gewöhnlichen Menülisteinträge im Renderer.
+
+Mini_OS verwendet aktuell für die meisten Menülisten denselben Full-Screen-Renderer in `drawMenu(...)`; Wetter und Mondkalender besitzen Sonderseiten. Die ATS-Unterscheidung zwischen Vollbildliste, Popup/Sidebar und eigenständiger Programmoberfläche muss deshalb ausdrücklich nachgebildet werden. **Nicht alle ATS-Seiten dürfen in ein einheitliches Vollbildmenü gepresst werden.**
+
+## 3. ATS-Hauptmenü – Originalreihenfolge
+
+Quelle: `Menu_german.cpp.src`, Array `menu[]`, Zeilenbereich um 300.
+
+| ATS-Pos. | ATS-Bezeichnung | Mini_OS-Bestand / erster Abgleich | Status |
+|---:|---|---|---|
+| 1 | LAUTSTÄRKE | Vorhanden, eigene Audio-Unterseite | abweichend |
+| 2 | KEYPAD | Vorhanden, FrequencyKeypad | vorhanden, Einbindung abweichend |
+| 3 | BAND | Vorhanden, BandManager-Auswahl | abweichend |
+| 4 | MODULATION | Vorhanden, Radio-Untermenü | abweichend |
+| 5 | BFO | Vorhanden, SSB/BFO-Unterseite | abweichend |
+| 6 | STEPS | Vorhanden, Schrittweiten-Untermenü | abweichend |
+| 7 | SUCHE | Vorhanden, SeekService | abweichend |
+| 8 | SCANNEN | Vorhanden, ScanService | abweichend |
+| 9 | SPEICHER | Vorhanden, MemoryService | abweichend |
+| 10 | RAUSCHSPERRE | Vorhandene Receiver-/Squelch-Funktionen, Menüposition prüfen | abweichend |
+| 11 | BANDBREITE | Vorhanden, Bandbreiten-Untermenü | abweichend |
+| 12 | FREQUENZ-LINE | Frequenz-Keypad/Radiofunktionen vorhanden; exakte ATS-Aktion prüfen | offen |
+| 13 | AGC/DÄMPFUNG | Vorhanden, Empfangseinstellungen | abweichend |
+| 14 | AUTO-LAUTSTÄRKE | Vorhanden, AVC/Auto-Lautstärke in Empfangseinstellungen | abweichend |
+| 15 | SOFT-MUTE | Vorhanden, Empfangseinstellungen | abweichend |
+| 16 | DUAL RX | Im Mini_OS-Hauptmenü nur als `DUAL RX*` markiert; vollständige Funktion/Portstatus prüfen | offen |
+| 17 | VFO A/B | Im Mini_OS-Hauptmenü nur als `VFO A/B*` markiert; vollständige Funktion/Portstatus prüfen | offen |
+| 18 | VHF SPEKTRUM | ATS-Spektrumscanner | offen |
+| 19 | ALL BAND SPEKTRUM | ATS-All-Band-Spektrum | offen |
+| 20 | UI LAYOUTS | Mini_OS hat Display-/FM-/AM-Layoutgruppen in Einstellungen | abweichend |
+| 21 | PROGRAMME | Vorhanden als Decoder-/CW-/Wetter-/Mondfunktionen, aber nicht als ATS-Programme-Untermenü | abweichend |
+| 22 | EINSTELLUNGEN | Vorhanden, aber andere Struktur und Inhalte | abweichend |
+| 23 | ZURÜCK | Vorhanden | vorhanden, Verhalten abzugleichen |
+
+### Mini_OS-Hauptmenü – aktueller Quellstand
+
+`DisplayDriver.cpp`, `mainItems[]`, Seite 0:
+
+1. Zurück
+2. Decoder-Frequenzen
+3. FT8 / FT4 Decoder
+4. CW DECODER
+5. Modulation
+6. Bänder
+7. Lautstärke
+8. Keypad
+9. DUAL RX*
+10. VFO A/B*
+11. Frequenz*
+12. BFO
+13. STEP
+14. Suche
+15. Scannen
+16. Speicher
+17. Rauschsperre
+18. Bandbreite
+19. AGC/Dämpfung
+20. Auto-Lautstärke
+21. Soft-Mute
+22. Einstellungen
+23. Wetterbericht
+24. Mondkalender
+
+**Abweichung:** Decoder-Frequenzen, FT8/FT4 und CW stehen derzeit direkt im Mini_OS-Hauptmenü. ATS führt die Decoder über Programme → Decoder. UI Layouts, Spektrum und das Programme-Menü fehlen als entsprechende Hauptmenüeinträge in der aktuellen Mini_OS-Liste. Wetter und Mondkalender sind dagegen Mini_OS-Haupteinträge, während ATS sie unter Programme anbietet.
+
+## 4. ATS-Untermenüs
+
+### 4.1 Programme
+
+ATS-Reihenfolge aus `programmesMenu[]`:
+
+1. DECODER
+2. RF-MONITOR
+3. CW TRAINER
+4. HF BANDMONITOR
+5. FM-DX
+6. EiBi ON AIR
+7. WETTERBERICHT
+8. MONDKALENDER
+9. ZURÜCK
+
+Mini_OS besitzt bereits Teile davon (FT8/FT4, CW, Wetter, Mondkalender, EiBi-Service und verschiedene Radio-/Panoramaansichten). Die Zuordnung zu einem gemeinsamen Programme-Menü fehlt bzw. ist abweichend. CW Trainer, HF Bandmonitor, FM-DX und RF-Monitor müssen jeweils mit konkreten Mini_OS-Funktionen abgeglichen werden; nicht aus ähnlich klingenden Namen auf Gleichheit schließen.
+
+### 4.2 Decoder
+
+ATS-Reihenfolge aus `decoderMenu[]`:
+
+1. ZURÜCK
+2. DECODER-FREQUENZEN
+3. CW-DECODER
+4. RTTY-DECODER
+5. FT8 ORIGINAL
+6. FT8 WATERFALL (Amberwave)
+7. NAVTEX
+
+Mini_OS: FT8/FT4 ist laut Nutzer bereits fertig; CW und RTTY besitzen Quellmodule; weitere Decoder-/Kategorie-Seiten sind teilweise vorhanden. Decoder sollen erst nach dem Menüfundament weiter portiert werden. FT8/FT4 nicht erneut portieren.
+
+### 4.3 Decoder-Frequenzkategorien
+
+ATS-Reihenfolge aus `decoderCategoryLabels[]`:
+
+1. CW
+2. FT8
+3. FT4
+4. RTTY
+5. DWD / Pinneberg
+6. NCDXF-Baken
+7. Zeitzeichen
+8. Kurzwellen-Rundfunk
+9. SSB-QSO
+10. Signal / Datenfunk
+11. CB-Funk
+12. NAVTEX
+
+Mini_OS `decoderCategoryItems[]` enthält aktuell Zurück plus CW, FT8, FT4, RTTY, DWD / Pinneberg, NCDXF Beacons, Zeitzeichen, Kurzwellen-Rundfunk, SSB QSO, Signal-/Datenfunk und CB-Funk. **NAVTEX fehlt in dieser sichtbaren Mini_OS-Kategorienliste.** Reihenfolge, Label-Schreibweise und Rücksprungverhalten müssen vollständig angeglichen werden.
+
+### 4.4 RF-Monitor
+
+ATS-Reihenfolge aus `rfMonitorMenu[]`:
+
+1. RF-WATERFALL
+2. SIGNALHISTORIE
+3. BANDMONITOR
+4. ZURÜCK
+
+Mini_OS besitzt FM-Panorama-/Live-Panorama- und FFT-Komponenten. Diese sind nicht automatisch gleichbedeutend mit den drei ATS-RF-Monitor-Funktionen. Funktion und Darstellung einzeln prüfen.
+
+### 4.5 Spektrum
+
+ATS `spectrumMenu[]`:
+
+1. VHF SPEKTRUM
+2. Gesamtes Bandspektrum
+
+Mini_OS hat Scan-/Seek-/Panorama-Funktionen. Ob und in welchem Umfang sie ATS VHF Spectrum Scanner bzw. All Band Spectrum entsprechen, ist noch offen.
+
+### 4.6 Einstellungen
+
+ATS-Reihenfolge aus `settings[]`:
+
+1. HELLIGKEIT
+2. DATUM-ZEIT
+3. UTC OFFSET
+4. SCHLAF
+5. SCHLAFMODUS
+6. THEMEN
+7. UI DESIGNS
+8. ZOOM-MENUE
+9. SCROLLRICHTUNG
+10. RDS-RADIO TEXT
+11. UKW STEREO
+12. UKW REGION
+13. KALIBRIEREN
+14. DSP Patches
+15. LADE EiBi
+16. Update Firnware
+17. USB PORT
+18. TCP PORT
+19. BLUETOOTH
+20. WLAN-VERBINDUNG
+21. ÜBER
+22. DIAGNOSE-LOG
+
+Mini_OS besitzt eine eigene Einstellungsstruktur mit Anzeige, Layoutgruppen, Farbschema, WLAN, CPU-Profil, Dateimanager, EiBi-Download, Boot-Log und Radioempfangseinstellungen. Ein vollständiger Eintrag-für-Eintrag-Abgleich und eine bewusste Entscheidung für Mini_OS-spezifische Zusatzfunktionen sind noch erforderlich. ATS-Funktionen wie USB/TCP/BLE, Schlaf, RDS, Firmwareupdate, Diagnose-Log und Datum/Uhrzeit nicht ohne Prüfung als vorhanden markieren.
+
+### 4.7 UI-Layouts
+
+ATS `uiLayoutDesc[]` in der aktuellen Referenzreihenfolge:
+
+1. Original
+2. S-Meter
+3. NewUI
+4. Waterfall
+5. Clean
+6. TEF6686
+7. TinyRadio
+8. HJB
+9. DAB
+10. Neon Bars
+11. phys1cs
+
+Mini_OS besitzt mehrere Display-Layouts und Layoutgruppen, aber diese Liste ist noch nicht gegen die ATS-Renderer und deren tatsächliche Funktionen abgeglichen. Der ausführliche UI-Layout-Port ist ausdrücklich eine spätere Phase nach dem Menüsystem.
+
+## 5. Erste Mini_OS-Seiten- und Navigationsbeobachtungen
+
+- Menüstatus ist derzeit global über `menuOpen`, `menuPage` und `menuSelection` in `ats-mini-os.ino` geführt.
+- Mini_OS verwendet numerische Seiten-IDs und zahlreiche fest codierte Verzweigungen in Encoder- und Auswahlhandlern.
+- `EncoderInput` liefert RotateClockwise, RotateCounterClockwise, ShortPress und LongPress; ATS verwendet `doSideBar()` und `clickHandler()` mit Command-IDs.
+- Mini_OS `drawMenu()` zeichnet eine generische Full-Screen-Menüansicht. ATS besitzt getrennte Vollbildlisten, Popup-/Sidebar-Ansichten und Spezialseiten.
+- Mini_OS hat bereits Spezialseiten für Wetter, Mondkalender, Decoder und Dateimanager. Diese bleiben erhalten und müssen korrekt an die ATS-Menüstruktur angebunden werden.
+- `MenuSSB` ist eine separate kleine BFO-Auswahlliste; prüfen, ob sie in die ATS-äquivalente Radio-/BFO-Navigation integriert werden kann, ohne die bestehende BFO-Funktion zu verlieren.
+
+## 6. Noch offene Detailinventur
+
+- [ ] Vollständige Command-ID-zu-Renderer- und Command-ID-zu-Handler-Matrix für alle ATS-`CMD_*` erstellen.
+- [ ] Alle Popup-/Sidebar-Draw-Funktionen und ihre Größen-/Zeilen-/Auswahlparameter erfassen.
+- [ ] Alle ATS-Vollbildlisten inklusive Rücksprung- und Long-Press-Verhalten erfassen.
+- [ ] Alle ATS-Spezialseiten und ihre Eintritts-/Austrittspunkte erfassen.
+- [ ] Icon-Mapping aus `XXLMenuIcons.h` den Menüeinträgen zuordnen und Mini_OS-Entsprechung prüfen.
+- [ ] ATS-Fontdateien, Größen, Farben, Abstände und Scrollfenster systematisch erfassen.
+- [ ] Mini_OS-Seiten-IDs, Eventhandler und Displayseiten vollständig auf die ATS-Matrix abbilden.
+- [ ] Bestehende Mini_OS-Zusatzfunktionen in eine sinnvolle Kategorie einsortieren.
+- [ ] Pro Eintrag Integrationsentscheidung und Schutz-/Abhängigkeitsprüfung dokumentieren.
+
+## 7. Fortschritt
+
+- [x] Beide Repository-Branches und vollständige rekursive Git-Trees geprüft (`truncated=false`).
+- [x] ATS-Menü-Header, deutsche Menüdefinitionen, Displaygrundlage und Hauptsketch mit Blob-SHAs gelesen.
+- [x] Mini_OS-Hauptsketch, Displayrenderer, Displayheader, Encoderinput und bestehendes SSB-Menü mit Blob-SHAs gelesen.
+- [x] Erste Gegenüberstellung von ATS-Hauptmenü und Mini_OS-Hauptmenü erstellt.
+- [x] Erste Menütypen-Unterscheidung Vollbild / Popup / Spezialseite dokumentiert.
+- [ ] Vollständige ATS-Menü- und Command-Matrix fertigstellen.
+- [ ] Vollständige Mini_OS-Seiten-/Handler-Zuordnung fertigstellen.
+- [ ] Erst nach abgeschlossenem Audit Menüarchitektur und Implementierungsreihenfolge festlegen.
+
+**Arbeitsstatus:** Erste Inventur und Matrix angelegt; Menü-Code noch nicht geändert. Keine Builds, keine GitHub Actions, kein Flash und keine Hardwaretests gestartet.
