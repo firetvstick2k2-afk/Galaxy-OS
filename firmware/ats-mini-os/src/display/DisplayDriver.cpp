@@ -957,8 +957,6 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
 }
 
 template <typename Canvas>
-
-template <typename Canvas>
 void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* service,
                           bool wifiOff, bool utcSynced) {
   static const char* const labels[] = {
@@ -982,6 +980,7 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
   DecoderMenuUi::draw(c, "FTX DECODER", labels, values, 3,
     static_cast<uint8_t>(selection % 3), "ROTATE: SELECT", "CLICK: START", status);
 }
+template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
                        bool wifiOff, bool utcSynced, uint8_t viewSelection) {
   if (!service || !service->active() || viewSelection == 0) {
