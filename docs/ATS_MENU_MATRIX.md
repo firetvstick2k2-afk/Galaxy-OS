@@ -474,3 +474,54 @@ Vor der Implementierung müssen die vorhandenen Mini_OS-Sonderpfade in diese Ebe
 - [ ] Erst danach Firmware-Menücode ändern.
 
 **Arbeitsgrenze:** Statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
+
+
+## 14. Mini_OS-Sonderseiten oberhalb des bisherigen Basisinventars und Long-Press-Pfade
+
+**Quellstand:** `ats-mini-os.ino` SHA `09cd742f8b0793b518810ac32caf7943b8c424fb`; `MenuSSB.cpp` SHA `18b99378942eb45729357f0894eb76cd1df2eca2`.
+
+### 14.1 Weitere numerische Seitenzustände
+
+Die vollständige Prüfung des Hauptsketches zeigt zusätzliche Zustände, die in der ersten Seitenliste noch nicht enthalten waren:
+
+| Seiten-ID | Bedeutung / Funktion | Navigation / Bemerkung |
+|---:|---|---|
+| 28 | FT8/FT4 Engine-/Decoder-Auswahl bzw. Übergang in die Decoder-Session | Rückweg abhängig davon, ob der Decoder bereits aktiv ist |
+| 30–40 | Decoder-Frequenzkategorien (11 Kategorien) | Berechnung über `decoderCategoryForPage(page)`; Rückweg zu Seite 26 |
+| 41 | FT8-Decoder-Hauptansicht | Long-Press beendet Session und kehrt aktuell zum Hauptmenü zurück |
+| 42 | FT8-Aktions-/Ansichtsauswahl | Long-Press zurück zu Seite 41 |
+| 43 | FT8-Preset-Auswahl mit Radio-Preview | Long-Press versucht Preview-Rollback; bei Fehler bleibt der Zustand erhalten |
+| 44 | FT8-Unteransicht | Long-Press zurück zu Seite 42 |
+| 45 | FT8-QTH-/Locator-Eingabe | Long-Press speichert Locator-Zustand und kehrt zu Seite 42 zurück |
+| `MenuSSB::kPage` | separates SSB/BFO-Menü | Symbolische Seiten-ID; nicht als feste Zahl duplizieren |
+
+Seite 28 wird an anderer Stelle als FT8-Einstieg/Übergang verwendet. Die genaue interne Unterauswahl muss beim späteren Adapterdesign erhalten bleiben. Die Seiten 30–40 sind keine elf eigenständigen Menüseiten im Sinne des ATS-Menübaums, sondern dynamisch abgeleitete Kategorie-IDs.
+
+### 14.2 Long-Press ist nicht pauschal „Menü schließen“
+
+Der Mini_OS-Long-Press-Handler besitzt seitenabhängige Exit- und Aufräumlogik:
+- Scanner (23) stoppt den Scanner und springt in die Radioansicht zurück.
+- Seek (24) stoppt den Seeker und springt in die Radioansicht zurück.
+- CW-Decoder (21) beendet den Decoder, stellt WLAN wieder her und kehrt zurück.
+- FT8-Seiten 41–45 führen Session-Ende, Preset-Rollback, Unterseitenwechsel oder Locator-Speicherung aus.
+- Decoder-Kategorien (30–40) gehen zurück zur Kategorienliste (26).
+- Dateimanager (6) unterscheidet Bearbeitungsmodus, Unterordnernavigation und vollständiges Beenden.
+- Nur der allgemeine Fallback schließt das Menü vollständig und setzt Seite/Auswahl zurück.
+
+**Folgerung:** Die künftige Navigation braucht typisierte Exit-Aktionen bzw. Rückkehr-Callbacks. Ein generisches `closeMenuToRadio()` darf die Spezial-Aufräumarbeiten nicht ersetzen.
+
+### 14.3 Separates SSB-Menü
+
+`MenuSSB` ist ein eigenständiges, kleines BFO-Schrittmenü mit Zurück, ±500 Hz, ±100 Hz, ±10 Hz und Nullstellung. Es ist funktional ein gezieltes BFO-Feinabstimmungsmenü und nicht mit dem ATS-Hauptmenüeintrag BFO oder einem allgemeinen Settings-Untermenü gleichzusetzen. Bei der Integration muss seine bestehende Funktion erhalten bleiben; die endgültige ATS-konforme Position ist im Radio-/BFO-Kontext zu entscheiden.
+
+### 14.4 Fortschritt
+
+- [x] Seitenzustände 28, 30–40 und 41–45 im Hauptsketch nachgewiesen.
+- [x] FT8-Unterseiten und deren Long-Press-Rückwege dokumentiert.
+- [x] Scanner-, Seek-, CW- und Dateimanager-Long-Press-Sonderbehandlung dokumentiert.
+- [x] Separates SSB/BFO-Menü als eigenständige Funktion abgegrenzt.
+- [ ] Alle Seiten 0–45 samt Eintritt, Auswahl, Short-Press, Long-Press und Renderer in einer vollständigen Mini_OS-Matrix konsolidieren.
+- [ ] Alle Rückkehrpfade auf ATS-Elternpfade abbilden, ohne Decoder-/Dateimanager-/Radio-Sessions aufzubrechen.
+- [ ] Erst danach zentrale Menü-/Navigationsarchitektur implementieren.
+
+**Arbeitsgrenze:** Statische Quellprüfung und Dokumentation; keine Firmwaredatei geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
