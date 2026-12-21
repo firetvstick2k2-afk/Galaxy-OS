@@ -607,11 +607,29 @@ Details: `docs/MENU_MODEL_SPEC.md`, Abschnitte 11 und 12.
 - [x] ATS-CMD-Werte und Mini_OS-menuPage-Bestandswerte bleiben von den neuen IDs getrennt.
 - [x] Nicht portierte Programme erhalten vorbereitete Entry-/Command-IDs, aber keinen behaupteten Implementierungsstatus.
 - [x] Deklarative Grundlage: firmware/ats-mini-os/src/menus/MenuModelIds.h.
-- [ ] ATS-Definitionstabellen mit Eintragsreihenfolge, Elternmenü, Renderer und Availability ergänzen.
+- [x] ATS-Definitionstabellen mit Eintragsreihenfolge, Elternmenü, Renderer und Availability ergänzen.
 - [ ] Jede alte Mini_OS-Seite/Handler-/Exitkombination auf die neuen IDs abbilden.
 ### 18.1 Settings-Erweiterungen
 
 - [x] Mini_OS-Erweiterungen erhalten eigene Unterkategorien unter EINSTELLUNGEN: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
 - [x] Die 22 ATS-Settings-Einträge bleiben als unveränderte, zusammenhängende Reihenfolge erhalten.
 - [x] Eintrags- und Command-IDs für die Kategorien sind im MenuModelIds-Header ergänzt.
-- [ ] Konkrete Reihenfolge der fünf Erweiterungs-Untermenüs nach den ATS-Settings in der Definitionstabelle festlegen.
+- [x] Konkrete Reihenfolge der fünf Erweiterungs-Untermenüs nach den ATS-Settings in der Definitionstabelle festlegen.
+
+
+## 19. Deklarative Zieltabellen erstellt (2026-12-21)
+
+- [x] `MenuModelDefinitions.h` mit statischen Definitionstabellen angelegt.
+- [x] 23 ATS-Hauptmenüeinträge in Originalreihenfolge definiert.
+- [x] PROGRAMME (9), DECODER (7) und RF-MONITOR (4) in ATS-Reihenfolge definiert.
+- [x] Spectrum-Referenzliste separat erhalten; nicht ungeprüft mit Scanner/Seek/FM-Panorama verbunden.
+- [x] UI-Layouts als UI-LAYOUTS → UKW/FM und LW/MW/KW mit den bereits vorhandenen Layoutoptionen abgebildet.
+- [x] Settings: 22 ATS-Einträge unverändert als erster Block; fünf Mini_OS-Kategorien danach.
+- [x] Settings-Erweiterungen mit Rücksprungzielen versehen.
+- [x] Verfügbarkeit pro Eintrag als Implemented, Conditional, PortPending oder Always erfasst.
+- [x] Noch nicht portierte Funktionen mit konkreten TODO(PORT)-Kommentaren an den Definitionen markiert.
+- [x] Statische Größenprüfungen für ATS-Hauptmenü, Programme, Decoder, RF-Monitor und Settings ergänzt.
+- [ ] Vollständige Legacy-Page-/Handler-/Exit-Matrix inklusive Short-Press, Long-Press, Session-Restore und Aufräumaktionen abschließen.
+- [ ] Menüdefinitionen erst nach Review mit MenuController/Dispatcher verbinden.
+
+Die Definitionstabellen enthalten 14 Arrays mit 101 Eintragsdefinitionen. Sie sind deklarativ und werden aktuell noch nicht vom Laufzeitcode eingebunden.
