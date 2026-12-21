@@ -85,3 +85,8 @@ OSPI und QSPI verwenden `FlashSize=8M`. Der manuelle Compile-Workflow wurde auf 
 Die Zielhardware verfügt über 16 MB physischen Flash. Der DualBoot-Manager hält zwei Firmware-Versionen parallel vor. `FlashSize=8M` ist die ausdrücklich bestätigte Buildvorgabe, aber nicht automatisch die Größe eines App-Slots. Die DBFM-v4.2.2-Unterlagen in diesem Repository nennen App0/App1 mit jeweils 3,5 MiB; das ATS-Referenz-CSV enthält dagegen zwei App-Partitionen mit je 3 MiB in einem eigenen 8-MB-Layout. Diese Layouts sind nicht austauschbar.
 
 Vor einem Flashvorgang müssen aktive Bootmanager-Version, tatsächlich verwendete Partitionsübersicht, Slot-Offsets und Update-/Erase-Pfade konkret nachgewiesen werden.
+
+
+## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
+
+**Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
