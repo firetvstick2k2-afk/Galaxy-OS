@@ -129,7 +129,7 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 - [x] ATS-Implementierung von `initVfo()` in `Menu_german.cpp.src` lokalisiert; Build-Einbindung und sichtbare Anwendungscode-Seiteneffekte dokumentiert. Externe SI4735-Interna bleiben separat offen.
 - [x] Frühere Abweichung zwischen `sketch.yaml` (8 MB) und manuellem Workflow (16 MB) korrigiert: Nutzer bestätigt `FlashSize=8M` ausdrücklich als Buildvorgabe; Workflow-FQBN und `flash_args`-Prüfung sind synchronisiert.
 - [x] Build-FlashSize von App-Slot-Größe und physischem 16-MB-Flash getrennt dokumentiert.
-- [ ] Konkrete App-Slot-Größen/Offsets anhand des tatsächlich verwendeten DualBoot-Managers belegen; DBFM-Dokumentation nennt App0/App1 mit jeweils 3,5 MiB.
+- [x] Partitionierungs-/DualBoot-Prüfung ausdrücklich aus dem Arbeitsumfang entfernt; bestehendes Layout bleibt unangetastet.
 - [ ] LovyanGFX-/SI4735-Konstruktoren anhand unveränderlicher, festgelegter Upstream-Revisionen untersuchen. Der Workflow pinnt diese Git-Abhängigkeiten derzeit nicht.
 - [ ] Exakte Paket-`sdkconfig`, Linkmap und reale Task-/Stackwerte bleiben ohne Build bzw. Hardwaremessung offen.
 
