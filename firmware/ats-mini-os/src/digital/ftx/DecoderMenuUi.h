@@ -30,8 +30,8 @@ void draw(Canvas& canvas,
           const char* const* values,
           uint8_t count,
           uint8_t selected,
-          const char* footerLeft = "TURN: SELECT",
-          const char* footerRight = "CLICK: OPEN",
+          const char* footerLeft = "DREHEN: WÄHLEN",
+          const char* footerRight = "KLICK: ÖFFNEN",
           const char* status = nullptr,
           bool outlineSelection = false) {
   constexpr int x = 20, y = 8, w = 280, h = 154;
@@ -41,7 +41,7 @@ void draw(Canvas& canvas,
   canvas.drawRect(x, y, w, h, kBlue);
   canvas.fillRect(x, y, 3, h, kCyan);
 
-  canvas.setFont(&lgfx::fonts::Font2);
+  canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   canvas.setTextDatum(TL_DATUM);
   canvas.setTextColor(kCyan, kBg);
   canvas.drawString(title ? title : "DECODER", x + 12, y + 5);
@@ -50,6 +50,7 @@ void draw(Canvas& canvas,
            static_cast<unsigned>(count ? selected + 1 : 0),
            static_cast<unsigned>(count));
   canvas.setTextDatum(TR_DATUM);
+  canvas.setFont(&lgfx::fonts::Font0);
   canvas.setTextColor(kCyan, kBg);
   canvas.drawString(counter, x + w - 12, y + 5);
 
@@ -69,6 +70,7 @@ void draw(Canvas& canvas,
     }
     char numbered[8];
     snprintf(numbered, sizeof(numbered), "%02u", static_cast<unsigned>(index + 1));
+    canvas.setFont(&lgfx::fonts::Font0);
     canvas.setTextDatum(TL_DATUM);
     canvas.setTextColor(active ? kCyan : kMuted, kBg);
     canvas.drawString(numbered, x + 14, rowY);
