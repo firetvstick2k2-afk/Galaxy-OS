@@ -723,3 +723,9 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] Erst danach Runtime-Integration in kleinen Schritten beginnen.
 
 **Technischer Umfang:** Eine neue Header-Datei plus Markdown-Dokumentation. Noch keine bestehende Firmwaredatei angepasst und keine Laufzeitpfade umgestellt. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
+## Settings-Unterkategorien ergänzt (2026-12-21)
+
+- [x] Mini_OS-Erweiterungen in fünf Settings-Unterkategorien aufgeteilt: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
+- [x] Die 22 ATS-Settings bleiben als zusammenhängender, unveränderter Block vor den Mini_OS-Erweiterungen.
+- [x] Kategorie-Entry-IDs und eigene Open-Commands im MenuModelIds-Header ergänzt.
+- [ ] Die konkreten Untermenüpositionen und Rücksprungziele in der Definitionstabelle festlegen.
