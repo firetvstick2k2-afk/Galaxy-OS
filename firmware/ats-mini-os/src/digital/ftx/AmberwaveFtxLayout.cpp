@@ -10,11 +10,9 @@
 namespace {
 constexpr uint16_t kBg=0x0000,kPanel=0x0861,kGrid=0x2124,kText=0xFFFF,kMuted=0x7BEF,kCyan=0x07FF,kGreen=0x07E0,kYellow=0xFFE0;
 AmberwaveFtxView selectedView=AmberwaveFtxView::Split;
-lgfx::LGFX_Device* gCanvas=nullptr;
-uint32_t gFrequencyKHz=0;
 uint16_t waterfallColor(uint8_t v){if(v>=224)return 0xFFFF;if(v>=192)return static_cast<uint16_t>(0xF800|(0x07E0&((v-192)<<3)));if(v<48)return static_cast<uint16_t>((v>>2)&0x1F);if(v<112){uint8_t n=v-48;return static_cast<uint16_t>(((n>>1)<<11)|((n>>1)<<5)|0x001F);}uint8_t n=v-112;return static_cast<uint16_t>(0xF800|((n>>1)<<5));}
-void drawHeader(const char* name,const AmberwaveFtxPresentation::Snapshot&s){char f[20],st[28];snprintf(f,sizeof(f),"%u.%03u",gFrequencyKHz/1000,gFrequencyKHz%1000);snprintf(st,sizeof(st),"DEC %lu  SNR %u",static_cast<unsigned long>(s.decodedSlots),s.audioLevel);gCanvas->fillScreen(kBg);gCanvas->setFont(&lgfx::fonts::Orbitron_Light_24);gCanvas->setTextDatum(TL_DATUM);gCanvas->setTextColor(kText,kBg);gCanvas->drawString(f,7,3);gCanvas->setFont(&lgfx::fonts::Font2);gCanvas->setTextColor(kCyan,kBg);gCanvas->setTextDatum(BL_DATUM);gCanvas->drawString("kHz",127,27);gCanvas->drawString(name,166,27);gCanvas->setTextDatum(BR_DATUM);gCanvas->setTextColor(kMuted,kBg);gCanvas->drawString(st,313,27);gCanvas->drawFastHLine(7,31,306,kGrid);}
-void drawWaterfall(const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int h){gCanvas->fillRect(x,y,w,h,kBg);if(!s.waterfallRows||!s.waterfallBins){gCanvas->setTextDatum(MC_DATUM);gCanvas->setTextColor(kMuted,kBg);gCanvas->drawString("WAITING FOR WATERFALL",x+w/2,y+h/2);return;}uint16_t rows=s.waterfallRows>AmberwaveFtxPresentation::kWaterfallRows?AmberwaveFtxPresentation::kWaterfallRows:s.waterfallRows,bins=s.waterfallBins>AmberwaveFtxPresentation::kWaterfallBins?AmberwaveFtxPresentation::kWaterfallBins:s.waterfallBins;for(int py=0;py<h;++py){uint16_t row=static_cast<uint16_t>((static_cast<uint32_t>(py)*rows)/h);for(int px=0;px<w;++px){uint16_t bin=static_cast<uint16_t>((static_cast<uint32_t>(px)*bins)/w);const uint8_t level=s.waterfall[row*AmberwaveFtxPresentation::kWaterfallBins+bin];const uint16_t color=waterfallColor(level);gCanvas->drawPixel(x+px,y+py,color);if(level>=224&&px+1<w)gCanvas->drawPixel(x+px+1,y+py,color);}}}
+template <typename Canvas> void drawHeader(Canvas& canvas,const char* name,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){char f[20],st[28];snprintf(f,sizeof(f),"%u.%03u",frequencyKHz/1000,frequencyKHz%1000);snprintf(st,sizeof(st),"DEC %lu  SNR %u",static_cast<unsigned long>(s.decodedSlots),s.audioLevel);canvas.fillSprite(kBg);canvas.setFont(&lgfx::fonts::Orbitron_Light_24);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);canvas.drawString(f,7,3);canvas.setFont((&lgfx::fonts::Font2));canvas.setTextColor(kCyan,kBg);canvas.setTextDatum(BL_DATUM);canvas.drawString("kHz",127,27);canvas.drawString(name,166,27);canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString(st,313,27);canvas.drawFastHLine(7,31,306,kGrid);}
+template <typename Canvas> void drawWaterfall(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int h){canvas.fillRect(x,y,w,h,kBg);if(!s.waterfallRows||!s.waterfallBins){canvas.setTextDatum(MC_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("WAITING FOR WATERFALL",x+w/2,y+h/2);return;}uint16_t rows=s.waterfallRows>AmberwaveFtxPresentation::kWaterfallRows?AmberwaveFtxPresentation::kWaterfallRows:s.waterfallRows,bins=s.waterfallBins>AmberwaveFtxPresentation::kWaterfallBins?AmberwaveFtxPresentation::kWaterfallBins:s.waterfallBins;for(int py=0;py<h;++py){uint16_t row=static_cast<uint16_t>((static_cast<uint32_t>(py)*rows)/h);for(int px=0;px<w;++px){uint16_t bin=static_cast<uint16_t>((static_cast<uint32_t>(px)*bins)/w);const uint8_t level=s.waterfall[row*AmberwaveFtxPresentation::kWaterfallBins+bin];const uint16_t color=waterfallColor(level);canvas.drawPixel(x+px,y+py,color);if(level>=224&&px+1<w)canvas.drawPixel(x+px+1,y+py,color);}}}
 bool validLocator(const char*v){if(!v)return false;size_t n=strlen(v);if(n!=4&&n!=6)return false;char a=toupper(static_cast<unsigned char>(v[0])),b=toupper(static_cast<unsigned char>(v[1]));if(a<'A'||a>'R'||b<'A'||b>'R'||!isdigit(static_cast<unsigned char>(v[2]))||!isdigit(static_cast<unsigned char>(v[3])))return false;return n==4||(toupper(static_cast<unsigned char>(v[4]))>='A'&&toupper(static_cast<unsigned char>(v[4]))<='X'&&toupper(static_cast<unsigned char>(v[5]))>='A'&&toupper(static_cast<unsigned char>(v[5]))<='X');}
 bool toLatLon(const char*v,double&lat,double&lon){if(!validLocator(v))return false;lon=-180.0+(toupper(v[0])-'A')*20.0+(v[2]-'0')*2.0+1.0;lat=-90.0+(toupper(v[1])-'A')*10.0+(v[3]-'0')+0.5;if(strlen(v)==6){lon+=(toupper(v[4])-'A'-11.5)*(2.0/24.0);lat+=(toupper(v[5])-'A'-11.5)*(1.0/24.0);}return true;}
 bool findLocator(const char*m,char*out,size_t cap){out[0]=0;char cp[FTX_MAX_MESSAGE_LENGTH+1]={};strncpy(cp,m,sizeof(cp)-1);char*save=nullptr;for(char*t=strtok_r(cp," ",&save);t;t=strtok_r(nullptr," ",&save))if(validLocator(t)){strncpy(out,t,cap-1);out[cap-1]=0;return true;}return false;}
@@ -74,23 +72,23 @@ bool resolveDistance(const AmberwaveFtxPresentation::Message&m,double qlat,doubl
   out[0]=0;return false;
 }
 
-void drawFitText(const char* text,int x,int y,int maxWidth){
+template <typename Canvas> void drawFitText(Canvas& canvas,const char* text,int x,int y,int maxWidth){
   char fit[FTX_MAX_MESSAGE_LENGTH+1];strncpy(fit,text,sizeof(fit)-1);fit[sizeof(fit)-1]=0;
-  while(fit[0]&&gCanvas->textWidth(fit,&lgfx::fonts::Font0)>maxWidth)fit[strlen(fit)-1]=0;
-  gCanvas->setTextDatum(TL_DATUM);gCanvas->setFont(&lgfx::fonts::Font0);gCanvas->setTextColor(kText,kBg);gCanvas->drawString(fit,x,y);
+  while(fit[0]&&canvas.textWidth(fit,(&lgfx::fonts::Font2))>maxWidth)fit[strlen(fit)-1]=0;
+  canvas.setTextDatum(TL_DATUM);canvas.setFont((&lgfx::fonts::Font2));canvas.setTextColor(kText,kBg);canvas.drawString(fit,x,y);
 }
-void drawSplit(const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
+template <typename Canvas> void drawSplit(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
   size_t n=s.messageCount<static_cast<size_t>(rows)?s.messageCount:static_cast<size_t>(rows);
   double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
   for(size_t i=0;i<n;++i){
     const auto&m=s.messages[s.messageCount-n+i];int yy=y+static_cast<int>(i)*rh;
     char km[16]={};
     if(have)resolveDistance(m,qlat,qlon,km,sizeof(km));
-    int kmWidth=km[0]?gCanvas->textWidth(km,&lgfx::fonts::Font0)+2:0;
-    drawFitText(m.text,x,yy,w-kmWidth-5);
-    if(km[0]){gCanvas->setTextDatum(TR_DATUM);gCanvas->setFont(&lgfx::fonts::Font0);gCanvas->setTextColor(kCyan,kBg);gCanvas->drawString(km,x+w,yy);}
+    int kmWidth=km[0]?canvas.textWidth(km,(&lgfx::fonts::Font2))+2:0;
+    drawFitText(canvas,m.text,x,yy,w-kmWidth-5);
+    if(km[0]){canvas.setTextDatum(TR_DATUM);canvas.setFont((&lgfx::fonts::Font2));canvas.setTextColor(kCyan,kBg);canvas.drawString(km,x+w,yy);}
   }
-  if(!n){gCanvas->setTextDatum(TL_DATUM);gCanvas->setTextColor(kMuted,kBg);gCanvas->drawString("Waiting for decoded stations...",x,y);}
+  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("Waiting for decoded stations...",x,y);}
 }
 const char* countryDisplayName(const char* code){
   struct CountryName{const char* code;const char* name;};
@@ -125,17 +123,17 @@ const char* countryDisplayName(const char* code){
   for(const auto& item:names)if(!strcmp(code,item.code))return item.name;
   return code;
 }
-void drawLog(const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
+template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
   double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
   const int landTextX=x+26;
   const int decodedX=x+111;
   const int hzRight=x+w-48;
-  gCanvas->setFont(&lgfx::fonts::Font2);gCanvas->setTextColor(kCyan,kBg);gCanvas->setTextDatum(TL_DATUM);
-  gCanvas->drawString("LAND",x,y);
-  gCanvas->setTextDatum(TC_DATUM);gCanvas->drawString("DECODED",decodedX+65,y);
-  gCanvas->setTextDatum(TR_DATUM);gCanvas->drawString("Hz",hzRight,y);gCanvas->drawString("KM",x+w,y);
+  canvas.setFont((&lgfx::fonts::Font2));canvas.setTextColor(kCyan,kBg);canvas.setTextDatum(TL_DATUM);
+  canvas.drawString("LAND",x,y);
+  canvas.setTextDatum(TC_DATUM);canvas.drawString("DECODED",decodedX+65,y);
+  canvas.setTextDatum(TR_DATUM);canvas.drawString("Hz",hzRight,y);canvas.drawString("KM",x+w,y);
   // Keep the divider below the full header glyphs; leave a clear gap to the rows.
-  gCanvas->drawFastHLine(x,y+17,w,kGrid);
+  canvas.drawFastHLine(x,y+17,w,kGrid);
   size_t n=s.messageCount<static_cast<size_t>(rows)?s.messageCount:static_cast<size_t>(rows);
   for(size_t i=0;i<n;++i){
     const auto&m=s.messages[s.messageCount-n+i];int yy=y+23+static_cast<int>(i)*rh;
@@ -162,16 +160,16 @@ void drawLog(const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int ro
     }
     if(have)resolveDistance(m,qlat,qlon,dist,sizeof(dist));
     snprintf(hz,sizeof(hz),"%.0f",m.audioFrequencyHz);
-    amberwaveDrawFlag(*gCanvas,country,x,yy);
-    gCanvas->setFont(&lgfx::fonts::Font2);gCanvas->setTextDatum(TL_DATUM);gCanvas->setTextColor(kText,kBg);
+    amberwaveDrawFlag(canvas,country,x,yy);
+    canvas.setFont((&lgfx::fonts::Font2));canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);
     drawFitText(countryDisplayName(country),landTextX,yy+2,decodedX-landTextX-5);
     drawFitText(m.text,decodedX,yy+2,hzRight-decodedX-8);
-    gCanvas->setTextDatum(TR_DATUM);gCanvas->setFont(&lgfx::fonts::Font0);gCanvas->setTextColor(kCyan,kBg);
-    gCanvas->drawString(hz,hzRight,yy+3);gCanvas->drawString(dist,x+w,yy+3);
+    canvas.setTextDatum(TR_DATUM);canvas.setFont((&lgfx::fonts::Font2));canvas.setTextColor(kCyan,kBg);
+    canvas.drawString(hz,hzRight,yy+3);canvas.drawString(dist,x+w,yy+3);
   }
-  if(!n){gCanvas->setTextDatum(TL_DATUM);gCanvas->setTextColor(kMuted,kBg);gCanvas->drawString("Waiting for decoded stations...",x,y+27);}
+  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("Waiting for decoded stations...",x,y+27);}
 }
-void drawMap(const AmberwaveFtxPresentation::Snapshot&s){
+template <typename Canvas> void drawMap(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s){
   const int y0=38,h=119;double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
   const uint16_t colors[4]={0x0000,0x39E7,0x7BEF,0xFFFF};
   float centerLon=have?static_cast<float>(qlon):0.0f;
@@ -183,25 +181,25 @@ void drawMap(const AmberwaveFtxPresentation::Snapshot&s){
       if(x<FT8MAP_W){int sx=x+shift;if(sx>=FT8MAP_W)sx-=FT8MAP_W;
         for(int r=from;r<to;++r){const uint8_t*row=FT8MAP_BITS+r*(FT8MAP_W/4);value=max(value,(pgm_read_byte(row+(sx>>2))>>((sx&3)*2))&3);}
       }
-      if(value!=last||x==FT8MAP_W){if(last)gCanvas->drawFastHLine(x==FT8MAP_W?runStart:runStart,y0+y,x-runStart,colors[last]);runStart=x;last=value;}
+      if(value!=last||x==FT8MAP_W){if(last)canvas.drawFastHLine(x==FT8MAP_W?runStart:runStart,y0+y,x-runStart,colors[last]);runStart=x;last=value;}
     }
   }
   auto mapX=[&](double lon){double dx=lon-centerLon;while(dx>180)dx-=360;while(dx< -180)dx+=360;return FT8MAP_W/2+static_cast<int>(dx*(FT8MAP_W/360.0));};
   auto mapY=[&](double lat){return y0+constrain(static_cast<int>((FT8MAP_NORTH-lat)*(h/(FT8MAP_NORTH-FT8MAP_SOUTH))),0,h-1);};
-  if(have){int hx=mapX(qlon),hy=mapY(qlat);gCanvas->drawCircle(hx,hy,5,kYellow);gCanvas->drawFastHLine(hx-7,hy,15,kYellow);gCanvas->drawFastVLine(hx,hy-7,15,kYellow);}
+  if(have){int hx=mapX(qlon),hy=mapY(qlat);canvas.drawCircle(hx,hy,5,kYellow);canvas.drawFastHLine(hx-7,hy,15,kYellow);canvas.drawFastVLine(hx,hy-7,15,kYellow);}
   size_t plotted=0;
   for(size_t i=0;i<s.messageCount;++i){char loc[8]={};if(!findLocator(s.messages[i].text,loc,sizeof(loc)))continue;double lat=0,lon=0;if(!toLatLon(loc,lat,lon))continue;
     int px=mapX(lon),py=mapY(lat);if(px<1||px>=FT8MAP_W-1)continue;
-    gCanvas->fillCircle(px,py,3,kGreen);++plotted;
+    canvas.fillCircle(px,py,3,kGreen);++plotted;
   }
-  gCanvas->setFont(&lgfx::fonts::Font2);gCanvas->setTextDatum(TL_DATUM);gCanvas->setTextColor(kCyan,kBg);
-  char label[32];snprintf(label,sizeof(label),"QTH %s",s.qthLocator);gCanvas->drawString(label,7,40);
-  gCanvas->setTextDatum(BR_DATUM);gCanvas->setTextColor(kMuted,kBg);snprintf(label,sizeof(label),"%u DX",static_cast<unsigned>(plotted));gCanvas->drawString(label,313,168);
-  if(!plotted){gCanvas->setTextDatum(MC_DATUM);gCanvas->drawString("WAITING FOR LOCATOR DECODES",160,145);}
+  canvas.setFont((&lgfx::fonts::Font2));canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kCyan,kBg);
+  char label[32];snprintf(label,sizeof(label),"QTH %s",s.qthLocator);canvas.drawString(label,7,40);
+  canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);snprintf(label,sizeof(label),"%u DX",static_cast<unsigned>(plotted));canvas.drawString(label,313,168);
+  if(!plotted){canvas.setTextDatum(MC_DATUM);canvas.drawString("WAITING FOR LOCATOR DECODES",160,145);}
 }
 
 }
 void amberwaveFtxLayoutReset(){selectedView=AmberwaveFtxView::Split;}
 void amberwaveFtxLayoutRotate(int steps){while(steps>0){selectedView=static_cast<AmberwaveFtxView>((static_cast<uint8_t>(selectedView)+1)%4);--steps;}while(steps<0){selectedView=static_cast<AmberwaveFtxView>((static_cast<uint8_t>(selectedView)+3)%4);++steps;}}
 AmberwaveFtxView amberwaveFtxLayoutView(){return selectedView;}
-void drawAmberwaveFtxLayout(lgfx::LGFX_Device& canvas,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){gCanvas=&canvas;gFrequencyKHz=frequencyKHz;switch(selectedView){case AmberwaveFtxView::Waterfall:drawHeader("",s);drawWaterfall(s,7,38,306,119);break;case AmberwaveFtxView::Log:drawHeader("LOG",s);drawLog(s,9,37,302,8,14);break;case AmberwaveFtxView::Map:drawHeader("MAP",s);drawMap(s);break;case AmberwaveFtxView::Split:default:drawHeader("SPLIT",s);drawWaterfall(s,7,38,132,119);gCanvas->drawFastVLine(145,38,119,kGrid);drawSplit(s,152,40,160,7,16);break;}gCanvas->setTextDatum(BL_DATUM);gCanvas->setTextColor(kMuted,kBg);gCanvas->setFont(&lgfx::fonts::Font0);gCanvas->drawString("ROTATE: VIEW   PRESS: ACTIONS",8,168);}
+template <typename Canvas> void drawAmberwaveFtxLayout(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){switch(selectedView){case AmberwaveFtxView::Waterfall:drawHeader(canvas,"",s,frequencyKHz);drawWaterfall(canvas,s,7,38,306,119);break;case AmberwaveFtxView::Log:drawHeader(canvas,"LOG",s,frequencyKHz);drawLog(canvas,s,9,37,302,8,14);break;case AmberwaveFtxView::Map:drawHeader(canvas,"MAP",s,frequencyKHz);drawMap(canvas,s);break;case AmberwaveFtxView::Split:default:drawHeader(canvas,"SPLIT",s,frequencyKHz);drawWaterfall(canvas,s,7,38,132,119);canvas.drawFastVLine(145,38,119,kGrid);drawSplit(canvas,s,152,40,160,7,16);break;}canvas.setTextDatum(BL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.setFont((&lgfx::fonts::Font2));canvas.drawString("ROTATE: VIEW   PRESS: ACTIONS",8,168);}
