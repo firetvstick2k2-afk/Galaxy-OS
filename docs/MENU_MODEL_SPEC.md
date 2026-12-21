@@ -381,7 +381,7 @@ Die Datei wird in diesem Schritt noch von keinem Laufzeitpfad eingebunden. Das b
 - [x] Stabile typisierte Menü-, Eintrags- und Command-IDs als deklarativen Header angelegt.
 - [x] Fehlende ATS-Ports als IDs mit explizitem Availability-/Port-Pending-Konzept vorbereitet.
 - [ ] Vollständige ATS-Iconheader-Nutzung im restlichen Quellbaum abschließend ausschließen oder nachweisen.
-- [ ] Definitionstabellen mit exakter ATS-Reihenfolge und Availability je Eintrag anlegen.
+- [x] Definitionstabellen mit exakter ATS-Reihenfolge und Availability je Eintrag anlegen.
 - [ ] Legacy-Page-zu-MenuId-/CommandId-Adapter vollständig anhand aller Eintritts- und Exitpfade spezifizieren.
 - [ ] Erst danach den Header in Laufzeitcode einbinden; Renderer und Handler in getrennten Schritten migrieren.
 - [ ] Statische Quellprüfung und Diff-Review nach jeder Codeintegration; Builds/Actions/Hardwaretests ausschließlich durch den Nutzer.
@@ -398,3 +398,62 @@ Die 22 ATS-Settings-Einträge behalten ihre exakte Reihenfolge. Mini_OS-spezifis
 - Diagnose → Boot-Log.
 
 Die Kategorien sind als Eintrags-IDs und Commands vorbereitet. Ihre konkreten Positionen in der Settings-Liste werden erst in der Definitionstabelle festgelegt; die 22 ATS-Einträge bleiben davor unverändert.
+
+
+## 14. Deklarative Menüdefinitionstabellen (2026-12-21)
+
+Neue Datei: `firmware/ats-mini-os/src/menus/MenuModelDefinitions.h`.
+
+### 14.1 Datensatz und Regeln
+
+Jeder Eintrag enthält:
+- Elternmenü (`MenuId`),
+- stabile Eintrags-ID (`MenuEntryId`),
+- Aktion (`CommandId`),
+- Eintragsart (`MenuEntryKind`),
+- Verfügbarkeit (`AvailabilityId`),
+- Ziel-Untermenü (`MenuId`, sofern vorhanden),
+- Renderer-/Ansichtstyp (`ViewKind`),
+- sichtbare Beschriftung.
+
+Die sichtbare Reihenfolge ist ausschließlich die Reihenfolge im jeweiligen Array. IDs werden nicht als Sortierschlüssel oder sichtbare Indizes verwendet. Der Header enthält nur statische Definitionen; keine dynamischen Allokationen, Navigation, Serviceaufrufe oder Rendereränderungen.
+
+### 14.2 Angelegte Tabellen
+
+| Tabelle | Einträge | Zweck |
+|---|---:|---|
+| `kMainMenuEntries` | 23 | Exakte ATS-Hauptmenüreihenfolge |
+| `kProgrammesMenuEntries` | 9 | Programme |
+| `kDecoderMenuEntries` | 7 | Decoder inklusive Back an ATS-Position 1 |
+| `kRfMonitorMenuEntries` | 4 | RF-Waterfall, Signalhistorie, Bandmonitor, Zurück |
+| `kSpectrumMenuEntries` | 3 | Separat erhaltene ATS-Spektrum-Referenzliste |
+| `kUiLayoutsMenuEntries` | 3 | UI-Layouts mit zwei getrennten Untergruppen |
+| `kUiLayoutsFmEntries` | 6 | Vorhandene UKW-/FM-Layouts und Zurück |
+| `kUiLayoutsAmKwMwLwEntries` | 5 | Vorhandene LW-/MW-/KW-Layouts und Zurück |
+| `kSettingsMenuEntries` | 27 | 22 ATS-Settings zuerst, danach 5 Mini_OS-Kategorien |
+| Fünf Settings-Untermenüs | 14 | Speicher, System, Verbindung, Radioempfang, Diagnose; jeweils mit Rücksprung |
+
+Insgesamt sind 14 statische Tabellen mit 101 Eintragsdefinitionen vorhanden.
+
+### 14.3 Verfügbarkeit und Port-Hinweise
+
+- `Implemented`: Gegenstück im geprüften Mini_OS-Bestand vorhanden.
+- `Conditional`: nur teilweise oder unter Bedingungen vorhanden; z. B. Diagnose-Log.
+- `PortPending`: kein bestätigtes gleichwertiges Gegenstück; keine Aktion darf allein aufgrund der vorbereiteten ID ausgelöst werden.
+- `Always`: Navigations-/Zurück-Eintrag.
+
+Noch nicht portierte Funktionen tragen zusätzlich konkrete `TODO(PORT)`-Kommentare direkt an ihrer Tabellenposition. Der spätere Dispatcher muss `PortPending` sicher abweisen oder eine eindeutige Nicht-verfügbar-Rückmeldung zeigen, statt einen leeren Handler aufzurufen.
+
+### 14.4 UI-Layouts und Spectrum
+
+Die bisherigen Mini_OS-Auswahlgruppen für UKW/FM sowie LW/MW/KW sind als getrennte Untermenüs modelliert. Die jeweiligen vorhandenen Layoutoptionen bleiben erhalten. Die ATS-Spectrum-Referenzliste bleibt separat dokumentiert; die ATS-Hauptmenüeinträge VHF- und All-Band-Spektrum bleiben bis zur fachlichen Portierung als `PortPending` markiert. Scanner, Seek und FM-Panorama werden nicht als gleichwertiger Ersatz deklariert.
+
+### 14.5 Rücksprungziele
+
+- PROGRAMME → Hauptmenü.
+- DECODER → PROGRAMME.
+- RF-MONITOR → PROGRAMME.
+- UI-Layouts → jeweilige Layoutgruppe → UI-Layouts → Hauptmenü.
+- Mini_OS-Settings-Unterkategorien → EINSTELLUNGEN.
+
+Die Definitionen sind noch nicht in den Laufzeitcode eingebunden. Der nächste Schritt ist die vollständige Legacy-Page-/Handler-/Exit-Matrix, insbesondere Short-Press, Long-Press, Session-Restore und Sonder-Aufräumaktionen.
