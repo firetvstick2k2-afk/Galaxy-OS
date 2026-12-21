@@ -309,3 +309,20 @@ Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, nicht einfach fortlaufend
 - [ ] Alle spezialisierten Popup-/Sidebar-Draw-Funktionen und ihre zugehörigen Bedienpfade vervollständigen.
 - [ ] Icon-Mapping für jeden sichtbaren Eintrag abschließend dokumentieren.
 - [ ] Schriftkonstanten, tatsächliche Fontdateien und Displaymaße vollständig belegen.
+
+
+## 11. Verbindliche Nutzerklarstellung: ATS-Menübaum vollständig übernehmen (2026-12-21)
+
+**Diese Vorgabe ist verbindlich und ersetzt jede missverständliche Interpretation der bisherigen Mini_OS-Menüstruktur:** Mini_OS soll die ATS-Menühierarchie und Reihenfolge übernehmen. Es ist ausdrücklich nicht gewünscht, Decoder, Wetterbericht, Mondkalender oder andere ATS-Programme weiterhin als direkte Hauptmenüeinträge zu führen, nur weil sie dort aktuell in Mini_OS stehen.
+
+- [x] Nutzer bestätigt: ATS Mini Dev ist die maßgebliche Vorlage für Menüstruktur, Positionen und Reihenfolge.
+- [ ] Mini_OS-Hauptmenü auf die ATS-Hauptmenüliste und deren Originalreihenfolge umstellen.
+- [ ] Programme ausschließlich über den Hauptmenüpunkt **PROGRAMME** erreichbar machen; dort exakt die ATS-Reihenfolge verwenden.
+- [ ] Decoder ausschließlich über **PROGRAMME → DECODER** erreichbar machen; darunter die ATS-Decoder-Reihenfolge abbilden.
+- [ ] Wetterbericht und Mondkalender aus dem Mini_OS-Hauptmenü herausnehmen und unter **PROGRAMME** an die ATS-Positionen verschieben.
+- [ ] RF-Monitor, CW-Trainer, HF-Bandmonitor, FM-DX und EiBi On Air an ihren ATS-Programmpositionen einordnen; vorhandene Funktionen wiederverwenden, fehlende separat als Portierungsaufgaben dokumentieren.
+- [ ] Spektrum, UI-Layouts und Einstellungen an den entsprechenden ATS-Menüpositionen und in ATS-Reihenfolge abbilden.
+- [ ] Mini_OS-spezifische Zusatzfunktionen nicht als zusätzliche Hauptmenüeinträge anhängen. Vorhandene Funktionen erhalten, aber nach fachlicher Prüfung in passende Untermenüs/Kategorien einordnen.
+- [ ] Nach der Umstrukturierung prüfen, dass keine alten direkten Hauptmenüpfade oder doppelten Einträge die ATS-Hierarchie umgehen.
+
+**Wichtig für die Umsetzung:** Erst Menübaum, Einordnung, Reihenfolge und Navigation herstellen; danach die bereits vorhandenen Mini_OS-Funktionen an die korrekten ATS-Menüpunkte anbinden. Keine Funktion stillschweigend löschen. Ein Eintrag, dessen Funktion noch nicht portiert/verfügbar ist, wird als offene Aufgabe dokumentiert und nicht durch einen falschen Menüpfad ersetzt.
