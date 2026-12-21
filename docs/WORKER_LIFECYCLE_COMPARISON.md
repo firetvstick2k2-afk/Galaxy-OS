@@ -838,3 +838,8 @@ Die eingebetteten KISS-FFT-/FT8-DSP-C-Dateien wurden zusätzlich auf Task-, Time
 ## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
 
 Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
+
+
+## Memorymanagement-Audit – Referenz (2026-12-21)
+
+Die statische Prüfung der Memory-/Task-Lifecycle-Pfade ist in `docs/MEMORY_MANAGEMENT_AUDIT.md` zusammengefasst. Offene Punkte und priorisierte Risiken sind dort nach MEM-01 bis MEM-07 dokumentiert. Partitionierung und DualBoot bleiben unangetastet.
