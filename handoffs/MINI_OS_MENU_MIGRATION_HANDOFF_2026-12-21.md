@@ -339,8 +339,8 @@ Automatische Compile-Workflow-Runs aus den Firmware-Pushes #124 bis #129 wurden 
 - [x] Drei-Zeilen-FullScreenList mit Nummerierung, Auswahlrahmen, Scroll-Indikator und Untermenü-Pfeilen umgesetzt.
 - [x] Lautstärke- und Helligkeits-Popups im ATS-Stil ergänzt.
 - [x] ATS-Referenzfunktionen in Menu_german.cpp.src erneut geprüft und genaue Positionen dokumentiert.
-- [ ] RadioSidebar während des Empfangs portieren.
-- [ ] RadioMenuPopup für Radio-Parameter portieren.
+- [x] ATS Quick Menu als Long-Press-Overlay während des normalen Empfangs portiert; keine zusätzliche dauerhaft sichtbare Sidebar.
+- [x] RadioMenuPopup-Adapter für Radio-Parameter portiert (Hardware-/Runtime-Validierung offen).
 - [ ] Restliche SettingsPopup- und ProgramScreen-Ansichten portieren.
 
 ATS-Referenz (read-only):
@@ -360,7 +360,7 @@ Workflow-Status zum Dokumentationszeitpunkt: Runs #124–#126 erfolgreich; #127�
 - [x] SettingsPopup-Adapter für WLAN, Themes, CPU-Profil und DSP-Patches.
 - [x] Bandgrenzen und aktuelle Frequenz im Band-Popup.
 - [x] Aktive WLAN-/Theme-Auswahl markiert.
-- [ ] ATS-RadioSidebar während des normalen Empfangs fehlt noch.
+- [x] ATS Quick Menu als Long-Press-Overlay portiert; Hardware-/Runtime-Validierung bleibt offen.
 - [ ] Popup-Livewerte und vollständige Encoder-/Klick-Interaktion weiter angleichen.
 - [ ] ProgramScreen/SpecialFlow-Parität weiter vervollständigen.
 
@@ -368,3 +368,15 @@ Mini_OS Commit 55b2e261d639a4d734ca228e6540096e2b4b9e70 – Radio- und Settings-
 DisplayDriver.cpp Blob-SHA 70fdf0c43c3b50527b891135f58ff2ec3f956907.
 
 ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. Workflow-Runs #124–#126 sind erfolgreich; #127–#131 sind zum Zeitpunkt dieses Eintrags noch in Arbeit. Kein manuelles Dispatch und kein Hardwaretest.
+
+
+## Ergänzung 2026-12-21 – Quick Menu / Long-Press
+
+- [x] ATS-Verhalten aus `Draw.cpp` und `ats-mini.ino` verifiziert: Long-Press öffnet das Quick Menu als Overlay über dem normalen Radio-Bildschirm.
+- [x] Mini_OS-Long-Press öffnet das Quick Menu, sofern kein anderes Menü, BFO-Abgleich oder Frequenzcursor aktiv ist.
+- [x] Encoder-Drehung bewegt die Auswahl; kurzer Druck startet die gewählte Funktion; langer Druck schließt das Overlay.
+- [x] Sechs verfügbare Einträge sind angebunden: Decoder, Volume, Band, Modulation, Keypad und Settings.
+- [x] WEFAX bleibt ausgelassen, bis der WEFAX-Port in Mini_OS verfügbar ist.
+- [x] Overlay wird nach dem normalen Radio-Layout gezeichnet; Decoder-/Audio-/DSP-/Waterfallpfade bleiben unangetastet.
+- [ ] Live-Test am Gerät: Quick Menu öffnen, alle sechs Einträge anwählen, Overlay schließen und Radio-Refresh prüfen.
+- [ ] Danach übrige ProgramScreen-/SpecialFlow-Ansichten und vollständige Encoder-/Restore-Matrix weiterbearbeiten.
