@@ -144,7 +144,7 @@ void WeatherService::publish(const Snapshot& value) {
 }
 void WeatherService::requestRefresh() { refreshRequested_ = true; }
 void WeatherService::stop() {
-  if (!taskHandle_) return;
+  if (!taskHandle_ || stopRequested_) return;
   stopRequested_ = true;
   BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested");
 }
