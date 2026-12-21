@@ -66,6 +66,8 @@ FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
 bool wifiPausedForDecoder = false;
+TunerAudioOutputState ftxAudioOutputBefore{};
+bool ftxAudioOutputSnapshotValid = false;
 bool eibiDownloadPending = false;
 uint32_t eibiDownloadRequestedAtMs = 0;
 NewsService newsService;
@@ -206,6 +208,64 @@ void restoreWifiAfterDecoder() {
   if (!wifiPausedForDecoder) return;
   wifiPausedForDecoder = false;
   wifi.ensureStarted();
+}
+
+void restoreFtxAudioOutputState() {
+  if (!ftxAudioOutputSnapshotValid) return;
+  if (radio.restoreAudioOutputState(ftxAudioOutputBefore)) {
+    ftxAudioOutputSnapshotValid = false;
+    BootDiagnostics::write("[FTX][AUDIO] original speaker/amplifier state restored");
+  } else {
+    BootDiagnostics::write("[FTX][AUDIO] output restore failed; snapshot retained for retry");
+  }
+}
+
+bool enterFtxDecoderSession(FtxMode mode, bool offlineSignalSync, FtxEngine engine) {
+  suspendWifiForDecoder();
+  const bool entered = ftxDecoder.enter(mode, wifi.isOff(),
+    systemClock.synchronized(), offlineSignalSync, audioCapture, engine);
+  if (!entered) {
+    // enter() performs its own partial-start rollback; this extra call is
+    // intentionally idempotent and protects alternate failure paths.
+    ftxDecoder.exit();
+    restoreFtxAudioOutputState();
+    restoreWifiAfterDecoder();
+    return false;
+  }
+
+  if (!ftxAudioOutputSnapshotValid) {
+    if (!radio.captureAudioOutputState(ftxAudioOutputBefore)) {
+      BootDiagnostics::write("[FTX][AUDIO] could not snapshot output state; aborting decoder start");
+      ftxDecoder.exit();
+      restoreWifiAfterDecoder();
+      return false;
+    }
+    ftxAudioOutputSnapshotValid = true;
+    const bool speakerWasEnabled =
+      ftxAudioOutputBefore.amplifierEnabled && !ftxAudioOutputBefore.muted;
+    // Keep the amplifier available during FTX while preserving whether the
+    // user had audible output enabled before entering the decoder.
+    if (!radio.setAudioOutputState(true, !speakerWasEnabled)) {
+      BootDiagnostics::write("[FTX][AUDIO] output preparation failed; rolling back decoder start");
+      ftxDecoder.exit();
+      restoreFtxAudioOutputState();
+      restoreWifiAfterDecoder();
+      return false;
+    }
+    BootDiagnostics::printf("[FTX][AUDIO] session active; prior_amp=%u prior_mute=%u",
+      ftxAudioOutputBefore.amplifierEnabled ? 1U : 0U,
+      ftxAudioOutputBefore.muted ? 1U : 0U);
+  }
+  return true;
+}
+
+void stopFtxDecoderSession() {
+  // exit() waits for the worker completion signal before releasing its queue,
+  // mutexes and DSP resources. Restore external state only after that point.
+  ftxDecoder.exit();
+  ftxLog.stop();
+  restoreFtxAudioOutputState();
+  restoreWifiAfterDecoder();
 }
 bool tuneDecoderPreset(uint8_t presetIndex) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
@@ -416,10 +476,8 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
   }
   if (preset.decoder == DecoderKind::FT8 || preset.decoder == DecoderKind::FT4) {
     const FtxMode mode = preset.decoder == DecoderKind::FT4 ? FtxMode::FT4 : FtxMode::FT8;
-    suspendWifiForDecoder();
     const bool offlineSignalSync = settingsStore.ftxOfflineSync() && mode == FtxMode::FT8 && engine == FtxEngine::Original;
-    const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), offlineSignalSync, audioCapture, engine);
-    if (!entered) restoreWifiAfterDecoder();
+    const bool entered = enterFtxDecoderSession(mode, offlineSignalSync, engine);
     menuOpen = true; menuPage = 41; menuSelection = 0;
     ftxUiState.viewSelection = 0;
     ftxUiState.autoScroll = true;
@@ -918,9 +976,8 @@ void loop() {
               ftxUiState.offlineSync = nextOfflineSync;
               if (ftxDecoder.active() && ftxDecoder.mode() == FtxMode::FT8 &&
                   ftxDecoder.engine() == FtxEngine::Original) {
-                const bool entered = ftxDecoder.enter(FtxMode::FT8, wifi.isOff(),
-                  systemClock.synchronized(), nextOfflineSync, audioCapture, FtxEngine::Original);
-                if (!entered) restoreWifiAfterDecoder();
+                const bool entered = enterFtxDecoderSession(
+                  FtxMode::FT8, nextOfflineSync, FtxEngine::Original);
                 else { ftxUiState.autoScroll = true; resetFtxUiHistory(); }
               }
             }
@@ -981,11 +1038,9 @@ void loop() {
           const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
           const FtxEngine selectedEngine = selected == 1
             ? FtxEngine::Experimental : FtxEngine::Original;
-          suspendWifiForDecoder();
           const bool offlineSignalSync = settingsStore.ftxOfflineSync() && selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
-          const bool entered = ftxDecoder.enter(selectedMode,
-            wifi.isOff(), systemClock.synchronized(), offlineSignalSync, audioCapture, selectedEngine);
-          if (!entered) restoreWifiAfterDecoder();
+          const bool entered = enterFtxDecoderSession(
+            selectedMode, offlineSignalSync, selectedEngine);
           else { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; resetFtxUiHistory(); }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
@@ -1339,7 +1394,7 @@ void loop() {
           else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=11; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=10; }
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
-          else if (menuPage == 41) { ftxDecoder.exit(); ftxLog.stop(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
+          else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=20; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
           else if (menuPage == 43) {
             if (cancelFtxPresetPreview()) {
