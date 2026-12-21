@@ -497,9 +497,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   // ATS Mini Dev main-menu order. Port-pending functions remain visible with a trailing '*'.
   static const char* const mainItems[] = {
     "LAUTSTÄRKE", "KEYPAD", "BAND", "MODULATION", "BFO", "STEPS", "SUCHE",
-    "SCANNEN", "SPEICHER", "RAUSCHSPERRE", "BANDBREITE", "FREQUENZ-LINE *",
-    "AGC/DÄMPFUNG", "AUTO-LAUTSTÄRKE", "SOFT-MUTE", "DUAL RX *", "VFO A/B *",
-    "VHF SPEKTRUM *", "ALL BAND SPEKTRUM *", "UI LAYOUTS", "PROGRAMME",
+    "SCANNEN", "SPEICHER", "RAUSCHSPERRE", "BANDBREITE", "FREQUENZ-LINE",
+    "AGC/DÄMPFUNG", "AUTO-LAUTSTÄRKE", "SOFT-MUTE", "DUAL RX", "VFO A/B",
+    "VHF SPEKTRUM", "ALL BAND SPEKTRUM", "UI LAYOUTS", "PROGRAMME",
     "EINSTELLUNGEN", "ZURÜCK"
   };
   static const char* const programmesItems[] = {
