@@ -367,3 +367,17 @@ Scope: Änderungen ausschließlich auf dev/first-build-preparation. main bleibt 
 Commits:
 - [x] 3996fffa9966ae7d7671486fd8bc9166e21472fe – fix(ui): reduce ordinary menu typography while keeping band names prominent.
 - [x] c19d41a2ecd9da1a197105d59953f0da3f8e5c14 – fix(decoder-ui): compact typography and localize encoder hints.
+
+
+### Dritter UI-Feinschliff – EmberWave-Angleichung (22.12.2026)
+
+- [x] EmberWave-Spezialansicht geprüft: Sie verwendet eine eigene Layout-Datei und war damit unabhängig von der bereits kompaktierten Original-FT8-Oberfläche.
+- [x] Unterstützende Beschriftungen in `AmberwaveFtxLayout.cpp` von der größeren Font2-Schrift auf FreeSans Bold 9pt umgestellt; die große Frequenzanzeige bleibt erhalten.
+- [x] Cyan-Akzent der EmberWave-Spezialansicht auf Electric Royal Blue umgestellt; keine Cyan-/Türkis-Akzente mehr in diesem Layout.
+- [ ] Quickmenü-Flackern: Ursache weiter eingegrenzt. Der Radio-Renderer überträgt zunächst das vollständige Sprite auf das Panel; unmittelbar danach wird das Quickmenü separat direkt auf das physische Display gezeichnet. Diese zwei getrennten Display-Schreibvorgänge können sichtbares Flackern erzeugen. Eine saubere Ein-Pass-Komposition ist noch offen; keine riskante Änderung am Renderpfad ohne vollständige Prüfung.
+- [ ] Quickmenü als gemeinsames Sprite-Frame komponieren und erst danach einmal übertragen; alle Layoutvarianten (Standard, HJB, FFT/Waterfall, Decoder) berücksichtigen.
+- [ ] EmberWave-Spezialansicht auf dem Gerät gegen FT8 Original prüfen; Frequenzanzeige und Datenlayout bleiben hardwareseitig zu bestätigen.
+- [ ] Encoder-Latenz bleibt ausdrücklich zurückgestellt und wird in diesem Batch nicht verändert.
+
+Commit:
+- [x] c9fab977310921728f75bcced4de217787aa2d43 – fix(ftx-ui): align EmberWave typography and blue palette.
