@@ -218,7 +218,8 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - `MemoryService::save()`, `rename()` und `erase()` aktualisieren den Slot und rufen anschließend direkt `persist()` auf.
 - `persist()` schreibt alle 99 Slots in drei NVS-Chunks; `begin()` lädt diese Chunks beim Start.
 - Damit ist der Servicevertrag in Mini_OS bereits eindeutiger: erfolgreiche Slotänderungen werden unmittelbar persistent geschrieben, statt auf einen allgemeinen späteren Save-Request zu warten.
-- Die konkrete ATS-Menü-Adapter-Anbindung an `MemoryService` ist noch nicht nachgewiesen und bleibt offen. Der bestehende Service darf nicht durch eine schwächere, verzögerte Persistenzlogik ersetzt werden.
+- Die Menü-Anbindung ist im aktuellen Mini_OS-Sketch vorhanden: `memories.begin()` lädt die Slots beim Start; Seite 22 ruft `memories.recall()` bzw. `memories.save()` auf. Der Long-Press öffnet die Namensbearbeitung und bestätigt sie per `memories.rename()`. Alle drei mutierenden Service-Methoden persistieren unmittelbar.
+- `MemoryService::erase()` ist als API vorhanden, wird im untersuchten Seiten-22-Menüpfad aber nicht aufgerufen. Eine explizite Löschaktion ist dort derzeit nicht nachgewiesen; das ATS-Löschen belegter Slots durch Mitteldruck ist somit nicht 1:1 abgebildet.
 
 **Quellen und Belege:**
 - ATS `Menu_german.cpp.src`, Blob `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`: `clickMemory()` / `doMemory()`, ca. Zeilen 844–855.
@@ -231,6 +232,18 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 - [x] Lokalen Menü-Klickpfad auf fehlenden gezielten SAVE_MEMORIES-Request geprüft.
 - [x] Indirekten SAVE_ALL-Pfad als nicht deterministische Absicherung eingeordnet.
 - [x] Mini_OS-Servicevertrag für sofortige Persistenz gegengeprüft.
-- [ ] Adapter-/UI-Anbindung von MemoryService im Mini_OS-Menü nachweisen und dokumentieren.
-- [ ] Interaktionsentscheidung treffen: ATS-Mitteldruck als Aktion übernehmen oder eine besser sichtbare Save-/Delete-Bedienung nutzen; unmittelbare Persistenz beibehalten.
+- [x] Adapter-/UI-Anbindung im `ats-mini-os.ino` nachgewiesen: Seite 22, Save/Recall, Long-Press-Umbenennen und Startup-Laden.
+- [ ] Löschaktion für belegte Slots bewusst ergänzen oder die Abweichung vom ATS-Verhalten ausdrücklich beibehalten und dokumentieren.
+- [ ] Interaktionsentscheidung treffen: ATS-Mitteldruck nicht blind übernehmen; unmittelbare Persistenz beibehalten.
 - [ ] Späterer Nutzer-Hardwaretest: Slot schreiben, löschen, umbenennen, Gerät neu starten und alle Zustände kontrollieren.
+
+
+### Ergänzung: Mini_OS-Memory-UI tatsächlich angebunden
+
+- `memories.begin()` wird im Setup nach Settings-/Display-Initialisierung und vor dem Radio-Start aufgerufen; der Service lädt dort die gespeicherten Slots.
+- Die Menüseite 22 bietet 99 Slots. Bei einem belegten Slot ruft der normale Klick `memories.recall()` auf und kehrt bei Erfolg zum Radio zurück. Bei einem leeren Slot ruft derselbe Klick `memories.save()` auf.
+- Long-Press startet bei belegtem Slot die Namensbearbeitung; ein weiterer Long-Press bestätigt sie über `memories.rename()`. Ist der Slot leer, kann der Long-Press ebenfalls speichern.
+- Im sichtbaren Menüpfad wurde keine Löschaktion für einen belegten Slot gefunden, obwohl `MemoryService::erase()` vorhanden ist.
+- Damit ist der Service bereits mit der Menüseite verbunden; offen bleibt nicht die grundsätzliche Anbindung, sondern die gewünschte Löschbedienung und die bewusste Abweichung vom ATS-Mitteldruck-Verhalten.
+
+**Mini_OS-Quelle:** `firmware/ats-mini-os/ats-mini-os.ino`, Blob `7b9408c438c73670bf0f1a3288447396326510a6`, Setup/Memory-Dispatch/Long-Press; `MemoryService.cpp`, Blob `d51d7b08ed330e0341060cfdf5ced47e71efaa5a`.
