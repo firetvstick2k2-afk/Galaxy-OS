@@ -634,3 +634,22 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [ ] ATS-Menüsystem in kleinen, nachvollziehbaren Code-Schritten integrieren.
 
 **Stand:** Dokumentation und statische Quellprüfung; keine Menü-Codeänderung. Keine GitHub Actions, kein Build, kein Flash.
+
+
+## ATS-Menüinventur – dritter technischer Abgleich (2026-12-21)
+
+- [x] ATS-Hauptmenüeinträge 0–22 mit konkreten Commands/Aktionen abgeglichen.
+- [x] Getrennte Auswahlindizes für Hauptmenü, Programme, Decoder, RF-Monitor, Spektrum und Einstellungen bestätigt.
+- [x] ATS-Menü-Startauswahl KEYPAD (Index 1) dokumentiert.
+- [x] Programme-/Decoder-/RF-Monitor-Handler und Rücksprungpfade erneut verifiziert.
+- [x] Settings-Dispatch einschließlich Indexversatz und direkter Aktionen dokumentiert.
+- [x] Nicht fertigen ATS-Spectrum-Zweitpunkt als offenen Funktionsstand vermerkt.
+- [x] Mini_OS-Kopplung über globale `menuPage`/`menuSelection` und numerische Sonderzweige als Migrationsrisiko dokumentiert.
+- [ ] Mini_OS-Seiten- und Handler-Inventur vollständig abschließen (auch Seiten oberhalb 27).
+- [ ] Mini_OS-Zusatzfunktionen ohne Funktionsverlust in ATS-Kategorien einordnen.
+- [ ] Menümodell mit getrennten Menüdefinitionen, Commands, Ansichtstypen und Rücksprungzuständen spezifizieren.
+- [ ] Erst nach dokumentierter Spezifikation den Menüumbau beginnen.
+- [ ] Nach Menüparität normale UI-Layouts übertragen.
+- [ ] Danach weitere Programmports CW → RTTY → NAVTEX → WEFAX fortsetzen; FT8/FT4 nicht erneut portieren.
+
+**Aktueller Stand:** Dokumentation und statische Quellprüfung erweitert. Keine Firmwaredatei geändert. Keine GitHub Actions, Builds, Flash- oder Hardwaretests gestartet.
