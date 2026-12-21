@@ -479,3 +479,8 @@ Die bestehende LW/MW/KW-Layoutseite rendert fünf Positionen (Zurück plus vier 
 ### 15.2 Page-12/MenuSSB-Überlappung
 
 Die Prüfung des aktuellen Hauptsketches zeigt: `MenuSSB::kPage` hat den Wert 12 und kollidiert mit der BFO-Seite. Die BFO-Auswahlzweige für die zwei aktuell möglichen Positionen stehen vor dem späteren MenuSSB-Zweig. Der MenuSSB-Zweig ist damit im geprüften Encoderpfad nicht erreichbar. Die bestehende MenuSSB-Klasse bleibt bis zu einer separaten vollständigen Referenz-/Cleanup-Prüfung unangetastet. Für die neue Menüarchitektur ist Page 12 ausschließlich als bestehende BFO-Seite zu behandeln.
+
+
+### 15.3 ATS-Command-Baseline abgeglichen
+
+Die Legacy-Adapter-Matrix enthält nun zusätzlich den Abgleich der ATS-`CMD_*`-Commands für Radio, Settings und Programme mit konkreten Mini_OS-Bestandsseiten/Handlern. Commands bleiben getrennt von Entry-IDs und alten ATS-Werten. Nicht nachgewiesene Gleichwertigkeiten bleiben PortPending.
