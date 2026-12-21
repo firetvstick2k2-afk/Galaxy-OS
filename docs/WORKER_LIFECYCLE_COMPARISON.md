@@ -843,3 +843,17 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 ## Memorymanagement-Audit – Referenz (2026-12-21)
 
 Die statische Prüfung der Memory-/Task-Lifecycle-Pfade ist in `docs/MEMORY_MANAGEMENT_AUDIT.md` zusammengefasst. Offene Punkte und priorisierte Risiken sind dort nach MEM-01 bis MEM-07 dokumentiert. Partitionierung und DualBoot bleiben unangetastet.
+
+## Korrektur – FTX/AudioCapture-Lifecycle nach ATS-Port (2026-12-21)
+
+Die früheren Bestandsaufnahmen in diesem Dokument beschreiben den Mini_OS-Altstand vor dem vollständigen ATS-Lifecycle-Port. Sie dürfen nicht mehr als Beschreibung des aktuellen Quellstands verwendet werden.
+
+- [x] AudioCaptureService ist inzwischen auf den ATS-Ansatz umgestellt: Subscriber werden unter einem Lifecycle-Mutex verwaltet; bei null Subscriber wartet der Sampler kurz, prüft erneut synchronisiert und beendet anschließend seinen eigenen Task. Ein neuer Subscriber kann den Task race-sicher neu starten.
+- [x] FtxDecoderService besitzt inzwischen einen kooperativen Stop-Request, Queue-Wakeup und Worker-Completion-Semaphore. exit() gibt Queue, Mutexes und Semaphore erst nach bestätigtem Workerende frei.
+- [x] FtxDecoderService::enter() räumt nun auch Teilstarts auf, wenn Engine-/Offline-Pufferinitialisierung oder Subscriber-Registrierung fehlschlägt.
+- [x] Der FTX-UI-Startpfad stellt bei fehlgeschlagenem Start WLAN und – falls bereits erfasst – den vorherigen Audiozustand wieder her.
+- [x] Der FTX-UI-Stopp wartet zuerst auf das Ende des Decoder-Workers und stellt anschließend Amplifier/Mute sowie den vorherigen WLAN-Modus wieder her.
+- [ ] Laufzeitmessungen der AudioCapture-/FTX-Task-Stacks und Wiederholungs-/Race-Tests bleiben offen.
+- [ ] News-/Weather-Worker bleiben bei WifiClient::suspend() aktiv; dies ist ein separater, noch nicht umgebauter Lifecycle-Pfad.
+
+**Aktuelle Quellgrundlage:** AudioCaptureService.cpp, FtxDecoderService.cpp, WifiClient.cpp, ClockService.cpp, TunerDriver.cpp und ats-mini-os.ino auf dev/first-build-preparation. Die älteren Tabellen zu permanentem AudioCapture-/FTX-Worker sind historische Vor-Port-Befunde.
