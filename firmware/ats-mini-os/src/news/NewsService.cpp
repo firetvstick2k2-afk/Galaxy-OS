@@ -376,7 +376,7 @@ bool NewsService::begin() {
   return false;
 }
 void NewsService::stop() {
-  if (!workerRunning) return;
+  if (!workerRunning || workerStopRequested) return;
   workerStopRequested = true;
   BootDiagnostics::write("[NEWS][TASK] cooperative stop requested");
 }
