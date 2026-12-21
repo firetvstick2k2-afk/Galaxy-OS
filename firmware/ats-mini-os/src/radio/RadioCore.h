@@ -15,6 +15,9 @@ public:
   uint8_t currentBandIndex() const { return BandManager::currentIndex(); }
   bool nextBand(int8_t direction);
   bool setVolume(uint8_t volume);
+  bool captureAudioOutputState(TunerAudioOutputState& state) const;
+  bool setAudioOutputState(bool amplifierEnabled, bool muted);
+  bool restoreAudioOutputState(const TunerAudioOutputState& state);
   bool setAgcAutomatic(bool automatic);
   bool setAgcManualGain(uint8_t index);
   bool setAttenuationIndex(uint8_t index);
