@@ -501,8 +501,22 @@ Allocate the entry table when FileManager is opened and release it when leaving 
 - [x] Confirm the MemoryManager API supports tracked capability-specific allocation and deallocation.
 - [x] Map both `fmOpen()` entry points (Storage menu and ATS Settings Storage shortcut), the exit row and long-press/back handling. A centralized cleanup immediately before `display.render()` can release the table after all input handling when `menuOpen` is false or `menuPage != 6`; the loop has no early return between input processing and render.
 - [x] Confirm `drawFileMenu()` dereferences `entries` only when `entryIndex < count`; with a null pointer and `count == 0`, the allocation-failure view can still render its parent/new-folder/exit rows safely.
-- [ ] Measure exact `sizeof(FileManager::Entry)` with the target toolchain.
-- [ ] Implement lazy allocation/release only after pointer lifetime and allocation-failure behavior are fully covered.
-- [ ] Verify menu rendering and repeated open/close cycles; compare boot free heap and MemoryManager live-allocation counts.
+- [ ] Measure exact `sizeof(FileManager::Entry)` with the target toolchain; runtime allocation now logs the exact requested byte count.
+- [x] Replace the global 24-entry array with a nullable pointer allocated only when FileManager opens, using tracked internal 8-bit RAM via `MemoryManager`.
+- [x] Handle allocation failure without dereferencing a null table: count remains zero, the FileManager view can still render its navigation/action rows, and a clear low-memory message is shown.
+- [x] Release the tracked table after the display render on the first loop pass where the FileManager page is no longer active; this preserves pointer validity throughout input handling and rendering.
+- [x] Add allocation, allocation-failure and release diagnostics under the `[FILE MANAGER]` prefix.
+- [ ] Check the newest automatic GitHub Actions run for commit `22da59234f7d27166421d26285c288999291c4c1`; do not start a workflow manually.
+- [ ] Verify menu rendering and repeated open/close cycles on hardware; compare boot free heap and MemoryManager live-allocation counts.
+- [ ] Verify allocation-failure behavior under constrained internal RAM on hardware or a controlled test build.
 
 **Scope guard:** No FileManager code or global buffer was changed in this audit step. Decoder/audio, DSP, FFT/waterfall, PSRAM policy, partition, bootloader and recovery remain untouched.
+
+
+### MEM-12 implementation record – FileManager lazy entry table
+
+- Commit: `22da59234f7d27166421d26285c288999291c4c1` (`perf(memory): allocate FileManager entries on demand`).
+- The 24-entry table is no longer a static global array. Its pointer starts as `nullptr` and is allocated at FileManager entry with `sizeof(Entry) * MAX_ENTRIES` using `MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT` and module label `FileManager`.
+- The table is released through `MemoryManager::deallocate()` only after the render call has completed and the page/menu is no longer FileManager. This keeps it alive through the entire input/render pass.
+- Allocation failure leaves a valid zero-entry view and does not pass a null table to `FileManager::list()`.
+- The exact ABI size and actual free-heap delta remain unmeasured until target build/runtime observations. The change removes the table's permanent boot-time reservation; it does not claim an exact net heap saving before measurement.
