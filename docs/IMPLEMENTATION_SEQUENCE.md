@@ -1350,3 +1350,17 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 - [ ] Compile-Run und spätere Hardwaremessungen auswerten.
 
 **Nächster Fokus:** ausschließlich WeatherService-HTTP-Response-Grenzen und Nicht-Decoder-Stackdiagnostik. Noch keine Firmwaredatei geändert; kein zusätzlicher Build/Run gestartet.
+
+
+## MEM-09 – Weather-HTTP-Body hart begrenzen (2026-12-21)
+
+- [x] ESP32 Arduino Core 3.3.12 `HTTPClient` geprüft: `writeToStream(Stream*)` unterstützt Identity- und Chunked-Responses; `getString()` puffert den vollständigen Body und warnt selbst vor hohem RAM-Bedarf/OOM.
+- [x] Weather-Response auf einen eigenen begrenzten Stream umgestellt; maximale String-Kapazität und Body-Länge sind auf 65.535 Byte begrenzt.
+- [x] Bekannte Content-Length oberhalb des Limits wird vor dem Lesen abgewiesen.
+- [x] Chunked- und unbekannte Content-Length laufen ebenfalls durch dieselbe harte Schreibgrenze; Überschreitung führt zu Short-Write/HTTP-Fehler und verwirft den Teilbody.
+- [x] Weather-Phasenmessung erweitert: Stack-High-Water-Mark wird zusammen mit freiem Heap, größtem Block und Minimum-Free-Heap protokolliert.
+- [ ] Compile-Ergebnis des automatisch ausgelösten Firmware-Workflows auswerten.
+- [ ] Gerätetest mit normalen, unbekannt langen und abgebrochenen Antworten; Heap-/Largest-Block-/Stackwerte prüfen.
+- [ ] Wiederholte WLAN-Suspend-/Resume-Zyklen mit Weather-Abruf prüfen.
+
+**Abgrenzung:** Nur `WeatherService.cpp` geändert. News, Decoder, AudioCapture, Partitionierung und DualBoot unverändert. Kein Build manuell gestartet und kein Flash durchgeführt.
