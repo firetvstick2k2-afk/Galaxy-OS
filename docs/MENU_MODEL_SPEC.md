@@ -213,3 +213,83 @@ Die bisherige Implementierung verwendet `menuPage` als numerischen Sammelzustand
 - [ ] Keine bestehenden Mini_OS-Funktionen still entfernen.
 - [ ] Keine GitHub Actions, Builds, Flash- oder Hardwaretests starten.
 - [ ] Jeden Schritt, jede neue Idee, erledigte und offene Aufgabe in Markdown dokumentieren.
+
+
+## 11. ATS-Renderer- und Settings-Details (Quellabgleich 2026-12-21)
+
+### 11.1 ATS Settings – exakte sichtbare Reihenfolge
+
+| Index | ATS-Eintrag | Auswahlaktion / Command |
+|---:|---|---|
+| 0 | HELLIGKEIT | `CMD_BRT` |
+| 1 | DATUM-ZEIT | `dateTimeInit()`, `CMD_DATETIME` |
+| 2 | UTC OFFSET | `CMD_UTCOFFSET` |
+| 3 | SCHLAF | `CMD_SLEEP` |
+| 4 | SCHLAFMODUS | `CMD_SLEEPMODE` |
+| 5 | THEMEN | `CMD_THEME` |
+| 6 | UI DESIGNS | `CMD_UI` |
+| 7 | ZOOM-MENUE | `CMD_ZOOM` |
+| 8 | SCROLLRICHTUNG | `CMD_SCROLL` |
+| 9 | RDS-RADIO TEXT | `CMD_RDS` |
+| 10 | UKW STEREO | `CMD_FM_STEREO` |
+| 11 | UKW REGION | `CMD_FM_REGION` |
+| 12 | KALIBRIEREN | `CMD_CAL` (nur bei SSB) |
+| 13 | DSP Patches | `CMD_DSP_PATCHES` |
+| 14 | LADE EiBi | direkte Aktion `eibiLoadSchedule()` |
+| 15 | Update Firmware | `CMD_UPDATEFW` |
+| 16 | USB PORT | `CMD_USBMODE` |
+| 17 | TCP PORT | `CMD_TCPMODE` |
+| 18 | BLUETOOTH | `CMD_BLEMODE` |
+| 19 | WLAN-VERBINDUNG | `CMD_WIFIMODE` |
+| 20 | ÜBER | `CMD_ABOUT` |
+| 21 | DIAGNOSE-LOG | direkter Toggle mit Speicherung |
+
+Der sichtbare Settings-Index ist nicht identisch mit dem internen Settings-Command-Index: Index 0 ist Zurück; für Einträge bis einschließlich ZOOM wird der sichtbare Index um 1 verschoben. Diese historische Indexabbildung darf nicht ins neue Modell übernommen werden. Das neue Modell speichert jeden Eintrag direkt über seine stabile ID und Aktion.
+
+### 11.2 ATS-Darstellungsgeometrie und Stil
+
+**Vollbildlisten** (`drawFullScreenMenu`):
+- Zieloberfläche im Quellstand: 320 × 170.
+- Schwarzer Hintergrund, cyanfarbener Außenrahmen und blauer Innenrahmen.
+- Rahmenposition etwa x=8, y=6, Breite 304, Höhe 143.
+- Drei sichtbare Listenzeilen, je 36 px vertikaler Abstand; scrollendes Fenster um die Auswahl.
+- Titel links oben, Produktbezeichnung rechts davon, Positionszähler rechts oben.
+- Aktive Zeile erhält einen cyan/blauen Outline-Rahmen und seitliche Markierungsbalken; die Zeile bleibt ansonsten transparent.
+- Zeilennummern, Label und Trennlinien; rechts ein Scrollindikator.
+- Bedienhinweise unten: Drehen = wählen, Klick = OK.
+- Der Fullscreen-Renderer zeigt die Einträge von Main, Programme, Decoder, RF-Monitor, Spektrum und Settings. Im geprüften Code zeichnet er keine Menü-Icons.
+
+**Radio-/Settings-Sidebar** (`drawSideBar`):
+- Separater kompakter Renderer mit spezialisierten Draw-Funktionen je Command.
+- Auswahl-/Wertdarstellung ist nicht dieselbe Ansicht wie die Vollbildlisten.
+- Commands wie SEEK können aktiv bleiben, ohne eine Sidebar zu zeichnen; der ATS-Quelltext kommentiert ausdrücklich, dass das SEEK-Panel das Radio-Layout verdecken würde.
+
+**Parameter-Popups**:
+- `drawRadioMenuPopup`, `drawVolumePopup`, `drawBrightnessPopup` und `drawSettingsPopup` sind eigenständige Darstellungen.
+- Beispiel Lautstärke/Helligkeit: dunkle Fläche, cyanfarbener Rahmen, große Wertanzeige und Balken, eigene Bedienhinweise.
+- Nicht jeden Parameter automatisch in eine Sidebar oder Vollbildliste zwingen.
+
+**Programmoberflächen**:
+- Decoder, Weather, Moon, RF-Monitor, Spectrum und andere Programme besitzen eigene Ansichten/Renderer und sind keine Untervarianten der normalen Menülisten.
+
+### 11.3 ATS-Iconinventar – nicht ungeprüft übernehmen
+
+`XXLMenuIcons.h` enthält 17 Bitmap-Slots sowie Mapping-Arrays mit 18 Main-Menü- und 22 Settings-Einträgen. Die geprüfte `drawFullScreenMenu()`-Funktion zeichnet jedoch nur Nummern, Text und Auswahlrahmen. In `Menu_german.cpp.src` wurde keine Verwendung von `XXL_ICON_MENU_MAP` oder `XXL_ICON_SETTINGS_MAP` gefunden. Die Mapping-Arrays und ihre tatsächliche Laufzeitverwendung sind daher als ungeklärter/ggf. veralteter Bestand zu behandeln. Vor einer Übernahme muss die Einbindung in weitere ATS-Dateien geprüft werden; die Icon-Anzahl darf nicht blind auf die 23 Main-Menüeinträge übertragen werden.
+
+### 11.4 Mini_OS-Renderer – aktueller Unterschied
+
+- `DisplayDriver::drawMenu()` rendert aktuell überwiegend eine einzelne groß dargestellte Auswahl auf Vollbild, nicht die ATS-Dreizeilenliste.
+- Weather (Bestandsseite 18) und Moon (20) werden vor der normalen Liste an eigene Spezialrenderer delegiert.
+- Decoder-Kategorien, Speicher/Scanner/Seek, Decoder-Frequenz-Presets und FT8 besitzen eigene Rendererpfade.
+- Die ATS-ähnliche Grundfarbwelt ist teilweise vorhanden; das belegt noch keine Rendererparität. Die Migration muss die jeweiligen ViewKinds getrennt herstellen und Spezialrenderer erhalten.
+
+### 11.5 Fortschritt des Renderer-/Settings-Reviews
+
+- [x] ATS-Settings-Reihenfolge 0–21 mit Dispatch-/Sonderaktionen abgeglichen.
+- [x] Settings-Indexversatz und direkte Aktionen für EiBi-Laden/Diagnose-Log dokumentiert.
+- [x] ATS-Vollbildlisten-Geometrie, drei sichtbare Zeilen, Auswahlrahmen und Scrollindikator festgehalten.
+- [x] Sidebar, Parameter-Popup und Programmoberflächen als getrennte Renderertypen abgegrenzt.
+- [x] ATS-Iconheader und fehlende Verwendung im geprüften Fullscreen-/Menu-Quelltext als Prüfpunkt dokumentiert.
+- [x] Unterschiede zum aktuellen Mini_OS-Renderer festgehalten.
+- [ ] Iconheader-Verwendung in sämtlichen übrigen ATS-Quelldateien abschließend prüfen.
+- [ ] Mini_OS-Settings-Einträge vollständig einzeln auf ATS-Settings-Commands abbilden.
