@@ -207,3 +207,156 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 **Reihenfolge-Doku-Commit:** 7ba3fc091743e27a392fafa9b4af2421052b5945
 
 **Nicht ausgeführt:** kein Build, keine GitHub Actions, kein Flash. Keine Partition-/DualBoot-/FlashSize-Datei verändert; FlashSize=8M bleibt unverändert.
+
+
+---
+
+# Aktuelle Chat-Übergabe – FTX / Amberwave UI (21.12.2026)
+
+**Aktueller Branch:** `dev/first-build-preparation`  
+**Beim Übergabecheck verifizierter Branch-Head:** `1bd93ae064c0df12f23f380fb856cad78cbe8acf`  
+**Letzter Commit:** `feature: wire FT8 action menu logging and QTH controls`  
+**Repository:** https://github.com/firetvstick2k2-afk/Mini_OS/tree/dev/first-build-preparation
+
+> Dieser Abschnitt ist der aktuelle Stand für den nächsten Chat. Ältere Zwischenstände weiter oben, die noch von einer nicht verdrahteten Actions-Navigation sprechen, sind durch die nachfolgend dokumentierte neuere Integration überholt.
+
+## A. Unveränderliche Arbeitsregeln
+
+- [x] Ausschließlich `dev/first-build-preparation` bearbeiten.
+- [x] `main` niemals verändern, außer der Nutzer sagt ausdrücklich: **„Please Main überschreiben“**.
+- [x] Vor jeder Änderung vollständigen aktuellen Dateiinhalt und Blob-SHA abrufen.
+- [x] Alle Arbeitsschritte, erledigten Punkte, offenen Aufgaben und neuen Ideen in passenden Markdown-Dateien dokumentieren.
+- [x] Erledigte Punkte mit `[x]`, offene Punkte mit `[ ]` markieren.
+- [x] Keine GitHub Actions starten.
+- [x] Keine Builds starten.
+- [x] Kein Flashen.
+- [x] Keine Build-/Test-/Hardware-Erfolge behaupten, solange sie nicht tatsächlich verifiziert wurden.
+- [x] Ausschließlich das primäre GitHub-Konto `firetvstick2k2-afk` verwenden; das gesperrte Konto `13HN2709` nicht verwenden.
+- [x] ATS-Referenzbranch `development` nur lesen, nicht verändern.
+
+## B. Projektziel
+
+FT8/FT4 aus ATS Mini Dev soll vollständig und möglichst 1:1 in Mini_OS integriert werden – einschließlich beider Decoder-Engines, Worker-/Memory-Lifecycle und beider UI-Designs. ATS ist Referenz, aber Mini_OS-eigene Hardware-, Display-, Radio-, Settings- und Netzwerk-APIs müssen sauber adaptiert werden. Keine ATS-Globals oder Pins blind übernehmen.
+
+Die beiden Engines sind:
+1. Original-FTX auf Basis von `ft8_lib`.
+2. Experimental/Amberwave-FTX mit eigenem FFT-/Monitor-/Decoder-Unterbau.
+
+FT8 und FT4 sind Betriebsarten, keine separaten Engines.
+
+## C. Bereits umgesetzt
+
+### Decoder / Memory / Services
+- [x] Original-FTX-Engine und Experimental/Amberwave-Engine in den aktiven Mini_OS-Quellbaum portiert.
+- [x] Zugehörige DSP-Unterbauten portiert.
+- [x] FTX-Service-/Worker-Lifecycle aus ATS übernommen und mit Mini_OS-Diagnostik verbunden.
+- [x] AudioCapture-Lifecycle aus ATS übernommen.
+- [x] Original- und Experimental-Monitor-Allokationen über Memory-Bridge an den MemoryManager angebunden; jeweilige Capability-Auswahl bleibt erhalten.
+- [x] Offline-Sync-Puffer in das MemoryManager-Tracking eingebunden.
+- [ ] Laufzeitmessung für Task-Stack-HWM, Queue-Spitzenlast, PSRAM, Heap und largest-free-block steht noch aus.
+- [ ] Nach Portabschluss vollständige Pointer-/Allokationsprüfung wiederholen.
+
+### Amberwave-Layout / Darstellung
+- [x] Canvas-basiertes `DecoderMenuUi.h` portiert.
+- [x] Amberwave Split-, Waterfall-, Log- und Map-Ansichten in Mini_OS aktiv portiert.
+- [x] Flaggenzeichnung und Callsign-Länderzuordnung portiert.
+- [x] Map-Bitmap byte-identisch übernommen.
+- [x] DisplayDriver-Menüseite 41 mit Original-FTX-Ansicht und Amberwave-Ansichten verbunden.
+- [x] Waterfall-Zeichenfunktion statisch mit ATS verglichen: nach reiner Canvas-Parameter-Normalisierung identische Pixel-Schleifen, Bin-/Zeilen-Mapping, Farbkurve, Zeichenreihenfolge und Highlight-Pixel.
+- [x] Präsentations-Snapshot und dekodierter Zwischenpuffer liegen langlebig außerhalb des UI-Task-Stacks.
+
+### Actions-Menü – neuester Integrationsstand
+- [x] ATS-Referenz `AmberwaveFtxUi.cpp` vollständig geprüft (391 Zeilen).
+- [x] Mini_OS-Renderseiten 42–45 für Actions, Presets, Volume und QTH vorhanden.
+- [x] Encoder-Rotation für Seite 42 (Actions) angebunden.
+- [x] Encoder-Rotation für Seite 43 (FT8-/FT4-Preset-Auswahl) angebunden.
+- [x] Encoder-Rotation für Seite 44 (Lautstärke 0–63 über Radio-API) angebunden.
+- [x] Encoder-Rotation für Seite 45 (6-stelliger Maidenhead-QTH-Locator) angebunden.
+- [x] Actions-Menü mit den bestehenden Menüseiten und Auswahlzuständen in `ats-mini-os.ino` verdrahtet.
+- [x] Offline-Sync-Einstellung wird aus SettingsStore geladen, im Actions-Menü umgeschaltet und gespeichert.
+- [x] QTH-Locator wird aus SettingsStore geladen und nach Bestätigung gespeichert.
+- [x] FTX-Logging kann über Actions gestartet/gestoppt werden; LittleFS-Fehler wird protokolliert.
+- [x] FTX-Log-Service wird regelmäßig aus dem Hauptloop aktualisiert.
+- [x] Actions ermöglichen Ansichtswechsel, Ergebnisliste/Scroll-Verhalten, Auto-Scroll, Ergebnis-Clear und Verlassen/Stoppen.
+- [x] Display-Render-Aufruf erhält den aktuellen `FtxUiState` (u. a. Offline-Sync, Volume, Logging, QTH).
+- [ ] Vollständige Funktionsprüfung am Gerät für alle Encoder-/Tastenpfade.
+- [ ] ATS-Verhalten im Detail gegen Mini_OS vergleichen und verbleibende Abweichungen dokumentieren.
+
+**Wichtig zur Genauigkeit:** Der aktuelle Stand zeigt eine direkte Integration in `ats-mini-os.ino`; es ist nicht mehr korrekt zu behaupten, dass Actions-Menü und QTH noch überhaupt nicht verdrahtet seien. Ein eigenständiger `FtxUiController` ist im aktuellen Commit nicht als separater Controller nachgewiesen; die Zustands-/Ereignislogik sitzt derzeit im Sketch-Loop.
+
+## D. Noch offen – nächste sinnvolle Arbeit
+
+### 1. Actions-/Preset-Funktionen vervollständigen
+- [ ] ATS-Preset-Preview-Verhalten prüfen: vorübergehendes Tuning, 2-Sekunden-Vorschau, Abbruch und Wiederherstellung von VFO/BFO.
+- [ ] Prüfen, ob RadioCore alle nötigen Restore-Informationen zuverlässig liefert; keine ATS-Globals übernehmen.
+- [ ] Start-/Stop-Ablauf gegen ATS abgleichen: Wi-Fi/AP-Zustand, UTC-Synchronisation, FTX-Start, Audio-/Speaker-/Amp-Zustand.
+- [ ] Prüfen, ob Lautstärke-/Audiozustand bei Decoder-Ende wie in ATS korrekt wiederhergestellt wird.
+- [ ] QTH-Validierung und Persistenz mit ATS-Verhalten abgleichen.
+- [ ] Preset-Listen und Sonderfrequenzen (einschließlich ATS-FT8-Erweiterungen) vollständig abgleichen.
+- [ ] Seitenwechsel, Long-Press, Abbruch und schnelles Encoder-Drehen auf Seiteneffekte prüfen.
+- [ ] Keine separate Controller-Abstraktion erzwingen, solange die bestehende Sketch-Integration stabil und nachvollziehbar ist; bei Bedarf erst nach API-Mapping refaktorieren.
+
+### 2. Waterfall-Performance schützen
+- [x] Statischer Quellvergleich der Waterfall-Pixelroutine abgeschlossen.
+- [x] Keine absichtliche Reduktion der Auflösung, FFT-Größe, Pixelzahl oder Farbkurve vorgenommen.
+- [ ] Hardware-Framezeit/Bildrate und subjektive Flüssigkeit mit ATS Mini Dev vergleichen.
+- [ ] Sicherstellen, dass Snapshot-Updates außerhalb des Pixel-Loops bleiben.
+- [ ] Keine Heap-Allokationen, Logs, zusätzlichen Kopien, Filter oder zusätzliche Rechenarbeit in den Waterfall-Pixelpfad einbringen.
+- [ ] Bei jeder messbaren Verlangsamung die verursachende Änderung zurücknehmen.
+
+**Harte Nutzeranforderung:** Der ATS-Wasserfall läuft außergewöhnlich flüssig und schnell. Dieses Verhalten muss erhalten bleiben. Keine Reduzierung von FFT-/Waterfall-Auflösung, Pixelzahl, Datenformat, Refresh-/Update-Frequenz oder Farbkurve. Keine Zwischenbilder, Glättung oder zusätzlichen Filter. Speicheroptimierungen nur außerhalb des zeitkritischen Renderpfads.
+
+### 3. Restliche FTX-Portierung / Bereinigung
+- [ ] Haupt-FTX-UI vollständig gegen ATS abgleichen (Flaggen, Distanz, Logging, Presets, Darstellung).
+- [ ] Alle Referenzdateien und aktiven Dateien Datei-für-Datei mit ATS vergleichen; zulässige Mini_OS-Adapter klar dokumentieren.
+- [ ] Alte Mini_OS-FTX-Implementierung erst entfernen, wenn beide Engines, UI, Navigation, Lifecycle und Abhängigkeiten vollständig integriert und geprüft sind.
+- [ ] Danach CW-Port vollständig abgleichen und umsetzen.
+- [ ] Danach RTTY-Port vollständig abgleichen und umsetzen.
+
+### 4. Nutzerseitige Verifikation
+- [ ] Nutzer führt den Build selbst aus.
+- [ ] Nutzer prüft GitHub Actions selbst; Assistent startet keine Runs.
+- [ ] Nutzer führt Hardwaretest durch: Empfang/Decoding FT8 und FT4, Original und Experimental, Menübedienung, Presets, QTH, Logging, Wi-Fi/UTC, Lautstärke-/Audio-Restore und Waterfall-Performance.
+- [ ] Fehlerlogs und Laufzeitmessungen auswerten und danach gezielte Korrekturen durchführen.
+
+## E. Memorymanagement-Vorgeschichte
+
+- [x] Statischer Audit zu MemoryManager, AudioCapture, FTX, Weather, News, StationLogo, CW und FM-FFT dokumentiert.
+- [x] MEM-01 WeatherService: Response-/JSON-Lebensdauern in getrennte Scopes aufgeteilt; HTTP-Response-Strings nach Verarbeitung freigegeben; Forecast-Filterdokument endet vor Tagesaggregation; bestehende 65.536-Byte-Grenze, Filter, Anbieter, Datenfelder und Snapshot-Schnittstelle beibehalten.
+- [ ] MEM-01 Laufzeitwirkung und Wetterfunktion am Gerät prüfen.
+- [x] FTX-Monitor-Speicherpfade an MemoryManager-Tracking angebunden; PSRAM-/IRAM-Capability-Regeln nicht stillschweigend ändern.
+- [ ] Alle FTX-Allokationen/Freigaben statisch und später auf Gerät verifizieren.
+- [ ] Task-Stack-HWM und Heap-/PSRAM-Spitzenwerte auf Hardware erfassen.
+- [ ] News-/Logo-Peaks nur bei nachgewiesenem Druck optimieren.
+
+## F. Strikte Scope-Grenzen
+
+- Keine Änderungen oder Analysen an Partitionstabellen, Slots, Offsets, Bootloader, Recovery oder DualBoot-Manager.
+- `FlashSize=8M` bleibt unverändert. Nutzer hat erklärt, dass dies beabsichtigt ist; physischer Flash und DualBoot-Aufteilung werden nicht neu bewertet.
+- Keine Änderung an Package-/Application-ID, Lizenzsystem, TSL1, Licence Studio, Product Claim oder anderen nicht betroffenen Systemen.
+- Keine unnötigen Änderungen an Board-Pins, Hardwareabstraktion oder RadioCore.
+- Keine Build-/Actions-/Flash-Aktion durch den Assistenten.
+
+## G. Relevante Dateien und Dokumente
+
+- `firmware/ats-mini-os/ats-mini-os.ino` – aktuelle Menü-/Encoder-/FTX-Steuerung und Hauptloop.
+- `firmware/ats-mini-os/src/digital/ftx/` – FTX-Engines, Services, Layouts und Präsentation.
+- `firmware/ats-mini-os/src/display/DisplayDriver.cpp` – Darstellung und Seiten 41–45.
+- `firmware/ats-mini-os/src/digital/ftx/DecoderFrequencyList.h` – Decoder-Preset-Daten.
+- `firmware/ats-mini-os/reference/ats-mini-dev/ftx/` – ATS-Referenzkopien; nicht als aktive Buildquellen behandeln.
+- `docs/FT8_UI_INTEGRATION.md` – UI-Mapping, Waterfall-Regeln und Integration.
+- `docs/FT8_PORT_STATUS.md` – Portstatus und Dateiinventur.
+- `docs/DECODER_MIGRATION_PLAN.md` – Gesamtmigration, CW/RTTY als spätere Schritte.
+- `docs/MEMORY_MANAGEMENT_AUDIT.md` – Memory-Befunde und Messbedarf.
+- `docs/IMPLEMENTATION_SEQUENCE.md` – Reihenfolge der Stabilitäts-/Portarbeiten.
+
+## H. Konkreter Einstieg im nächsten Chat
+
+1. Branch `dev/first-build-preparation` und HEAD neu verifizieren.
+2. Aktuellen vollständigen Inhalt plus Blob-SHA von `ats-mini-os.ino`, `DisplayDriver.cpp`, `FtxUiState`-Definition, `SettingsStore`, `RadioCore` und `DecoderFrequencyList.h` abrufen.
+3. ATS-Referenz `AmberwaveFtxUi.cpp` und zugehörige Radio-/Storage-Funktionen gegen den aktuellen Mini_OS-Code vergleichen.
+4. Als Nächstes gezielt Preset-Preview/Restore und Start-/Stop-/Audio-Restore vervollständigen; dabei vorhandene Actions-/QTH-/Logging-Steuerung nicht beschädigen.
+5. Änderungen in kleinen, logisch zusammengehörigen Commits vornehmen und diese Markdown-Übergabe nach jedem Schritt aktualisieren.
+
+**Letzter verifizierter Code-Commit:** `1bd93ae064c0df12f23f380fb856cad78cbe8acf`.  
+**Nicht durchgeführt:** kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest durch den Assistenten.
