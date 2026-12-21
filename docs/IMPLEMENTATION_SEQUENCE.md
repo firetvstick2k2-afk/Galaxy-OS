@@ -6,7 +6,7 @@
 
 ## Aktuell gültige Reihenfolge
 
-- [ ] **1. Vollständige Start- und Modul-Inventur (läuft):** Boot-/Setup-Reihenfolge von Mini_OS und ATS Mini Dev vergleichen. Alle Module auf FreeRTOS-Tasks, Timer, Software-Timer, Callbacks, asynchrone Worker, globale Konstruktor-Nebenwirkungen und dynamisch bzw. dauerhaft gehaltene Ressourcen untersuchen. Start-/Stop-Pfade, tatsächliche Aktivität nach Boot und Datei-SHAs dokumentieren.
+- [ ] **1. Vollständige Start- und Modul-Inventur (Quellbaum vollständig erfasst; technische Abschlussprüfung läuft):** Rekursiver Git-Tree ist vollständig geprüft (`truncated=false`); 115 Firmware-Quell-/Headerdateien sind mit Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` erfasst. Direkte Anwendungscode-Task-/Timerpfade und wesentliche Boot-/Worker-Lifecycles sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, effektive OSPI-/QSPI-SDK-Konfiguration, Link-/Runtime-Nachweise und ATS-`initVfo()`.
 - [ ] **2. Audio-Capture:** Den AudioCaptureService nach dem bewährten Lifecycle-Prinzip aus ATS Mini Dev umbauen: bedarfsgerechter Start beim ersten Subscriber und kontrollierte Selbstbeendigung, wenn keine Subscriber mehr vorhanden sind. Race Conditions beim gleichzeitigen Subscribe/Shutdown absichern.
 - [ ] **3. FTX:** FTX-Worker mit kooperativem Stop-Request, Queue-Wakeup, Completion-Synchronisation und sicherer Ressourcenfreigabe versehen. Ressourcen bei nicht bestätigtem Worker-Ende nicht voreilig löschen.
 - [ ] **4. Weather und News:** Beide Worker mit kontrolliertem Shutdown und sicherer Wiederstartbarkeit ausstatten. WLAN-Suspend/Resume und die tatsächliche Abhängigkeit der Dienste berücksichtigen.
@@ -462,3 +462,14 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 
 - [x] Eingebettete FT8/FT4-DSP-C-Dateien zusätzlich auf Task-/Timer-/Interrupt-APIs geprüft; keine zusätzlichen Worker- oder Timerstarts gefunden.
 - [x] Speicherbedarf und Pufferlebensdauer bleiben im FTX-Service-/Monitor-Lifecycle-Audit.
+
+
+## Ergänzung: vollständige rekursive Quellinventur (2026-12-21)
+
+- [x] Branch-Head `eedfbe1291b8a90da96c07947f7c6ebca788c849` vor der Inventur verifiziert.
+- [x] Rekursiver Git-Tree vollständig abgerufen (`truncated=false`).
+- [x] 115 Firmware-Quell-/Headerdateien mit ihren Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` dokumentiert.
+- [x] Kein zusätzliches Firmware-Quellmodul außerhalb der erfassten Struktur im geprüften Commit gefunden.
+- [ ] Quellbaum-Vollständigkeit nicht mit Compile-/Link-/Runtime-Vollständigkeit verwechseln; bedingte Pfade und externe Abhängigkeiten separat abschließen.
+
+**Dokumentationsänderung:** `docs/SOURCE_TREE_INVENTORY.md` neu erstellt; `docs/PHASE1_HANDOVER.md` und dieses Dokument aktualisiert. Nur Markdown-Dateien geändert; kein Build, keine Actions, kein Flash.
