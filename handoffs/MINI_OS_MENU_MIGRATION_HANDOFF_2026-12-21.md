@@ -282,3 +282,30 @@ Keine Actions, Builds, Flashs oder Hardwaretests gestartet. Keine geschützten D
 - [ ] Nach Abschluss jedes offenen Ports Sternchen entfernen und Status erst nach Codeintegration ändern.
 
 Die Kennzeichnung verändert weder ATS-Reihenfolge noch Anzahl der Menüeinträge. Keine Builds/Actions/Hardwaretests gestartet.
+
+
+## 2026-12-21 – Runtime-Pilot 1 umgesetzt
+
+- [x] Hauptmenü mit 23 Einträgen in ATS-Reihenfolge gerendert.
+- [x] Hauptmenü-Auswahl/Rotation und Back-Position auf 23 Einträge umgestellt.
+- [x] PROGRAMME-, DECODER- und RF-MONITOR-Untermenüs gerendert und navigierbar gemacht.
+- [x] Back-/Elternpfade für Programme, Decoder, Decoder-Frequenzkategorien, RF-Monitor, Wetter und Mondkalender ergänzt.
+- [x] FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) an die bestehenden Engine-Auswahlpfade angeschlossen; Amberwave-Zuordnung durch ExperimentalFtxDecoder.h geprüft.
+- [x] UI-LAYOUTS-Reihenfolge und Rücksprünge korrigiert.
+- [x] AGC-/Soft-Mute-/AVC-Optionsumfang auf 14 Einträge vereinheitlicht, damit AVC auf der Hauptmenüroute erreichbar ist.
+- [x] PortPending-Funktionen bleiben gesperrt; Sternchen werden nur an unvollständig portierten Programmen/Unterprogrammen angezeigt.
+- [ ] ATS-EINSTELLUNGEN vollständig als Runtime-Menü integrieren.
+- [ ] Radio-Popups/Sidebars und sämtliche Handler-/Exit-/Restore-Pfade 1:1 angleichen.
+- [ ] Icons und letzte Layoutdetails portieren.
+- [ ] Nutzer-Compile und Live-Gerätetest.
+
+Commits auf dev/first-build-preparation:
+- 45b04a8da24042ad193551985d27be3ae30e48ae – ATS-Menü-Rendering.
+- bded1192416f848bc349ed4c3383953eecd21ecf – ATS-Menü-Navigation und Legacy-Adapter.
+- ec336a74715aa176711dd9e6bd0f6b8bf02fb6f8 – Sternchen auf tatsächlich offene Programm-Portierungen begrenzt.
+
+Quellstände nach den Änderungen:
+- DisplayDriver.cpp: 5d3b4d2543cbfa6243a763e6a1d650e66a0e1ba4
+- ats-mini-os.ino: e543d3c6a09deb6d81aa1956b2b6bf79c72f0383
+
+Keine manuelle Action/Build-Auslösung und kein Flash-/Hardwaretest durch ChatGPT. Ein automatisch durch den Firmware-Push gestarteter Compile-Run wird separat verifiziert; ein erfolgreicher Compile wird erst nach Abschluss gemeldet.
