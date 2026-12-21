@@ -8,7 +8,7 @@
 
 ## Executive summary
 
-The static source audit identified several concrete memory-management risks. The first implementation step, MEM-01, has now narrowed WeatherService's HTTP/JSON object lifetimes into separate request/parse scopes. Each response body is released after deserialization, and the full forecast response is released before daily aggregation. Runtime heap impact remains to be measured on-device. The FTX decoder and its service also hold significant long-lived resources: PSRAM DSP buffers, a 160-entry audio queue, two mutexes and a persistent worker task. AudioCaptureService retains its sampler task even when it has no subscribers. News and Weather each use persistent worker tasks with relatively large requested stack depths.
+The static source audit identified several concrete memory-management risks. The first implementation step, MEM-01, narrowed WeatherService's HTTP/JSON object lifetimes into separate request/parse scopes. Each response body is released after deserialization, and the full forecast response is released before daily aggregation. Runtime heap impact remains to be measured on-device. Subsequent lifecycle work now gives AudioCapture, FTX, News and Weather cooperative worker shutdown paths. The current source-level inventory and framework-task boundaries are recorded in `docs/BACKGROUND_TASK_AUDIT.md`; actual heap and stack effects still require device measurements.
 
 The existing MemoryManager provides useful heap snapshots and allocation tracking, but its tracked-allocation view is not a complete view of system memory. The FTX DSP library allocates directly through `heap_caps_malloc/calloc`; Arduino `String`, ArduinoJson, TLS/HTTP and FreeRTOS queue/task allocations also bypass the wrapper. Stack high-water reporting currently measures the calling task (the main loop during periodic updates), not all worker tasks.
 
@@ -36,11 +36,11 @@ The logo client uses the wrapper for its retained logo buffer. The FTX monitor u
 
 | Component | Requested stack depth | Other long-lived resources | Lifecycle observed |
 |---|---:|---|---|
-| AudioCaptureService | 4096 | Sampler's local sample block and subscriber snapshots | Created once; infinite task. With no subscribers it delays 25 ms but remains allocated. No stop/delete API. |
-| FtxDecoderService | 8192 | Queue depth 160 of `AudioChunk`, engine mutex, result mutex, decoder object | Worker waits forever on queue. `exit()` unsubscribes, resets queue and ends DSP buffers, but does not delete worker, queue or mutexes. |
-| WeatherService | 12288 | HTTP/TLS state, response Strings, ArduinoJson documents | Persistent worker; created only when a valid postal code is configured; infinite loop. |
-| NewsService | 8192 | HTTP/TLS state, feed snapshots and parser Strings | Persistent worker; global worker state; infinite loop. |
-| StationLogoClient lookup | 8192 | Temporary `LookupJob`, response String, retained PSRAM/internal logo copy | Short-lived task self-deletes after lookup; job is deleted at task entry. |
+| AudioCaptureService | 4096 | Sampler's local sample block and subscriber snapshots | Created on first subscriber; after the last subscriber leaves, waits 25 ms, rechecks under the lifecycle mutex and self-deletes. New subscribers can safely start a fresh task. |
+| FtxDecoderService | 16384 | Queue depth 160 of `AudioChunk`, engine/result mutexes, worker-completion semaphore, decoder object and DSP buffers | Cooperative stop request wakes worker; `exit()` waits for worker completion before releasing task, queue, mutexes and semaphore. |
+| WeatherService | 12288 | HTTP/TLS state, response Strings, ArduinoJson documents | Cooperative stop after active network work returns; task self-deletes and is restarted when data services resume. |
+| NewsService | 8192 | HTTP/TLS state, feed snapshots and parser Strings | Cooperative stop before the next refresh/between feed fetches; task self-deletes and is restarted when data services resume. |
+| StationLogoClient lookup | 8192 | Temporary `LookupJob`, response String, retained PSRAM/internal logo copy | One-shot task; performs local lookup and, if Wi-Fi is connected, bounded remote lookup; deletes its job at entry and self-deletes after completion. No persistent worker. |
 | CwDecoderService | none | Decoder object and mutex | No dedicated worker; mutex is retained after initialization; samples arrive through shared AudioCapture task. |
 | FmAudioFftService | none | Fixed sample ring, waterfall and smoothing arrays in global object | No dedicated worker; fixed buffers remain reserved in the global service object. |
 
@@ -130,8 +130,8 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [x] MEM-01: narrow WeatherService response/JSON lifetimes and add stage heap diagnostics; runtime verification pending.
 - [ ] MEM-02: compare ATS Mini Dev FTX allocation/lifecycle implementation first; then expose PSRAM allocation totals if the port does not already provide equivalent accounting.
 - [ ] MEM-05: add per-task stack high-water instrumentation for AudioCapture, FTX, Weather, News and logo lookup.
-- [ ] MEM-03: compare ATS Mini Dev FTX worker/queue/mutex lifecycle before deciding whether Mini_OS should retain or release resources; any shutdown must prove worker completion first.
-- [ ] MEM-04: compare ATS Mini Dev audio capture lifecycle before deciding whether Mini_OS should retain or release its sampler task; any stop/restart must be synchronized.
+- [x] MEM-03: FTX worker/queue/mutex lifecycle now has cooperative stop and completion-gated release; runtime heap/stack verification remains open.
+- [x] MEM-04: AudioCapture sampler now self-stops after the final subscriber leaves, with lifecycle-mutex synchronization; runtime heap/stack verification remains open.
 - [ ] MEM-06/07: measure News TLS/parser and logo temporary-copy peaks; optimize only if measurements show pressure.
 - [ ] Run no build or GitHub Actions from this workflow. User performs manual build/runtime tests and shares logs for verification.
 
@@ -205,3 +205,18 @@ Die Abschnitte MEM-03/MEM-04 oben beschreiben den früheren Mini_OS-Altstand. Na
 - [ ] DNS-/HTTPS-Abbruchlatenz und wiederholte Suspend-/Resume-Races unter realer Netzlast messen.
 
 **Wichtig:** Quellcodeänderung implementiert, aber noch nicht gebaut oder auf Hardware verifiziert. Der frei werdende Speicher ist der jeweilige Taskstack; Framework-/lwIP-/Eventloop-Tasks bleiben davon unberührt.
+
+
+## Aktuelle Hintergrund-Task-Prüfung – ESP-IDF/Arduino-Abgrenzung (2026-12-21)
+
+- [x] Alle aktuellen Anwendungspfade mit FreeRTOS-Task-Erzeugung in den Firmware-Quellen statisch geprüft.
+- [x] AudioCapture, FTX, News und Weather gegen die inzwischen implementierten kooperativen Stop-/Freigabepfade abgeglichen.
+- [x] StationLogo als kurzlebigen Einmal-Task identifiziert; kein dauerhaft residenter Logo-Worker.
+- [x] WebServer, TCP-Remote, mDNS, SNTP und WLAN-Scan als Arduino-/ESP-IDF-Komponenten bzw. synchron aus dem Hauptloop bediente Dienste abgegrenzt.
+- [ ] Laufzeit-Taskliste, Heap/PSRAM und Stack-High-Water-Marks am Gerät messen; statische Stack-Konstanten sind keine Messwerte.
+- [ ] Logo-Lookup-Stack-HWM und maximale Laufzeit bei lokalem Treffer, WLAN-Ausfall und Remote-Treffer erfassen.
+- [ ] Tatsächliche Tasknamen/Stacks der eingesetzten Arduino-ESP32-/ESP-IDF-Version anhand eines Geräte-Task-Snapshots bestätigen.
+
+**Ergebnis:** Aus dieser Bestandsaufnahme ergibt sich derzeit kein sicher begründeter Grund, Framework-/lwIP-/Eventloop-/Wi-Fi-/SNTP-Tasks manuell zu beenden. Keine Änderung an diesen Systemdiensten vorgenommen. Sie werden ausschließlich über die vorgesehenen Arduino-/ESP-IDF-APIs bzw. den vorhandenen WLAN-Lifecycle gesteuert.
+
+**Verweis:** Vollständige Komponentenabgrenzung und Begründung siehe `docs/BACKGROUND_TASK_AUDIT.md`. Keine Builds, GitHub Actions, Flashvorgänge oder Hardwaretests gestartet.
