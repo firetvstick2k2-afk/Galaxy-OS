@@ -314,7 +314,7 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 
 - [x] Schneller und stabiler Start auf dem ATS Mini wurde vom Nutzer bestätigt.
 - [ ] Bootlogo wirkt auf dem Panel stark verfälscht (Farben/Details); RGB565-Quelle, Byte-Reihenfolge, Panel-Farbformat und Bildskalierung prüfen.
-- [ ] Encoder-Klick reagiert teils verzögert bzw. benötigt gelegentlich einen zweiten Druck; Event-Erzeugung, Entprellung und Menüübergänge prüfen.
+- [ ] Encoder-Reaktion vorerst beobachten; Nutzer vermutet Hintergrundinitialisierung/Ladevorgänge. Keine Codeänderung oder aktive Fehlersuche, bis das Verhalten nach längerer Laufzeit erneut bewertet wird.
 - [ ] Quickmenü flackert deutlich; Redraw-/Sprite-Pfad und unnötige Vollbild-Neuzeichnungen untersuchen.
 - [ ] FT8-Menü hatte doppelte Engine-Auswahl; EmberWave war irreführend als Experimental bezeichnet und hatte abweichend kleine Typografie.
 - [ ] Decoder-Start/Status und tatsächliche Laufzeit auf Hardware prüfen.
@@ -343,7 +343,7 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 ### Noch offene gemeinsame UI-Arbeit
 
 - [ ] Quickmenü-Flackern beseitigen; Redraw nur bei tatsächlichen Zustandsänderungen, Sprite-/Overlay-Lifecycle prüfen.
-- [ ] Encoder-Klicklatenz und Doppelklick-Bedarf anhand Event-Logs analysieren.
+- [ ] Encoder-Reaktion nur erneut untersuchen, falls das Verhalten nach abgeschlossener Hintergrundinitialisierung weiterhin auffällt.
 - [ ] Einheitliche kompakte Typografie für alle Menüseiten und Decoder; EmberWave an FT8-Original angleichen.
 - [ ] Deutsche Umlaute in sämtlichen Menüs/Fußzeilen prüfen; Font-Glyph-Abdeckung und UTF-8/Source-Encoding verifizieren.
 - [ ] Alle einfachen Einstellungen (z. B. Helligkeit, Bandbreite, Modulation) auf ATS-typische kleine Pop-ups ohne unnötige Untermenüs überprüfen.
@@ -352,3 +352,18 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [ ] Bootlogo-Farbproblem untersuchen, ohne die bestätigte schnelle Bootsequenz zu beeinträchtigen.
 
 Scope: Änderungen ausschließlich auf dev/first-build-preparation. main bleibt unangetastet. ATS Mini Dev bleibt Referenz und wird nicht verändert. Build- und Hardwarewirkung der neuen Commits sind noch nicht bestätigt.
+
+
+### Zweiter UI-Feinschliff (22.12.2026)
+
+- [x] Normale Menüeinträge verwenden nun kompakte FreeSans-Bold-9pt statt der überdimensionierten Orbitron-24-Schrift; die Bandauswahl behält den großen Bandnamen als bewusste Ausnahme.
+- [x] Decoder-Menü: Überschrift kompakt, Zeilen/Nummern/Zähler in Font0, Fußzeilen standardmäßig deutsch und kurz (DREHEN: WÄHLEN / KLICK: ÖFFNEN).
+- [x] Encoder-Latenz/Doppelklick aus dem aktiven Fixumfang herausgenommen; nur beobachten, da Hintergrundinitialisierung als mögliche Ursache vermutet wird.
+- [ ] Quickmenü-Flackern gezielt beheben; Rendering-Pfad noch nicht geändert, da Overlay derzeit nach dem Radio-Layout direkt auf das physische Display gezeichnet wird und der Sprite-/Refresh-Ablauf weiter geprüft werden muss.
+- [ ] Deutsche Umlaute auf dem echten Panel verifizieren; Decoder-Fußzeilen verwenden UTF-8-Strings und FreeSans/Font0, aber die Glyphendarstellung ist noch nicht hardwarebestätigt.
+- [ ] EmberWave-Fenster und weitere Decoder-Seiten auf dieselbe kompakte Typografie umstellen; der Decoder-Menü-Adapter ist angepasst, die laufende FT8-Oberfläche noch nicht vollständig.
+- [ ] Bootlogo-Farbproblem untersuchen (RGB565 Byte-/Farbformat), ohne die Bootsequenz zu verändern.
+
+Commits:
+- [x] 3996fffa9966ae7d7671486fd8bc9166e21472fe – fix(ui): reduce ordinary menu typography while keeping band names prominent.
+- [x] c19d41a2ecd9da1a197105d59953f0da3f8e5c14 – fix(decoder-ui): compact typography and localize encoder hints.
