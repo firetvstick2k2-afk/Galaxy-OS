@@ -91,3 +91,19 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 - [ ] Weather-Response-Erfassung mit harter Grenze für bekannte und unbekannte Länge planen und implementieren.
 - [ ] Weather-Task-Stack-HWM nach TLS/HTTP/JSON-Phasen ergänzen.
 - [ ] Compile- und Hardwaremessungen nach Umsetzung.
+
+
+## MEM-09 – Weather HTTP-Body-Grenze: Mini_OS gezielt verbessert (2026-12-21)
+
+- ATS und der vorherige Mini_OS-Stand nutzten `HTTPClient::getString()`; damit wurde die vollständige Antwort vor der tatsächlichen Bodygrößenprüfung gepuffert.
+- Der ESP32 Arduino Core 3.3.12 stellt `HTTPClient::writeToStream(Stream*)` bereit. Die geprüfte Implementierung verarbeitet Identity- und Chunked-Transfer-Encoding.
+- Mini_OS verwendet nun einen eigenen `BoundedStringStream`, der keine Daten annimmt, sobald die resultierende Body-Länge 65.535 Byte überschreiten würde.
+- Die String-Kapazität wird innerhalb desselben Limits gehalten. Bekannte zu große Content-Length wird vorab abgelehnt; unbekannte und Chunked-Längen werden beim Stream-Schreiben begrenzt.
+- Bei Überschreitung wird der Transfer als Short-Write abgebrochen und der Teilbody verworfen.
+- Mini_OS behält weiterhin sein phasenweises HTTP-/JSON-Lebensdauermodell und die JSON-Filter. Weather-Stack-HWM wird nun an den vorhandenen Heap-Messpunkten im Worker-Kontext mit erfasst.
+
+**Entscheidung:** Diese Verbesserung ist eine gezielte Mini_OS-Erweiterung gegenüber dem geprüften ATS-Pfad. Keine ATS-Änderung und keine Decoder-/AudioCapture-Änderung.
+- [x] Core-API 3.3.12 und Implementierung geprüft.
+- [x] Begrenzten Response-Sink integriert.
+- [x] Weather-Stack-HWM zu Phasenlogs ergänzt.
+- [ ] Compile- und Hardwareverifikation.
