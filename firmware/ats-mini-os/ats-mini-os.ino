@@ -29,6 +29,7 @@
 #include "src/storage/FileManager.h"
 #include "src/settings/SettingsStore.h"
 #include "src/menus/MenuSSB.h"
+#include "src/menus/MenuModelCatalog.h"
 #include "src/tuner/SsbPatchManager.h"
 #include "src/audio/AudioCaptureService.h"
 #include "src/cw/CwDecoderService.h"
@@ -1076,7 +1077,17 @@ void loop() {
             const uint8_t selectedMainItem = menuSelection;
             const uint8_t targetPage = targetPages[selectedMainItem];
             if (selectedMainItem == 0) {
-              closeMenuToRadio("main menu back");
+              const MiniOsMenu::MenuEntryDefinition* backEntry =
+                MiniOsMenu::findMenuEntry(
+                  MiniOsMenu::MenuId::Main,
+                  MiniOsMenu::MenuEntryId::MainBack);
+              if (backEntry && MiniOsMenu::isMenuEntryRoutable(*backEntry) &&
+                  backEntry->kind == MiniOsMenu::MenuEntryKind::Back &&
+                  backEntry->command == MiniOsMenu::CommandId::Back) {
+                closeMenuToRadio("main menu back (typed adapter)");
+              } else {
+                Serial.println("[MENU][ADAPTER] MainBack lookup/validation failed; legacy state left unchanged");
+              }
             } else if (targetPage == 255) {
               Serial.printf("[MENU] '%u' is not implemented yet\n",
                 static_cast<unsigned>(selectedMainItem));
