@@ -253,3 +253,61 @@ Builder-config findings:
 - [ ] Confirm whether the Arduino package's selected OSPI/QSPI prebuilt variants carry any generated configuration differences beyond the PSRAM mode.
 
 **Interpretation:** this is a correction to the earlier generic stack estimate, not evidence that a worker is leaking. The Wi-Fi/lwIP PSRAM allocation preference is relevant to future heap/PSRAM measurements; it does not prove that every Wi-Fi/lwIP allocation lands in PSRAM.
+
+
+## Additional ESP-IDF / FreeRTOS system workers
+
+Sources inspected against ESP-IDF v5.5:
+- `components/esp_system/esp_ipc.c`
+- `components/freertos/FreeRTOS-Kernel-SMP/tasks.c`
+- `components/freertos/FreeRTOS-Kernel-SMP/timers.c`
+- `components/freertos/config/include/freertos/FreeRTOSConfig.h`
+- `components/freertos/FreeRTOS-Kernel-SMP/portable/xtensa/include/freertos/portmacro.h`
+- `components/esp_timer/src/esp_timer.c`
+- `components/esp_timer/Kconfig`
+- `components/freertos/Kconfig`
+
+### IPC workers
+
+- [x] `esp_ipc_init()` is a static constructor in `esp_ipc.c`; it creates one pinned `ipcX` task for each configured core before normal application execution.
+- [x] On the dual-core ESP32-S3 configuration, this means `ipc0` and `ipc1`.
+- [x] Both workers wait indefinitely on task notifications and remain resident to service inter-processor calls.
+- [x] Builder common config sets `CONFIG_ESP_IPC_TASK_STACK_SIZE=2048`; compiler optimization is Size, so the IPC source selects exactly that stack size (the +256-byte debug/no-optimization branch does not apply).
+- [x] The IPC mutex and acknowledgement semaphores use static storage in this source.
+- [x] These are persistent system tasks, not WLAN-owned workers; WLAN OFF does not remove their role.
+
+### Idle workers
+
+- [x] FreeRTOS SMP creates one idle task per core at scheduler start; the second core receives a passive idle task.
+- [x] Builder common config sets `CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1024`.
+- [x] ESP32 Xtensa FreeRTOS defines `StackType_t` as `uint8_t`; therefore these stack depths are byte counts in this port.
+- [x] The two idle tasks are permanent scheduler infrastructure and must be included in the baseline task count.
+
+### FreeRTOS software timer worker
+
+- [x] ESP-IDF Kconfig defaults `CONFIG_FREERTOS_USE_TIMERS` to enabled; FreeRTOSConfig maps it to `configUSE_TIMERS`.
+- [x] The ESP32-S3 builder config sets `CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=3120`; with the Xtensa `StackType_t=uint8_t`, this is a 3120-byte stack.
+- [x] FreeRTOS creates the `Tmr Svc` task during scheduler startup if the timer implementation's `xTimerCreateTimerTask()` is linked.
+- [x] ESP-IDF Kconfig notes that this implementation is normally linked when software-timer APIs are used; with trace facility plus event groups there are special cases that can also pull it in. Mini_OS's Arduino NetworkEvents path uses event groups, and the builder config enables trace facility.
+- [ ] Confirm from the exact final link map or runtime task list whether `Tmr Svc` is present in the Mini_OS firmware; treat it as likely/conditional until verified.
+
+### ESP Timer worker
+
+- [x] Builder common config sets `CONFIG_ESP_TIMER_TASK_STACK_SIZE=8192`.
+- [x] ESP-IDF adds `TASK_EXTRA_STACK_SIZE` to the timer task stack; with Newlib non-Nano configuration this is expected to be 512 bytes, giving 8704 bytes.
+- [x] `esp_timer_init()` creates the `esp_timer` task, and the system-init registration is automatically linked when another component references ESP Timer APIs.
+- [x] ESP Timer task is not identical to the FreeRTOS `Tmr Svc` task; both may coexist.
+- [ ] Audit whether any Mini_OS or linked vendor/core component references ESP Timer APIs and therefore pulls in `esp_timer_init_os`; until then classify the 8704-byte worker as conditional, not guaranteed.
+
+### Task inventory impact
+
+The persistent system baseline is larger than the three WLAN-related tasks alone:
+- [x] Two idle tasks: 1024 bytes each.
+- [x] Two IPC tasks: 2048 bytes each.
+- [x] ESP-IDF `sys_evt`: expected 2560 bytes based on builder override plus task-extra stack, pending generated-sdkconfig verification.
+- [x] lwIP TCP/IP: expected 4608 bytes based on builder override plus task-extra stack, pending generated-sdkconfig verification.
+- [x] Arduino `arduino_events`: 4096-byte Arduino core default, absent a project override.
+- [ ] FreeRTOS `Tmr Svc`: 3120 bytes if linked/created.
+- [ ] ESP Timer `esp_timer`: 8704 bytes if ESP Timer API use pulls in initialization.
+
+**Important:** stack reservation values are not equivalent to current stack usage. Later instrumentation must record each task's stack high-water mark and free internal heap/PSRAM separately. Do not sum conditional tasks into a claimed runtime baseline until verified from the actual firmware/task list.
