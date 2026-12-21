@@ -197,12 +197,16 @@ void WeatherService::publish(const Snapshot& value) {
   portENTER_CRITICAL(&snapshotMux_); snapshot_ = value; portEXIT_CRITICAL(&snapshotMux_);
 }
 void WeatherService::requestRefresh() { refreshRequested_ = true; }
-void WeatherService::stop() {
+void WeatherService::requestStop() {
   if (!taskHandle_) return;
   wifiConnected_ = false;
   refreshRequested_ = false;
   stopRequested_ = true;
-  BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested; waiting for worker completion");
+  BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested");
+}
+void WeatherService::waitForStop() {
+  if (!taskHandle_) return;
+  BootDiagnostics::write("[WEATHER][TASK] waiting for worker completion");
   if (!workerStopped_ || xSemaphoreTake(workerStopped_, portMAX_DELAY) != pdTRUE) {
     BootDiagnostics::write("[WEATHER][TASK] completion wait failed; keeping worker state intact");
     return;
@@ -216,6 +220,10 @@ void WeatherService::stop() {
   current.stale = true;
   publish(current);
   BootDiagnostics::write("[WEATHER][TASK] worker completion confirmed");
+}
+void WeatherService::stop() {
+  requestStop();
+  waitForStop();
 }
 void WeatherService::update(bool wifiConnected) {
   static bool lastReported = false;
