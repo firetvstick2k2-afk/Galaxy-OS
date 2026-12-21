@@ -1030,3 +1030,25 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 **Folge:** Der frühere P0-Blocker „fehlende Definitionen“ ist nicht mehr offen. P0 bleibt nur hinsichtlich des Build-Include-/Generierungswegs und der Referenzvalidierung teilweise offen. Die Adapterimplementierung bleibt bis zum Abschluss der Command-Matrix gesperrt.
 
 **Sicherheitsentscheidung:** ATS-Repository wurde ausschließlich gelesen. Mini_OS-Code wurde in diesem Schritt nicht geändert. Keine GitHub Actions, Builds, Tests, Flash- oder Hardwaretests gestartet.
+
+## 14.8 ATS-Radio-Menüimplementierungen gefunden – Sprachquellen
+
+**Prüfstand:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, Commit `f018c5181657a5199d897a88bc505a9ba48509d3`.
+
+Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen Definitionen befinden sich nicht in den bereits geprüften `Menu.h`, `ats-mini.ino` oder `Draw.cpp`, sondern in den versionierten Sprachquellen `ats-mini/Menu_english.cpp.src`, `ats-mini/Menu_german.cpp.src` und `ats-mini/Menu_italian.cpp.src`. Diese Dateien enthalten neben lokalisierten Menütexten auch die ausführbaren Menü- und Radio-Handler.
+
+- [x] `Menu_english.cpp.src` vollständig abgerufen; Blob-SHA `e45256e97c9182e5d2899d4842afa5e8e81ab2d3`.
+- [x] `Menu_german.cpp.src` vollständig abgerufen; Blob-SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- [x] `Menu_italian.cpp.src` vollständig abgerufen; Blob-SHA `949ace8eb768bb02d5ecdb0442245aa5f7977724`.
+- [x] Die drei Dateien enthalten u. a. `doSideBar()` (ab Zeile 1216), `clickHandler()` (ab Zeile 1263) und `drawRadioMenuPopup()` (ab Zeile 2624); diese Funktionen sind im Sprachquelltext tatsächlich definiert.
+- [x] ATS-Radio-Handler und grundlegende Menüaufrufe gefunden: u. a. `doMode`, `doStep`, `doAgc`, `doBandwidth`, `doVolume`, `doBfo`, `doSoftMute`, `doBand`, `doAvc`, `doMemory`, `doSquelch`, `clickSeek`, `clickScan`, `clickVfo`, `clickMenu`.
+- [x] `clickMenu()` ordnet Radio-Menüpunkte den `CMD_*`-Zuständen zu; die IDs sind weiterhin Commands/Zustandswerte, keine Mini_OS-Seitenindizes.
+- [x] Programme-/Decoder-/RF-Monitor-Untermenüs sind in denselben Quellen enthalten.
+- [x] `Draw.cpp` ruft `drawRadioMenuPopup(currentCmd)` auf; die zugehörige Definition steht im Sprachquelltext.
+- [ ] Vollständige Radio-Parameter-, Encoder- und Short-/Long-Press-Matrix aus Handlern und Popup-Renderer abschnittsweise erstellen.
+- [ ] Deutsche Menüquelle als primäre Lesereferenz für die ATS-Bediensemantik verwenden; englische/italienische Variante nur bei unklaren oder abweichenden Handlerdetails vergleichen.
+- [ ] Prüfen, wie die `.cpp.src`-Dateien im Buildsystem in die tatsächlich kompilierte Firmware eingebunden werden. Keine Build-Aktion ausführen.
+
+**Folge:** Der frühere P0-Blocker „fehlende Definitionen“ ist nicht mehr offen. P0 bleibt nur hinsichtlich des Build-Include-/Generierungswegs und der Referenzvalidierung teilweise offen. Die Adapterimplementierung bleibt bis zum Abschluss der Command-Matrix gesperrt.
+
+**Sicherheitsentscheidung:** ATS-Repository wurde ausschließlich gelesen. Mini_OS-Code wurde in diesem Schritt nicht geändert. Keine GitHub Actions, Builds, Tests, Flash- oder Hardwaretests gestartet.
