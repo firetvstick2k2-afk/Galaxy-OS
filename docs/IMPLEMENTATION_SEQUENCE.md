@@ -456,3 +456,9 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Tatsächliche Funktionsdefinition und Implementierungsdatei weiter lokalisieren; in den bisher untersuchten Kandidaten nicht gefunden.
 - [ ] Keine Übernahme oder Nachbildung vornehmen, bevor die konkrete Funktion und ihre Seiteneffekte belegt sind.
 
+
+
+## Phase 1 – FTX-DSP-Unterbibliothek
+
+- [x] Eingebettete FT8/FT4-DSP-C-Dateien zusätzlich auf Task-/Timer-/Interrupt-APIs geprüft; keine zusätzlichen Worker- oder Timerstarts gefunden.
+- [x] Speicherbedarf und Pufferlebensdauer bleiben im FTX-Service-/Monitor-Lifecycle-Audit.
