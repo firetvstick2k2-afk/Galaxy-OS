@@ -251,3 +251,16 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 **Nächster Implementierungsschritt (noch nicht freigegeben):** Zunächst reine symbolische Menü-/Command-Definitionen einführen, ohne das aktuelle Laufzeitverhalten zu verändern. Erst danach Controller/Router anschließen.
 
 **Arbeitsgrenze:** Dokumentation und statische Quellprüfung; keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
+
+
+## Sechste Inventurphase – ATS Settings und Renderertypen (2026-12-21)
+
+- [x] ATS Settings-Liste (22 Einträge) und Dispatchzuordnung ergänzt.
+- [x] Historischen Settings-Indexversatz sowie direkte EiBi-/Diagnose-Log-Aktionen dokumentiert.
+- [x] ATS Fullscreen-, Sidebar-, Parameter-Popup- und Programmrenderer voneinander abgegrenzt.
+- [x] Unterschiede zum aktuellen Mini_OS-Renderer festgehalten.
+- [x] Iconheader mit 17 Slots/Mapping-Arrays geprüft; tatsächliche Nutzung in weiteren ATS-Dateien bleibt offen.
+- [ ] Iconheader-Verwendung im restlichen ATS-Quellbaum abschließend prüfen.
+- [ ] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
+- [ ] Nach Abschluss dieser beiden Punkte Spezifikation final reviewen; danach erst Codeänderungen.
+
