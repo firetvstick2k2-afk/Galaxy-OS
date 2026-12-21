@@ -1194,3 +1194,11 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] SCAN verwendet 256 Punkte und 10-ms-Polling; Tune-Complete-Fallback nach 350 ms.
 - [x] Detaillierte Belege: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 10.
 - [ ] Memory-Speicher-/Löschpfad und VFO-Persistenz noch prüfen.
+
+## 14.13 VFO-/Memory-Persistenz geprüft
+
+- [x] VFO A/B speichert beide Slots plus aktiven Slot persistent im bands-Namespace.
+- [x] Memory-Slots liegen im RAM und besitzen einen separaten SAVE_MEMORIES-Preferences-Pfad.
+- [ ] clickMemory() ruft setMemory() auf, fordert im sichtbaren Menüpfad aber kein SAVE_MEMORIES an. Klären, ob weiterer Hintergrundpfad speichert oder ein ATS-Referenzfehler vorliegt.
+- [x] Details: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 11.
+- [ ] Mini_OS-Memory-UX erst nach geklärter Persistenzsemantik festlegen.
