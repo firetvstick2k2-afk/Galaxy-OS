@@ -338,3 +338,23 @@ Der Aufruf von `esp_timer_get_time()` in `AudioCaptureService.cpp` belegt eine d
 - [ ] Laufzeit-Taskliste/Linkmap später durch den Nutzer-Build oder Hardwaremessung ergänzen; keine Task-Präsenz allein aus einem API-Namen ableiten.
 
 **Einordnung:** Die Suche bestätigt vorhandene Taskstarts in News, Weather, AudioCapture und StationLogoClient sowie GPIO-Interrupts am Encoder. Sie liefert noch keinen Nachweis für eine zusätzliche ESP-Timer-Callback-Task. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Präzisierung – ESP Timer Zeitabfrage gegenüber Callback-Worker (ESP-IDF v5.5) (2026-12-21)
+
+**Quellprüfung:** Espressif ESP-IDF Tag `v5.5`, nicht `master`.
+
+- [x] `components/esp_timer/src/esp_timer_impl_systimer.c` geprüft: `esp_timer_get_time()` ist dort ein Alias auf `esp_timer_impl_get_time()`, das direkt den SYSTIMER-Zähler liest und in Mikrosekunden umrechnet.
+- [x] `components/esp_timer/src/esp_timer.c` geprüft: Der separate Task `esp_timer` wird in `init_timer_task()` mit `xTaskCreatePinnedToCore()` angelegt; dies geschieht im vollständigen Initialisierungspfad `esp_timer_init()`.
+- [x] `esp_timer_init_os` als Systeminitialisierungsfunktion der Stufe SECONDARY identifiziert. Der Quellkommentar erklärt, dass der Linker diese Initialisierung einbeziehen kann, wenn andere Komponenten ESP-Timer-APIs verwenden.
+- [x] ESP-IDF Startup-Code geprüft: Systeminitialisierungsfunktionen werden aus den vom Linker gesammelten Init-Tabellen ausgeführt.
+- [x] Frühere Formulierung präzisiert: Der einzelne Aufruf von `esp_timer_get_time()` in Mini_OS `AudioCaptureService.cpp` ist **kein Beleg**, dass der separate Callback-Dispatch-Task `esp_timer` existiert. Die Zeitabfrage nutzt den SYSTIMER-Zähler; der Task gehört zum separaten vollständigen Init-Pfad.
+- [ ] Endgültig anhand der exakten Arduino-ESP32-3.3.12-Paket-Linkstruktur bzw. einer Nutzer-Linkmap bestätigen, ob das Objekt mit `esp_timer_init_os` im konkreten Mini_OS-Firmwareimage enthalten ist und ob `esp_timer_init()` tatsächlich ausgeführt wird.
+- [ ] Erst nach diesem Nachweis den bedingten 8704-Byte-Stack des `esp_timer`-Tasks in eine tatsächliche Task-Baseline aufnehmen.
+
+**Quellenstände:**
+- `esp_timer.c`: ESP-IDF `v5.5`, insbesondere `init_timer_task()`, `esp_timer_init()` und `esp_timer_init_os`.
+- `esp_timer_impl_systimer.c`: ESP-IDF `v5.5`, Implementierung/Alias von `esp_timer_get_time()`.
+- `components/esp_system/startup.c`: ESP-IDF `v5.5`, Ausführung der gesammelten Systeminitialisierungsfunktionen.
+
+**Status:** Statische Quellcodeanalyse. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
