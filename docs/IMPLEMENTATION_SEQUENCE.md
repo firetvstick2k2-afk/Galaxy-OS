@@ -473,3 +473,16 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Quellbaum-Vollständigkeit nicht mit Compile-/Link-/Runtime-Vollständigkeit verwechseln; bedingte Pfade und externe Abhängigkeiten separat abschließen.
 
 **Dokumentationsänderung:** `docs/SOURCE_TREE_INVENTORY.md` neu erstellt; `docs/PHASE1_HANDOVER.md` und dieses Dokument aktualisiert. Nur Markdown-Dateien geändert; kein Build, keine Actions, kein Flash.
+
+
+## Phase 1 – Buildprofil-Abgleich und VFO-Referenzsuche (2026-12-21)
+
+- [x] Manifest-/Workflow-Abweichung erkannt und in `docs/DEPENDENCY_AUDIT.md` festgehalten: `sketch.yaml` enthält `FlashSize=8M`, der manuelle Workflow übergibt `FlashSize=16M`.
+- [x] Firmware-README so präzisiert, dass es die Abweichung nicht mehr als einheitliches 8-MB-Workflowprofil darstellt.
+- [ ] Zielwert erst nach belastbarem Hardware-/Bootmanager-Abgleich festlegen; bis dahin keine Konfigurationsangleichung und kein Build.
+- [x] ATS Mini Dev-Branch `development` rekursiv gelesen (`truncated=false)); Aufruf und Deklaration von `initVfo()` bestätigt.
+- [ ] ATS-Implementierung von `initVfo()` vollständig lokalisieren und Seiteneffekte vor einer möglichen Übernahme dokumentieren.
+- [ ] Exakte SI4735-/LovyanGFX-Revisionen für reproduzierbare Konstruktoranalyse festlegen; aktueller Mini_OS-Workflow verwendet unpinned Git-Installationen.
+- [ ] Effektive sdkconfig-/Linkmap- und Laufzeit-Taskdaten bleiben ohne autorisierten Build bzw. Hardwaremessung offen.
+
+**Status:** Dokumentations- und Quellcodeprüfung; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
