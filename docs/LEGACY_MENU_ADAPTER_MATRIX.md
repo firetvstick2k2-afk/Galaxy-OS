@@ -813,3 +813,18 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Quelle:** `DisplayDriver.cpp` Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`.
 
+## Ergänzung 2026-12-21: Vollständiges Command-Mapping und Pilot
+
+- [x] Alle ATS-Hauptmenü-Commands gegen Legacy-Seiten geprüft.
+- [x] Programme-/Decoder-/RF-Monitor-Befehle geprüft.
+- [x] Layout- und Settings-Befehle geprüft.
+- [x] Dynamische/zusammengelegte Legacy-Seiten 11 und 25 als Mehrfachzuständigkeiten markiert.
+- [x] Spezialseiten 18–28, 30+ und 41–45 erfasst.
+- [x] Nicht gleichwertige Funktionspaare ausdrücklich getrennt (u. a. AVC/Auto-Volume, EiBi-Download/EiBi ON AIR, Keypad/Frequency Line, Scanner/Spektrum).
+- [x] Pilot ausgewählt: `MainBack` → `Back` → `closeMenuToRadio()`.
+- [ ] Menü-Katalog und ID-Lookup implementieren.
+- [ ] Pilot-Dispatcher implementieren und Statuswerte definieren.
+- [ ] Legacy-Rendering parallel erhalten.
+
+**Wichtig:** Das ausführliche Tabellenmapping und die Begründungen stehen in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3. Ein als `Implemented` deklarierter Eintrag gilt erst dann als runtime-verfügbar, wenn die konkrete Command-/Entry-ID auf einen semantisch passenden Handler abgebildet wurde.
+
