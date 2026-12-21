@@ -637,3 +637,36 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Runtime high-water values, task lifecycle behavior and actual heap/stack savings still require later hardware measurement.
 
 Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
+
+
+## 15. Startup-/Global-Ressourcen – statischer Abschluss für Baseline-Hardwaretest (2026-12-21)
+
+- [x] Hauptsketch und globale Service-Instanzen erneut geprüft.
+- [x] Setup-Reihenfolge und Speicherdiagnose-Messpunkte geprüft: STORAGE_AND_SETTINGS_READY, DISPLAY_INIT_DONE, RADIO_INIT_DONE, WIFI_INIT_DONE und setup complete.
+- [x] WifiClient::begin() bestätigt als Konfigurations-/Verdrahtungsschritt mit started_ = false; WLAN/AP/WebServer/mDNS werden erst über ensureStarted() aktiviert.
+- [x] ClockService startet SNTP erst bei WLAN-Verfügbarkeit; EiBi lädt nicht automatisch herunter.
+- [x] FileManager-Eintragstabelle wird nur beim Öffnen allokiert und beim Verlassen freigegeben.
+- [x] Restliche feste globale Puffer bewertet; vor dem ersten Gerätetest keine weitere risikoarme, belegte Lazy-Allokation gefunden.
+- [x] Keine Quellcodeänderung aus diesem Audit-Batch.
+
+### Bewusst resident belassene Speicherbereiche
+
+- FmAudioFftService: 512-Sample-Ring, 64×64-Waterfall und 64 geglättete Bins. Das ist Feature-Zustand im zeitkritischen FFT-Pfad; keine Änderung ohne separates Performance-/Lifecycle-Konzept.
+- DisplayDriver: zusätzlicher 64×64 FFT-Renderpuffer und LovyanGFX-Geräte-/Sprite-Zustand. Eine Umstellung könnte Renderlatenz oder Speicherfragmentierung beeinflussen.
+- FtxUiState/Decoderobjekte bleiben im eingefrorenen Decoder-Scope.
+- Netzwerk-/Remote-/EiBi-Objekte halten begrenzte feste Status-/Zeilenpuffer. Die teuren Netzwerkdienste selbst sind bereits bedarfsabhängig; kein hinreichender Befund für dynamische Neuinstanziierung.
+- Kernobjekte für Radio, Display, Eingabe und UI bleiben resident.
+
+### Hardwaretest-Freigabe – nur Baseline
+
+- [x] Der erfolgreiche Run #148 bleibt der Compile-Nachweis für den aktuellen Code-Stand; er ist kein Runtime-Nachweis.
+- [x] Der statische Startup-Review ist ausreichend, um einen risikoarmen Kaltstart-/Idle-Basistest freizugeben.
+- [ ] Kaltstart-Serienlog mit Reset-Grund und allen MEM-Stufen erfassen.
+- [ ] Nach 30–60 Sekunden Idle freien Heap, größten freien Block und Minimum-Free erfassen.
+- [ ] Unerwartete Resets, Watchdog-Meldungen und Radio-/Display-Fehler prüfen.
+- [ ] WLAN-Deferred-Verhalten im Log bestätigen.
+- [ ] Nach Baseline-Ergebnis die nächste Teststufe (WLAN, Suspend/Resume, dann gezielte Funktionslast) festlegen.
+
+Interpretation: MEM SYSTEM liefert reale Heap-Capability-Messungen des Systems. MEM TRACKED bleibt eine Teilmenge und darf nicht als vollständiger RAM-Verbrauch gelesen werden. Stack-HWM-Werte sind nur dann aussagekräftig für einen Worker, wenn sie im Kontext dieses Workers gemessen wurden.
+
+Die offenen Messungen zu Stack-HWM, HTTP/TLS-Peaks, Worker-Stop-Latenz, FTX/Audio und tatsächlicher Framework-Taskliste bleiben offen. Decoder-/Audio-/DSP-/FFT-/Waterfall-Code bleibt unangetastet.
