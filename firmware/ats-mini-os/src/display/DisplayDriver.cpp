@@ -866,7 +866,8 @@ void drawLegacyCWPage(Canvas& c,const RadioSnapshot& state,bool blocked,const ch
 
 template <typename Canvas>
 void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection,
-                        FtxDecoderService* service, bool wifiOff, bool utcSynced) {
+                        FtxDecoderService* service, bool wifiOff, bool utcSynced,
+                        const FtxUiState* uiState) {
   constexpr uint16_t navy=0x0008, blueA=0x0359, blueB=0x047D;
   const FtxMode selectedMode = selection == 2 ? FtxMode::FT4 : FtxMode::FT8;
   const FtxEngine selectedEngine = selection == 1 ? FtxEngine::Experimental : FtxEngine::Original;
@@ -925,12 +926,14 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
 
   FtxDecodedMessage messages[FtxDecoderService::kResultCapacity]{};
   const size_t count=service->copyResults(messages,FtxDecoderService::kResultCapacity);
+  const size_t scrollStart = uiState && !uiState->autoScroll
+    ? (uiState->messageScrollOffset < count ? uiState->messageScrollOffset : 0) : 0;
   const uint16_t rowColors[4]={blueA,blueB,blueA,blueB};
   for(size_t row=0;row<4;++row) {
     const int y=50+static_cast<int>(row)*27;
     c.fillRect(8,y,304,24,rowColors[row]);
     char line[FTX_MAX_MESSAGE_LENGTH+1]={0};
-    if(row<count) strncpy(line,messages[row].text,sizeof(line)-1);
+    if(scrollStart+row<count) strncpy(line,messages[scrollStart+row].text,sizeof(line)-1);
     else if(!count && row==0) snprintf(line,sizeof(line),"WAITING FOR FT8/FT4 DECODES...");
     if(line[0]) {
       c.setTextDatum(ML_DATUM);
@@ -958,7 +961,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
 
 template <typename Canvas>
 void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* service,
-                          bool wifiOff, bool utcSynced) {
+                          bool wifiOff, bool utcSynced, const FtxUiState* uiState) {
   static const char* const labels[] = {
     "FT8 - ORIGINAL ENGINE",
     "FT8 - EXPERIMENTAL",
@@ -970,6 +973,8 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
     snprintf(status, sizeof(status), "RUNNING: %s / %s",
       service->mode() == FtxMode::FT4 ? "FT4" : "FT8",
       service->engine() == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL");
+  } else if (selection == 0 && uiState && uiState->offlineSync) {
+    strncpy(status, "OFFLINE SIGNAL SYNC ENABLED", sizeof(status)-1);
   } else if (!wifiOff) {
     strncpy(status, "TURN WIFI / ACCESS POINT OFF", sizeof(status)-1);
   } else if (!utcSynced) {
@@ -982,13 +987,14 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
 }
 template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
-                       bool wifiOff, bool utcSynced, uint8_t viewSelection) {
+                       bool wifiOff, bool utcSynced, uint8_t viewSelection,
+                       const FtxUiState* uiState) {
   if (!service || !service->active() || viewSelection == 0) {
     const uint8_t selection = service && service->active()
       ? (service->mode() == FtxMode::FT4 ? 2 :
          service->engine() == FtxEngine::Experimental ? 1 : 0)
       : 0;
-    drawFtxDecoderPage(c, state, selection, service, wifiOff, utcSynced);
+    drawFtxDecoderPage(c, state, selection, service, wifiOff, utcSynced, uiState);
     c.fillRect(8,156,304,14,0x0008);
     c.setTextDatum(MC_DATUM);
     c.setFont(&lgfx::fonts::Font0);
@@ -998,12 +1004,106 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
     return;
   }
   static AmberwaveFtxPresentation presentation;
-  if (!presentation.capture(*service, gAmberwaveFtxSnapshot)) {
+  if (!presentation.capture(*service, gAmberwaveFtxSnapshot, uiState ? uiState->qthLocator : nullptr)) {
     drawFtxDecoderPage(c, state, 0, service, wifiOff, utcSynced);
     return;
   }
   amberwaveFtxLayoutSetView(static_cast<AmberwaveFtxView>(viewSelection - 1));
   drawAmberwaveFtxLayout(c, gAmberwaveFtxSnapshot, state.frequencyKHz);
+}
+
+
+template <typename Canvas>
+void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
+  static const char* const labels[] = {
+    "ENGINE / MODE", "FT8 FREQUENCIES", "FT4 FREQUENCIES",
+    "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
+    "AUTO-SCROLL", "CLEAR STATIONS", "LOGGING",
+    "NEXT VIEW", "BACK", "EXIT FT8"
+  };
+  char volume[8];
+  snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
+  const char* values[] = {
+    nullptr, nullptr, nullptr,
+    uiState && uiState->offlineSync ? "ON" : "OFF",
+    volume,
+    uiState ? uiState->qthLocator : "JO31TV",
+    uiState && uiState->autoScroll ? "ON" : "OFF",
+    nullptr,
+    uiState && uiState->logging ? "ON" : "OFF",
+    nullptr, nullptr, nullptr
+  };
+  DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 12,
+    uiState ? uiState->actionSelection : 0,
+    "ROTATE: SELECT", "CLICK: OPEN", "FT8 / FT4 DECODER CONTROL", true);
+}
+
+template <typename Canvas>
+void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
+  const DecoderKind wanted = uiState && uiState->presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
+  char storage[kDecoderFrequencyPresetCount][44] = {};
+  const char* labels[kDecoderFrequencyPresetCount] = {};
+  uint8_t count = 0;
+  for (uint8_t i = 0; i < kDecoderFrequencyPresetCount; ++i) {
+    const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[i];
+    if (preset.decoder != wanted) continue;
+    const char* name = preset.label;
+    if (!strncmp(name, "FT8 ", 4) || !strncmp(name, "FT4 ", 4)) name += 4;
+    snprintf(storage[count], sizeof(storage[count]), "%s  %u.%03u %s",
+      name, static_cast<unsigned>(preset.frequencyKHz / 1000),
+      static_cast<unsigned>(preset.frequencyKHz % 1000),
+      preset.modulation == RadioModulation::USB ? "USB" :
+      preset.modulation == RadioModulation::LSB ? "LSB" :
+      preset.modulation == RadioModulation::FM ? "FM" : "AM");
+    labels[count] = storage[count];
+    ++count;
+  }
+  DecoderMenuUi::draw(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
+    labels, nullptr, count, uiState ? uiState->presetSelection : 0,
+    "ROTATE: SELECT", "CLICK: TUNE / START", "PRESET SELECTION", true);
+}
+
+template <typename Canvas>
+void drawFtxVolumePage(Canvas& c, const FtxUiState* uiState) {
+  const uint8_t volume = uiState ? uiState->volume : 32;
+  c.fillScreen(0x0008);
+  c.setTextDatum(MC_DATUM);
+  c.setTextColor(0xFFFF,0x0008);
+  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+  c.drawString("FTX RECEIVER VOLUME",160,26);
+  c.drawRoundRect(30,66,260,22,4,0x07FF);
+  c.fillRoundRect(32,68,static_cast<int>(256U*volume/63U),18,3,0x07FF);
+  c.setFont(&lgfx::fonts::Orbitron_Light_24);
+  char value[8]; snprintf(value,sizeof(value),"%u",static_cast<unsigned>(volume));
+  c.drawString(value,160,112);
+  c.setFont(&lgfx::fonts::Font0);
+  c.setTextColor(0xBDF7,0x0008);
+  c.drawString("ROTATE: ADJUST   CLICK: DONE   LONG: BACK",160,154);
+  c.setTextDatum(TL_DATUM);
+}
+
+template <typename Canvas>
+void drawFtxQthPage(Canvas& c, const FtxUiState* uiState) {
+  c.fillScreen(0x0008);
+  c.setTextDatum(MC_DATUM);
+  c.setTextColor(0xFFFF,0x0008);
+  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+  c.drawString("MY QTH LOCATOR",160,34);
+  const char* locator = uiState ? uiState->qthLocator : "JO31TV";
+  const uint8_t cursor = uiState ? uiState->qthCursor : 0;
+  c.setFont(&lgfx::fonts::Orbitron_Light_24);
+  for(uint8_t i=0;i<6;++i) {
+    const int x=105+static_cast<int>(i)*19;
+    if(i==cursor) c.drawRoundRect(x-8,62,18,34,3,0xFFE0);
+    c.setTextColor(i==cursor?0xFFE0:0xFFFF,0x0008);
+    char ch[2]={locator[i],0};
+    c.drawString(ch,x,79);
+  }
+  c.setFont(&lgfx::fonts::Font0);
+  c.setTextColor(0xBDF7,0x0008);
+  c.drawString("ROTATE: CHANGE   CLICK: NEXT / SAVE",160,130);
+  c.drawString("LONG: CANCEL",160,149);
+  c.setTextDatum(TL_DATUM);
 }
 
 bool DisplayDriver::begin(uint8_t initialBrightness) {
@@ -1074,7 +1174,7 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, const NewsService::Snapshot* newsSnapshot, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, const NewsService::Snapshot* newsSnapshot, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState) {
   if(!ready_)return;
   const uint32_t now=millis();
   const bool returningToRadio = !menuOpen && lastMenuOpen_;
@@ -1087,7 +1187,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout = (s.modulation == RadioModulation::FM && fmLayout_ == 5) ||
     (s.modulation != RadioModulation::FM && amLayout_ == 4);
-  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || (menuPage>=30 && menuPage<=40)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage>=30 && menuPage<=40)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
   if(!returningToRadio && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
   lastGeneration_=s.generation;
   lastDrawMs_=now;
@@ -1104,8 +1204,12 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage>=30 && menuPage<=40){const uint8_t category=static_cast<uint8_t>(menuPage-30);if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,category,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,category,menuSelection);}return;}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
-    if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);}return;}
-    if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);}return;}
+    if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);}return;}
+    if(menuPage==42){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActionsPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActionsPage(device_,ftxUiState);}return;}
+    if(menuPage==43){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxPresetsPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxPresetsPage(device_,ftxUiState);}return;}
+    if(menuPage==44){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxVolumePage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxVolumePage(device_,ftxUiState);}return;}
+    if(menuPage==45){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxQthPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxQthPage(device_,ftxUiState);}return;}
+    if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);}return;}
     if(menuPage==19 && keypadView){if(useSprite_){sprite_.fillSprite(BLACK);drawFrequencyKeypad(sprite_,*keypadView);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFrequencyKeypad(device_,*keypadView);}return;}
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
     if (useSprite_) {

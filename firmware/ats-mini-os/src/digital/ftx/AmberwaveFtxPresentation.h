@@ -45,9 +45,11 @@ public:
 
   // Call from the UI/main task only. The service protects published messages
   // with its result mutex; waterfall access is copied through its public API.
-  bool capture(FtxDecoderService& service, Snapshot& out) {
+  bool capture(FtxDecoderService& service, Snapshot& out, const char* qthLocator = nullptr) {
     // The caller owns a persistent snapshot; zero it in place without stack copies.
     memset(&out, 0, sizeof(out));
+    const char* qth = qthLocator && qthLocator[0] ? qthLocator : "JO31TV";
+    strncpy(out.qthLocator, qth, sizeof(out.qthLocator) - 1);
     static FtxDecodedMessage decoded[kMessageCapacity]{};
     out.messageCount = service.copyResults(decoded, kMessageCapacity);
     for (size_t i = 0; i < out.messageCount; ++i) {
