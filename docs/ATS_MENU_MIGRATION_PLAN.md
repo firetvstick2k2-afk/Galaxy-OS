@@ -279,3 +279,12 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Fehlende Settings nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
 - [ ] Spezifikation final reviewen; danach erst Firmwaremigration.
 
+
+
+### Korrektur aus abschließender Renderer-Gegenprüfung (2026-12-21)
+
+- [x] Bestandsseite 29 präzisiert: Ein Legacy-FM-Panorama-Renderer ist in `drawRadioUtilityPage()` vorhanden.
+- [x] Gleichzeitig festgehalten: Im geprüften Hauptsketch ist kein aktiver Menüeinstieg/Handler und kein aktuelles Main-Menü-Ziel für Seite 29 nachgewiesen.
+- [x] Dokumentation korrigiert, damit der Renderer nicht fälschlich als nicht vorhanden oder gefahrlos löschbar gilt.
+- [ ] Vor einer späteren Bereinigung alle Aufruf-/Referenzpfade der Legacy-FM-Panorama-Ansicht prüfen.
+
