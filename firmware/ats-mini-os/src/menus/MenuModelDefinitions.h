@@ -1,0 +1,170 @@
+#ifndef ATS_MINI_OS_MENU_MODEL_DEFINITIONS_H
+#define ATS_MINI_OS_MENU_MODEL_DEFINITIONS_H
+
+#include "MenuModelIds.h"
+
+namespace MiniOsMenu {
+
+// Array order is the visible order. Do not sort these tables by ID.
+// This layer is declarative only: it does not dispatch actions or render UI.
+struct MenuEntryDefinition {
+  MenuId parent;
+  MenuEntryId id;
+  CommandId command;
+  MenuEntryKind kind;
+  AvailabilityId availability;
+  MenuId targetMenu;
+  ViewKind view;
+  const char *label;
+};
+
+// Main menu: exact ATS Mini Dev order (23 entries).
+static const MenuEntryDefinition kMainMenuEntries[] = {
+  {MenuId::Main, MenuEntryId::MainVolume, CommandId::OpenVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "LAUTSTAERKE"},
+  {MenuId::Main, MenuEntryId::MainKeypad, CommandId::OpenKeypad, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "KEYPAD"},
+  {MenuId::Main, MenuEntryId::MainBand, CommandId::OpenBand, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BAND"},
+  {MenuId::Main, MenuEntryId::MainModulation, CommandId::OpenModulation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "MODULATION"},
+  {MenuId::Main, MenuEntryId::MainBfo, CommandId::OpenBfo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BFO"},
+  {MenuId::Main, MenuEntryId::MainSteps, CommandId::OpenSteps, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "STEPS"},
+  {MenuId::Main, MenuEntryId::MainSeek, CommandId::StartSeek, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SUCHE"},
+  {MenuId::Main, MenuEntryId::MainScan, CommandId::OpenScanner, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SCANNEN"},
+  {MenuId::Main, MenuEntryId::MainMemory, CommandId::OpenMemory, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SPEICHER"},
+  {MenuId::Main, MenuEntryId::MainSquelch, CommandId::OpenSquelch, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "RAUSCHSPERRE"},
+  {MenuId::Main, MenuEntryId::MainBandwidth, CommandId::OpenBandwidth, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BANDBREITE"},
+  {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
+  {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AGC/DAEMPFUNG"},
+  {MenuId::Main, MenuEntryId::MainAutoVolume, CommandId::OpenAutoVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AUTO-LAUTSTAERKE"},
+  {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "SOFT-MUTE"},
+  {MenuId::Main, MenuEntryId::MainDualRx, CommandId::OpenDualRx, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "DUAL RX"},
+  {MenuId::Main, MenuEntryId::MainVfoAB, CommandId::OpenVfoAB, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "VFO A/B"},
+  {MenuId::Main, MenuEntryId::MainVhfSpectrum, CommandId::OpenVhfSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "VHF SPEKTRUM"},
+  {MenuId::Main, MenuEntryId::MainAllBandSpectrum, CommandId::OpenAllBandSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ALL BAND SPEKTRUM"},
+  {MenuId::Main, MenuEntryId::MainUiLayouts, CommandId::OpenUiLayouts, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayouts, ViewKind::FullScreenList, "UI LAYOUTS"},
+  {MenuId::Main, MenuEntryId::MainProgrammes, CommandId::OpenProgrammes, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Programmes, ViewKind::FullScreenList, "PROGRAMME"},
+  {MenuId::Main, MenuEntryId::MainSettings, CommandId::OpenSettings, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Settings, ViewKind::FullScreenList, "EINSTELLUNGEN"},
+  {MenuId::Main, MenuEntryId::MainBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Invalid, ViewKind::SpecialFlow, "ZURUECK"}
+};
+
+// PROGRAMME submenu: exact ATS Mini Dev order (9 entries).
+static const MenuEntryDefinition kProgrammesMenuEntries[] = {
+  {MenuId::Programmes, MenuEntryId::ProgrammeDecoder, CommandId::OpenDecoderMenu, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Decoder, ViewKind::FullScreenList, "DECODER"},
+  {MenuId::Programmes, MenuEntryId::ProgrammeRfMonitor, CommandId::OpenRfMonitorMenu, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::RfMonitor, ViewKind::FullScreenList, "RF-MONITOR"},
+  // TODO(PORT): CW Trainer (ATS Morse Remote) nach Mini_OS portieren.
+  {MenuId::Programmes, MenuEntryId::ProgrammeCwTrainer, CommandId::OpenCwTrainer, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "CW TRAINER"},
+  // TODO(PORT): HF Bandmonitor portieren; nicht mit EiBi-Ladeliste gleichsetzen.
+  {MenuId::Programmes, MenuEntryId::ProgrammeHfBandMonitor, CommandId::OpenHfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "HF BANDMONITOR"},
+  // TODO(PORT): FM-DX Empfangs-/Adaptivfunktion separat portieren.
+  {MenuId::Programmes, MenuEntryId::ProgrammeFmDx, CommandId::OpenFmDx, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "FM-DX"},
+  // TODO(PORT): EiBi ON AIR ist ein Stationsbrowser, nicht nur EiBi-Datei laden.
+  {MenuId::Programmes, MenuEntryId::ProgrammeEibiOnAir, CommandId::OpenEibiOnAir, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "EiBi ON AIR"},
+  {MenuId::Programmes, MenuEntryId::ProgrammeWeather, CommandId::OpenWeather, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WETTERBERICHT"},
+  {MenuId::Programmes, MenuEntryId::ProgrammeMoonCalendar, CommandId::OpenMoonCalendar, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "MONDKALENDER"},
+  {MenuId::Programmes, MenuEntryId::ProgrammesBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Invalid, ViewKind::SpecialFlow, "ZURUECK"}
+};
+
+// PROGRAMME -> DECODER: FT8 remains an existing Mini_OS implementation.
+static const MenuEntryDefinition kDecoderMenuEntries[] = {
+  {MenuId::Decoder, MenuEntryId::DecoderBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Programmes, ViewKind::SpecialFlow, "ZURUECK"},
+  {MenuId::Decoder, MenuEntryId::DecoderFrequencies, CommandId::OpenDecoderFrequencies, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DECODER-FREQUENZEN"},
+  {MenuId::Decoder, MenuEntryId::DecoderCw, CommandId::OpenCwDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "CW-DECODER"},
+  // TODO(PORT): RTTY-Decoder nach ATS portieren.
+  {MenuId::Decoder, MenuEntryId::DecoderRtty, CommandId::OpenRttyDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "RTTY-DECODER"},
+  {MenuId::Decoder, MenuEntryId::DecoderFt8Original, CommandId::OpenFt8Original, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 ORIGINAL"},
+  // TODO(PORT): Amberwave-FT8-Ansicht einzeln portieren; nicht mit bestehenden FT8-Views gleichsetzen.
+  {MenuId::Decoder, MenuEntryId::DecoderFt8Amberwave, CommandId::OpenFt8Amberwave, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 WATERFALL (AMBERWAVE)"},
+  // TODO(PORT): NAVTEX/SITOR-B-Decoder nach ATS portieren.
+  {MenuId::Decoder, MenuEntryId::DecoderNavtex, CommandId::OpenNavtexDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "NAVTEX"}
+};
+
+// PROGRAMME -> RF-MONITOR. Existing FM panorama is not proven equivalent.
+static const MenuEntryDefinition kRfMonitorMenuEntries[] = {
+  // TODO(PORT): Eigenständigen RF-Waterfall portieren; FM-Panorama nicht als Ersatz deklarieren.
+  {MenuId::RfMonitor, MenuEntryId::RfWaterfall, CommandId::OpenRfWaterfall, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "RF-WATERFALL"},
+  // TODO(PORT): RF-Signalhistorie portieren.
+  {MenuId::RfMonitor, MenuEntryId::RfSignalHistory, CommandId::OpenRfSignalHistory, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SIGNALHISTORIE"},
+  // TODO(PORT): RF-Bandmonitor portieren.
+  {MenuId::RfMonitor, MenuEntryId::RfBandMonitor, CommandId::OpenRfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "BANDMONITOR"},
+  {MenuId::RfMonitor, MenuEntryId::RfMonitorBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Programmes, ViewKind::SpecialFlow, "ZURUECK"}
+};
+
+// ATS spectrum list is retained as a distinct reference menu.
+// TODO(PORT): Connect this menu only after spectrum semantics are ported.
+static const MenuEntryDefinition kSpectrumMenuEntries[] = {
+  {MenuId::Spectrum, MenuEntryId::SpectrumVhf, CommandId::OpenVhfSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "VHF SPEKTRUM"},
+  {MenuId::Spectrum, MenuEntryId::SpectrumAllBand, CommandId::OpenAllBandSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "GESAMTES BANDSPEKTRUM"},
+  {MenuId::Spectrum, MenuEntryId::SpectrumBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::SpecialFlow, "ZURUECK"}
+};
+
+// Mini_OS layout groups are retained behind the ATS UI LAYOUTS entry.
+static const MenuEntryDefinition kUiLayoutsMenuEntries[] = {
+  {MenuId::UiLayouts, MenuEntryId::UiLayoutsFm, CommandId::OpenUiDesigns, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayouts, ViewKind::FullScreenList, "UKW LAYOUTS"},
+  {MenuId::UiLayouts, MenuEntryId::UiLayoutsAmKwMwLw, CommandId::OpenUiDesigns, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayouts, ViewKind::FullScreenList, "AM/KW/MW/LW LAYOUTS"},
+  {MenuId::UiLayouts, MenuEntryId::UiLayoutsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::SpecialFlow, "ZURUECK"}
+};
+
+// SETTINGS: first 22 entries are the exact ATS order. Mini_OS-only
+// categories follow as a separate extension block and never enter the main menu.
+static const MenuEntryDefinition kSettingsMenuEntries[] = {
+  {MenuId::Settings, MenuEntryId::SettingsBrightness, CommandId::SetBrightness, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "HELLIGKEIT"},
+  {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
+  {MenuId::Settings, MenuEntryId::SettingsUtcOffset, CommandId::SetUtcOffset, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "UTC OFFSET"},
+  {MenuId::Settings, MenuEntryId::SettingsSleep, CommandId::SetSleep, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAF"},
+  {MenuId::Settings, MenuEntryId::SettingsSleepMode, CommandId::SetSleepMode, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAFMODUS"},
+  {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "THEMEN"},
+  {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "UI DESIGNS"},
+  {MenuId::Settings, MenuEntryId::SettingsMenuZoom, CommandId::SetMenuZoom, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "ZOOM-MENUE"},
+  {MenuId::Settings, MenuEntryId::SettingsScrollDirection, CommandId::SetScrollDirection, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCROLLRICHTUNG"},
+  {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
+  {MenuId::Settings, MenuEntryId::SettingsFmStereo, CommandId::SetFmStereo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW STEREO"},
+  {MenuId::Settings, MenuEntryId::SettingsFmRegion, CommandId::SetFmRegion, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW REGION"},
+  {MenuId::Settings, MenuEntryId::SettingsCalibration, CommandId::Calibrate, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "KALIBRIEREN"},
+  {MenuId::Settings, MenuEntryId::SettingsDspPatches, CommandId::OpenDspPatches, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "DSP PATCHES"},
+  {MenuId::Settings, MenuEntryId::SettingsLoadEibi, CommandId::LoadEibiSchedule, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "LADE EiBi"},
+  {MenuId::Settings, MenuEntryId::SettingsFirmwareUpdate, CommandId::UpdateFirmware, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "UPDATE FIRMWARE"},
+  {MenuId::Settings, MenuEntryId::SettingsUsbPort, CommandId::ConfigureUsbPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "USB PORT"},
+  {MenuId::Settings, MenuEntryId::SettingsTcpPort, CommandId::ConfigureTcpPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "TCP PORT"},
+  {MenuId::Settings, MenuEntryId::SettingsBluetooth, CommandId::ConfigureBluetooth, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "BLUETOOTH"},
+  {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "WLAN-VERBINDUNG"},
+  {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "UEBER"},
+  {MenuId::Settings, MenuEntryId::SettingsDiagnosticLog, CommandId::ToggleDiagnosticLog, MenuEntryKind::Toggle, AvailabilityId::Conditional, MenuId::Invalid, ViewKind::ParameterPopup, "DIAGNOSE-LOG"},
+
+  // Mini_OS extension categories: appended after the complete ATS block.
+  {MenuId::Settings, MenuEntryId::SettingsCategoryStorage, CommandId::OpenSettingsStorage, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsStorage, ViewKind::FullScreenList, "SPEICHER"},
+  {MenuId::Settings, MenuEntryId::SettingsCategorySystem, CommandId::OpenSettingsSystem, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsSystem, ViewKind::FullScreenList, "SYSTEM/LEISTUNG"},
+  {MenuId::Settings, MenuEntryId::SettingsCategoryConnection, CommandId::OpenSettingsConnection, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsConnection, ViewKind::FullScreenList, "VERBINDUNG"},
+  {MenuId::Settings, MenuEntryId::SettingsCategoryRadioReception, CommandId::OpenSettingsRadioReception, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsRadioReception, ViewKind::FullScreenList, "RADIOEMPFANG"},
+  {MenuId::Settings, MenuEntryId::SettingsCategoryDiagnostics, CommandId::OpenSettingsDiagnostics, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsDiagnostics, ViewKind::FullScreenList, "DIAGNOSE"}
+};
+
+static const MenuEntryDefinition kSettingsStorageEntries[] = {
+  {MenuId::SettingsStorage, MenuEntryId::SettingsStorageFileManager, CommandId::OpenFileManager, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DATEIMANAGER"}
+};
+
+static const MenuEntryDefinition kSettingsSystemEntries[] = {
+  {MenuId::SettingsSystem, MenuEntryId::SettingsSystemCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
+  {MenuId::SettingsSystem, MenuEntryId::SettingsSystemInfo, CommandId::OpenSystemInfo, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SYSTEMINFO"}
+};
+
+static const MenuEntryDefinition kSettingsConnectionEntries[] = {
+  {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionWifiModes, CommandId::OpenWifiModes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "WLAN-MODI"},
+  {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionNtp, CommandId::OpenNtpSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "ZEITSYNCHRONISATION (NTP)"}
+};
+
+static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
+  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioRssiSnr, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RSSI/SNR"},
+  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioSquelchExtras, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RAUSCHSPERREN-OPTIONEN"},
+  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioAttenuation, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DAEMPFUNG"}
+};
+
+static const MenuEntryDefinition kSettingsDiagnosticsEntries[] = {
+  {MenuId::SettingsDiagnostics, MenuEntryId::SettingsDiagnosticsBootLog, CommandId::ToggleBootLog, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BOOT-LOG"}
+};
+
+template <typename T, size_t N>
+inline size_t menuEntryCount(const T (&)[N]) {
+  return N;
+}
+
+} // namespace MiniOsMenu
+
+#endif // ATS_MINI_OS_MENU_MODEL_DEFINITIONS_H
