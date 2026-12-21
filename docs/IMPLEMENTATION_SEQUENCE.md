@@ -584,7 +584,21 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [x] WLAN-Modus bleibt in WifiClient::mode_ erhalten; Suspend/Resume nutzt suspend()/ensureStarted() ohne Zugangsdaten oder Preferences zu verändern.
 - [x] ClockService-Verhalten bestätigt: SNTP wird bei WLAN-Ausfall beendet und nach Verbindung erneut gestartet; die gültige Systemzeit bleibt zwischenzeitlich erhalten.
 - [ ] Nutzer-Build und Hardwareprüfung aller Audio-/WLAN-/UTC-Rückkehrpfade.
-- [ ] News-/Weather-Worker-Lifecycle bei WLAN-Suspend separat bewerten; derzeit nicht verändert.
+- [x] News-/Weather-Worker-Lifecycle bei WLAN-Suspend kooperativ umgesetzt; Runtime-/Hardwareprüfung bleibt offen.
 - [ ] Audiozustand während Preset-Preview als eigener Bedienpfad noch ergänzen/verifizieren.
 
 **Nicht durchgeführt:** Kein Build, keine Actions, kein Flash, keine Hardwaretests.
+
+## Phase 1 – News-/Weather-Worker beim WLAN-Suspend freigeben (2026-12-21)
+
+- [x] Vollständige aktuelle Implementierungen und Blob-SHAs von WifiClient, NewsService und WeatherService vor Änderungen abgerufen.
+- [x] NewsService: kooperatives Stop-Request-/Running-API; Worker beendet sich selbst zwischen Feedabrufen und gibt den 8-KiB-Taskstack frei.
+- [x] WeatherService: kooperatives Stop-Request-/Running-API; Worker beendet sich selbst nach dem aktuellen Abruf und gibt den 12-KiB-Taskstack frei.
+- [x] WifiClient::suspend() fordert beide Datenworker zum Stop auf.
+- [x] Stop auch bei WLAN-Modi ohne Datendienst (OFF, AP_ONLY, SYNC_ONLY) und bei verlorener Stationsverbindung.
+- [x] Resume: tatsächlichen Running-Status prüfen und Worker bei erlaubten Datendiensten/WLAN-Verbindung neu starten; keine parallelen Worker bei verzögertem Exit.
+- [x] Letzte Daten-Snapshots und News-Cache bleiben bestehen; Wetter-Snapshot wird als stale markiert.
+- [ ] Nutzerseitiger Build und Hardwaretest mit Taskliste/Heap-Messung vor Start, nach Start, nach Suspend und nach Resume.
+- [ ] Race-/Stress-Test bei wiederholtem WLAN-Suspend während DNS-/HTTPS-Aufrufen; DNS-Shutdown-Latenz verifizieren.
+
+**Nicht durchgeführt:** Kein Build, keine GitHub Actions, kein Flash, keine Hardwaretests.
