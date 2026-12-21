@@ -534,3 +534,27 @@ Die Legacy-Seite 26 ist die Kategorieauswahl. Die dynamischen Seiten 30–40 wer
 - [x] Service-Zustände, Start-/Stop-Aktionen, Dreh-/Klick-/Langdruckpfade und Radio-Rückkehrverhalten dokumentiert.
 - [ ] Stabile Entry-/Command-IDs und ViewKind-Zuordnung für SUCHE und SCANNEN ergänzen.
 - [ ] ATS-Handler und Mini_OS-Serviceverhalten direkt gegenüberstellen, bevor der Runtime-Adapter geschrieben wird.
+
+
+## 14.7 ATS-Quellstandprüfung – Radio-Menüimplementierungen nicht auffindbar
+
+**Prüfstand:** ATS-Referenzrepository `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, Commit `f018c5181657a5199d897a88bc505a9ba48509d3`.
+
+### Geprüfte Dateien
+- `ats-mini/Menu.h` – Deklarationen für `doSideBar()`, `clickHandler()`, `drawRadioMenuPopup()` sowie die Radio-Parameterfunktionen.
+- `ats-mini/ats-mini.ino` – Aufrufstellen für `doSideBar()` und `clickHandler()`; in der vollständigen abgerufenen Datei keine Implementierungen dieser Funktionen gefunden.
+- `ats-mini/Draw.cpp` – Aufruf von `drawRadioMenuPopup()`; in der vollständigen abgerufenen Datei keine Implementierung gefunden.
+- `ats-mini/Common.h`, `ats-mini/Draw.h`, `ats-mini/Button.cpp` – ebenfalls keine Definitionen der gesuchten Funktionen.
+- Der rekursive Git-Tree des genannten Commits wurde geprüft; in den versionierten Dateien sind keine offensichtlichen zusätzlichen Menu-/Radio-Implementierungsdateien vorhanden.
+
+### Konsequenz
+Die bisherige Funktions-/Bedienmatrix für Radio-Seitenleiste und Parameter-Popups kann anhand dieses aktuell abgerufenen ATS-Quellstands nicht belastbar vervollständigt werden. Deklarationen und Aufrufstellen belegen noch nicht das tatsächliche Verhalten (Encoderbereiche, Short-/Long-Press, Wertebereiche, Rücksprung und Radio-State).
+
+- [x] ATS-Branch und konkreten Referenz-Commit festgehalten.
+- [x] Menu.h, ats-mini.ino und Draw.cpp vollständig abgerufen und nach den Funktionsdefinitionen geprüft.
+- [x] Rekursiven ATS-Git-Tree auf weitere versionierte Implementierungsdateien geprüft.
+- [ ] Klären, ob der ATS-Branch unvollständig ist, die Implementierungen in einem nicht eingecheckten/generated Source liegen oder ein anderer Referenz-Commit/Branch als Vorlage gilt.
+- [ ] Erst nach Klärung die tatsächlichen Handler für Lautstärke, Band, Modulation, BFO, Steps, Bandbreite, Squelch, AGC, AVC/Auto-Lautstärke, Soft-Mute, Dual RX und VFO A/B auswerten.
+- [ ] Bis dahin keine Radio-Menü-Adapterimplementierung und keine Verhaltensannahmen aus älteren Quellständen übernehmen.
+
+**Sicherheitsentscheidung:** Keine Firmwaredatei geändert. Keine Builds, GitHub Actions, Flash- oder Hardwaretests gestartet.
