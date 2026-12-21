@@ -94,3 +94,15 @@ Im ATS sind unter anderem eigene Menükommandos für Decoder-Frequenzen, FT8/FT4
 - [ ] Nutzerseitiger Build und Hardwaretest bestätigt.
 
 **Aktueller Status:** Plan und Priorität dokumentiert. Noch keine Menü-Codeänderung. Kein Build, keine GitHub Actions, kein Flash.
+
+## Projektweite Grundlage für weitere ATS-Portierungen – Nutzerentscheidung (2026-12-21)
+
+Der Menüumbau ist nicht nur eine Vorarbeit für die aktuell geplanten Decoder. Er ist die gemeinsame Navigations- und UI-Grundlage für weitere zukünftige Programm-Portierungen aus ATS Mini Dev. Neue ATS-Programme sollen nach ihrer vollständigen Integration an ihrer bereits vorgesehenen ATS-Menüposition erscheinen, statt nachträglich eine neue Mini_OS-Menüstruktur zu erhalten.
+
+- [x] Nutzer bestätigt: Menüsystem zuerst, weitere Decoder-Portierungen pausieren.
+- [x] Nutzer stellt klar: Es werden künftig noch weitere Programme aus ATS Mini Dev portiert; die Menüstruktur soll als dauerhaftes Fundament dienen.
+- [ ] Künftige ATS-Portierungen in einer Erweiterungsliste dieses Plans aufnehmen und die passende ATS-Menüposition vor der Portierung dokumentieren.
+- [ ] Menümodell so gestalten, dass spätere Programme ergänzt werden können, ohne die bestehende Reihenfolge und Navigation erneut umzubauen.
+
+**Aktive Arbeitspriorität:** Ausschließlich Menü-Inventur, ATS↔Mini_OS-Menü-Matrix, Architekturabgleich und danach Menüintegration. Decoder-Implementierungen CW/RTTY/NAVTEX/WEFAX bleiben bis zum Abschluss der Menügrundlage pausiert. FT8/FT4 bleibt fertig und wird nicht erneut portiert.
+
