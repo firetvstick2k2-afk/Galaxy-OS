@@ -534,6 +534,23 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [x] AudioCapture-Task-Persistenz und unvollständige Task-Stack-Watermarks dokumentiert.
 - [x] Detaillierten Audit in `docs/MEMORY_MANAGEMENT_AUDIT.md` abgelegt.
 - [x] Partitionierung/DualBoot ausdrücklich aus dem Arbeitsumfang entfernt; keine Änderungen daran.
-- [ ] Als nächstes MEM-01 Weather-Speicherlebensdauer isoliert verbessern; danach FTX-PSRAM-Tracking und Task-Stack-Instrumentierung.
+- [x] MEM-01 Weather-Speicherlebensdauer isoliert verbessert: Request-/JSON-Objekte in getrennte Scopes verschoben, Antwort-Strings nach Deserialisierung freigegeben und Stage-Heap-Diagnostik ergänzt (Commit e48e1e0df71467b69ed19ae266053f7cfe41922c).
+- [ ] MEM-01 Runtime-/Funktionsprüfung durch Nutzer-Build und Gerätelog; hier wurde kein Build/Actions-Run gestartet.
+- [ ] Vor MEM-02/03/04 ATS Mini Dev auf Branch development 1:1 gegen FTX-PSRAM-Allokationen, FTX-Worker-/Queue-/Mutex-Lifecycle und AudioCapture-Worker-Lifecycle vergleichen.
 - [ ] Resident-vs.-release Entscheidung für FTX und AudioCapture vor Lifecycle-Codeänderungen festlegen.
 
+
+
+## Memorymanagement – MEM-01 Umsetzung (2026-12-21)
+
+- [x] Aktuellen vollständigen WeatherService.cpp-Inhalt und Blob-SHA vor Änderung gelesen.
+- [x] Nur fetchWeather() geändert; HTTP-/JSON-Verarbeitung in getrennte Phasenscopes gelegt.
+- [x] Nach jeder Deserialisierung den vollständigen Response-String freigegeben, bevor die nächste Netzwerkanfrage startet.
+- [x] Forecast-Filterdokument nach Deserialisierung beendet und den ungekürzten Forecast-Response vor der Tagesaggregation freigegeben.
+- [x] Bestehende Antwortgrößenbegrenzung (65.536 Byte), Forecast-Filter und Snapshot-Ausgabe beibehalten.
+- [x] Heap-Diagnostik für freie Heapgröße, größten zusammenhängenden Block und Minimum-Free je Phase ergänzt.
+- [x] Quelländerung in firmware/ats-mini-os/src/weather/WeatherService.cpp committed.
+- [ ] Nutzerseitiger Compile-/Gerätetest und Vergleich der [WEATHER][MEM]-Werte ausstehend.
+- [ ] Nächster Schritt: ATS Mini Dev Vergleich für MEM-02/03/04 vor jeglicher weiterer FTX-/AudioCapture-Änderung.
+
+**Sicherheitsstatus:** Keine Partition-/DualBoot-/FlashSize-Datei geändert. Kein Build, keine GitHub Actions, kein Flash.
