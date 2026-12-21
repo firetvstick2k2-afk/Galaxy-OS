@@ -173,7 +173,7 @@ void WeatherService::taskLoop() {
     if (stopRequested_) {
       Snapshot current = snapshot();
       current.fetching = false;
-      current.stale = current.valid;
+      current.stale = true;
       publish(current);
       BootDiagnostics::write("[WEATHER][TASK] stop requested; worker releasing task stack");
       taskHandle_ = nullptr;
