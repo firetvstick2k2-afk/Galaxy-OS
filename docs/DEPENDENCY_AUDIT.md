@@ -99,3 +99,37 @@ Sources:
 ## Important boundary
 
 This audit is static. No source was modified, no dependency was installed, no build was run, no GitHub Actions workflow was triggered, and no device was flashed. No conclusion is made that unpinned dependencies caused the previously reported resets.
+
+
+## Arduino-ESP32 3.3.12 – hidden network event worker
+
+Inspected upstream source at the exact platform tag `espressif/arduino-esp32` `3.3.12`:
+
+- `libraries/Network/src/NetworkEvents.cpp`
+- `libraries/Network/src/NetworkEvents.h`
+- `libraries/Network/src/NetworkManager.cpp`
+- `libraries/Network/src/NetworkManager.h`
+- `libraries/WiFi/src/WiFiGeneric.cpp`
+
+Relevant upstream source locations:
+- `NetworkEvents.cpp`: `initNetworkEvents()` around lines 46–93; worker loop around 115–153; destructor around 20–44; event callback registration around 173–185.
+- `NetworkManager.cpp`: `NetworkManager::begin()` around lines 28–37.
+- `WiFiGeneric.cpp`: `wifiLowLevelInit()` around lines 276–340; `espWiFiStop()` around lines 376–389; `WiFiGenericClass::mode()` around lines 609–650.
+
+Findings:
+- [x] Mini_OS calls `WiFi.onEvent()` during `WifiClient::begin()` through its one-time power-event registration. The Arduino Network event callback list stores registrations in a `std::vector`; these registrations can therefore allocate before WiFi is activated.
+- [x] On the first transition from WiFi mode NULL/OFF to an active mode, Arduino-ESP32 calls `wifiLowLevelInit()`, which calls `Network.begin()`.
+- [x] `NetworkManager::begin()` calls `initNetworkEvents()`.
+- [x] `initNetworkEvents()` allocates an event group, a queue with 32 pointer slots, a mutex and an Arduino event-dispatch task.
+- [x] The Arduino event-dispatch task is created with `xTaskCreateUniversal()`; the default `ARDUINO_NETWORK_EVENT_TASK_STACK_SIZE` in this core source is 4096 bytes.
+- [x] The worker waits indefinitely on the queue and dispatches registered callbacks. Each posted Arduino event is separately allocated with `new(std::nothrow)` and released with `delete` after dispatch.
+- [x] Mini_OS `WifiClient::suspend()` ultimately calls `WiFi.mode(WIFI_OFF)`. In Arduino-ESP32, this stops/deinitializes the WiFi driver and removes the WiFi system callback, but the inspected WiFi shutdown path does not destroy the global `Network` object or invoke `NetworkEvents::~NetworkEvents()`.
+- [x] The event worker's normal loop is indefinite; the only explicit task deletion found in this class is in the `NetworkEvents` destructor. No normal WiFi-off stop/sentinel path was found in the inspected source.
+- [x] Therefore, after the first actual WiFi activation, the Arduino event-dispatch worker and its queue/group/mutex can remain resident even after Mini_OS suspends WiFi. This is a persistent framework service, not a task leak proven by itself.
+- [ ] Inspect the ESP-IDF default event-loop task created by `esp_event_loop_create_default()` and the WiFi driver task set, including their configured stack sizes and shutdown behavior.
+- [ ] Verify whether the core tag's default 4096-byte Arduino event-task stack is overridden by the selected ESP32-S3 build configuration; no override has been established in this audit.
+- [ ] Include this framework worker in later task-count/stack-HWM measurements before and after the first WiFi activation and after repeated suspend/resume cycles.
+
+**Lifecycle implication:** Mini_OS's own `WifiClient::suspend()` can stop the radio/network interface without returning the Arduino core's event-dispatch infrastructure to the pre-WiFi task baseline. Later memory/task comparisons must distinguish this one-time persistent framework worker from application News/Weather/decoder workers.
+
+**Boundary:** this is a source-level finding against the pinned Arduino-ESP32 3.3.12 tag. It does not establish that the persistent worker caused earlier resets, nor does it quantify the WiFi driver's full memory footprint.
