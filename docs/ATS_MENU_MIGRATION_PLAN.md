@@ -295,7 +295,7 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Deklarativen Header firmware/ats-mini-os/src/menus/MenuModelIds.h mit getrennten MenuId, MenuEntryId, CommandId, MenuEntryKind, ViewKind und Availability-IDs angelegt.
 - [x] ATS-Menüreihenfolge und die 22 Settings-Einträge erhalten stabile Eintrags-IDs.
 - [x] Fehlende Ports sind als vorbereitete IDs markiert; sie gelten ausdrücklich nicht als implementiert.
-- [ ] Menüdefinitionstabellen und Verfügbarkeitsstatus aus der ATS-Matrix ableiten.
+- [x] Menüdefinitionstabellen und Verfügbarkeitsstatus aus der ATS-Matrix ableiten.
 - [ ] Legacy-Adapter für die vorhandenen numerischen Seiten und Sonder-Exitpfade entwerfen.
 - [ ] Erst danach Controller/Router und Renderer in getrennten kleinen Änderungen integrieren.
 
@@ -305,4 +305,22 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] Fünf eigene Settings-Unterkategorien für Mini_OS-Erweiterungen festgelegt: Speicher, System/Leistung, Verbindung, Radioempfang und Diagnose.
 - [x] Die ATS-Settings-Reihenfolge bleibt davon unberührt; Mini_OS-Erweiterungen werden erst danach als eigene Untermenüs ergänzt.
 - [x] Stabile Kategorie-Entry-IDs und Commands ergänzt.
-- [ ] Eltern-/Zurückpfade und die genaue Position der Erweiterungs-Untermenüs in der Definitionstabelle festlegen.
+- [x] Eltern-/Zurückpfade und die genaue Position der Erweiterungs-Untermenüs in der Definitionstabelle festlegen.
+
+
+## Neunter Schritt – Menüdefinitionstabellen erstellt (2026-12-21)
+
+- [x] Neue Datei `firmware/ats-mini-os/src/menus/MenuModelDefinitions.h` angelegt.
+- [x] Statische Definitionen mit Elternmenü, Entry-ID, Command-ID, Eintragsart, Availability, Zielmenü, ViewKind und Label erstellt.
+- [x] ATS-Hauptmenü mit 23 Einträgen in der verbindlichen Reihenfolge definiert.
+- [x] PROGRAMME, DECODER und RF-MONITOR samt Rücksprungzielen definiert.
+- [x] Vorhandene Mini_OS-Layoutgruppen und Layoutoptionen in getrennte Tabellen übernommen.
+- [x] ATS-Settings mit exakt 22 Einträgen als ersten Block erhalten; fünf Mini_OS-Kategorien dahinter ergänzt.
+- [x] Alle Settings-Untermenüs mit Rücksprungziel ausgestattet.
+- [x] Fehlende Ports mit PortPending und konkreten TODO(PORT)-Kommentaren versehen.
+- [x] Statische Größenprüfungen für zentrale ATS-Menüs ergänzt.
+- [ ] Vollständige Legacy-Seiten-/Handler-/Input-/Exit-Matrix erstellen.
+- [ ] Session-Restore und Long-Press-Aufräumaktionen je Spezialprogramm abgleichen.
+- [ ] Erst nach diesem Review Menüdefinitionen mit Laufzeitcontroller und Dispatcher verbinden.
+
+**Grenze dieses Schritts:** Zwei neue deklarative Header-Dateien insgesamt; keine bestehenden Laufzeitdateien geändert, keine Laufzeitintegration, keine Actions/Builds/Flash/Hardwaretests.
