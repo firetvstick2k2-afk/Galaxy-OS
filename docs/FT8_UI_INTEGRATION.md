@@ -162,3 +162,28 @@ Die ATS-Referenz `reference/ats-mini-dev/ftx/AmberwaveFtxUi.cpp` wurde vollstän
 - [ ] QTH-Speicherung in `SettingsStore` integrieren, nicht ATS-`prefs`/Partitionsnamen übernehmen.
 
 **Nächster Code-Schritt:** Ein eigener Mini_OS-`FtxUiController` mit klarer Zustandsmaschine für Action-/Preset-/QTH-/Volume-Navigation. Danach die bestehenden Displayseiten 42–45 an diesen Controller binden. Keine zusätzlichen Snapshot-Kopien im Waterfall-Pfad.
+
+
+## Update – Actions-Menü und QTH-Steuerung verdrahtet (21.12.2026)
+
+Aktueller Referenzstand: Branch `dev/first-build-preparation`, Commit `1bd93ae064c0df12f23f380fb856cad78cbe8acf`.
+
+- [x] Actions-Seite 42 in `ats-mini-os.ino` mit Encoder-Rotation und Auswahlaktionen verbunden.
+- [x] Preset-Seite 43 mit FT8-/FT4-Auswahl verdrahtet.
+- [x] Volume-Seite 44 mit Radio-Lautstärke 0–63 verbunden.
+- [x] QTH-Seite 45 mit sechsstelliger Maidenhead-Eingabe und SettingsStore-Persistenz verbunden.
+- [x] Offline-Sync-Schalter und Persistenz über SettingsStore integriert.
+- [x] Logging Start/Stop und periodisches `FtxLogService::update()` angebunden.
+- [x] Ergebnis-Clear, Auto-Scroll, Log/View-Wechsel und Decoder-Verlassen angebunden.
+- [ ] Preset-Preview einschließlich VFO/BFO-Restore gegen ATS-Verhalten abgleichen.
+- [ ] Start-/Stop-Sequenz, UTC-/Wi-Fi- und Audio-/Speaker-Restore prüfen.
+- [ ] Encoder-/Tastenpfade am Gerät testen.
+
+**Korrektur älterer Zwischenstände:** Actions-Menü und QTH sind nicht mehr unverdrahtet. Die aktuelle Steuerlogik liegt im Sketch-Loop; ein eigenständiger `FtxUiController` ist nicht als separater Baustein nachgewiesen.
+
+### Waterfall-Performance – weiterhin unverändert
+
+- [x] Statischer Quellvergleich der Pixelroutine gegen ATS nach Canvas-Normalisierung.
+- [ ] Hardware-Framezeit und subjektive Flüssigkeit vergleichen.
+- [ ] Keine Heap-Allokation, Diagnose, zusätzliche Kopie oder Rechenarbeit im Pixel-Loop.
+- [ ] Keine Reduzierung von FFT-/Waterfall-Auflösung, Pixelzahl, Datenformat, Refresh-Frequenz oder Farbkurve.
