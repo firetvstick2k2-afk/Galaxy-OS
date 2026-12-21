@@ -753,3 +753,11 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] `clickHandler(..., bool shortPress)` erhält `true` für den mittleren Druck, nicht für den >=2-s-Long-Press. VFO-A/B-Klickzuordnung entsprechend präzisiert.
 - [x] Detaillierte Korrektur und Quellenbelege stehen in `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 8.
 - [ ] Mini_OS-Interaktionsentscheidung zum Mitteldruck dokumentieren, bevor ein Adapter diese Bedienung übernimmt.
+
+## 14.11 SEEK-/SCAN-Core geprüft
+
+- [x] SEEK: AM/FM nutzt Hardware-Stationensuche; SSB nutzt BFO-Step-Navigation; Zeitplanmodus nutzt EiBi next/previous.
+- [x] SCAN: Center-Sweep mit 10-kHz-Schritten, RSSI/SNR-Messung, Abbruch über Rotary/Button/BLE/Serial/TCP und Wiederherstellung von Frequenz/BFO/Mute dokumentiert.
+- [x] Details und Quellenstellen: `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 9.
+- [ ] `seekMode()`-Persistenz und `SCAN_POINTS`-Konstante nachweisen.
+- [ ] ATS-SCAN mit bestehender Mini_OS-Scanner-Engine vergleichen; nichts ersetzen, bevor die Semantik klar ist.
