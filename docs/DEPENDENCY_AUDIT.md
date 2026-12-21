@@ -477,3 +477,10 @@ Beim Rückverfolgen des ATS-Aufrufs wurde Folgendes bestätigt:
 - [ ] Für die spätere Mini_OS-Übernahme nicht nur den Aufruf kopieren: zuerst tatsächliche VFO-Initialisierungslogik, Persistenz-/Restore-Reihenfolge und Abhängigkeiten belegen.
 
 **Status:** Aufruf und Deklaration sind bestätigt; Implementierung bleibt ein offener Quellpfad. Dies ist ein Analysepunkt, kein Auftrag zur Änderung von ATS Mini Dev oder Mini_OS.
+
+
+### Ergänzende Prüfung der eingebetteten FTX-DSP-C-Dateien
+
+- [x] Die C-Implementierungen der mit Mini_OS gebündelten FT8/FT4-DSP-Bibliothek (`kiss_fft.c`, `kiss_fftr.c`, FT8 `constants.c`, `crc.c`, `decode.c`, `encode.c`, `ldpc.c`, `message.c`, `text.c` und `monitor.c`) wurden zusätzlich auf FreeRTOS-Task-, Softwaretimer-, ESP-Timer-, Arduino-Ticker-, Hardwaretimer- und GPIO-Interrupt-APIs geprüft.
+- [x] In diesen geprüften DSP-C-Dateien wurden keine Task-/Timer-/Interrupt-Erzeugungs-APIs gefunden.
+- [x] Der FTX-Monitor bleibt hinsichtlich dynamischer PSRAM-/Heap-Allokationen separat dokumentiert; die FFT-/Decoderalgorithmen selbst starten keine zusätzlichen Worker.
