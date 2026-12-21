@@ -758,7 +758,15 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Session-/Restore-Grenzen für CW, FT8/FT4, Dateimanager, Scanner und Seek erfasst.
 - [x] Page-15-Layout-Differenz und MenuSSB-/BFO-Page-12-Überlappung als offene Risiken markiert.
 - [x] FREQUENZ-LINE bleibt PortPending, Keypad ist ein eigener Flow.
-- [ ] Page-15- und Page-12-Risiken technisch auflösen.
+- [x] Page-15-Auswahlgrenze an Renderer und vier Layout-IDs angepasst.
+- [ ] Page-12/MenuSSB-Überlappung technisch auflösen.
 - [ ] Restliche Radio-Commands/Popups/Exitpfade vollständig abgleichen.
 - [ ] Vollständige typisierte Legacy-Page-/Selection-Adaptermatrix fertigstellen.
 - [ ] Erst danach Laufzeitcontroller/Dispatcher integrieren.
+
+## Page-15-Layout-Auswahl korrigiert (2026-12-21)
+
+- [x] Fünf sichtbare Positionen (Zurück + vier Layouts) gegen Handler geprüft.
+- [x] Encoder-Rotationszähler von sechs auf fünf korrigiert.
+- [x] Keine Layoutoption entfernt.
+- [ ] Nutzerseitiger Build und Hardwaretest; nicht durch Assistenten ausführen.
