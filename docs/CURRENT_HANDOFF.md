@@ -280,3 +280,5 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [ ] Dokumentieren und prüfen, dass bestehende Display-, Radio-, Bootdiagnose- und Speicherpfade unverändert korrekt funktionieren.
 
 **Sicherheits-/Scope-Hinweis:** Bislang wurde ausschließlich das Verzeichnis mit einem Platzhalter angelegt. Noch keine Bild-Binärdatei, kein BootSplash-Code, keine Display- oder Encoderlogik und keine Boot-/Partitionskonfiguration geändert. Die bestehende Verzeichnisstruktur `firmware/ats-mini-os/Assets/` (Großschreibung) wurde nicht verändert.
+
+- [x] Nutzer-Upload geprüft: `firmware/ats-mini-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
