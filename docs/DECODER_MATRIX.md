@@ -80,11 +80,20 @@ Besondere Klarstellung: Der zuvor dokumentierte FM-Audio-FFT-Stackbedarf gehört
 
 - [x] Beide aktiven ATS-FT8-Engines identifiziert: Original (`FtxDecoder`) und Experimental/Amberwave (`ExperimentalFtxDecoder`).
 - [x] ATS-Hauptoberfläche (`FtxUi`) und Amberwave-Layout (`AmberwaveFtxUi`/`AmberwaveFtxLayout`) als Portumfang aufgenommen.
-- [x] Die 68 Dateien unter `ats-mini/src/ftx/` inventarisiert: 38 fehlen im Mini_OS-Zielpfad, 4 haben abweichende SHAs, 26 sind byte-identisch.
+- [x] Die 68 Dateien unter `ats-mini/src/ftx/` abgeglichen: 53 sind byte-identisch, 5 sind gezielt für Mini_OS angepasst, 10 UI-Dateien liegen als Referenzkopien vor und warten auf aktive Canvas-/Input-Integration.
 - [x] Integrationsunterschied festgestellt: ATS-UI verwendet globale Header/APIs (`Common.h`, `Menu.h`, `Storage.h`, `MultiSpectrumCapture.h`, `Themes.h`, `Utils.h`), die im Mini_OS-Quellbaum nicht vorhanden sind. UI wird deshalb funktional und visuell auf Mini_OS-APIs adaptiert, nicht blind kopiert.
-- [ ] Beide Decoder-Engines samt DSP-Unterbauten und Service portieren.
-- [ ] MemoryManager-Tracking für Monitor- und Offline-Puffer einbinden.
-- [ ] Beide ATS-UI-Designs in Mini_OS integrieren.
+- [x] Beide Decoder-Engines samt DSP-Unterbauten und Service in den aktiven Mini_OS-Baum portiert; Hardwareprüfung offen.
+- [x] Monitor-Allokationen über Memory-Bridge an MemoryManager angebunden; Offline-/Laufzeitbilanz noch zu prüfen.
+- [ ] Beide ATS-UI-Designs in Mini_OS integrieren (Referenzdateien vorhanden; Integrationsplan `docs/FT8_UI_INTEGRATION.md`).
 - [ ] Alte Mini_OS-FTX-Implementierung erst nach vollständigem Port entfernen.
 
 **Detailliertes Datei-Mapping:** `docs/FT8_PORT_STATUS.md`.
+
+
+## UI-Integrationsanalyse (2026-12-21)
+
+- [x] ATS-Haupt-UI und Amberwave-UI als getrennte Präsentationspfade bestätigt; beide nutzen denselben Decoder-Service.
+- [x] Zehn UI-Dateien im Referenzbereich des Mini_OS-Repositories nachgewiesen; keine davon wird derzeit als aktive Firmware-Datei behandelt.
+- [x] Abhängigkeiten auf ATS-Globals und fehlende Subsysteme erfasst.
+- [x] Integrationsplan mit Canvas-, Encoder-, Settings- und Lifecycle-Grenzen angelegt (`docs/FT8_UI_INTEGRATION.md`).
+- [ ] UI-Dateien auf Mini_OS-APIs adaptieren und beide Ansichten auswählbar machen.
