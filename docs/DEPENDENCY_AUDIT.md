@@ -383,7 +383,7 @@ Die geprüften Anwendungseinheiten enthalten folgende Taskstarts:
 | `audio-capture` | `xTaskCreatePinnedToCore` | 4096 B | Endlosschleife; kein gespeichertes Task-Handle und kein Stop-/Completion-Pfad |
 | `ftx-decoder` | `xTaskCreatePinnedToCore` | 8192 B | blockiert auf Queue; `exit()` deaktiviert/entkoppelt Decoder, beendet den Worker aber nicht |
 | `WeatherWorker` | `xTaskCreatePinnedToCore` | 12288 B | Endlosschleife mit 1-s-Warteintervall; kein kontrollierter Shutdown |
-| `NewsFeed` | `xTaskCreatePinnedToCore` | siehe `NewsService.h` | statischer Workerstatus; kein regulärer Stop-/Completion-Pfad |
+| `NewsFeed` | `xTaskCreatePinnedToCore` | 8192 B | statischer Workerstatus; kein regulärer Stop-/Completion-Pfad |
 | `stationLogo` | `xTaskCreate` | 8192 B | kurzlebiger Lookup; Jobobjekt wird im Task-Einstieg freigegeben, Task löscht sich nach Abschluss selbst |
 
 - [x] Keine weiteren direkten Task-Erzeugungs-APIs in den geprüften Mini_OS-Anwendungseinheiten gefunden.
