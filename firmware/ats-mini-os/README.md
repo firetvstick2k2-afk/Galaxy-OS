@@ -16,7 +16,7 @@ This is the first code-bearing scaffold, not yet the complete radio firmware.
 - Final firmware release and verified dual-boot packaging.
 
 ## Build and flash safety
-The manual-only workflow `.github/workflows/ats-mini-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. Both use `FlashSize=8M`; OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
+The manual-only workflow `.github/workflows/ats-mini-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. The manifest currently sets `FlashSize=8M`, but the manual workflow passes `FlashSize=16M`; this discrepancy is documented below and remains unresolved. OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
 
 The partition CSV is retained as a compile reference. Do not flash this scaffold or change partition offsets/sizes based only on the physical 16 MB flash capacity. A compile is not proof of partition, bootloader, or hardware compatibility. The workflow has no flash/device-write step and must only be started by the user.
 
@@ -73,3 +73,12 @@ Diese Reihenfolge ersetzt die frühere Planung, ALL-BAND erst nach vollständige
 The Decoder layout now contains the original waterfall rendering mechanics from the read-only reference `13HN2709/ats-mini-dev`, branch `development`, file `ats-mini/Layout-Decoder.cpp`. The port preserves the 280×26 px frame, 278×23 px 16-bit PSRAM sprite, one-pixel downward scrolling, RSSI-to-width mapping, green/yellow/red bands and artificial random jitter of −2…+2 px. It is adapted to the OS `RadioSnapshot` and LovyanGFX canvas.
 
 The existing Performance Manager already provides the requested CPU behavior: the Waterfall view forces 240 MHz even when a fixed lower profile is selected; leaving the view restores the selected fixed profile. No workflow/build was started and no hardware test has been performed. Compile and on-device visual validation remain pending.
+
+
+## Buildprofil-Hinweis – Konfigurationsabweichung (2026-12-21)
+
+Die Profilangaben sind derzeit **nicht konsistent**:
+- `sketch.yaml` setzt für OSPI und QSPI `FlashSize=8M`.
+- Der manuelle Compile-Workflow übergibt im tatsächlichen `arduino-cli compile`-FQBN `FlashSize=16M` und validiert anschließend `16MB`.
+
+Daher darf die bisherige Kurzbeschreibung „beide verwenden FlashSize=8M“ nicht als Beschreibung des aktuellen Workflow-Compile-Aufrufs verstanden werden. Welche Einstellung für die spätere Zielkonfiguration korrekt ist, bleibt bis zum Hardware-/Bootmanager-Abgleich offen. Diese Dokumentation legt keine der beiden Varianten fest und erteilt keine Build- oder Flash-Freigabe.
