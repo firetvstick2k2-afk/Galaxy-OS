@@ -38,17 +38,22 @@ bool openLogLocked() {
 }
 
 void begin(bool enabled) {
-  if (!logMutex) logMutex = xSemaphoreCreateMutex();
   storageAvailable = StorageDiscovery::ready();
   logEnabled = enabled;
-  if (!logMutex || !storageAvailable) {
+  if (!logEnabled) {
+    ready = false;
+    Serial.println("[BOOTLOG] persistent logging disabled by settings; mutex allocation deferred");
+    return;
+  }
+  if (!storageAvailable) {
     ready = false;
     Serial.println("[BOOTLOG] existing LittleFS mount unavailable; no mount/format attempted");
     return;
   }
-  if (!logEnabled) {
+  if (!logMutex) logMutex = xSemaphoreCreateMutex();
+  if (!logMutex) {
     ready = false;
-    Serial.println("[BOOTLOG] persistent logging disabled by settings");
+    Serial.println("[BOOTLOG] mutex allocation failed; persistent logging unavailable");
     return;
   }
   if (xSemaphoreTake(logMutex, pdMS_TO_TICKS(500)) != pdTRUE) return;
@@ -58,18 +63,35 @@ void begin(bool enabled) {
 }
 
 void setEnabled(bool enabled) {
-  if (logEnabled == enabled) return;
+  if (logEnabled == enabled && (!enabled || logMutex)) return;
   logEnabled = enabled;
-  if (!logMutex) return;
-  if (xSemaphoreTake(logMutex, pdMS_TO_TICKS(500)) != pdTRUE) return;
   if (!logEnabled) {
+    if (!logMutex) {
+      ready = false;
+      return;
+    }
+    if (xSemaphoreTake(logMutex, pdMS_TO_TICKS(500)) != pdTRUE) return;
     if (logFile) logFile.close();
     ready = false;
     Serial.println("[BOOTLOG] persistent logging disabled");
-  } else {
-    const bool opened = openLogLocked();
-    Serial.printf("[BOOTLOG] persistent logging enabled: %s\n", opened ? "ready" : "unavailable");
+    xSemaphoreGive(logMutex);
+    return;
   }
+  if (!storageAvailable) storageAvailable = StorageDiscovery::ready();
+  if (!storageAvailable) {
+    ready = false;
+    Serial.println("[BOOTLOG] persistent logging enabled but LittleFS is unavailable");
+    return;
+  }
+  if (!logMutex) logMutex = xSemaphoreCreateMutex();
+  if (!logMutex) {
+    ready = false;
+    Serial.println("[BOOTLOG] mutex allocation failed; persistent logging unavailable");
+    return;
+  }
+  if (xSemaphoreTake(logMutex, pdMS_TO_TICKS(500)) != pdTRUE) return;
+  const bool opened = openLogLocked();
+  Serial.printf("[BOOTLOG] persistent logging enabled: %s\n", opened ? "ready" : "unavailable");
   xSemaphoreGive(logMutex);
 }
 
