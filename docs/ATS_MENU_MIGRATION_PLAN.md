@@ -359,3 +359,60 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] ATS-`CMD_*`-Commands für Radio, Settings und Programme in `docs/LEGACY_MENU_ADAPTER_MATRIX.md` den Mini_OS-Bestandsseiten zugeordnet.
 - [x] Nicht gleichwertige oder fehlende Funktionen als PortPending belassen.
 - [ ] Pro Command Auswahlargumente, Ziel-Entry-ID, Renderer und Exit-/Restore-Verhalten finalisieren.
+
+
+## 14. Auswahlpfade und Navigationsaktionen – Quellprüfung (2026-12-21)
+
+**Geprüfte Quelle:** `firmware/ats-mini-os/ats-mini-os.ino`, Blob-SHA `7b9408c438c73670bf0f1a3288447396326510a6`, Branch `dev/first-build-preparation`. Die folgenden Zuordnungen stammen aus dem aktuellen Encoder-/ShortPress-/LongPress-Dispatch. Sie beschreiben den Mini_OS-Iststand, nicht bereits die endgültige ATS-Implementierung.
+
+### 14.1 Bestätigte Untermenü-Einstiege und Auswahlbereiche
+
+| Legacy-Seite | Auswahl | Aktion / Ziel | Rückweg / Seiteneffekt |
+|---|---:|---|---|
+| 3 – Radio | 2 | Seite 8 – Band | Zurück zu Hauptmenü-Auswahl 2 |
+| 3 – Radio | 3 | Seite 7 – Bandbreite | Zurück zu Hauptmenü-Auswahl 3 |
+| 3 – Radio | 4 | Seite 9 – Schrittweite | Zurück zu Hauptmenü-Auswahl 4 |
+| 3 – Radio | 5 | Seite 11 – AGC/Soft-Mute/AVC | Zurück zu Hauptmenü-Auswahl 5 |
+| 3 – Radio | 6 | Seite 12 – BFO | Zurück zu Hauptmenü-Auswahl 6 |
+| 3 – Radio | 7 | Seite 27 – DSP-Patch | Zurück zu Radio-Auswahl 7 |
+| 5 – Einstellungen | 1 | Seite 2 – Display | Display-Untermenü; Zurück zu Einstellungen-Auswahl 1 |
+| 5 – Einstellungen | 2 | Seite 17 – CPU-Profil | Zurück zu Einstellungen-Auswahl 2 |
+| 5 – Einstellungen | 4 | Dateimanager öffnen (Seite 6) | Eigener Dateimanager-Flow |
+| 5 – Einstellungen | 6 | Seite 14 – FM-Layouts | Legacy-Rückweg über Einstellungen-Auswahl 5/6-Kontext; beim neuen Modell auf UI LAYOUTS normalisieren |
+| 5 – Einstellungen | 7 | Seite 15 – AM/KW/MW/LW-Layouts | Legacy-Rückweg über Einstellungen-Auswahl 6/7-Kontext; beim neuen Modell auf UI LAYOUTS normalisieren |
+| 5 – Einstellungen | 8 | EiBi-Fahrplandownload | Downloadaktion; danach Rückkehr zum Radio |
+| 5 – Einstellungen | 9 | Seite 4 – WLAN-Modus | Zurück zu Einstellungen-Auswahl 9 |
+| 5 – Einstellungen | 10 | Boot-Diagnose-Log umschalten | Direkte Aktion; kein Untermenü |
+| 3 – Radio | 6 / BFO | Seite 12, Auswahl 1 | BFO-Einstellung verlassen; BFO-Drehmodus wird separat aktiviert |
+| 3 – Radio | 7 / DSP | Seite 27, Auswahl 1–3 | DSP-Profil anwenden; danach Rückkehr zum Radio |
+
+### 14.2 Bestätigte Parameter-Auswahlseiten
+
+| Legacy-Seite | Auswahlbereich | Bedeutung / Handler |
+|---|---|---|
+| 7 – Bandbreite | 0 = zurück; 1..n = Bandbreitenoption | `radio.setBandwidthChoice()`; SSB-Auswahl wird zusätzlich in Settings gespeichert |
+| 8 – Band | 0 = zurück; 1..n = Band | `radio.selectBand()`; danach Radio-Rückkehr |
+| 9 – Schrittweite | 0 = zurück; 1..n = Schrittweite | `radio.setStepChoice()`; danach Radio-Rückkehr |
+| 11 – Empfang | 0 = zurück; 1 = AGC Auto; 2–5 = AGC Gain; 6–9 = Soft-Mute-Stufen; 10–13 = AVC-Gain | Jede erfolgreiche Auswahl wird angewendet und beendet das Menü |
+| 12 – BFO | 0 = zurück; 1 = BFO-Drehmodus | BFO-Drehmodus verlässt das Menü und wird als eigener Eingabezustand geführt |
+| 16 – Modulation | 0 = zurück; 1 = AM; 2 = USB; 3 = LSB (wenn verfügbar) | `radio.setModulation()`; danach Radio-Rückkehr |
+| 25 – RX/FM-Optionen | 0 = zurück; 1–7 = Squelch; 8–12 = ATT; 13–15 = UKW-Region; 16–18 = UKW-Stereo | Konkrete Radio-Parameter werden gesetzt; danach Radio-Rückkehr |
+| 17 – CPU-Profil | 0 = zurück; 1..n = Profil | Performance-Profil setzen und speichern; danach Radio-Rückkehr |
+
+### 14.3 Eingabe- und Rückkehrregeln, die der Adapter erhalten muss
+
+- [x] Kurzer Druck auf Hauptmenü-Auswahl öffnet die zugeordnete Legacy-Seite bzw. startet die direkte Aktion.
+- [x] Auswahl 0 ist auf mehreren Legacy-Unterseiten ein expliziter Zurück-Eintrag; sie darf nicht pauschal als „Menü schließen“ interpretiert werden.
+- [x] Slider für Lautstärke (Seite 1/Auswahl 1) und Helligkeit (Seite 2/Auswahl 1) haben einen eigenen Anpassungszustand: Drehen ändert den Wert, kurzer oder langer Druck beendet die Anpassung.
+- [x] BFO besitzt einen separaten Drehzustand außerhalb des normalen Menü-Scrollens.
+- [x] Lange Taste beendet Scanner (Seite 23) und Seek (Seite 24) mit Service-Aufräumaktion und Rückkehr an die jeweilige ATS-nahe Auswahl.
+- [x] Lange Taste beendet CW (Seite 21) über `cwDecoder.exit()` und stellt WLAN über `restoreWifiAfterDecoder()` wieder her.
+- [x] Lange Taste beendet FT8/FT4 (Seite 41) über `stopFtxDecoderSession()`; Audiozustand und WLAN werden kontrolliert wiederhergestellt.
+- [x] FT8-Unterseiten 42–45 haben jeweils eigene Rückwege; Preset-Preview (43) muss vor dem Zurückkehren erfolgreich zurückgerollt werden.
+- [x] Dateimanager (Seite 6) behandelt Long-Press abhängig vom Modus: Bearbeitung speichern, Verzeichnis hoch, Aktion abbrechen oder Manager schließen.
+- [x] Speicher (Seite 22) nutzt Long-Press zum Umbenennen bzw. Speichern eines belegten/leeren Slots; dies ist keine allgemeine Zurück-Aktion.
+- [ ] Die vollständige Hauptmenü-Auswahl-zu-Zielseiten-Tabelle einschließlich aller 24 Legacy-Auswahlindizes muss noch einmal gegen Renderer und Dispatch gemeinsam abgeschlossen werden.
+- [ ] Die vollständige Auswahl-/Argument-Matrix für Scanner, Seek, Decoder-Kategorien und alle dynamischen Presets muss in stabile Entry-IDs überführt werden.
+- [ ] Die ATS-Command-Ziele und Mini_OS-Handler müssen danach in einem typisierten Adapter zusammengeführt werden; die Legacy-Seitenzahlen dürfen nicht als neue MenuId/EntryId weiterleben.
+
+**Ergebnis dieser Prüfphase:** Die Radio-Untermenüs, Parameterbereiche und kritischen Long-Press-/Restore-Aktionen sind weiter konkretisiert. Die Matrix ist noch nicht vollständig genug für Runtime-Integration. Es wurde keine Firmwaredatei geändert; keine Actions, Builds, Flash- oder Hardwaretests wurden gestartet.
