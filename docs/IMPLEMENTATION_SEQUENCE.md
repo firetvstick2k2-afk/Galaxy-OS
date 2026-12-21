@@ -837,8 +837,48 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] FT8-Unterseiten 42–45 haben jeweils eigene Rückwege; Preset-Preview (43) muss vor dem Zurückkehren erfolgreich zurückgerollt werden.
 - [x] Dateimanager (Seite 6) behandelt Long-Press abhängig vom Modus: Bearbeitung speichern, Verzeichnis hoch, Aktion abbrechen oder Manager schließen.
 - [x] Speicher (Seite 22) nutzt Long-Press zum Umbenennen bzw. Speichern eines belegten/leeren Slots; dies ist keine allgemeine Zurück-Aktion.
-- [ ] Die vollständige Hauptmenü-Auswahl-zu-Zielseiten-Tabelle einschließlich aller 24 Legacy-Auswahlindizes muss noch einmal gegen Renderer und Dispatch gemeinsam abgeschlossen werden.
+- [x] Die vollständige Hauptmenü-Auswahl-zu-Zielseiten-Tabelle einschließlich aller 24 Legacy-Auswahlindizes gegen Renderer und Dispatch abgeschlossen.
 - [ ] Die vollständige Auswahl-/Argument-Matrix für Scanner, Seek, Decoder-Kategorien und alle dynamischen Presets muss in stabile Entry-IDs überführt werden.
 - [ ] Die ATS-Command-Ziele und Mini_OS-Handler müssen danach in einem typisierten Adapter zusammengeführt werden; die Legacy-Seitenzahlen dürfen nicht als neue MenuId/EntryId weiterleben.
 
 **Ergebnis dieser Prüfphase:** Die Radio-Untermenüs, Parameterbereiche und kritischen Long-Press-/Restore-Aktionen sind weiter konkretisiert. Die Matrix ist noch nicht vollständig genug für Runtime-Integration. Es wurde keine Firmwaredatei geändert; keine Actions, Builds, Flash- oder Hardwaretests wurden gestartet.
+
+
+### 14.4 Vollständige Legacy-Hauptmenü-Auswahlabbildung (Display + Dispatch)
+
+Die alte Mini_OS-Hauptmenüliste besitzt 24 Auswahlindizes (0–23). Sie enthält einen eigenen Zurück-Eintrag und entspricht daher nicht direkt den 23 ATS-Haupteinträgen. Die Tabelle wurde gegen `DisplayDriver.cpp::drawMenu()` und `ats-mini-os.ino` (Zielseitentabelle und Short-Press-Dispatch) abgeglichen.
+
+| Legacy-Auswahl | Angezeigtes Label | Zielseite / Verhalten | ATS-Ziel / Entscheidung |
+|---:|---|---|---|
+| 0 | Zurück | Menü schließen / Radio | Kein ATS-Menüeintrag; globale Zurück-Aktion |
+| 1 | Decoder-Frequenzen | Seite 26 – Decoder-Kategorien | PROGRAMME → DECODER → DECODER-FREQUENZEN |
+| 2 | FT8 / FT4 Decoder | Seite 28 – FT8/FT4-Auswahl | PROGRAMME → DECODER; vorhandene Implementierung erhalten |
+| 3 | CW DECODER | Seite 21 – CW-Decoder | PROGRAMME → DECODER → CW-DECODER |
+| 4 | Modulation | Seite 16 | Hauptmenü → MODULATION |
+| 5 | Bänder | Seite 8 | Hauptmenü → BAND |
+| 6 | Lautstärke | Seite 1 | Hauptmenü → LAUTSTÄRKE |
+| 7 | Keypad | Seite 19 | Hauptmenü → KEYPAD |
+| 8 | DUAL RX* | Ziel 255 / keine Aktion | Hauptmenü → DUAL RX; PortPending, Stern ist kein Implementierungsnachweis |
+| 9 | VFO A/B* | Ziel 255 / keine Aktion | Hauptmenü → VFO A/B; PortPending |
+| 10 | Frequenz* | Ziel 255 / keine Aktion | Hauptmenü → FREQUENZ-LINE; PortPending, nicht mit Keypad gleichsetzen |
+| 11 | BFO | Seite 12 | Hauptmenü → BFO |
+| 12 | STEP | Seite 9 | Hauptmenü → STEPS |
+| 13 | Suche | Seite 24 | Hauptmenü → SUCHE |
+| 14 | Scannen | Seite 23 | Hauptmenü → SCANNEN |
+| 15 | Speicher | Seite 22 | Hauptmenü → SPEICHER |
+| 16 | Rauschsperre | Seite 25 | Hauptmenü → RAUSCHSPERRE |
+| 17 | Bandbreite | Seite 7 | Hauptmenü → BANDBREITE |
+| 18 | AGC/Dämpfung | Seite 11 – Empfang | Hauptmenü → AGC/DÄMPFUNG; genaue ATS-Aufteilung mit AUTO-LAUTSTÄRKE und SOFT-MUTE abgleichen |
+| 19 | Auto-Lautstärke | Seite 11 – Empfang | Hauptmenü → AUTO-LAUTSTÄRKE; Handler-/Auswahlargument noch zu verifizieren |
+| 20 | Soft-Mute | Seite 11 – Empfang | Hauptmenü → SOFT-MUTE |
+| 21 | Einstellungen | Seite 5 | Hauptmenü → EINSTELLUNGEN |
+| 22 | Wetterbericht | Seite 18 | PROGRAMME → WETTERBERICHT |
+| 23 | Mondkalender | Seite 20 | PROGRAMME → MONDKALENDER |
+
+**Dispatch-Auffälligkeit – Seite 11:** Der Hauptmenü-Dispatch öffnet Seite 11 für die Auswahlindizes 18, 19 und 20, initialisiert die Auswahl aber nur mit Sonderfällen für die alten Indizes 15, 16 und 17. Diese Sonderfälle treffen laut Zielseitentabelle tatsächlich auf Speicher, Rauschsperre und Bandbreite zu – nicht auf die drei Seite-11-Einstiege. Damit starten AGC/Dämpfung, Auto-Lautstärke und Soft-Mute nach dem geprüften Pfad zunächst auf Auswahl 0 („Zurück“). Das ist als bestehende Dispatch-Inkonsistenz dokumentiert; in dieser Inventur wurde sie nicht im Firmwarecode korrigiert.
+
+- [x] Alle 24 alten Hauptmenü-Auswahlindizes gegen Labels, Zielseitentabelle und Short-Press-Dispatch abgeglichen.
+- [x] ATS-Zielposition für jeden vorhandenen Eintrag festgelegt; fehlende Funktionen bleiben PortPending.
+- [x] Alte direkte Decoder-, Wetter- und Mondpfade als Umzug in die ATS-Programme-Hierarchie markiert.
+- [ ] Die Seite-11-Dispatch-Inkonsistenz bei der späteren Adapterimplementierung gezielt korrigieren und durch statische Prüfung absichern.
+- [ ] Die Auswahlargumente der drei Empfangsfunktionen (AGC/Dämpfung, Auto-Lautstärke, Soft-Mute) final gegen die ATS-Commands abgleichen.
