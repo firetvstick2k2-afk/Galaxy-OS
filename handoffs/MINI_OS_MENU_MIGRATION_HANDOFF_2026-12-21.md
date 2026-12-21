@@ -246,3 +246,25 @@ Bitte nicht sofort Code ändern. Zuerst:
 5. Weiterhin jede Erkenntnis, erledigte Aufgabe, offene Aufgabe und neue Idee in den Markdown-Dateien dokumentieren.
 
 **Keine Builds oder GitHub Actions starten.** Der Nutzer übernimmt das selbst.
+
+
+## Neue Arbeitsrunde – vollständige ATS-Menümigration (2026-12-21)
+
+**Ziel bestätigt:** ATS Mini Dev Hauptmenü und sämtliche Untermenüs hinsichtlich Aufbau, Reihenfolge und Design möglichst 1:1 in Mini_OS übernehmen.
+
+- Mini_OS-HEAD geprüft: `c944e77c57914e8e5431e1b2aec9de938a23a3e3` auf `dev/first-build-preparation`.
+- ATS-HEAD geprüft: `f018c5181657a5199d897a88bc505a9ba48509d3` auf `development` (read-only).
+- Originalquellen: `Menu.h`, `Menu_german.cpp.src`, `XXLMenuIcons.h`.
+- Wichtig: ATS hat Vollbildlisten, kompakte Radio-/Sidebar-Popups und Spezialseiten; jede Ansicht behält ihren eigenen Typ und ihr eigenes Verhalten.
+- Command-IDs werden nicht als Mini_OS-Menüindizes missbraucht.
+- Die vorhandene Mini_OS-Menümodellierung wird vervollständigt und anschließend mit den realen Handlern verbunden.
+
+### Nächste Schritte
+- [ ] Vollständige ATS-Untermenü-/Settings-Inventur und Handler-Matrix abschließen.
+- [ ] Alle Mini_OS-Menüquellen und Eingabewege vollständig abgleichen.
+- [ ] Menümodell und Reihenfolge vervollständigen.
+- [ ] ATS-Design, Icons, Auswahlfenster, Footer, Popup-/Sidebar-Darstellung integrieren.
+- [ ] Alle Eltern-/Kind-/Zurückpfade anbinden.
+- [ ] Statische Paritätsprüfung; Nutzer-Build und Hardwaretest bleiben nutzerseitig.
+
+Keine Actions, Builds, Flashs oder Hardwaretests gestartet. Keine geschützten Decoder-/Audio-/DSP- oder Boot-/Partitionsbereiche geändert.
