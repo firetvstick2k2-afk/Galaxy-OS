@@ -92,3 +92,38 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - [x] ATS-Menügeometrie (x=20, y=8, 280×154), Farben, Scrollfenster und Schriftrollen übernommen.
 - [ ] Renderer im aktiven FTX-Aktionsoverlay verwenden; danach Amberwave-Layout adaptieren.
 - [ ] Kein Build ausgeführt; Kompatibilität bleibt bis zum Nutzer-Build unbestätigt.
+
+
+## Amberwave-Layout – Performance-Invariante und Portstatus (2026-12-21)
+
+**Verbindliche Nutzervorgabe:** Der Amberwave-Wasserfall läuft auf ATS Mini Dev bereits außergewöhnlich flüssig und schnell. Diese Laufzeitqualität ist ein Abnahmekriterium und darf durch den Port nicht verschlechtert werden.
+
+### Unveränderliche Echtzeitpfade
+
+- [x] ATS-Wasserfall-Zeichenfunktion byte-/logikgleich übernommen; nur der Zeichenempfänger wurde von globalem `spr` auf den expliziten Canvas-Parameter umgestellt.
+- [x] Pixel-Schleifen, Zeilen-/Bin-Abbildung, Farbkurve, Pixel-Reihenfolge und Highlight-Pixel unverändert.
+- [x] ATS-Map-Bitmap `Ft8MapBits.h` byte-identisch übernommen (identischer Blob-SHA).
+- [x] Flaggen-Zeichenlogik und Geometrie unverändert; nur der Canvas-Empfänger wurde angepasst.
+- [x] ATS-Fontrollen korrekt abgebildet: `FONT_DEFAULT = Font0`, `FONT_SMALL = Font2`.
+- [x] Originaler Footer-Text und ATS-Ansichtsgeometrie beibehalten.
+- [ ] Waterfall-Refresh-/Tick-Frequenz und Sprite-Push-Pfad bei Runtime-Integration exakt übernehmen.
+- [ ] Auf identischer Hardware Framerate/Refresh-Intervall und subjektive Flüssigkeit gegen ATS Mini Dev vergleichen.
+
+### Harte Performance-Regeln
+
+1. Keine Änderung an FFT-Auflösung, Waterfall-Datenformat, Farbkurve, Pixel-Schleifen, Bildgröße oder Update-Frequenz.
+2. Keine zusätzliche Skalierung, Filterung, Glättung oder Zwischenbildberechnung.
+3. Keine Heap-Allokation, Speicherreservierung, Snapshot-Kopie oder Diagnoseausgabe innerhalb der Waterfall-Pixel-Schleife oder pro Pixel.
+4. Lang lebende Snapshot-/Datenpuffer außerhalb des Render-Loops halten; keine großen lokalen Snapshot-Objekte auf dem UI-Task-Stack.
+5. Speicherverwaltung darf die Darstellung nicht ausbremsen. Falls eine Änderung messbar Frames kostet, wird sie verworfen.
+6. Erst ATS-Verhalten 1:1 wiederherstellen, dann auf dem Gerät messen. Nicht auf Verdacht „optimieren“.
+
+### Aktiver Codebestand
+
+- `AmberwaveFtxLayout.cpp/.h`: Canvas-Port liegt im aktiven Mini_OS-Verzeichnis.
+- `AmberwaveFtxFlags.cpp/.h`: Callsign-Länderzuordnung und Flaggenzeichnung liegen aktiv vor.
+- `AmberwaveFtxPresentation.h`: Service-Snapshot-Adapter liegt aktiv vor; die temporäre Decoder-Ergebnisliste ist statisch statt lokal auf dem Stack.
+- `Ft8MapBits.h`: unveränderte ATS-Bitmapdaten.
+- Noch offen: UI-Controller, Runtime-Refresh, Ansichtswechsel, Aktionen und Einbindung in DisplayDriver.
+
+**Vergleichsergebnis (statischer Quellvergleich):** Wasserfall-Zeichenalgorithmus nach Normalisierung des Canvas-Parameters exakt gleich; Flaggen-Zeichenlogik exakt gleich; Karten-Bitmap byte-identisch. Das bestätigt keine Laufzeit-Framerate – diese bleibt bis zum Hardwarevergleich offen.
