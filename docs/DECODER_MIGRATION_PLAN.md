@@ -99,3 +99,11 @@ Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisheri
 - [x] Aktive Mini_OS-Anknüpfungspunkte und nicht vorhandene ATS-Globals dokumentiert.
 - [x] `docs/FT8_UI_INTEGRATION.md` erstellt.
 - [ ] Als nächster Code-Schritt: Canvas-basiertes DecoderMenuUi und Amberwave-Layout; danach Aktionen und Haupt-FTX-UI.
+
+
+## FT8 UI – erster aktiver Baustein (2026-12-21)
+
+- [x] ATS `DecoderMenuUi.h` als Canvas-Template nach `src/digital/ftx/DecoderMenuUi.h` portiert; globales `spr` entfernt.
+- [ ] In die aktive FT8-Menü-/Aktionsnavigation integrieren.
+- [ ] Amberwave Split/Waterfall/Log/Map adaptieren.
+- [ ] Haupt-FTX-UI mit Flaggen, Distanz, Logging und Presets portieren.
