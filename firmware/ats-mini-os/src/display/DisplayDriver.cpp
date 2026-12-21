@@ -610,8 +610,109 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     default: break;
   }
 
-  // ATS Mini Dev XXL full-screen menu style: black canvas, blue frame,
-  // cyan Orbitron-like large text, centered selected entry and page counter.
+  // ATS-style parameter popups for the two live sliders.
+  if ((page == 1 || page == 2) && selection == 1 && sliderAdjustmentActive) {
+    const bool volumePopup = page == 1;
+    const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    canvas.fillScreen(BLACK);
+    canvas.fillRect(8, 7, 4, 22, cyan);
+    drawMenuDigitalText(canvas, volumePopup ? "MENÜ / LAUTSTÄRKE" : "EINSTELLUNGEN / HELLIGKEIT",
+      18, 8, white, &lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawFastHLine(10, 34, 300, blue);
+    canvas.fillRoundRect(24, 51, 272, 78, 8, 0x0821);
+    canvas.drawRoundRect(24, 51, 272, 78, 8, cyan);
+    drawMenuDigitalText(canvas, volumePopup ? "LAUTSTÄRKE" : "HELLIGKEIT",
+      42, 62, white, &lgfx::fonts::FreeSansBold9pt7b);
+    char valueText[8];
+    snprintf(valueText, sizeof(valueText), "%u", static_cast<unsigned>(volumePopup ? volume : brightness));
+    canvas.setTextDatum(TR_DATUM);
+    canvas.setTextColor(white, BLACK);
+    canvas.setFont(&lgfx::fonts::Orbitron_Light_24);
+    canvas.drawString(valueText, 274, 56);
+    canvas.fillRoundRect(42, 103, 236, 10, 5, 0x39E7);
+    const int maximum = volumePopup ? 63 : 255;
+    const int minimum = volumePopup ? 0 : 10;
+    const int current = volumePopup ? volume : brightness;
+    const int width = constrain(current - minimum, 0, maximum - minimum) * 236 / (maximum - minimum);
+    if (width > 0) canvas.fillRoundRect(42, 103, width, 10, 5, white);
+    drawMenuDigitalText(canvas, "DREHEN: EINSTELLEN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    canvas.setTextDatum(TR_DATUM);
+    canvas.setTextColor(cyan, BLACK);
+    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawString(volumePopup ? "KLICK: BESTÄTIGEN" : "KLICK: ZURÜCK", 308, 151);
+    return;
+  }
+
+  // ATS Mini Dev full-screen lists use three visible rows, numbered entries,
+  // an outline-only selection, and a narrow right-side scroll indicator.
+  const bool fullScreenList = page == 0 || page == 5 || page == 13 || page == 14 ||
+    page == 15 || page == 26 || (page >= 46 && page <= 54);
+  if (fullScreenList) {
+    const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    constexpr int visibleRows = 3;
+    const int first = max(0, min(static_cast<int>(count) - visibleRows, static_cast<int>(selection) - 1));
+    canvas.fillScreen(BLACK);
+    canvas.drawRect(8, 6, 304, 143, cyan);
+    canvas.drawRect(9, 7, 302, 141, blue);
+    canvas.fillRect(8, 7, 4, 22, cyan);
+    drawMenuDigitalText(canvas, title, 18, 10, white, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, "ATS MINI", 164, 14, 0xBDF7, &lgfx::fonts::Font0);
+    char counter[16];
+    snprintf(counter, sizeof(counter), "%02u / %02u",
+      static_cast<unsigned>(selection + 1), static_cast<unsigned>(count));
+    canvas.setTextDatum(TR_DATUM);
+    canvas.setTextColor(cyan, BLACK);
+    canvas.setFont(&lgfx::fonts::Font0);
+    canvas.drawString(counter, 308, 10);
+    canvas.drawFastHLine(10, 34, 300, blue);
+
+    for (int row = 0; row < visibleRows; ++row) {
+      const int item = first + row;
+      if (item >= count) break;
+      const int y = 40 + row * 36;
+      const bool active = item == selection;
+      if (active) {
+        canvas.drawRoundRect(9, y, 298, 31, 3, cyan);
+        canvas.drawRoundRect(10, y + 1, 296, 29, 2, blue);
+        canvas.fillRect(9, y + 3, 3, 25, cyan);
+        canvas.fillRect(304, y + 3, 3, 25, cyan);
+      }
+      char number[5];
+      snprintf(number, sizeof(number), "%02d", item + 1);
+      drawMenuDigitalText(canvas, number, 18, y + 8, active ? white : cyan, &lgfx::fonts::Font0);
+      const char* label = (items && item < count) ? items[item] : "";
+      const lgfx::IFont* rowFont = &lgfx::fonts::FreeSansBold9pt7b;
+      int labelWidth = canvas.textWidth(label, rowFont);
+      if (labelWidth > 238) {
+        rowFont = &lgfx::fonts::Font0;
+        labelWidth = canvas.textWidth(label, rowFont);
+      }
+      drawMenuDigitalText(canvas, label, 52, y + 8, white, rowFont);
+      const bool hasSubmenu = (page == 0 && (item == 19 || item == 20 || item == 21)) ||
+        (page == 46 && (item == 0 || item == 1)) ||
+        (page == 47 && item == 1) ||
+        (page == 49 && item >= 22) ||
+        (page == 13 && item <= 1);
+      if (hasSubmenu) {
+        canvas.setTextDatum(TR_DATUM);
+        canvas.setTextColor(active ? white : cyan, BLACK);
+        canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+        canvas.drawString(">", 298, y + 8);
+      }
+      canvas.drawFastHLine(52, y + 31, 255, blue);
+    }
+    canvas.drawFastVLine(313, 40, 105, blue);
+    const int thumbY = 40 + (count > visibleRows ? static_cast<int>(selection) * 80 / (count - 1) : 0);
+    canvas.fillRoundRect(311, thumbY, 5, 25, 2, cyan);
+    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    canvas.setTextDatum(TR_DATUM);
+    canvas.setTextColor(cyan, BLACK);
+    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawString("KLICK: ÖFFNEN", 308, 151);
+    return;
+  }
+
+  // Legacy Mini_OS action dialogs remain below this ATS full-screen-list adapter.
   const uint16_t menuBlue = 0x001F;
   const uint16_t menuCyan = 0x07FF;
   canvas.fillScreen(BLACK);
