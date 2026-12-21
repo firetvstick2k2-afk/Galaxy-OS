@@ -513,6 +513,19 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const rfMonitorItems[] = {
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
   };
+  static const char* const settingsItems[] = {
+    "HELLIGKEIT", "DATUM-ZEIT", "UTC OFFSET", "SCHLAF", "SCHLAFMODUS",
+    "THEMEN", "UI DESIGNS", "ZOOM-MENÜ", "SCROLLRICHTUNG", "RDS-RADIO TEXT",
+    "UKW STEREO", "UKW REGION", "KALIBRIEREN", "DSP PATCHES", "LADE EiBi",
+    "UPDATE FIRMWARE", "USB PORT", "TCP PORT", "BLUETOOTH", "WLAN-VERBINDUNG",
+    "ÜBER", "DIAGNOSE-LOG", "SPEICHER", "SYSTEM/LEISTUNG", "VERBINDUNG",
+    "RADIOEMPFANG", "DIAGNOSE"
+  };
+  static const char* const settingsStorageItems[] = { "DATEIMANAGER", "ZURÜCK" };
+  static const char* const settingsSystemItems[] = { "CPU-PROFIL", "SYSTEMINFO", "ZURÜCK" };
+  static const char* const settingsConnectionItems[] = { "WLAN-MODI", "ZEITSYNCHRONISATION (NTP)", "ZURÜCK" };
+  static const char* const settingsRadioItems[] = { "RSSI/SNR", "RAUSCHSPERREN-OPTIONEN", "DÄMPFUNG", "ZURÜCK" };
+  static const char* const settingsDiagnosticsItems[] = { "BOOT-LOG", "ZURÜCK" };
   static const char* const volumeItems[] = {
     "Zurück", "Lautstärke", "Stumm (später)"
   };
@@ -556,6 +569,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   uint8_t count = sizeof(mainItems) / sizeof(mainItems[0]);
   const char* title = "HAUPTMENÜ";
   switch (page) {
+    case 49: items=settingsItems; count=sizeof(settingsItems)/sizeof(settingsItems[0]); title="EINSTELLUNGEN"; break;
+    case 50: items=settingsStorageItems; count=sizeof(settingsStorageItems)/sizeof(settingsStorageItems[0]); title="SPEICHER"; break;
+    case 51: items=settingsSystemItems; count=sizeof(settingsSystemItems)/sizeof(settingsSystemItems[0]); title="SYSTEM / LEISTUNG"; break;
+    case 52: items=settingsConnectionItems; count=sizeof(settingsConnectionItems)/sizeof(settingsConnectionItems[0]); title="VERBINDUNG"; break;
+    case 53: items=settingsRadioItems; count=sizeof(settingsRadioItems)/sizeof(settingsRadioItems[0]); title="RADIOEMPFANG"; break;
+    case 54: items=settingsDiagnosticsItems; count=sizeof(settingsDiagnosticsItems)/sizeof(settingsDiagnosticsItems[0]); title="DIAGNOSE"; break;
     case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title="PROGRAMME"; break;
     case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title="DECODER"; break;
     case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title="RF-MONITOR"; break;
