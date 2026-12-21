@@ -98,6 +98,24 @@ RadioModulation cursorModulation = static_cast<RadioModulation>(0xFF);
 uint16_t cursorStepKHz = 0;
 uint8_t menuPage = 0;
 uint8_t menuSelection = 0;
+uint8_t atsSettingsReturnPage = 0;
+uint8_t atsSettingsReturnSelection = 0;
+bool atsSettingsReturnActive = false;
+void setAtsSettingsReturn(uint8_t page, uint8_t selection) {
+  atsSettingsReturnPage = page;
+  atsSettingsReturnSelection = selection;
+  atsSettingsReturnActive = true;
+}
+void returnFromAtsSettingsChild(uint8_t fallbackPage, uint8_t fallbackSelection) {
+  if (atsSettingsReturnActive) {
+    menuPage = atsSettingsReturnPage;
+    menuSelection = atsSettingsReturnSelection;
+    if (menuPage == 0 || menuPage == 49) atsSettingsReturnActive = false;
+  } else {
+    menuPage = fallbackPage;
+    menuSelection = fallbackSelection;
+  }
+}
 int16_t lastDecoderPreviewSelection = -1;
 int16_t pendingDecoderPreview = -1;
 uint32_t pendingDecoderPreviewChangedAtMs = 0;
@@ -195,6 +213,7 @@ void closeMenuToRadio(const char* reason) {
   saveThemeIfPending();
   menuOpen = false;
   sliderAdjustmentActive = false;
+  atsSettingsReturnActive = false;
   menuPage = 0;
   menuSelection = 0;
   Serial.printf("[MENU] returned to radio: %s\n", reason);
@@ -844,7 +863,7 @@ void loop() {
               Serial.printf("[MENU] volume=%u/63\n", static_cast<unsigned>(radio.volume()));
             }
           } else {
-            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 26 ? (kDecoderCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderCategorySize[decoderCategoryForPage(menuPage)] + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 49 ? 27 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 54 ? 2 : menuPage == 26 ? (kDecoderCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderCategorySize[decoderCategoryForPage(menuPage)] + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 11 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 5 :
               menuPage == 10 ? 4 : menuPage == 11 ? 14 :
@@ -1067,6 +1086,77 @@ void loop() {
             closeMenuToRadio("slider adjustment finished");
           }
         } else if ((menuPage==5 && menuSelection==4)) {fmOpen();
+        } else if (menuPage == 49) {
+          static const MiniOsMenu::MenuEntryId settingsIds[] = {
+            MiniOsMenu::MenuEntryId::SettingsBrightness, MiniOsMenu::MenuEntryId::SettingsDateTime,
+            MiniOsMenu::MenuEntryId::SettingsUtcOffset, MiniOsMenu::MenuEntryId::SettingsSleep,
+            MiniOsMenu::MenuEntryId::SettingsSleepMode, MiniOsMenu::MenuEntryId::SettingsThemes,
+            MiniOsMenu::MenuEntryId::SettingsUiDesigns, MiniOsMenu::MenuEntryId::SettingsMenuZoom,
+            MiniOsMenu::MenuEntryId::SettingsScrollDirection, MiniOsMenu::MenuEntryId::SettingsRdsText,
+            MiniOsMenu::MenuEntryId::SettingsFmStereo, MiniOsMenu::MenuEntryId::SettingsFmRegion,
+            MiniOsMenu::MenuEntryId::SettingsCalibration, MiniOsMenu::MenuEntryId::SettingsDspPatches,
+            MiniOsMenu::MenuEntryId::SettingsLoadEibi, MiniOsMenu::MenuEntryId::SettingsFirmwareUpdate,
+            MiniOsMenu::MenuEntryId::SettingsUsbPort, MiniOsMenu::MenuEntryId::SettingsTcpPort,
+            MiniOsMenu::MenuEntryId::SettingsBluetooth, MiniOsMenu::MenuEntryId::SettingsWifi,
+            MiniOsMenu::MenuEntryId::SettingsAbout, MiniOsMenu::MenuEntryId::SettingsDiagnosticLog,
+            MiniOsMenu::MenuEntryId::SettingsCategoryStorage, MiniOsMenu::MenuEntryId::SettingsCategorySystem,
+            MiniOsMenu::MenuEntryId::SettingsCategoryConnection, MiniOsMenu::MenuEntryId::SettingsCategoryRadioReception,
+            MiniOsMenu::MenuEntryId::SettingsCategoryDiagnostics
+          };
+          const MiniOsMenu::MenuEntryDefinition* entry = menuSelection < sizeof(settingsIds)/sizeof(settingsIds[0])
+            ? MiniOsMenu::findMenuEntry(MiniOsMenu::MenuId::Settings, settingsIds[menuSelection]) : nullptr;
+          if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) {
+            Serial.printf("[MENU] SETTINGS entry %u is pending or conditional\\n", static_cast<unsigned>(menuSelection));
+          } else {
+            switch (entry->id) {
+              case MiniOsMenu::MenuEntryId::SettingsBrightness:
+                setAtsSettingsReturn(49, 0); menuPage = 2; menuSelection = 1; break;
+              case MiniOsMenu::MenuEntryId::SettingsThemes:
+                setAtsSettingsReturn(49, 5); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
+              case MiniOsMenu::MenuEntryId::SettingsUiDesigns:
+                setAtsSettingsReturn(49, 6); menuPage = 13; menuSelection = 0; break;
+              case MiniOsMenu::MenuEntryId::SettingsFmStereo:
+                setAtsSettingsReturn(49, 10); menuPage = 25; menuSelection = 16; break;
+              case MiniOsMenu::MenuEntryId::SettingsFmRegion:
+                setAtsSettingsReturn(49, 11); menuPage = 25; menuSelection = 13; break;
+              case MiniOsMenu::MenuEntryId::SettingsDspPatches:
+                setAtsSettingsReturn(49, 13); menuPage = 27; menuSelection = static_cast<uint8_t>(radio.patchProfile()+1); break;
+              case MiniOsMenu::MenuEntryId::SettingsLoadEibi:
+                menuPage = 5; menuSelection = 8; break;
+              case MiniOsMenu::MenuEntryId::SettingsWifi:
+                wifi.ensureStarted(); setAtsSettingsReturn(49, 19); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode())+1; break;
+              case MiniOsMenu::MenuEntryId::SettingsCategoryStorage: menuPage = 50; menuSelection = 0; break;
+              case MiniOsMenu::MenuEntryId::SettingsCategorySystem: menuPage = 51; menuSelection = 0; break;
+              case MiniOsMenu::MenuEntryId::SettingsCategoryConnection: menuPage = 52; menuSelection = 0; break;
+              case MiniOsMenu::MenuEntryId::SettingsCategoryRadioReception: menuPage = 53; menuSelection = 0; break;
+              case MiniOsMenu::MenuEntryId::SettingsCategoryDiagnostics: menuPage = 54; menuSelection = 0; break;
+              default: Serial.printf("[MENU] SETTINGS command %u has no verified runtime adapter\\n", static_cast<unsigned>(entry->command)); break;
+            }
+          }
+        } else if (menuPage == 50) {
+          if (menuSelection == 0) { setAtsSettingsReturn(50, 0); fmOpen(); }
+          else if (menuSelection == 1) { menuPage = 49; menuSelection = 22; atsSettingsReturnActive = false; }
+        } else if (menuPage == 51) {
+          if (menuSelection == 0) { setAtsSettingsReturn(51, 0); menuPage = 17; menuSelection = static_cast<uint8_t>(performance.profile())+1; }
+          else if (menuSelection == 2) { menuPage = 49; menuSelection = 23; atsSettingsReturnActive = false; }
+          else Serial.println("[MENU] SYSTEMINFO is still PortPending");
+        } else if (menuPage == 52) {
+          if (menuSelection == 0) { wifi.ensureStarted(); setAtsSettingsReturn(52, 0); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode())+1; }
+          else if (menuSelection == 1) { wifi.ensureStarted(); setAtsSettingsReturn(52, 1); menuPage = 4; menuSelection = 5; }
+          else if (menuSelection == 2) { menuPage = 49; menuSelection = 24; atsSettingsReturnActive = false; }
+        } else if (menuPage == 53) {
+          if (menuSelection <= 2) {
+            static const uint8_t receiverTargets[] = {2, 1, 8};
+            setAtsSettingsReturn(53, menuSelection); menuPage = 25; menuSelection = receiverTargets[menuSelection];
+          } else if (menuSelection == 3) { menuPage = 49; menuSelection = 25; atsSettingsReturnActive = false; }
+        } else if (menuPage == 54) {
+          if (menuSelection == 0) {
+            const bool nextEnabled = !BootDiagnostics::enabled();
+            if (settingsStore.saveBootLogEnabled(nextEnabled)) {
+              BootDiagnostics::setEnabled(nextEnabled);
+              Serial.printf("[SETTINGS] Boot-Log %s\\n", nextEnabled ? "EIN" : "AUS");
+            } else Serial.println("[SETTINGS] Boot-Log konnte nicht gespeichert werden");
+          } else if (menuSelection == 1) { menuPage = 49; menuSelection = 26; atsSettingsReturnActive = false; }
         } else if (menuPage == 46) {
           // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
           if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
@@ -1090,7 +1180,7 @@ void loop() {
             // ATS Mini Dev main-menu order; targets are explicit legacy page adapters.
             static const uint8_t targetPages[23] = {
               1, 19, 8, 16, 12, 9, 24, 23, 22, 25, 7, 255,
-              11, 11, 11, 255, 255, 255, 255, 13, 46, 5, 255
+              11, 11, 11, 255, 255, 255, 255, 13, 46, 49, 255
             };
             const uint8_t selectedMainItem = menuSelection;
             const uint8_t targetPage = targetPages[selectedMainItem];
@@ -1123,7 +1213,10 @@ void loop() {
               else if (menuPage == 8) menuSelection = static_cast<uint8_t>(radio.currentBandIndex() + 1);
               else if (menuPage == 7) menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
               else if (menuPage == 9) menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
-              else if (menuPage == 16) {
+              else if (menuPage == 13) {
+                setAtsSettingsReturn(0, 19);
+                menuSelection = 0;
+              } else if (menuPage == 16) {
                 const RadioModulation currentModulation = radio.snapshot().modulation;
                 menuSelection = currentModulation == RadioModulation::USB ? 2 :
                   (currentModulation == RadioModulation::LSB ? 3 : 1);
@@ -1142,8 +1235,7 @@ void loop() {
           menuSelection = 7;
           Serial.println("[MOON] calendar closed");
         } else if (menuPage == 13 && menuSelection == 2) {
-          menuPage = 0;
-          menuSelection = 19;
+          returnFromAtsSettingsChild(0, 19);
         } else if (menuPage == 13 && menuSelection == 0) {
           menuPage = 14;
           menuSelection = display.fmLayout() == 5 ? 5 : (display.fmLayout() == 4 ? 4 : (display.fmLayout() == 3 ? 3 : (display.fmLayout() == 2 ? 2 : 1)));
@@ -1190,8 +1282,7 @@ void loop() {
           menuPage = 4;
           menuSelection = static_cast<uint8_t>(wifi.mode()) + 1;
         } else if (menuPage == 4 && menuSelection == 0) {
-          menuPage = 5;
-          menuSelection = 9;
+          returnFromAtsSettingsChild(5, 9);
         } else if (menuPage == 4 && menuSelection > 0) {
           const WifiClient::Mode selectedMode = static_cast<WifiClient::Mode>(menuSelection - 1);
           if (wifi.setMode(selectedMode)) {
@@ -1215,8 +1306,7 @@ void loop() {
           menuPage = 17;
           menuSelection = static_cast<uint8_t>(performance.profile()) + 1;
         } else if (menuPage == 17 && menuSelection == 0) {
-          menuPage = 5;
-          menuSelection = 2;
+          returnFromAtsSettingsChild(5, 2);
         } else if (menuPage == 17 && menuSelection > 0) {
           const CpuProfile selected = static_cast<CpuProfile>(menuSelection - 1);
           if (performance.setProfile(selected)) {
@@ -1240,8 +1330,7 @@ void loop() {
           menuPage = 10;
           menuSelection = static_cast<uint8_t>(display.themeIndex() + 1);
         } else if (menuPage == 10 && menuSelection == 0) {
-          menuPage = 0;
-          menuSelection = 9;
+          returnFromAtsSettingsChild(0, 9);
         } else if (menuPage == 10 && menuSelection > 0) {
           display.setTheme(static_cast<uint8_t>(menuSelection - 1));
           themeSavePending = true;
@@ -1250,8 +1339,7 @@ void loop() {
           menuPage = 0;
           menuSelection = 4;
         } else if (menuPage == 27 && menuSelection == 0) {
-          menuPage = 3;
-          menuSelection = 7;
+          returnFromAtsSettingsChild(3, 7);
         } else if (menuPage == 27 && menuSelection > 0 && menuSelection <= 3) {
           const uint8_t profile = static_cast<uint8_t>(menuSelection - 1);
           if (radio.setPatchProfile(profile)) {
@@ -1283,8 +1371,7 @@ void loop() {
           menuPage = 11;
           menuSelection = 0;
         } else if (menuPage == 25 && menuSelection == 0) {
-          menuPage = 0;
-          menuSelection = 9;
+          returnFromAtsSettingsChild(0, 9);
         } else if (menuPage == 25 && menuSelection >= 1 && menuSelection <= 7) {
           const uint8_t threshold = menuSelection == 1 ? 0 :
             (menuSelection <= 4 ? static_cast<uint8_t>(menuSelection * 10) :
@@ -1401,7 +1488,8 @@ void loop() {
             closeMenuToRadio("bandwidth selected");
           }
         } else if (menuPage == 2 && menuSelection == 0) {
-          closeMenuToRadio("display settings finished");
+          if (atsSettingsReturnActive) returnFromAtsSettingsChild(0, 21);
+          else closeMenuToRadio("display settings finished");
         } else if (menuSelection == 0) {
           menuPage = 0;
           menuSelection = 0;
@@ -1444,6 +1532,7 @@ void loop() {
             }
           }
           else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
+          else if (menuPage == 49) { menuPage = 0; menuSelection = 21; atsSettingsReturnActive = false; }
           else if (menuPage == 28) {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 20; }
@@ -1461,9 +1550,8 @@ void loop() {
             } else fmMessageSet("Name fehlt");
             fmMode = 0;
           } else if (menuPage == 6 && fmMode == 0) {
-            menuOpen = false;
-            menuPage = 0;
-            menuSelection = 0;
+            if (atsSettingsReturnActive) returnFromAtsSettingsChild(0, 21);
+            else { menuOpen = false; menuPage = 0; menuSelection = 0; }
             fmMessageSet("Dateimanager beendet");
           } else if (menuPage == 6 && fmMode == 3) {
             fmParent();
