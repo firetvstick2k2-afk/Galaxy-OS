@@ -201,3 +201,23 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [ ] Menümodell entwerfen und dokumentieren; erst danach Firmware-Menücode ändern.
 
 **Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
+
+
+## Dritte technische Inventur – Menümodell vorbereiten (2026-12-21)
+
+- [x] ATS-Hauptmenüindizes 0–22 und konkrete Auswahl-Dispatchziele erneut geprüft.
+- [x] ATS-Startauswahl (KEYPAD, Index 1) als separaten Zustand dokumentiert.
+- [x] Programme-, Decoder- und RF-Monitor-Untermenüs einschließlich ihrer Eltern-/Zurückpfade verifiziert.
+- [x] Settings-Indexabbildung sowie direkte Aktionen für Diagnose-Log und EiBi-Laden erfasst.
+- [x] Spectrum-Zweitpunkt als im geprüften ATS-Handler noch nicht implementiert markiert; nicht als fertige Funktion übernehmen.
+- [x] Mini_OS-Hauptmenü und Seiten-/Sonderseitenkopplung erneut gegen aktuelle vollständige Quellstände geprüft.
+- [x] Architekturfolgerung festgehalten: Menüdefinition, Aktion/Command, Ansichtstyp und Navigation/Exit müssen getrennt modelliert werden.
+- [ ] Mini_OS-Seiten-zu-Handler-Matrix einschließlich Seiten oberhalb 27 vollständig erstellen.
+- [ ] Mini_OS-spezifische Zusatzfunktionen kategorisieren und Erhaltungs-/Integrationsentscheidung je Funktion dokumentieren.
+- [ ] ATS-Radio-/Settings-Commands vollständig auf Mini_OS-Serviceadapter, Renderer und Exit-Pfade abbilden.
+- [ ] Konkretes Menümodell und Übergangsregeln dokumentieren.
+- [ ] Erst nach Abschluss der Inventur Firmware-Menücode in kleinen, einzeln überprüfbaren Änderungen migrieren.
+
+**Verbindliche Reihenfolge bleibt:** ATS-Menübaum und Navigation zuerst; danach normale UI-Layouts; danach weitere Programmports. CW → RTTY → NAVTEX → WEFAX bleiben bis zum Abschluss der Menügrundlage zurückgestellt. FT8/FT4 wird nicht erneut portiert.
+
+**Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
