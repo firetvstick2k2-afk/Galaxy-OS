@@ -591,3 +591,14 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] On hardware, collect `[NEWS][STACK]`, `[WEATHER][STACK]` and `[LOGO][STACK]` values under representative worst-case operation; confirm the framework's units before considering any stack reduction.
 
 **Assessment:** Observability only; requested worker stack depths remain unchanged. No stack is reduced based on an unmeasured assumption.
+
+## MEM-17 – BootDiagnostics mutex only when persistent logging is enabled (2026-12-21)
+
+- [x] Confirmed `BootDiagnostics::begin(false)` previously created a FreeRTOS mutex before checking the disabled setting, reserving a kernel object even when persistent boot logging was off.
+- [x] Deferred mutex creation until persistent logging is enabled and LittleFS is available.
+- [x] Updated `setEnabled(true)` to create the mutex on demand, including retrying a prior mutex-allocation failure; `setEnabled(false)` remains safe when no mutex exists.
+- [x] Serial diagnostics remain available when persistent file logging is disabled; no log-file mount/format behavior, task, decoder/audio, DSP, FFT/waterfall or partition code changed.
+- [ ] Verify the newest automatic Actions run and inspect the compile/app-slot validation.
+- [ ] Hardware-check toggling persistent logging off/on and confirm file logging resumes without duplicate mutexes or lost synchronization.
+
+**Assessment:** Removes one unnecessary FreeRTOS mutex allocation from boot when persistent logging is disabled. Exact heap delta is not claimed before device measurement.
