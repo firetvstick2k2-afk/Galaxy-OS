@@ -931,3 +931,17 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [ ] Statische Paritätsprüfung und später Nutzer-Build/Hardwaretest.
 
 **Nächster Umsetzungsschritt:** Vollständige Quellinventur des ATS-Menübaums und der Mini_OS-Menü-/Eingabeintegration abschließen; anschließend in kleinen, nachvollziehbaren Codepaketen implementieren. Keine Änderung an Decoderkern, Audio/DSP, Boot-/Partitions-/Recovery-Bereichen. Keine Actions/Builds/Flash/Hardwaretests durch ChatGPT.
+
+
+## 2026-12-21 – Sternkennzeichnung offener ATS-Programmports
+
+- [x] Sichtbare Menüregel festgelegt: Ein abschließendes `*` kennzeichnet Programme/Funktionen, deren ATS-Portierung in Mini_OS noch nicht vollständig abgeschlossen ist.
+- [x] Decoder-Menü entsprechend markiert: `CW-DECODER *`, `RTTY-DECODER *`, `NAVTEX *`.
+- [x] Programm-Menü markiert: `CW TRAINER *`, `HF BANDMONITOR *`, `FM-DX *`, `EiBi ON AIR *`.
+- [x] RF-Monitor-Unterpunkte markiert: `RF-WATERFALL *`, `SIGNALHISTORIE *`, `BANDMONITOR *`.
+- [x] FT8-Ausnahme festgehalten: `FT8 ORIGINAL` und `FT8 WATERFALL (AMBERWAVE)` sind beide bereits in Mini_OS integriert/ausgetauscht und erhalten ausdrücklich **kein** Sternchen.
+- [x] FT8 WATERFALL (AMBERWAVE) im Menümodell von PortPending auf Implemented gesetzt.
+- [x] CW-Decoder im Menümodell als PortPending markiert, bis die ATS-Portierung vollständig abgeschlossen ist.
+- [ ] Bei jeder abgeschlossenen Portierung Sternchen entfernen und Availability/Kind erst nach tatsächlicher Integration auf Implemented setzen.
+
+Die ATS-Menüreihenfolge und Eintragsanzahl bleiben unverändert. Das Sternchen ist ausschließlich ein sichtbarer Statushinweis, kein zusätzlicher Menüpunkt.
