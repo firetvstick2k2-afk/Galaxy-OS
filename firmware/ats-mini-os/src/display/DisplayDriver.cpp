@@ -712,6 +712,69 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     return;
   }
 
+  // ATS-style RadioMenuPopup and SettingsPopup adapters. These remain full-screen
+  // value dialogs; the compact in-radio RadioSidebar is a separate open task.
+  const bool radioPopupPage = (page == 7 || page == 8 || page == 9 ||
+    page == 11 || page == 12 || page == 16 || page == 25);
+  const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
+  if ((radioPopupPage || settingsPopupPage) && selection > 0 && selection < count) {
+    const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    const char* popupLabel = items[selection];
+    char dynamicLabel[72];
+    if (page == 8) {
+      const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
+      snprintf(dynamicLabel, sizeof(dynamicLabel), "%s", band.name);
+      popupLabel = dynamicLabel;
+    } else if (page == 4 && selection - 1 == wifiMode) {
+      snprintf(dynamicLabel, sizeof(dynamicLabel), "* %s", items[selection]);
+      popupLabel = dynamicLabel;
+    } else if (page == 10 && selection - 1 == themeIndex) {
+      snprintf(dynamicLabel, sizeof(dynamicLabel), "* %s", items[selection]);
+      popupLabel = dynamicLabel;
+    }
+    canvas.fillScreen(BLACK);
+    canvas.drawRect(8, 6, 304, 143, cyan);
+    canvas.drawRect(9, 7, 302, 141, blue);
+    canvas.fillRect(8, 7, 4, 22, cyan);
+    const char* section = settingsPopupPage ? "EINSTELLUNGEN" : "MENÜ";
+    drawMenuDigitalText(canvas, section, 18, 8, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    const int sectionWidth = canvas.textWidth(section, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, " / ", 18 + sectionWidth, 8, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, title, 22 + sectionWidth, 8, white, &lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawFastHLine(10, 34, 300, blue);
+    canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
+    drawMenuDigitalText(canvas, popupLabel, 160 - canvas.textWidth(popupLabel, &lgfx::fonts::FreeSansBold9pt7b) / 2,
+      60, 0xBDF7, &lgfx::fonts::FreeSansBold9pt7b);
+    if (page == 8) {
+      const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
+      char detail[56];
+      if (band.maximumKHz >= 1000) {
+        snprintf(detail, sizeof(detail), "%.3f - %.3f MHz", band.minimumKHz / 1000.0f, band.maximumKHz / 1000.0f);
+      } else {
+        snprintf(detail, sizeof(detail), "%lu - %lu kHz", static_cast<unsigned long>(band.minimumKHz), static_cast<unsigned long>(band.maximumKHz));
+      }
+      canvas.setTextDatum(MC_DATUM);
+      canvas.setTextColor(white, BLACK);
+      canvas.setFont(&lgfx::fonts::Orbitron_Light_24);
+      canvas.drawString(detail, 160, 96);
+      char frequency[40];
+      if (frequencyKHz >= 1000) snprintf(frequency, sizeof(frequency), "AKTUELL %.3f MHz", frequencyKHz / 1000.0f);
+      else snprintf(frequency, sizeof(frequency), "AKTUELL %lu kHz", static_cast<unsigned long>(frequencyKHz));
+      canvas.setFont(&lgfx::fonts::Font0);
+      canvas.drawString(frequency, 160, 119);
+    } else {
+      drawMenuDigitalText(canvas, popupLabel, 160 - canvas.textWidth(popupLabel, &lgfx::fonts::Orbitron_Light_24) / 2,
+        88, white, &lgfx::fonts::Orbitron_Light_24);
+    }
+    canvas.drawFastHLine(10, 143, 300, blue);
+    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    canvas.setTextDatum(TR_DATUM);
+    canvas.setTextColor(cyan, BLACK);
+    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    canvas.drawString("KLICK: AUSWÄHLEN", 308, 151);
+    return;
+  }
+
   // Legacy Mini_OS action dialogs remain below this ATS full-screen-list adapter.
   const uint16_t menuBlue = 0x001F;
   const uint16_t menuCyan = 0x07FF;
