@@ -58,12 +58,11 @@ void FtxLogService::remember(uint64_t hash) {
 
 void FtxLogService::update(FtxDecoderService& service) {
   if (!enabled_ || !service.active() || !path_[0]) return;
-  FtxDecodedMessage messages[8] = {};
-  const size_t count = service.copyResults(messages, 8);
+  const size_t count = service.copyResults(messages_, FtxDecoderService::kResultCapacity);
   if (!count) return;
   bool hasNewMessage = false;
   for (size_t i = 0; i < count; ++i) {
-    if (messages[i].text[0] && !alreadySeen(messageHash(messages[i]))) {
+    if (messages_[i].text[0] && !alreadySeen(messageHash(messages_[i]))) {
       hasNewMessage = true;
       break;
     }
@@ -73,7 +72,7 @@ void FtxLogService::update(FtxDecoderService& service) {
   File file = LittleFS.open(path_, "a");
   if (!file) { enabled_ = false; return; }
   for (size_t i = 0; i < count; ++i) {
-    const FtxDecodedMessage& message = messages[i];
+    const FtxDecodedMessage& message = messages_[i];
     if (!message.text[0]) continue;
     const uint64_t hash = messageHash(message);
     if (alreadySeen(hash)) continue;

@@ -16,6 +16,7 @@ private:
   bool alreadySeen(uint64_t hash) const;
   void remember(uint64_t hash);
 
+  FtxDecodedMessage messages_[FtxDecoderService::kResultCapacity] = {};
   char path_[64] = {};
   uint64_t seen_[32] = {};
   uint8_t seenWrite_ = 0;
