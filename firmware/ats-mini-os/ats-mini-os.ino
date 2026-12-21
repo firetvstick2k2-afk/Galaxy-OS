@@ -983,7 +983,7 @@ void loop() {
                   ftxDecoder.engine() == FtxEngine::Original) {
                 const bool entered = enterFtxDecoderSession(
                   FtxMode::FT8, nextOfflineSync, FtxEngine::Original);
-                else { ftxUiState.autoScroll = true; resetFtxUiHistory(); }
+                if (entered) { ftxUiState.autoScroll = true; resetFtxUiHistory(); }
               }
             }
           } else if (action == 4) {
@@ -1046,7 +1046,7 @@ void loop() {
           const bool offlineSignalSync = settingsStore.ftxOfflineSync() && selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
           const bool entered = enterFtxDecoderSession(
             selectedMode, offlineSignalSync, selectedEngine);
-          else { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; resetFtxUiHistory(); }
+          if (entered) { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; resetFtxUiHistory(); }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
             selectedEngine == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL",
