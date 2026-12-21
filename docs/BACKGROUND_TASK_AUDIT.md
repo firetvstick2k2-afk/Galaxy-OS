@@ -164,3 +164,10 @@ Static review of `setup()` and the corresponding service entry points:
 - [ ] Verify the newest automatic Actions run for commits `521f309`, `02b95ef` and `2ab0354`; do not start a workflow manually.
 - [ ] Device measurements and task-stack interpretation remain required before any stack-size adjustment.
 - [ ] Hardware validation remains gated on completion of the remaining non-decoder startup/memory audit and successful compile verification.
+
+## 13. MEM-17 – BootDiagnostics lazy mutex
+
+- [x] Boot log mutex is no longer created when persistent logging is disabled at boot.
+- [x] Enabling persistent logging later creates the mutex on demand; disabling logging remains safe when the mutex was never created.
+- [ ] Verify the automatic Actions run for commit `26c4e8d`; do not dispatch manually.
+- [ ] Hardware-check persistent logging disabled at boot and enabled later.
