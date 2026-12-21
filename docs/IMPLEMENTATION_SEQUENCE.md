@@ -381,3 +381,31 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md`, Abschnitt „Additional ESP-IDF / FreeRTOS system workers“; `docs/WORKER_LIFECYCLE_COMPARISON.md`, Abschnitt „Weitere permanente und bedingte System-Worker – Phase 1“.
 
 **Status:** Ausschließlich statische Upstream-Quellcode- und Defconfig-Analyse sowie Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Verbindliches Architekturprinzip – beste Lösung aus beiden Firmwareprojekten (Nutzerentscheidung 2026-12-21)
+
+**Zielbild:** Mini_OS soll eine bewusst ausgewählte Kombination der jeweils besseren Lösungen aus Mini_OS und ATS Mini Dev werden. Es gibt keine pauschale Vorrangregel, nach der ATS Mini Dev jede Mini_OS-Implementierung ersetzt.
+
+### Entscheidungsregeln für jeden Vergleich
+
+- [x] Nutzerentscheidung dokumentiert: Gute oder sogar bessere Mini_OS-Lösungen bleiben erhalten; sie werden nicht nur zur Vereinheitlichung verändert.
+- [x] ATS-Mini-Dev-Implementierungen dienen als Referenz und Migrationsquelle, nicht als automatischer Ersatz für jede Mini_OS-Lösung.
+- [ ] Für jedes relevante Modul/Subsystem beide Implementierungen anhand derselben Kriterien vergleichen: Speicherbedarf, Heap-/PSRAM-Verhalten, Fragmentierung, Stackbedarf, Task-/Worker-Lifecycle, Synchronisation, Ressourcenbesitz und Freigabe, Fehler-/Timeout-Verhalten sowie Hardware-/API-Integration.
+- [ ] Entscheidung pro Bereich dokumentieren: **Mini_OS beibehalten**, **ATS Mini Dev übernehmen**, **gezielt kombinieren/anpassen** oder **noch offen**.
+- [ ] Vorteile und mögliche Regressionen einer Übernahme vor jeder späteren Codeänderung benennen.
+- [ ] Nur nachweisbare Verbesserungen übernehmen; keine Änderungen allein aus optischen Gründen, wegen Namensgleichheit oder um Quellcode künstlich anzugleichen.
+- [ ] Bei Gleichstand oder unzureichender Evidenz die bestehende Mini_OS-Lösung zunächst unangetastet lassen und die Frage als offen markieren.
+- [ ] Nach einer Integration die resultierende gemeinsame Lösung erneut im Mini_OS-Kontext prüfen; die Bewertung umfasst auch Hardware, Audio, UI, Treiber und Build-Konfiguration.
+
+### Schutz vor Verschlimmbesserungen
+
+- Bestehende Mini_OS-Vorteile sind ausdrücklich zu bewahren.
+- Ein in ATS Mini Dev besser gelöster Teil darf übernommen werden, ohne angrenzende, bereits bessere Mini_OS-Teile unnötig umzubauen.
+- Eine Kombination darf nicht zu doppelten Implementierungen, parallelen Workern oder konkurrierenden Ressourcenbesitzern führen.
+- Speicher- und Stabilitätsvorteile müssen anhand von Quellcode, Konfiguration und späteren Messungen belegt werden; Vermutungen werden als solche gekennzeichnet.
+- Decoder-Migrationsregeln bleiben davon unberührt: gemeinsame Decoder sind spätere Migrationskandidaten gemäß Decoder-Matrix; notwendige Mini_OS-Integrationsanpassungen werden separat bewertet und dokumentiert.
+
+**Leitsatz:** Nicht Mini_OS an ATS Mini Dev angleichen, sondern aus beiden Projekten die technisch beste, ressourcenschonendste und stabilste Gesamtlösung formen.
+
+**Arbeitsstatus:** Architekturregel festgehalten. Phase 1 läuft weiter; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
