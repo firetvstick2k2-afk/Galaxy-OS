@@ -3,8 +3,9 @@
 **Stand:** 21.12.2026  
 **Repository:** https://github.com/firetvstick2k2-afk/Mini_OS  
 **Arbeitsbranch:** `dev/first-build-preparation`  
-**Letzter Code-Commit zum Zeitpunkt dieser Übergabe:** `d6e9629fec00eb4934979b987af88b298e9dacc6`  
-**Commit:** `fix(build): include BootDiagnostics in StationLogo worker`
+**Letzter GALAXY-OS-Code-Commit:** `6d8dee77842a3cdb610650b395058363857ca080`  
+**Commit:** `feat(boot): add non-blocking GALAXY OS start gate`  
+**Letzter Dokumentations-Commit:** `e0d448875ed2ddd554ca055324d16d059948e03d`
 
 > Dieses Dokument ist die aktuelle Einstiegshilfe für einen neuen Chat. Bei Abweichungen zwischen älteren Übergaben und diesem Dokument gilt der neuere, durch GitHub verifizierte Stand. Vor jeder weiteren Änderung Branch, HEAD, Dateiinhalt und Blob-SHA erneut abrufen.
 
