@@ -332,3 +332,23 @@ Aktuelle Quellstände:
 - ats-mini-os.ino: a47537e1d639978ddd03527c5b4950837ac4c3c6
 
 Automatische Compile-Workflow-Runs aus den Firmware-Pushes #124 bis #129 wurden beobachtet; keine davon wurde manuell gestartet. Der neueste Stand wird noch auf Abschluss geprüft. Kein Flash-/Hardwaretest ausgeführt.
+
+
+## 2026-12-21 – Runtime-Pilot 3: ATS-Listenlayout
+
+- [x] Drei-Zeilen-FullScreenList mit Nummerierung, Auswahlrahmen, Scroll-Indikator und Untermenü-Pfeilen umgesetzt.
+- [x] Lautstärke- und Helligkeits-Popups im ATS-Stil ergänzt.
+- [x] ATS-Referenzfunktionen in Menu_german.cpp.src erneut geprüft und genaue Positionen dokumentiert.
+- [ ] RadioSidebar während des Empfangs portieren.
+- [ ] RadioMenuPopup für Radio-Parameter portieren.
+- [ ] Restliche SettingsPopup- und ProgramScreen-Ansichten portieren.
+
+ATS-Referenz (read-only):
+- Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb
+- Menu.h SHA 2f96e589f4d90e98795c3f3f4bd938650ef6e00b
+
+Mini_OS:
+- Commit 050e6c000cbc969dda427e2d0a4d53f6685b3949 – ATS-FullScreenList und Slider-Popups.
+- DisplayDriver.cpp Blob-SHA c10683239e7d8547cff0df253bac98e6049135d0
+
+Workflow-Status zum Dokumentationszeitpunkt: Runs #124–#126 erfolgreich; #127–#130 noch in Arbeit. Kein manuelles Dispatch, kein Flash und kein Hardwaretest.
