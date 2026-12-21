@@ -420,7 +420,7 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [x] Zwei GPIO-Interruptregistrierungen für den Encoder in `EncoderInput.cpp` dokumentiert.
 - [x] Anwendungseigene Taskstarts auf fünf Pfade eingegrenzt: AudioCapture (4096 B), FTX Decoder (8192 B), Weather (12288 B), News (8192 B) und kurzlebiger StationLogo-Lookup (8192 B).
 - [x] FTX-Monitor-Speicherpfad geprüft; optionaler `WATERFALL_USE_PHASE`-Pfad enthält eine noch zu bestätigende Freigabelücke für `ifft_work`.
-- [ ] Effektive Compile-Makros für `WATERFALL_USE_PHASE` im tatsächlich verwendeten Firmwareprofil bestätigen.
+- [x] Sketch-Profil und Workflow-Compilerflags geprüft: kein `WATERFALL_USE_PHASE`-Define gefunden; im Repository-Standardprofil voraussichtlich inaktiv.
 - [ ] Exakte Linkmap/Runtime-Taskliste ergänzen, insbesondere für bedingte `Tmr Svc`- und `esp_timer`-Tasks.
 - [ ] ATS-Mini-Dev-Aufruf `initVfo()` bis zur tatsächlichen Definition/Implementierung und ihren Abhängigkeiten zurückverfolgen; die Definition wurde in den bisher geprüften naheliegenden ATS-Dateien nicht gefunden.
 - [ ] Arduino-/ESP-IDF-/Bibliotheks-interne Worker und indirekte Timerpfade anhand exakter Paketquellen/Linkmap weiter abgrenzen.
@@ -435,3 +435,15 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Ob `esp_timer_init_os` im konkreten Mini_OS-Firmwareimage gelinkt und ausgeführt wird, weiterhin durch Linkmap/Taskliste bestätigen.
 - [ ] Exakte generierte SDK-Konfiguration für OSPI und QSPI weiterhin ermitteln; die Builder-Defconfigs sind keine Ersatzquelle für die erzeugte Paket-`sdkconfig`.
 
+
+
+## Phase 1 – Ressourcenbesitz und MemoryManager-Erfassungsgrenzen
+
+- [x] MemoryManager auf 64 Allocation-Tracking-Slots und 12 Modul-Slots geprüft.
+- [x] Systemmessung für freien/größten SRAM-/PSRAM-Block und Fragmentierungsindikatoren bestätigt.
+- [x] Grenze dokumentiert: direkte Heap-Caps-, String-, HTTP-/JSON- und FreeRTOS-Queue-/Semaphore-Allokationen werden nicht automatisch vom MemoryManager-Modultracking erfasst.
+- [x] FTX Queue-Tiefe 160, zwei Mutexobjekte und deren fehlender regulärer Destroy-Pfad in `exit()` dokumentiert.
+- [x] StationLogo RAM-Cache (max. 220000 Byte, PSRAM-first, interner Fallback) und persistenten Mutex dokumentiert.
+- [x] `WATERFALL_USE_PHASE` in Sketch-Profil und Workflow-Compilerflags geprüft; kein explizites Define gefunden, Pfad im aktuellen Repository-Buildprofil voraussichtlich inaktiv.
+- [ ] Spätere Phase-3-FTX-Änderung muss Worker-Stop/Completion vor Queue-/Mutexfreigabe garantieren.
+- [ ] Phase-5-Instrumentierung muss nicht vom MemoryManager erfasste Framework-/Parser-/Queue-Allokationen und HWM je Task separat erfassen.
