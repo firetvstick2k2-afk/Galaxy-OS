@@ -1248,3 +1248,18 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 **Mapping-Details:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3.  
 **Arbeitsgrenze:** Noch keine Runtime-Implementierung; keine Builds/Actions durch ChatGPT starten.
 
+
+
+## 14.21 Zentraler ID-Katalog und MainBack-Pilot
+
+- [x] `MenuModelCatalog.h` mit Katalog aller 14 Menübereiche angelegt.
+- [x] Lookup für `MenuId` und `MenuEntryId` implementiert.
+- [x] `PortPending` und `Conditional` werden bis zur späteren Freigabe blockiert.
+- [x] MainBack-Pilot ausschließlich über stabile IDs mit dem bestehenden `closeMenuToRadio()` verbunden.
+- [x] Fehlerfall ohne Seiteneffekt dokumentiert und umgesetzt.
+- [ ] Weitere Einträge nur nach belegter semantischer Zuordnung integrieren.
+- [ ] Legacy-UI erst nach vollständiger Abdeckung migrieren.
+- [ ] Nutzer-Build und Hardwaretest durchführen.
+
+**Geänderte Dateien:** `src/menus/MenuModelCatalog.h` (neu), `ats-mini-os.ino`.  
+**Buildregel eingehalten:** Keine GitHub Actions oder Builds durch ChatGPT gestartet.
