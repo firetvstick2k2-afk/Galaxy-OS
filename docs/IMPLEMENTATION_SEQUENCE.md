@@ -528,3 +528,8 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 ## Präzisierung der DualBoot-Speicherbegriffe (2026-12-21)
 
 `FlashSize=8M` ist die bestätigte Buildvorgabe, aber nicht automatisch die Kapazität jedes einzelnen DualBoot-App-Slots. Die vorhandenen Unterlagen enthalten unterschiedliche Partitionslayouts (DBFM v4.2.2: App0/App1 je 3,5 MiB; ATS-Referenz-CSV: je 3 MiB). Vor einer Flashfreigabe muss das tatsächlich aktive Layout festgestellt werden.
+
+
+## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
+
+**Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
