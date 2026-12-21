@@ -710,3 +710,27 @@ Geprüfte Referenz: Espressif `arduino-esp32`, Tag `3.3.12`, Dateien `libraries/
 - [ ] Socket-/lwIP-/WiFi-Treiberinterne Tasks bleiben separat zu auditieren.
 
 **Einordnung:** WebServer und HTTPClient sind hier keine zusätzlichen unabhängigen Anwendungstasks. Der Arduino Network Event-Dispatch-Task ist davon getrennt und kann nach der ersten WLAN-Aktivierung resident bleiben.
+
+## Fortsetzung Phase 1 – ESP-IDF-/Arduino-Netzwerk-Worker sauber getrennt
+
+Quellenstand: Arduino-ESP32 3.3.12; gebündeltes ESP-IDF-Paket idf-release_v5.5-b774170f-v3; ESP-IDF-Quellen gegen Tag v5.5 geprüft.
+
+Die bisherige Aussage zum persistenten Arduino-Event-Worker wird präzisiert: Beim ersten WLAN-Start entstehen nicht nur ein, sondern mehrere getrennte Framework-Ressourcen.
+
+1. **Arduino arduino_events:** eigener Worker mit 4096 Byte Core-Default-Stack. Er wartet auf die Arduino-Event-Queue und bleibt nach Wi-Fi-OFF bestehen.
+2. **ESP-IDF sys_evt:** eigener Default-Eventloop-Worker. Er wird von NetworkEvents::initNetworkEvents() über esp_event_loop_create_default() erzeugt. Der Wi-Fi-Deinit-Pfad löscht den Default-Eventloop nicht. 2304 Byte ist nur der Kconfig-Basiswert; die tatsächliche Stackgröße wird über ESP_TASKD_EVENT_STACK inklusive möglicher Zusatzanteile gebildet und muss aus dem effektiven SDK-Config ermittelt werden.
+3. **lwIP TCP/IP core task:** NetworkManager::begin() initialisiert ESP-NETIF einmalig. Dadurch wird der lwIP TCP/IP-Thread initialisiert. ESP-IDF v5.5 dokumentiert esp_netif_deinit() als noch nicht unterstützt; dieser Task bleibt daher nach WLAN-OFF bestehen.
+4. **Wi-Fi driver task:** wird beim esp_wifi_init() erzeugt. Beim Arduino-OFF-Pfad werden esp_wifi_stop() und danach esp_wifi_deinit() ausgeführt. Laut ESP-IDF-API stoppt esp_wifi_deinit() den Wi-Fi-Task und gibt die durch esp_wifi_init() angelegten Ressourcen frei. Dieser Task ist also als temporär und nicht als dauerhaft resident einzuordnen.
+
+| Ressource | Lebensdauer nach WLAN-OFF |
+|---|---|
+| Arduino arduino_events | bleibt bestehen |
+| ESP-IDF sys_evt | bleibt bestehen |
+| lwIP TCP/IP core task | bleibt bestehen |
+| Wi-Fi driver task | wird durch esp_wifi_deinit() beendet |
+| STA/AP Default-Netif | werden im Arduino-Deinit-Pfad zerstört |
+| Wi-Fi Event-Handler | werden im Arduino-Deinit-Pfad abgemeldet |
+
+**Architekturfolgerung für ATS Mini OS:** Wir übernehmen das ATS-Prinzip für unsere eigenen Worker: bedarfsgerecht starten, geordnet stoppen, Ende bestätigen und erst danach zugehörige Ressourcen freigeben. Die drei persistenten Framework-Tasks werden als Grundlast bilanziert und gemessen. Keine internen Framework-Tasks manuell löschen, keine Framework-Objekte künstlich zerstören und keine nicht unterstützten Deinit-Aufrufe erzwingen.
+
+Die effektive Stack-Konfiguration und Hardwaremessung bleiben offen. Diese Quellbefunde beweisen keinen Leak und keine historische Resetursache.
