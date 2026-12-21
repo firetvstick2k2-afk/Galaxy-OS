@@ -386,3 +386,91 @@ Die aktuelle Mini_OS-Renderdatei verwendet `drawMenu(page, selection, ...)` mit 
 - [ ] Erst nach abgeschlossener Matrix mit dem eigentlichen Menü-Codeumbau beginnen.
 
 **Status:** Zweite statische Quellinventur; keine Firmwaredatei geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
+
+
+## 13. Dritte technische Inventur: Quell- und Zustandsdetails (2026-12-21)
+
+**Erneut gelesene Quellstände (Blob-SHAs unverändert bestätigt):**
+- ATS `Menu_german.cpp.src`: `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb` (2.745 Zeilen).
+- ATS `Menu.h`: `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`.
+- Mini_OS `ats-mini-os.ino`: `09cd742f8b0793b518810ac32caf7943b8c424fb` (1.610 Zeilen).
+- Mini_OS `DisplayDriver.cpp`: `df6db75597b6a41ae61ca6e2e5d32104ecc298d4` (1.672 Zeilen).
+
+### 13.1 ATS-Hauptmenü: tatsächliche Indizes und Einstieg
+
+Die ATS-Hauptmenüpositionen sind über `MENU_*`-Konstanten fest definiert (Index 0–22). Die Liste beginnt bei LAUTSTÄRKE; die Reihenfolge ist nicht die aktuelle Mini_OS-Reihenfolge. `menuIdx` startet im ATS-Quellstand auf `MENU_KEYPAD` (Index 1), nicht auf Index 0. Das ist ein eigener Startauswahlzustand und darf nicht versehentlich als neue Menülistenreihenfolge interpretiert werden.
+
+| Index | ATS-Eintrag | Auswahl-/Dispatchziel |
+|---:|---|---|
+| 0 | LAUTSTÄRKE | `CMD_VOLUME` |
+| 1 | KEYPAD | `CMD_FREQ_KEYPAD` |
+| 2 | BAND | `CMD_BAND` |
+| 3 | MODULATION | `CMD_MODE` |
+| 4 | BFO | `CMD_BFO` |
+| 5 | STEPS | `CMD_STEP` |
+| 6 | SUCHE | `CMD_SEEK` |
+| 7 | SCANNEN | `CMD_SCAN` |
+| 8 | SPEICHER | `CMD_MEMORY` |
+| 9 | RAUSCHSPERRE | `CMD_SQUELCH` |
+| 10 | BANDBREITE | `CMD_BANDWIDTH` |
+| 11 | FREQUENZ-LINE | `CMD_FREQ` |
+| 12 | AGC/DÄMPFUNG | `CMD_AGC` |
+| 13 | AUTO-LAUTSTÄRKE | `CMD_AVC` |
+| 14 | SOFT-MUTE | `CMD_SOFTMUTE` |
+| 15 | DUAL RX | `dualRxStart()` |
+| 16 | VFO A/B | `clickVfo(shortPress)` |
+| 17 | VHF SPEKTRUM | `spectrumScannerStart()` |
+| 18 | ALL BAND SPEKTRUM | `allBandSpectrumStart()` |
+| 19 | UI LAYOUTS | `CMD_UI` |
+| 20 | PROGRAMME | `CMD_PROGRAMMES`, Programme-Index wird auf 0 gesetzt |
+| 21 | EINSTELLUNGEN | `CMD_SETTINGS` |
+| 22 | ZURÜCK | `CMD_NONE` |
+
+### 13.2 ATS-Programme, Decoder und RF-Monitor: Listen und Navigation bestätigt
+
+- Programme: `DECODER`, `RF-MONITOR`, `CW TRAINER`, `HF BANDMONITOR`, `FM-DX`, `EiBi ON AIR`, `WETTERBERICHT`, `MONDKALENDER`, `ZURÜCK`.
+- Decoder: `ZURÜCK`, `DECODER-FREQUENZEN`, `CW-DECODER`, `RTTY-DECODER`, `FT8 ORIGINAL`, `FT8 WATERFALL`, `NAVTEX`.
+- RF-Monitor: `RF-WATERFALL`, `SIGNALHISTORIE`, `BANDMONITOR`, `ZURÜCK`.
+- Spectrum: `VHF SPEKTRUM`, `Gesamtes Bandspektrum`. Im geprüften ATS-Handler startet der erste Eintrag den Scanner; beim zweiten ist ausdrücklich ein späterer Ausbau kommentiert. Nicht als bereits fertige Funktion deklarieren.
+- Die Zurück-Pfade sind kontextabhängig: Decoder → Programme, RF-Monitor → Programme, Programme → Hauptmenü. Die Auswahlindizes der Listen sind getrennte Zustände.
+
+### 13.3 Settings-Dispatch: wichtige Indexbesonderheit
+
+Die ATS-Einstellungsliste hat 22 Einträge. Beim Klick wird der sichtbare Index für fast alle Einträge über `settingsIdx <= MENU_ZOOM ? settingsIdx - 1 : settingsIdx` auf die interne `MENU_*`-Konstante abgebildet; Index 0 ist ZURÜCK und führt zu `CMD_MENU`. Der Diagnose-Log-Eintrag schaltet den Status direkt um und speichert die Einstellung, statt eine normale Popup-Ansicht zu öffnen. EiBi-Laden löst direkt `eibiLoadSchedule()` aus. Diese Sonderfälle müssen im künftigen Menümodell als Aktionen, nicht als gewöhnliche Unterseiten abgebildet werden.
+
+Die geprüfte Settings-Dispatchfunktion deckt unter anderem Datum/Uhrzeit, UTC-Offset, Schlaf/Schlafmodus, Theme, UI, Zoom, Scrollrichtung, RDS, UKW-Stereo/Region, Kalibrierung, DSP-Patches, EiBi-Laden, Firmwareupdate, USB, TCP, Bluetooth, WLAN, About und Diagnose-Log ab.
+
+### 13.4 Mini_OS: bestätigte aktuelle Kopplung
+
+- `menuOpen`, `menuPage` und `menuSelection` sind globale Zustände im Hauptsketch.
+- Die Encoder-Verarbeitung enthält seitenabhängige Sonderzweige für Decoder-Kategorien, CW, Scanner, Seek, Dateimanager, Layouts, WLAN, DSP-Patch, Wetter und Mond. Auswahl- und Rücksprungziele sind an vielen Stellen direkt als numerische Seitenwerte bzw. Hauptmenüindizes codiert.
+- Der aktuelle Hauptmenüarray hat 24 Einträge und beginnt mit `Zurück`; Decoder-Frequenzen, FT8/FT4, CW, Wetter und Mond sind dort direkt erreichbar.
+- Wetter (Seite 18) und Mond (Seite 20) werden im Renderer als eigene Spezialansichten behandelt. Diese Renderer sollen erhalten bleiben; nur ihre Einstiegspfade ändern sich.
+- Decoder-Kategorien (Seite 26) existieren bereits, jedoch ohne die ATS-konforme Ebene PROGRAMME → DECODER. Die sichtbare Mini_OS-Kategorienliste hat 11 Kategorien plus Zurück; ATS hat zusätzlich NAVTEX als zwölfte Kategorie.
+- Die Radio-Unterseiten und Systemfunktionen sind über viele Seiten-IDs verteilt. Ein bloßes Austauschen von `mainItems[]` wäre daher nicht ausreichend und würde falsche Auswahlindizes/Rücksprünge riskieren.
+
+### 13.5 Architekturfolgerung – vor dem ersten Firmware-Patch
+
+Das neue Menüfundament muss mindestens vier getrennte Ebenen modellieren:
+1. **Menüdefinition:** stabile Einträge, Reihenfolge, Label und Eltern-/Kindbeziehung.
+2. **Aktion/Command:** eindeutige Aktion oder Zielansicht; keine Gleichsetzung mit Listenindex.
+3. **Ansichtstyp:** ATS-Vollbildliste, kompakte Radio-/Settings-Sidebar, Parameter-Popup oder eigenständige Programmoberfläche.
+4. **Navigation/Exit:** definierter Elternpfad und Rückkehrzustand einschließlich nötiger Session-/Service-Aufräumarbeiten.
+
+Vor der Implementierung müssen die vorhandenen Mini_OS-Sonderpfade in diese Ebenen eingeordnet werden. Keine geschützten Radio-/DSP-/Waterfall-/Boot-/Lizenzbereiche ändern. Bestehende Services werden über Adapter angebunden; fehlende ATS-Programme bleiben sichtbar dokumentierte Portierungsaufgaben und dürfen nicht mit funktionslosen Platzhaltern als fertig ausgegeben werden.
+
+### 13.6 Fortschritt dieser Inventur
+
+- [x] ATS-Hauptmenüindizes und konkrete `clickMenu()`-Dispatchziele abgeglichen.
+- [x] ATS-Startauswahl `menuIdx = MENU_KEYPAD` erkannt und dokumentiert.
+- [x] ATS-Programme-/Decoder-/RF-Monitorlisten und Rücksprungverhalten erneut am Quelltext geprüft.
+- [x] Spectrum-Unterpunkt „Gesamtes Bandspektrum“ als im geprüften Handler noch nicht fertig gekennzeichnet.
+- [x] Settings-Indexabbildung und direkte Sonderaktionen (Diagnose-Log, EiBi-Laden) erkannt.
+- [x] Mini_OS-Hauptmenü, Spezialseiten und globale Menüzustände erneut gegen vollständige Quellstände abgeglichen.
+- [ ] Vollständige Mini_OS-Seiten-zu-Handler-Matrix inkl. aller Seiten oberhalb 27 abschließen.
+- [ ] Alle Mini_OS-spezifischen Zusatzfunktionen fachlich einer ATS-Kategorie zuordnen.
+- [ ] Vollständige Command-/Renderer-/Exit-Matrix für alle ATS-Radio- und Settings-Commands abschließen.
+- [ ] Menümodell mit konkreten Datentypen und Übergangsregeln dokumentieren.
+- [ ] Erst danach Firmware-Menücode ändern.
+
+**Arbeitsgrenze:** Statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
