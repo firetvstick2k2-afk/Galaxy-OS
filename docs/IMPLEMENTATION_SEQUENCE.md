@@ -706,3 +706,20 @@ Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentsc
 - [x] Spezifikation und Matrix korrigiert; keine Löschung oder Wiederbelegung der Seite ableiten.
 - [ ] Vor späterer Bereinigung alle Referenz-/Aufrufpfade prüfen.
 
+
+## ATS-Menüsystem – typisierte ID-Grundlage (2026-12-21)
+
+- [x] Arbeitsbranch dev/first-build-preparation und Ausgangs-HEAD 6610ba0d1f4dffacc44a7da9652e937e7460b788 verifiziert.
+- [x] Mini_OS- und ATS-Repository-Trees vollständig abgerufen; beide Antworten waren nicht abgeschnitten.
+- [x] Vollständige Menü-Spezifikation, Matrix, Migrationsplan und Implementierungsfolge erneut gelesen.
+- [x] Mini_OS-menuPage-/menuSelection-Steuerung und DisplayDriver.cpp::drawMenu() erneut geprüft.
+- [x] Neue deklarative Datei firmware/ats-mini-os/src/menus/MenuModelIds.h angelegt.
+- [x] Stabile, typisierte IDs von Legacy-menuPage und ATS-CMD-Werten getrennt.
+- [x] Fehlende ATS-Programme/Unterfunktionen mit vorbereiteten IDs und Port-Pending-Status modelliert.
+- [x] Spezifikation, Matrix und Migrationsplan aktualisiert.
+- [ ] ATS-Iconheader-Verwendung im restlichen Quellbaum abschließend verifizieren.
+- [ ] Menüdefinitionstabellen mit exakter Reihenfolge, Elternmenü, ViewKind und Availability erstellen.
+- [ ] Vollständige Legacy-Adapter-/Exit-Matrix fertigstellen.
+- [ ] Erst danach Runtime-Integration in kleinen Schritten beginnen.
+
+**Technischer Umfang:** Eine neue Header-Datei plus Markdown-Dokumentation. Noch keine bestehende Firmwaredatei angepasst und keine Laufzeitpfade umgestellt. Keine GitHub Actions, Builds, Flash- oder Hardwaretests.
