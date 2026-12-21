@@ -597,3 +597,51 @@ Die alte Mini_OS-Decoderanalyse wird nicht weiter vertieft. Die bereits erfasste
 - [ ] Allgemeine Phase-1-Inventur mit globalen Instanzen, Bibliotheks-/Treiberressourcen und aktiven Boot-Diensten fortsetzen.
 
 **Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.**
+
+
+## Fortsetzung Phase 1 – globale ATS-Objekte und Netzwerk-Bootpfad (2026-12-21)
+
+### Globale Objekte und Konstruktor-Nebenwirkungen – ATS Mini Dev
+
+Geprüfte Quellstände:
+- `ats-mini/ats-mini.ino` — Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`
+- `ats-mini/Rotary.cpp` — Blob `cee6b7410f3dc43068996f5d79aaba6121edb21b`
+- `ats-mini/Rotary.h` — Blob `050f9b1b15eebacaa21b24d9508fd74d710c27c2`
+- `ats-mini/Button.cpp` — Blob `892721e7eb6804c0a32818c8445a0a891f2e785b`
+- `ats-mini/Display.h` — Blob `c26f839c645fd073aa461d563d0be41899754e3a`
+- `ats-mini/Network.cpp` — Blob `90a305d8dba225ab33745bb99184b76273b97fb0`
+- `ats-mini/Storage.cpp` — Blob `65b6f1003602d9381a840d665b98494ab71090b5`
+
+Befunde:
+- [x] Globale `Rotary encoder`-Instanz wird vor `setup()` konstruiert. Der Konstruktor ruft `pinMode(pin1, INPUT)` und `pinMode(pin2, INPUT)` auf; mit `ENABLE_PULLUPS` werden außerdem die Pull-ups über `digitalWrite(..., HIGH)` gesetzt. Das ist eine echte GPIO-Nebenwirkung vor `setup()`.
+- [x] Globale `ButtonTracker pb1`-Instanz ruft im Konstruktor `reset()` auf und liest dabei `millis()`. Es entsteht kein eigener Task/Timer; die Initialisierung hängt aber vom Arduino-Zeitdienst vor `setup()` ab und sollte als frühe Konstruktor-Nebenwirkung festgehalten werden.
+- [x] Globale `LGFX tft`- und `LGFX_Sprite spr(&tft)`-Objekte werden vor `setup()` konstruiert. Der lokale `LGFX`-Konstruktor konfiguriert Bus-/Panelobjekte und deren Verknüpfung. Der eigentliche Displaystart erfolgt erst durch `tft.init()` in `setup()`; der Sprite-Framebuffer wird erst mit `spr.createSprite()` angefordert. Bibliotheksinterne Konstruktor-Allokationen sind damit nicht ausgeschlossen.
+- [x] Globale `SI4735_fixed rx`-Instanz ist vorhanden. Die eigene Klasse besitzt keinen nachgewiesenen eigenen Konstruktor; der Konstruktor der externen SI4735-Basisklasse bleibt ungeprüft. Der sichtbare Hardware-/I²C-Start erfolgt später über die Aufrufe in `setup()`.
+- [x] `Network.cpp` besitzt globale `WiFiMulti wifiMulti`, `AsyncWebServer server(80)`, `WiFiUDP ntpUDP` und `NTPClient ntpClient(ntpUDP, ...)`. Ihre Bibliothekskonstruktoren laufen vor `setup()`; konkrete Heap-/Task-/Timer-Nebenwirkungen sind ohne die exakten Bibliotheksquellen nicht belegt.
+- [x] `Storage.cpp` besitzt global `Preferences prefs`. Das Objekt wird vor `setup()` konstruiert; NVS-Namespaces werden in den jeweiligen Zugriffspfaden explizit mit `begin()` geöffnet und mit `end()` geschlossen. Für den geprüften Netzwerk-Lesepfad ist das Schließen nach dem Laden der Zugangsdaten sichtbar.
+- [x] Globale Login-Strings `loginUsername` und `loginPassword` starten leer. Spätere Zuweisungen aus Preferences bzw. Webformularen können dynamischen String-Speicher beanspruchen; die tatsächliche Heap-Auswirkung ist laufzeit- und inhaltsabhängig.
+
+### ATS-Netzwerkstart und asynchrone Laufzeitinfrastruktur
+
+- [x] `netInit()` ruft zu Beginn immer `netStop()` auf und registriert den WiFi-Power-Level-Callback nur einmal über ein statisches `registered`-Flag.
+- [x] Bei `NET_OFF` kehrt `netInit()` nach dem Callback-Registrierungspfad zurück; WiFi/AP, Webserver und mDNS werden in diesem Modus nicht gestartet.
+- [x] Bei aktiven Netzwerkmodi wird je nach Modus AP/STA konfiguriert. Für Verbindungsmodi lädt `wifiConnect()` Zugangsdaten aus Preferences, schließt den Preferences-Handle danach und versucht synchron bis zum konfigurierten Timeout eine Verbindung.
+- [x] Bei erfolgreicher Verbindung erfolgen bis zu zehn NTP-Synchronisationsversuche mit jeweils 500 ms Wartezeit. Das ist blockierende Bootzeit, aber kein im Modul erzeugter FreeRTOS-Worker.
+- [x] Für alle Modi außer `NET_SYNC` registriert `webInit()` die HTTP-Routen und ruft am Ende `server.begin()` auf; danach wird mDNS gestartet und der HTTP-Dienst registriert.
+- [x] `NET_SYNC` trennt nach dem Zeitabgleich WiFi und kehrt ohne Webserver-/mDNS-Start zurück.
+- [x] Der AsyncWebServer ist damit bei entsprechendem Netzwerkmodus eine aktive asynchrone Laufzeitkomponente. Das darf nicht mit einem im Anwendungscode explizit erzeugten FreeRTOS-Task gleichgesetzt werden; interne Tasks/Callbacks der exakten Bibliotheksversion bleiben zu prüfen.
+
+### `initVfo()` – Aufrufkontext präzisiert
+
+- [x] Aufrufposition in `setup()` bestätigt: unmittelbar nach `patchesInit()`, vor 50-ms-Wartezeit, Lautstärke-/Seek-Konfiguration und Splashscreen.
+- [x] Im Haupt-Ino ist im geprüften Bereich nur der Aufruf sichtbar; die gezielte Repository-Code-Suche nach `initVfo`, `initVfo()` und `initVfo definition` lieferte keine Treffer.
+- [ ] Definition oder externe/indirekte Einbindung weiterhin lokalisieren. Aus dem Aufrufkontext allein wird keine Funktionalität oder Ressourcenwirkung abgeleitet.
+
+### Offene Prüfpunkte nach diesem Schritt
+
+- [ ] Exakte Bibliotheksquellen/Versionen für LovyanGFX, SI4735, WiFiMulti, AsyncTCP/ESPAsyncWebServer, WiFiUDP/NTPClient und Preferences auf Konstruktor-/Task-/Timer-/Callback-Nebenwirkungen prüfen.
+- [ ] Verbleibende globale ATS-Objekte in den übrigen Modulen inventarisieren; die oben genannten sind die in diesem Schritt bestätigten Hauptobjekte, keine Vollständigkeitsbehauptung für alle Quelldateien.
+- [ ] Mini_OS-globale Instanzen und deren indirekte Memberkonstruktoren abschließend gegen den vollständigen Quellbaum abgleichen.
+- [ ] Nach Boot tatsächlich aktive Tasks/Dienste anhand der Modus- und Featurepfade weiter vervollständigen.
+
+**Einordnung:** Die sichtbaren ATS-Befunde zeigen zusätzliche Konstruktoraktivität vor `setup()` und einen modusabhängig gestarteten asynchronen Webserver. Sie beweisen für sich allein weder einen Speicherfehler noch eine Ursache früherer Neustarts. Keine Firmwareänderung, kein Build, keine Actions, kein Flash.
