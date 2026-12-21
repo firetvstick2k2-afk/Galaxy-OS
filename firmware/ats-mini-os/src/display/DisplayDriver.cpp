@@ -1041,12 +1041,13 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
 template <typename Canvas>
 void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
   const DecoderKind wanted = uiState && uiState->presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
-  char storage[kDecoderFrequencyPresetCount][44] = {};
-  const char* labels[kDecoderFrequencyPresetCount] = {};
+  char storage[12][44] = {};
+  const char* labels[12] = {};
   uint8_t count = 0;
   for (uint8_t i = 0; i < kDecoderFrequencyPresetCount; ++i) {
     const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[i];
     if (preset.decoder != wanted) continue;
+    if (count >= 12) break;
     const char* name = preset.label;
     if (!strncmp(name, "FT8 ", 4) || !strncmp(name, "FT4 ", 4)) name += 4;
     snprintf(storage[count], sizeof(storage[count]), "%s  %u.%03u %s",

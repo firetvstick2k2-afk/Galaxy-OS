@@ -19,7 +19,7 @@ bool FtxLogService::begin() {
       parts.tm_year + 1900, parts.tm_mon + 1, parts.tm_mday,
       parts.tm_hour, parts.tm_min, parts.tm_sec);
   }
-  snprintf(path_, sizeof(path_), "/FTX/FT8_%s.log", stamp);
+  snprintf(path_, sizeof(path_), "/FTX/FTX_%s.log", stamp);
   File file = LittleFS.open(path_, "a");
   if (!file) { path_[0] = 0; return false; }
   if (file.size() == 0) file.println("slot_utc;slot_id;snr_db;audio_hz;message");
@@ -58,9 +58,17 @@ void FtxLogService::remember(uint64_t hash) {
 
 void FtxLogService::update(FtxDecoderService& service) {
   if (!enabled_ || !service.active() || !path_[0]) return;
-  FtxDecodedMessage messages[FtxDecoderService::kResultCapacity] = {};
-  const size_t count = service.copyResults(messages, FtxDecoderService::kResultCapacity);
+  FtxDecodedMessage messages[8] = {};
+  const size_t count = service.copyResults(messages, 8);
   if (!count) return;
+  bool hasNewMessage = false;
+  for (size_t i = 0; i < count; ++i) {
+    if (messages[i].text[0] && !alreadySeen(messageHash(messages[i]))) {
+      hasNewMessage = true;
+      break;
+    }
+  }
+  if (!hasNewMessage) return;
 
   File file = LittleFS.open(path_, "a");
   if (!file) { enabled_ = false; return; }
