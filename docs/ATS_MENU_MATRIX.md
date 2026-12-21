@@ -728,3 +728,31 @@ RF-MONITOR (4): RF-WATERFALL *, SIGNALHISTORIE * und BANDMONITOR * bleiben PortP
 Hauptmenü-Adapter: Lautstärke→Legacy-Seite 1, Keypad→19, Band→8, Modulation→16, BFO→12, Steps→9, Suche→24, Scannen→23, Speicher→22, Rauschsperre→25, Bandbreite→7, AGC/Dämpfung→11, Auto-Lautstärke→AVC-Auswahl auf Seite 11, Soft-Mute→Soft-Mute-Auswahl auf Seite 11, UI LAYOUTS→13, PROGRAMME→46, EINSTELLUNGEN→bestehende Einstellungsseite 5. FREQUENZ-LINE, DUAL RX, VFO A/B, VHF SPEKTRUM und ALL BAND SPEKTRUM sind weiterhin nicht als ATS-Funktionen portiert und werden nicht gestartet.
 
 Offen: Die ATS-Einstellungsstruktur mit 22 Einträgen ist noch nicht zur Laufzeit eingebunden. Radio-Sidebar-/Popup-Verhalten und vollständige ATS-Handler-Parität sind ebenfalls offen.
+
+
+## Runtime-Stand 2026-12-21 – ATS-Einstellungen
+
+Die Einstellungsseite enthält 27 Einträge in der Modellreihenfolge: 22 ATS-Einträge und danach die fünf Mini_OS-Kategorien SPEICHER, SYSTEM/LEISTUNG, VERBINDUNG, RADIOEMPFANG und DIAGNOSE.
+
+| Settings-Eintrag | Runtime-Ziel / Status |
+|---|---|
+| HELLIGKEIT | vorhandene Display-Helligkeitsseite |
+| DATUM-ZEIT, UTC OFFSET, SCHLAF, SCHLAFMODUS | PortPending |
+| THEMEN | vorhandene Theme-Auswahl |
+| UI DESIGNS | UI-Layoutgruppe |
+| ZOOM-MENÜ, SCROLLRICHTUNG, RDS-RADIO TEXT | PortPending |
+| UKW STEREO, UKW REGION | vorhandene Receiver-Optionen |
+| KALIBRIEREN | PortPending |
+| DSP PATCHES | vorhandene DSP-Profilseite |
+| LADE EiBi | vorhandener EiBi-Downloadflow |
+| UPDATE FIRMWARE, USB PORT, TCP PORT, BLUETOOTH | PortPending |
+| WLAN-VERBINDUNG | vorhandene WLAN-Modusseite |
+| ÜBER | PortPending |
+| DIAGNOSE-LOG | Conditional; nicht mit BOOT-LOG gleichgesetzt |
+| SPEICHER | Dateimanager-Untermenü |
+| SYSTEM/LEISTUNG | CPU-Profil, Systeminfo (PortPending) |
+| VERBINDUNG | WLAN-Modi, NTP-Synchronisation |
+| RADIOEMPFANG | RSSI/SNR, Rauschsperren-Optionen, Dämpfung |
+| DIAGNOSE | BOOT-LOG |
+
+Die Settings-Auswahl wird über MenuEntryIds und den zentralen Katalog aufgelöst. Nicht verfügbare oder bedingte Einträge werden nicht dispatcht. ParameterPopup ist noch nicht visuell umgesetzt; die vorhandenen Aktionsseiten bleiben vorerst die Mini_OS-Adapter.
