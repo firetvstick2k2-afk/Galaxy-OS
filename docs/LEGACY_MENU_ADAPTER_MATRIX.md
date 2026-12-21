@@ -326,3 +326,12 @@ Die ATS-`CMD_*`-Werte sind Aktions-/Ansichtszustände, keine Menüindizes. Die n
 - [x] Im geprüften Hauptsketch und DisplayDriver keine Verwendung von `MenuSSB::itemLabel` gefunden.
 - [x] Keine neue Legacy- oder stabile Menü-ID für MenuSSB angelegt.
 - [ ] Vor einer späteren Entfernung der MenuSSB-Dateien alle übrigen Quellbaumreferenzen vollständig prüfen und Cleanup separat freigeben.
+
+
+## 13. ATS-Command-Baseline dokumentiert
+
+- [x] ATS-Radio-Commands mit Mini_OS-Seiten und Services abgeglichen.
+- [x] ATS-Settings-Commands mit Mini_OS-Seiten und bekannten Handlers abgeglichen.
+- [x] ATS-Programm-Commands mit bestehenden Programmen und PortPending-Status abgeglichen.
+- [x] Nicht gleichwertige Features ausdrücklich getrennt gehalten.
+- [ ] Auswahlargumente, Ziel-Entry-IDs, ViewKind und Exit-/Restore-Verhalten je Command abschließend festlegen.
