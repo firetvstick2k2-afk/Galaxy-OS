@@ -387,3 +387,14 @@ Die Datei wird in diesem Schritt noch von keinem Laufzeitpfad eingebunden. Das b
 - [ ] Statische Quellprüfung und Diff-Review nach jeder Codeintegration; Builds/Actions/Hardwaretests ausschließlich durch den Nutzer.
 
 **Arbeitsgrenze:** Nur neue deklarative Header-Datei und Markdown-Dokumentation. Keine bestehende Firmwaredatei geändert, keine Laufzeitintegration, keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests.
+### 13.5 Settings-Erweiterungen als Unterkategorien
+
+Die 22 ATS-Settings-Einträge behalten ihre exakte Reihenfolge. Mini_OS-spezifische Funktionen werden nicht zwischen diese Einträge gemischt und nicht als zusätzliche Hauptmenüeinträge dargestellt. Die neuen stabilen IDs sehen dafür eigene Settings-Unterkategorien vor:
+
+- Speicher → Dateimanager.
+- System/Leistung → CPU-Profil und Systeminfo-Platzhalter.
+- Verbindung → WLAN-Modi und NTP-Synchronisation.
+- Radioempfang → RSSI/SNR, Squelch-Erweiterungen und Dämpfung.
+- Diagnose → Boot-Log.
+
+Die Kategorien sind als Eintrags-IDs und Commands vorbereitet. Ihre konkreten Positionen in der Settings-Liste werden erst in der Definitionstabelle festgelegt; die 22 ATS-Einträge bleiben davor unverändert.
