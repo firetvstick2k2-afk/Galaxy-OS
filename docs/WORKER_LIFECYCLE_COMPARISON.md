@@ -330,7 +330,7 @@ Diese Prüfung verfolgt die in der Bootsequenz genannten Aufrufe eine Ebene tief
 - [x] Mini_OS SettingsStore, DisplayDriver, RadioCore/TunerDriver, WifiClient, TcpRemoteService, StationLogoClient und MemoryManager vertieft geprüft.
 - [x] ATS diskInit, logosInit, dabLogoBegin, memoriesInit, patchesInit und netInit vertieft geprüft.
 - [x] ATS StationLogoClient mit Mini_OS verglichen; gleicher Grundtyp eines kurzlebigen Tasks ohne Completion festgestellt.
-- [ ] ATS `initVfo()`-Definition bzw. externe Abhängigkeit lokalisieren.
+- [x] ATS `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert; Build-Kopierschritt verifiziert.
 - [ ] Weitere globale Konstruktoren, Timer, Callback-Lebensdauern und alle restlichen Module beider Projekte prüfen.
 - [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
 
@@ -462,7 +462,7 @@ Die zentralen Service-Header und Implementierungen wurden auf explizite Konstruk
 - [x] ATS globale Netzwerkobjekte einschließlich AsyncWebServer/NTPClient erfasst.
 - [ ] Externe Bibliothekskonstruktoren (LovyanGFX, AsyncWebServer, WiFiUDP/WiFiMulti/NTPClient, SI4735) auf interne Allokationen/Timer/Tasks prüfen.
 - [ ] Restliche Mini_OS- und ATS-Objekte sowie indirekte Memberkonstruktoren vervollständigen.
-- [ ] `initVfo()`-Definition weiter lokalisieren.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert.
 - [ ] Aktive Tasks/Dienste nach abgeschlossenem Boot vollständig erfassen.
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
@@ -823,3 +823,13 @@ Details und aktuelle Blob-SHAs: `docs/DEPENDENCY_AUDIT.md`.
 ### Ergänzende FTX-DSP-Abgrenzung
 
 Die eingebetteten KISS-FFT-/FT8-DSP-C-Dateien wurden zusätzlich auf Task-, Timer- und Interrupt-Start-APIs geprüft. In diesen geprüften Algorithmen wurden keine zusätzlichen Worker oder Timerobjekte gefunden. Die DSP-C-Dateien bleiben dennoch relevant für den Speicherbedarf und die Lebensdauer der vom FTX-Service bereitgestellten Puffer.
+
+
+## ATS Mini Dev – initVfo() und VFO-Bootpfad (2026-12-21)
+
+- [x] Definition in `Menu_german.cpp.src` lokalisiert; der manuelle Workflow erzeugt daraus vor dem Compile `Menu.cpp`.
+- [x] `prefsLoad(SAVE_BANDS|SAVE_VERIFY)` vor `initVfo()` und Restore der beiden persistierten VFO-Slots nachvollzogen.
+- [x] Fallback bei ungültigen VFO-Slots: aktuelles Band wählen, beide Slots auf den aktuellen Zustand setzen, Save-Request vormerken.
+- [x] `selectBand()`-Kette bis zu DSP-Patch, SI4735-Bandkonfiguration, Bandbreite und Mute-/Stationsstatuswechsel nachvollzogen.
+- [x] `prefsRequestSave()` ist eine Loop-basierte verzögerte Speicherung, kein separater Speicher-Worker.
+- [ ] SI4735-interne Task-/Timer-/Allokationsnebenwirkungen bleiben bis zur Fixierung der tatsächlichen Bibliotheksrevision offen.
