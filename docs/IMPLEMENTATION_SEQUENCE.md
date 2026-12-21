@@ -426,3 +426,12 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 - [ ] Arduino-/ESP-IDF-/Bibliotheks-interne Worker und indirekte Timerpfade anhand exakter Paketquellen/Linkmap weiter abgrenzen.
 
 **Status:** Anwendungscode statisch geprüft und dokumentiert. Die Phase-1-Gesamtinventur ist noch nicht abgeschlossen, solange bedingte Frameworktasks, Bibliotheks-Worker, effektive Compile-Konfiguration und Laufzeit-Taskliste offen sind. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Phase 1 – ESP-IDF 5.5.5 Quellen am exakten Arduino-3.3.12-Paketcommit
+
+- [x] Paketversion aufgelöst: Arduino-ESP32 3.3.12 verwendet ESP-IDF Commit `b774170ff46c393eeb5e495ea37936038d3f4f4f`, Version v5.5.5.
+- [x] ESP-Timer-Initialisierung, SYSTIMER-Alias von `esp_timer_get_time()`, Stack-Extra-Makros und FreeRTOS-Timer-Kconfig am exakten Commit geprüft.
+- [ ] Ob `esp_timer_init_os` im konkreten Mini_OS-Firmwareimage gelinkt und ausgeführt wird, weiterhin durch Linkmap/Taskliste bestätigen.
+- [ ] Exakte generierte SDK-Konfiguration für OSPI und QSPI weiterhin ermitteln; die Builder-Defconfigs sind keine Ersatzquelle für die erzeugte Paket-`sdkconfig`.
+
