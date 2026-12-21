@@ -94,11 +94,6 @@ String encodeQuery(const String& input) {
 }
 }
 
-bool StationLogoClient::begin() {
-  logoMutex_ = xSemaphoreCreateMutex();
-  if (!logoMutex_) Serial.println("[LOGO] could not create RAM logo mutex");
-  return logoMutex_ != nullptr;
-}
 bool StationLogoClient::lockLogo(const char* key, const uint8_t*& data, size_t& length, bool& isJpg) {
   data=nullptr; length=0; isJpg=false;
   if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return false;
@@ -110,8 +105,22 @@ bool StationLogoClient::lockLogo(const char* key, const uint8_t*& data, size_t& 
 }
 void StationLogoClient::unlockLogo() { if (logoMutex_) xSemaphoreGive(logoMutex_); }
 
-void StationLogoClient::setLayoutActive(bool active) {
-  if (!logoMutex_ || xSemaphoreTake(logoMutex_, portMAX_DELAY) != pdTRUE) return;
+bool StationLogoClient::setLayoutActive(bool active) {
+  // The logo feature is optional: do not reserve a FreeRTOS mutex at boot.
+  // Create it only when the logo layout is actually requested.
+  if (active && !logoMutex_) {
+    logoMutex_ = xSemaphoreCreateMutex();
+    if (!logoMutex_) {
+      Serial.println("[LOGO] on-demand RAM mutex allocation failed; activation will retry");
+      return false;
+    }
+    Serial.println("[LOGO] RAM mutex created on demand");
+  }
+  if (!logoMutex_) {
+    layoutActive_ = false;
+    return !active;
+  }
+  if (xSemaphoreTake(logoMutex_, portMAX_DELAY) != pdTRUE) return false;
   if (layoutActive_ != active) {
     layoutActive_ = active;
     ++lookupGeneration_;
@@ -130,6 +139,7 @@ void StationLogoClient::setLayoutActive(bool active) {
     }
   }
   xSemaphoreGive(logoMutex_);
+  return true;
 }
 
 bool StationLogoClient::isLookupPending(const char* key) const {
