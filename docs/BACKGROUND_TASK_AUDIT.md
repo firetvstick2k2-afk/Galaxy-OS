@@ -112,3 +112,24 @@ The source-level startup path was rechecked against the requirement to keep idle
 - [x] Logo lookup and logo-related Wi-Fi startup are gated on successful layout activation. A default FM/DAB-logo layout therefore initializes the logo service on the first main-loop evaluation after radio/display initialization; it is deferred only when the logo layout is not selected.
 - [x] No setup-time eager mutex allocation is required, and no decoder/audio/DSP code was changed.
 - [ ] Continue source review of remaining non-decoder startup allocations and fixed global buffers before requesting any hardware validation.
+
+## 9. Setup-time service activation review
+
+Static review of `setup()` and the corresponding service entry points:
+
+| Setup call / component | Startup behavior verified | Assessment |
+|---|---|---|
+| `ClockService::begin()` | Applies timezone rules and initializes sync-state flags only. SNTP is started later by `update()` only while Wi-Fi is connected. | No time-sync worker is started during setup. |
+| `EiBiService::begin()` | Checks whether the local schedule file exists and updates status text. Download requires an explicit request and an already connected Wi-Fi interface. | No download or worker at boot. |
+| `FileManager::begin()` | Copies storage-ready state into a boolean. | No worker or persistent dynamic allocation in this entry point. |
+| `TcpRemoteService::begin()` | Stops any old listener/client and stores service pointers. The TCP listener is opened only in `update()` when networking is available and the saved enable setting allows it. | No listener/task at setup. |
+| `WifiClient::begin()` | Loads saved settings and registers power events; explicitly leaves `started_ = false`. Wi-Fi/AP, web server, mDNS and scan are deferred until `ensureStarted()`. | No radio/network startup at setup. |
+| News / Weather | Workers are started only after Wi-Fi connection and data-service permission; News also requires enabled configuration and at least one feed, Weather requires a configured location. | Demand/configuration gated. |
+| Audio capture / digital decoders | Setup comment and service call paths confirm on-demand activation. | Protected decoder/audio lifecycle; no changes made. |
+
+- [x] Review the setup entry points for Clock, EiBi, FileManager, TCP remote and Wi-Fi.
+- [x] Confirm no Wi-Fi driver, AP, web server, mDNS, SNTP, EiBi download or TCP listener is activated by these setup calls.
+- [x] Confirm News/Weather startup is gated by connection and configuration.
+- [ ] Continue static inventory of resident global objects and fixed buffers; identify only evidence-backed opportunities before changing ownership or lifetimes.
+
+**Conclusion:** The reviewed setup calls perform configuration, readiness checks or pointer wiring. They do not create the optional network workers/services during normal boot. The default DAB StationLogo path remains the intentional exception that activates its small mutex and can request Wi-Fi when a remote logo is actually needed.
