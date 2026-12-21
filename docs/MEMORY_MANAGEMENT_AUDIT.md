@@ -499,7 +499,8 @@ Allocate the entry table when FileManager is opened and release it when leaving 
 
 - [x] Confirm the global declaration, all direct uses and the 24-entry capacity.
 - [x] Confirm the MemoryManager API supports tracked capability-specific allocation and deallocation.
-- [ ] Map every FileManager exit/back/return path, including ATS Settings child navigation, before changing lifetime.
+- [x] Map both `fmOpen()` entry points (Storage menu and ATS Settings Storage shortcut), the exit row and long-press/back handling. A centralized cleanup immediately before `display.render()` can release the table after all input handling when `menuOpen` is false or `menuPage != 6`; the loop has no early return between input processing and render.
+- [x] Confirm `drawFileMenu()` dereferences `entries` only when `entryIndex < count`; with a null pointer and `count == 0`, the allocation-failure view can still render its parent/new-folder/exit rows safely.
 - [ ] Measure exact `sizeof(FileManager::Entry)` with the target toolchain.
 - [ ] Implement lazy allocation/release only after pointer lifetime and allocation-failure behavior are fully covered.
 - [ ] Verify menu rendering and repeated open/close cycles; compare boot free heap and MemoryManager live-allocation counts.
