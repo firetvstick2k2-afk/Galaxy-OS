@@ -599,3 +599,13 @@ Details: `docs/MENU_MODEL_SPEC.md`, Abschnitt 11.
 - [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
 
 Details: `docs/MENU_MODEL_SPEC.md`, Abschnitte 11 und 12.
+
+## 18. Symbolische Ziel-IDs vorbereitet (2026-12-21)
+
+- [x] Menü-, Eintrags- und Command-Identitäten als getrennte, typisierte IDs festgelegt.
+- [x] ATS-Hauptmenüeinträge bleiben in der festgelegten Reihenfolge; sichtbare Indizes sind keine stabilen IDs.
+- [x] ATS-CMD-Werte und Mini_OS-menuPage-Bestandswerte bleiben von den neuen IDs getrennt.
+- [x] Nicht portierte Programme erhalten vorbereitete Entry-/Command-IDs, aber keinen behaupteten Implementierungsstatus.
+- [x] Deklarative Grundlage: firmware/ats-mini-os/src/menus/MenuModelIds.h.
+- [ ] ATS-Definitionstabellen mit Eintragsreihenfolge, Elternmenü, Renderer und Availability ergänzen.
+- [ ] Jede alte Mini_OS-Seite/Handler-/Exitkombination auf die neuen IDs abbilden.
