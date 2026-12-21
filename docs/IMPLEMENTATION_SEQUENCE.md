@@ -1370,4 +1370,4 @@ Neue technische Leitlinie: experimentelle Symbol-Umbenennungen dürfen keine all
 
 - [x] Fehler aus Run #111 ausgewertet: `String::capacity()` ist im ESP32 Arduino Core 3.3.12 geschützt und darf vom externen Stream-Sink nicht aufgerufen werden.
 - [x] Sink verwaltet seine reservierte Kapazität jetzt selbst (`reservedCapacity_`) und verwendet nur öffentliche `String::reserve()`-/ `concat()`-Methoden.
-- [ ] Neuen automatischen Compile-Lauf auswerten.
+- [x] Run #112 ausgewertet: `Compile-only / esp32s3-ospi` vollständig abgeschlossen, Conclusion `success` (Run-ID `50854973208`).
