@@ -904,3 +904,30 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 
 **Geänderte Dateien:** `firmware/ats-mini-os/src/menus/MenuModelCatalog.h` (neu), `firmware/ats-mini-os/ats-mini-os.ino`.  
 **Nicht durchgeführt:** Keine Actions/Builds/Tests gestartet; ATS-Referenzrepo unverändert.
+## Fortsetzung: vollständige 1:1-Menümigration gestartet (2026-12-21)
+
+**Verbindliches Nutzerziel:** Hauptmenü und sämtliche Untermenüs von ATS Mini Dev sollen in Mini_OS hinsichtlich Aufbau, Reihenfolge und Design möglichst 1:1 übernommen werden. ATS-Referenz bleibt read-only.
+
+### Verifizierte Quellstände dieser Arbeitsrunde
+- Mini_OS Branch `dev/first-build-preparation`: HEAD `c944e77c57914e8e5431e1b2aec9de938a23a3e3`.
+- ATS Mini Dev Branch `development`: HEAD `f018c5181657a5199d897a88bc505a9ba48509d3`.
+- ATS `Menu.h`: Blob `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`.
+- ATS `Menu_german.cpp.src`: Blob `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- ATS `XXLMenuIcons.h`: Blob `05faec25d8e249e1530c50eac2ba49e9310340b7`.
+- Mini_OS `DisplayDriver.cpp`: Blob `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`.
+- Mini_OS Menümodell: `MenuModelCatalog.h` Blob `b1cf1d1c5f50f0ca0c3cdd441771a66d7cff11f9`, `MenuModelDefinitions.h` Blob `372c7059ced6aaad97eddb54ac03951211adf865`.
+
+### Neu bestätigte Migrationsanforderungen
+- [x] Referenzstände und Branches erneut geprüft.
+- [x] ATS definiert separate Darstellungsarten: Vollbildlisten, kompakte Sidebar-/Radio-Popups und eigenständige Programmseiten. Diese Trennung muss erhalten bleiben.
+- [x] ATS Icon-System mit 17 Icon-Slots sowie getrennten Menü-/Settings-Zuordnungstabellen identifiziert.
+- [x] ATS Command-IDs sind Aktions-/Ansichtszustände, nicht einfach Menüpositionen; keine blinde Übernahme als Mini_OS-Seiten-IDs.
+- [ ] Vollständige Liste sämtlicher ATS-Menülisten, Unterlisten und Settings-Einträge aus dem aktuellen deutschen Referenzquelltext extrahieren.
+- [ ] Vollständige Zuordnung ATS-Menüpunkt → ATS-Command → ATS-Handler/Renderer → Mini_OS-Aktion erstellen.
+- [ ] Zentrales Mini_OS-Menümodell um die vollständige ATS-Hierarchie und Originalreihenfolge vervollständigen.
+- [ ] Mini_OS-Menü-Rendering auf ATS-Design einschließlich Auswahlrahmen, sichtbarer Zeilen, Zähler, Footer, Icons und Popup-Typen angleichen.
+- [ ] Encoder-/Zurück-Navigation und alle Eltern-/Kindpfade angleichen.
+- [ ] Legacy-Menüpfade erst nach erfolgreicher Anbindung der jeweiligen ATS-Position kontrolliert stilllegen.
+- [ ] Statische Paritätsprüfung und später Nutzer-Build/Hardwaretest.
+
+**Nächster Umsetzungsschritt:** Vollständige Quellinventur des ATS-Menübaums und der Mini_OS-Menü-/Eingabeintegration abschließen; anschließend in kleinen, nachvollziehbaren Codepaketen implementieren. Keine Änderung an Decoderkern, Audio/DSP, Boot-/Partitions-/Recovery-Bereichen. Keine Actions/Builds/Flash/Hardwaretests durch ChatGPT.
