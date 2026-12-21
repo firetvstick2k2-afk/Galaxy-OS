@@ -36,9 +36,13 @@ static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AGC/DÄMPFUNG"},
   {MenuId::Main, MenuEntryId::MainAutoVolume, CommandId::OpenAutoVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AUTO-LAUTSTÄRKE"},
   {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "SOFT-MUTE"},
+  // TODO(PORT): DUAL RX separat portieren; bestehende Mini_OS-Platzhalter sind kein Funktionsnachweis.
   {MenuId::Main, MenuEntryId::MainDualRx, CommandId::OpenDualRx, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "DUAL RX"},
+  // TODO(PORT): VFO A/B-Umschaltung samt Zustands-/Speicherverhalten abgleichen und portieren.
   {MenuId::Main, MenuEntryId::MainVfoAB, CommandId::OpenVfoAB, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "VFO A/B"},
+  // TODO(PORT): ATS VHF-Spektrum nicht mit Scanner/Seek gleichsetzen.
   {MenuId::Main, MenuEntryId::MainVhfSpectrum, CommandId::OpenVhfSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "VHF SPEKTRUM"},
+  // TODO(PORT): Gesamtes Bandspektrum separat portieren.
   {MenuId::Main, MenuEntryId::MainAllBandSpectrum, CommandId::OpenAllBandSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ALL BAND SPEKTRUM"},
   {MenuId::Main, MenuEntryId::MainUiLayouts, CommandId::OpenUiLayouts, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayouts, ViewKind::FullScreenList, "UI LAYOUTS"},
   {MenuId::Main, MenuEntryId::MainProgrammes, CommandId::OpenProgrammes, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Programmes, ViewKind::FullScreenList, "PROGRAMME"},
@@ -126,25 +130,38 @@ static const MenuEntryDefinition kUiLayoutsAmKwMwLwEntries[] = {
 // categories follow as a separate extension block and never enter the main menu.
 static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsBrightness, CommandId::SetBrightness, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "HELLIGKEIT"},
+  // TODO(PORT): Manuellen Datum-/Zeit-Editor ergänzen; NTP allein ist nicht gleichwertig.
   {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
+  // TODO(PORT): Konfigurierbaren UTC-Offset statt festem Anzeigetext bereitstellen.
   {MenuId::Settings, MenuEntryId::SettingsUtcOffset, CommandId::SetUtcOffset, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "UTC OFFSET"},
+  // TODO(PORT): Schlaf-Timer nach ATS-Verhalten ergänzen.
   {MenuId::Settings, MenuEntryId::SettingsSleep, CommandId::SetSleep, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAF"},
+  // TODO(PORT): Schlafmodus separat ergänzen und Hardwareverhalten prüfen.
   {MenuId::Settings, MenuEntryId::SettingsSleepMode, CommandId::SetSleepMode, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAFMODUS"},
   {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "THEMEN"},
   {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "UI DESIGNS"},
-  {MenuId::Settings, MenuEntryId::SettingsMenuZoom, CommandId::SetMenuZoom, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "ZOOM-MENUE"},
+  // TODO(PORT): Zoom-Menü-Einstellung ergänzen.
+  {MenuId::Settings, MenuEntryId::SettingsMenuZoom, CommandId::SetMenuZoom, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "ZOOM-MENÜ"},
+  // TODO(PORT): Scrollrichtung-Einstellung ergänzen.
   {MenuId::Settings, MenuEntryId::SettingsScrollDirection, CommandId::SetScrollDirection, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCROLLRICHTUNG"},
+  // TODO(PORT): RDS-Radiotext-Anzeige prüfen und ergänzen.
   {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
   {MenuId::Settings, MenuEntryId::SettingsFmStereo, CommandId::SetFmStereo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW STEREO"},
   {MenuId::Settings, MenuEntryId::SettingsFmRegion, CommandId::SetFmRegion, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW REGION"},
+  // TODO(PORT): Kalibrierung nur nach Abgleich der unterstützten Hardware-/DSP-Pfade portieren.
   {MenuId::Settings, MenuEntryId::SettingsCalibration, CommandId::Calibrate, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "KALIBRIEREN"},
   {MenuId::Settings, MenuEntryId::SettingsDspPatches, CommandId::OpenDspPatches, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "DSP PATCHES"},
   {MenuId::Settings, MenuEntryId::SettingsLoadEibi, CommandId::LoadEibiSchedule, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "LADE EiBi"},
+  // TODO(PORT): Firmware-Updatepfad und Sicherheits-/Rollback-Verhalten separat prüfen.
   {MenuId::Settings, MenuEntryId::SettingsFirmwareUpdate, CommandId::UpdateFirmware, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "UPDATE FIRMWARE"},
+  // TODO(PORT): USB-Port-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsUsbPort, CommandId::ConfigureUsbPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "USB PORT"},
+  // TODO(PORT): TCP-Port-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsTcpPort, CommandId::ConfigureTcpPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "TCP PORT"},
+  // TODO(PORT): Bluetooth-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsBluetooth, CommandId::ConfigureBluetooth, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "BLUETOOTH"},
   {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "WLAN-VERBINDUNG"},
+  // TODO(PORT): ATS-About-/Versionsansicht ergänzen; keine Lizenz-/Claim-Logik verändern.
   {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ÜBER"},
   {MenuId::Settings, MenuEntryId::SettingsDiagnosticLog, CommandId::ToggleDiagnosticLog, MenuEntryKind::Toggle, AvailabilityId::Conditional, MenuId::Invalid, ViewKind::ParameterPopup, "DIAGNOSE-LOG"},
 
@@ -164,6 +181,7 @@ static const MenuEntryDefinition kSettingsStorageEntries[] = {
 
 static const MenuEntryDefinition kSettingsSystemEntries[] = {
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
+  // TODO(PORT): Systeminfo erst nach Prüfung der vorhandenen Telemetrieansicht ergänzen.
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemInfo, CommandId::OpenSystemInfo, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SYSTEMINFO"},
   {MenuId::SettingsSystem, MenuEntryId::SettingsSystemBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
 
