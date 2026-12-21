@@ -1240,9 +1240,9 @@ Die vorherige Quellstandslücke ist für diesen Commit geklärt: Die zentralen D
 - [x] Spezialseiten und dynamische Legacy-Seiten berücksichtigt.
 - [x] Semantisch ähnliche, aber nicht gleichwertige Funktionen getrennt dokumentiert.
 - [x] Erster Pilot gewählt: `MainBack` / `Back` → bestehendes `closeMenuToRadio()`.
-- [ ] ID-basierter Menü-Katalog und Entry-Lookup implementieren.
-- [ ] Parent-/Availability-/Kind-Validierung ergänzen.
-- [ ] Pilot-Routing nach gesondertem Startsignal implementieren.
+- [x] ID-basierter Menü-Katalog und Entry-Lookup implementieren.
+- [x] Parent-/Availability-/Kind-Validierung ergänzen.
+- [x] MainBack-Pilot geroutet; weitere Commands bleiben einzeln freizugeben.
 - [ ] Nutzer-Build und Hardwaretest.
 
 **Mapping-Details:** `docs/ATS_RADIO_MENU_BEHAVIOR_MATRIX.md`, Abschnitt 14.3.  
