@@ -159,3 +159,19 @@ ButtonTracker meldet isLongPressed bereits während des Haltens und wiederholt, 
 
 - [x] SEEK- und SCAN-Pfade auf Quellcodeebene analysiert.
 - [ ] Seek-Mode-Persistenz und SCAN_POINTS-Konstante noch offen.
+
+## 10. Abschließende SEEK-/SCAN-Konstanten und Zustandsverhalten
+
+- [x] SEEK-Modus wird als lokale static-Variable in seekMode() gehalten und startet mit SEEK_DEFAULT. Ein Toggle wechselt zwischen Standard und Zeitplan. Es gibt in dieser Funktion keinen Persistenzaufruf; die zuvor offene Persistenzfrage ist damit für diesen Codepfad geklärt: nicht persistent.
+- [x] SEEK-Zeitplanmodus ist nur verfügbar, wenn aktueller Modus nicht FM ist, EiBi-Daten verfügbar sind und die Uhr verfügbar ist. Andernfalls liefert seekMode() immer SEEK_DEFAULT, selbst wenn der interne Toggle zuvor auf Zeitplan stand.
+- [x] SCAN_POINTS = 256; SCAN_POLL_TIME = 10 ms.
+- [x] scanRun(centerFreq, 10) plant bis zu 256 Messpunkte in 10-kHz-Schritten, nominell 2,55 MHz zwischen erstem und letztem Punkt, sofern die Grenzen des aktiven Bandes dies zulassen.
+- [x] Beim Tuning wartet scanTickTime() auf Tune-Complete; bei ausbleibendem Flag wird nach 350 ms als Fallback gemessen.
+- [x] SCAN_POINTS und Polling-Intervall sind in Scan.cpp direkt definiert; keine zusätzliche Header-Konstante erforderlich.
+
+**Quellenbelege:**
+- ats-mini/Menu_german.cpp.src: seekMode(bool toggle), ca. Zeilen 555–560.
+- ats-mini/Scan.cpp: SCAN_POLL_TIME und SCAN_POINTS, Zeilen 13–14; Tune-Complete-Fallback in scanTickTime().
+
+- [x] SEEK-Modus-Persistenz geklärt: statischer RAM-Zustand, nicht gespeichert.
+- [x] SCAN_POINTS und Polling-Konstante belegt.
