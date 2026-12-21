@@ -882,3 +882,105 @@ Die alte Mini_OS-Hauptmenüliste besitzt 24 Auswahlindizes (0–23). Sie enthäl
 - [x] Alte direkte Decoder-, Wetter- und Mondpfade als Umzug in die ATS-Programme-Hierarchie markiert.
 - [ ] Die Seite-11-Dispatch-Inkonsistenz bei der späteren Adapterimplementierung gezielt korrigieren und durch statische Prüfung absichern.
 - [ ] Die Auswahlargumente der drei Empfangsfunktionen (AGC/Dämpfung, Auto-Lautstärke, Soft-Mute) final gegen die ATS-Commands abgleichen.
+
+
+## 14.5 Decoder-Kategorien und dynamische Frequenz-Presets
+
+**Geprüfte Quellen:**
+- `firmware/ats-mini-os/ats-mini-os.ino`, Blob-SHA `7b9408c438c73670bf0f1a3288447396326510a6`
+- `firmware/ats-mini-os/src/display/DisplayDriver.cpp`, Blob-SHA `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`
+- `firmware/ats-mini-os/src/radio/DecoderFrequencyList.h`, Blob-SHA `998250aeedb90f0b7ef219bbcd57b0318ce1ff6c`
+
+Die Legacy-Seite 26 ist die Kategorieauswahl. Die dynamischen Seiten 30–40 werden über `decoderCategoryForPage(page) = page - 30` auf elf Kategorien abgebildet. Jede Kategorie enthält einen Zurück-Eintrag plus ihre Presets.
+
+| Kategorieindex | Legacy-Seite | Kategorie | Presets | Startindex im Preset-Array |
+|---:|---:|---|---:|---:|
+| 0 | 30 | CW | 9 | 0 |
+| 1 | 31 | FT8 | 10 | 9 |
+| 2 | 32 | FT4 | 8 | 19 |
+| 3 | 33 | RTTY | 5 | 27 |
+| 4 | 34 | DWD / Pinneberg | 9 | 32 |
+| 5 | 35 | NCDXF Beacons | 5 | 41 |
+| 6 | 36 | Zeitzeichen | 6 | 46 |
+| 7 | 37 | Kurzwellen-Rundfunk | 8 | 52 |
+| 8 | 38 | SSB QSO | 7 | 60 |
+| 9 | 39 | Signal-/Datenfunk | 5 | 67 |
+| 10 | 40 | CB-Funk | 2 | 72 |
+
+**Gesamt:** 11 Kategorien, 78 Presets. Die Arraybereiche sind lückenlos und reichen von Index 0 bis 77.
+
+### Bedien- und Preview-Verhalten
+
+- Encoder-Drehung in Seite 26 wählt zwischen Zurück und elf Kategorien.
+- Kurzer Druck öffnet die dynamische Kategorie-Seite 30–40.
+- Encoder-Drehung in einer Kategorie wählt zwischen Zurück und den dortigen Presets.
+- Nach zwei Sekunden ohne weitere Drehung wird das gewählte Preset tatsächlich auf das Radio angewendet (Band ALL, Modulation, Bandbreite, Frequenz); das ist keine rein grafische Vorschau.
+- Kurzer Druck auf ein Preset startet den zugehörigen Decoder oder schließt das Menü nach einer reinen Hörfrequenz-Auswahl.
+- Long-Press in einer dynamischen Kategorie kehrt zu Seite 26 zurück und setzt die Preview-Auswahl zurück; ein automatisches Zurücksetzen des bereits eingestellten Radios ist in diesem Pfad nicht implementiert.
+- Die Auswahl eines Presets mit DecoderKind CW startet CW und öffnet die CW-Ansicht. WLAN wird für den Decoder suspendiert und bei fehlgeschlagenem Start wiederhergestellt.
+- Presets mit DecoderKind FT8 oder FT4 starten die bestehende FT8-/FT4-Session und öffnen die FT8-Ansicht. Offline-Synchronisation wird nur für FT8 Original berücksichtigt.
+- Presets mit DecoderKind None sind reine Empfangs-/Tuning-Presets; sie beenden das Menü nach erfolgreicher Abstimmung.
+- Die FT8-Preset-Vorschau in den separaten Seiten 42/43 besitzt einen Radio-Snapshot und Rollback. Dieser Schutzmechanismus ist **nicht** identisch mit der allgemeinen Decoder-Frequenz-Vorschau auf Seiten 30–40.
+
+### ATS-Zielzuordnung und Grenzen
+
+- Alle elf Frequenzkategorien gehören im Zielbaum unter PROGRAMME → DECODER → DECODER-FREQUENZEN.
+- CW, RTTY, FT8 Original, FT8 Waterfall (Amberwave) und NAVTEX bleiben eigenständige Decoder-Einträge gemäß ATS-Hierarchie.
+- Mini_OS-FT4 bleibt als vorhandene Erweiterung erhalten, auch wenn FT4 kein eigener Eintrag in der dokumentierten ATS-Decoderliste ist.
+- Die vorhandenen RTTY-Frequenz-Presets beweisen keinen fertigen RTTY-Decoder. RTTY-Decoder-Port bleibt separat offen.
+- DWD-/Pinneberg-, NCDXF-, Zeitzeichen-, Rundfunk-, SSB-QSO-, Signal-/Datenfunk- und CB-Presets sind überwiegend reine Empfangs-/Tuning-Presets; sie dürfen nicht als fertige Spezialdecoder dargestellt werden.
+- Die Decoder-Frequenzliste darf nicht mit dem ATS-Eintrag DECODER-FREQUENZEN oder mit den eigenständigen Decoder-Ansichten verwechselt werden; sie ist die Mini_OS-Bestandsimplementierung, die in den ATS-Zielpfad einzuhängen ist.
+
+- [x] Alle elf dynamischen Kategorie-Seiten und 78 Presets gegen die Quellarrays abgeglichen.
+- [x] Auswahl 0, Encoder-Preview, Short-Press und Long-Press-Verhalten dokumentiert.
+- [x] CW-/FT8-/FT4-Startpfade von reinen Hörfrequenz-Presets unterschieden.
+- [x] Fehlende RTTY-Decoder-Funktion nicht aus vorhandenen RTTY-Presets abgeleitet.
+- [ ] Preset-IDs und Kategorien in stabile MenuEntryIds überführen; keine Seitenzahlen 26/30–40 als neue IDs übernehmen.
+- [ ] Radio-Preview-Verhalten für den neuen Menücontroller explizit entscheiden: übernehmen, zurückrollen oder bewusst auf der gewählten Frequenz verbleiben.
+- [ ] Beim Port die 78 Frequenz-Presets und ihre Reihenfolge/Modulation/Bandbreite erhalten, sofern keine separat dokumentierte ATS-Abweichung beschlossen wird.
+
+## 14.6 Scanner und Seek – Service-, Eingabe- und Exit-Matrix
+
+**Geprüfte Quellen:**
+- `firmware/ats-mini-os/ats-mini-os.ino`, Blob-SHA `7b9408c438c73670bf0f1a3288447396326510a6`
+- `firmware/ats-mini-os/src/display/DisplayDriver.cpp`, Blob-SHA `df6db75597b6a41ae61ca6e2e5d32104ecc298d4`
+- `firmware/ats-mini-os/src/radio/ScanService.h`, Blob-SHA `6f67d3f128a49ee7a831f650a4c162c57a40d8be`
+- `firmware/ats-mini-os/src/radio/ScanService.cpp`, Blob-SHA `98ad5f4df4554211d86b38b19b1529a3212f1184`
+- `firmware/ats-mini-os/src/radio/SeekService.h`, Blob-SHA `165d0183fe32eb2dcce5c6aa09af084f8b14c076`
+- `firmware/ats-mini-os/src/radio/SeekService.cpp`, Blob-SHA `4e05a4fd7e5a738c41373173dc1c27a1737282fc`
+
+### Scanner – Legacy-Seite 23
+
+- [x] Short-Press bei Idle startet `scanner.start(radio)`; die aktuelle Frequenz wird als Rückkehrfrequenz gespeichert.
+- [x] Der Scan verwendet das aktive Band und dessen aktuelle Schrittweite.
+- [x] Maximal 256 Messpunkte werden aufgenommen. Ist das Band größer, wird ein auf die aktuelle Frequenz zentriertes 256-Punkte-Fenster verwendet; es ist dann kein vollständiger Bandsweep.
+- [x] Der Service arbeitet kooperativ: pro Tick maximal ein Tuning- oder Messschritt; Messung frühestens 560 ms nach dem Tuning, passend zum 500-ms-RSSI/SNR-Aktualisierungszyklus.
+- [x] Beim vollständigen Scan oder beim Stop wird die gespeicherte Ausgangsfrequenz wieder eingestellt.
+- [x] Während des Scans beendet Short-Press den Scan. Nach vorhandenen Messdaten kann der nächste Short-Press den ausgewählten Messpunkt übernehmen und das Menü schließen.
+- [x] Encoder-Drehung nach vorhandenen Messdaten sucht zyklisch den nächsten lokalen RSSI-Peak (mit Fallback auf den stärksten erreichbaren Messpunkt) und stimmt das Radio direkt auf diesen Punkt ab.
+- [x] Long-Press stoppt den Scan und kehrt zum Hauptmenü zurück; ein bereits vorhandener Teilscan bleibt als Messdatenbasis verfügbar.
+- [ ] Scanner ist nicht gleichbedeutend mit ATS VHF SPEKTRUM oder ALL BAND SPEKTRUM. Diese ATS-Ansichten bleiben eigene Port-/Vergleichsaufgaben.
+- [ ] Peak-Auswahl und 256-Punkte-Fenster bei der ATS-Menüintegration als bestehendes Mini_OS-Verhalten erhalten oder eine bewusste, dokumentierte Abweichung beschließen.
+
+### Seek – Legacy-Seite 24
+
+- [x] Short-Press startet Seek, wenn der Service nicht läuft; während des Laufens stoppt Short-Press den Suchlauf.
+- [x] Der aktuelle Einstieg verwendet fest `direction=1` (aufwärts) und `threshold=12`; im aktuellen Menü ist keine Richtungs-/Schwellenauswahl vorhanden.
+- [x] Seek nutzt die aktive Bandgrenze und Schrittweite; bei USB/LSB wird der Suchbereich auf 1800–30000 kHz begrenzt.
+- [x] Pro Kandidat wird mindestens 560 ms auf die aktualisierte Signalqualität gewartet. Ab dem ersten Kandidaten gilt RSSI >= 12 als Treffer.
+- [x] Am Bandende wird zyklisch am anderen Bandende weitergesucht.
+- [x] Bei Treffer bleibt das Radio auf der gefundenen Frequenz. Bei erfolgloser vollständiger Suche wird die Ausgangsfrequenz wieder eingestellt.
+- [x] Long-Press stoppt Seek und kehrt zum Hauptmenü zurück. `SeekService::stop()` stellt dabei die Ausgangsfrequenz nicht selbst wieder her; beim Abbruch kann die zuletzt geprüfte Frequenz aktiv bleiben.
+- [ ] Die ATS-Funktion SUCHE muss gegen den ATS-Seek-Handler verglichen werden; Mini_OS-Schwelle 12 und feste Aufwärtsrichtung nicht ungeprüft als ATS-Verhalten übernehmen.
+- [ ] Für den neuen Adapter explizit festlegen, ob ein Abbruch die Ausgangsfrequenz wiederherstellt oder die zuletzt geprüfte Frequenz beibehält; keine stillschweigende Verhaltensänderung.
+
+### Gemeinsame Navigationsregeln
+
+- Scanner und Seek sind eigenständige Laufzeitansichten/Services, keine gewöhnlichen Listen-Untermenüs.
+- Der neue Menücontroller muss den aktiven Service beim Verlassen sauber stoppen und den passenden Radiozustand erhalten.
+- Scanner- und Seek-Long-Press sind nicht mit dem globalen Long-Press zum Schließen eines normalen Menüs gleichzusetzen.
+- Keine der beiden Mini_OS-Funktionen belegt die ATS-Spectrum-/RF-Monitor-Funktionalität.
+
+- [x] Service-Zustände, Start-/Stop-Aktionen, Dreh-/Klick-/Langdruckpfade und Radio-Rückkehrverhalten dokumentiert.
+- [ ] Stabile Entry-/Command-IDs und ViewKind-Zuordnung für SUCHE und SCANNEN ergänzen.
+- [ ] ATS-Handler und Mini_OS-Serviceverhalten direkt gegenüberstellen, bevor der Runtime-Adapter geschrieben wird.
