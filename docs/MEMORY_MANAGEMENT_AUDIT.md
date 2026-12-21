@@ -168,3 +168,14 @@ A logo copy is allocated in PSRAM first, then internal RAM as fallback. The old 
 - [ ] Sicherstellen, dass UI-Snapshot-/Waterfall-Kopien keinen unnötigen internen-RAM-Spitzenbedarf erzeugen (siehe `docs/FT8_UI_INTEGRATION.md`).
 
 **Hinweis:** Die Bridge ist eine Buchhaltungs-/Diagnoseanbindung und ändert nicht die PSRAM-/IRAM-Capability-Policy. Reale Memory-Balance ist erst nach Gerätelauf und Messlogs bestätigt.
+
+
+## Amberwave Waterfall – Performance-Schutz (Nutzeranforderung, 2026-12-21)
+
+- [x] Nutzer bestätigt, dass der ATS-Mini-Dev-Wasserfall außergewöhnlich flüssig und schnell läuft.
+- [x] Waterfall-Zeichenfunktion im Mini_OS statisch mit ATS verglichen: nach Normalisierung ausschließlich des Canvas-Parameters exakt identisch (Pixel-Schleifen, Farbkurve, Zeilen-/Bin-Mapping, Reihenfolge und Highlight-Pixel).
+- [x] Rendering-Snapshot als langlebiges Objekt außerhalb des UI-Task-Stacks; `FtxDecodedMessage`-Zwischenpuffer statisch.
+- [ ] Keine Heap-Allokation, Speicherdiagnostik, zusätzliche Kopie oder Rechenarbeit im Waterfall-Pixelpfad.
+- [ ] Bildwiederholrate/Framezeit auf Hardware messen; Speicheroptimierungen nur außerhalb des zeitkritischen Rendering-Pfads.
+
+**Verbindliche Regel:** Keine Verringerung der FFT-/Waterfall-Auflösung, keine Änderung der Pixel-Schleifen, Farbkurve, Datenrate, Update-Frequenz oder zusätzlicher Bildfilter. Bei messbarer Verlangsamung wird die betreffende Änderung zurückgenommen. Der ATS-Laufzeitpfad ist Referenz.
