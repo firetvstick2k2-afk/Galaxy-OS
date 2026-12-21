@@ -293,3 +293,52 @@ Der sichtbare Settings-Index ist nicht identisch mit dem internen Settings-Comma
 - [x] Unterschiede zum aktuellen Mini_OS-Renderer festgehalten.
 - [ ] Iconheader-Verwendung in sämtlichen übrigen ATS-Quelldateien abschließend prüfen.
 - [ ] Mini_OS-Settings-Einträge vollständig einzeln auf ATS-Settings-Commands abbilden.
+
+
+## 12. Mini_OS-Settings-zu-ATS-Settings – Einzelzuordnung
+
+| ATS-Einstellung | Mini_OS-Bestand / Quellpfad | Bewertung |
+|---|---|---|
+| HELLIGKEIT | Anzeige-Seite 2, Auswahl 1; Helligkeits-Slider | Vorhanden; als Parameter-Popup/Sidebar-Verhalten abbilden |
+| DATUM-ZEIT | Kein manueller Datum-/Zeit-Editor in den geprüften Menüpfaden gefunden; NTP-Synchronisation existiert | Teilweise Infrastruktur, kein nachgewiesenes UI-Äquivalent |
+| UTC OFFSET | Systemseite 5 zeigt festen Text „UTC+01:00 …“; kein verifizierter Einstellungs-Handler | Anzeige/Platzhalter, keine vollständige ATS-Parität |
+| SCHLAF | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| SCHLAFMODUS | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| THEMEN | Anzeige-Seite 2, Auswahl 3 → Theme-Seite 10 | Vorhanden |
+| UI DESIGNS | Layoutgruppe 13 → FM 14 / AM-KW-MW-LW 15 | Vorhanden, Struktur Mini_OS-spezifisch; ATS UI-Layouts-Command muss semantisch abgeglichen werden |
+| ZOOM-MENUE | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| SCROLLRICHTUNG | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| RDS-RADIO TEXT | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| UKW STEREO | RX/FM-Optionen Seite 25, Auswahl 16–18 | Vorhanden |
+| UKW REGION | RX/FM-Optionen Seite 25, Auswahl 13–15 | Vorhanden |
+| KALIBRIEREN | Kein entsprechender Menüeintrag/Handler in der geprüften Mini_OS-Menülogik gefunden | Offen |
+| DSP Patches | Radio-Seite 3, Auswahl 7 → DSP-Seite 27 | Vorhanden |
+| LADE EiBi | Systemseite 5, Auswahl 8; direkte Fahrplan-Ladeaktion | Vorhanden; nicht mit EiBi ON AIR gleichsetzen |
+| Update Firmware | Kein passender ATS-artiger Update-Unterpunkt im geprüften Mini_OS-Menüpfad gefunden | Offen |
+| USB PORT | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| TCP PORT | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| BLUETOOTH | Kein entsprechender Menüeintrag/Handler gefunden | Offen |
+| WLAN-VERBINDUNG | Systemseite 5, Auswahl 9 → WLAN-Seite 4; enthält WLAN-Modi und NTP-Synchronisation | Vorhanden, mit Mini_OS-Erweiterungen |
+| ÜBER | Kein entsprechender About-Eintrag im geprüften Mini_OS-Menüpfad gefunden | Offen |
+| DIAGNOSE-LOG | Systemseite 5, Auswahl 10 schaltet Boot-Log um | Teilweise vorhanden; Boot-Log-Toggle ist nicht automatisch ATS-Diagnose-Log-Parität |
+
+### 12.1 Mini_OS-Erweiterungen ohne direkten ATS-Settings-Gegenpart
+
+- CPU-Profil: Systemseite 5 → CPU-Seite 17.
+- Dateimanager: Systemseite 5 → Seite 6.
+- Systeminfo: derzeit als „später“ beschrifteter Eintrag, keine fertige Funktion behaupten.
+- FM- und AM/KW/MW/LW-Layoutgruppen: eigene Unterseiten 13–15.
+- WLAN-Modi und NTP-Synchronisation: WLAN-Seite 4.
+- Boot-Log: Systemseite 5, Auswahl 10.
+- RX-/FM-Zusatzoptionen (RSSI/SNR, ATT, Squelch, Region, Stereo): Seite 25.
+
+Diese Funktionen bleiben erhalten. Sie werden als Mini_OS-Erweiterungen in passende Kategorien integriert; sie werden nicht still entfernt und nicht als ATS-Originalfunktionen ausgegeben.
+
+### 12.2 Review-Ergebnis
+
+- [x] Alle 22 ATS-Settings einzeln gegen die geprüften Mini_OS-Menüpfade abgeglichen.
+- [x] Vorhandene, teilweise vorhandene und fehlende Äquivalente unterschieden.
+- [x] Mini_OS-Erweiterungen separat aufgelistet.
+- [x] EiBi-Fahrplanladen von EiBi ON AIR abgegrenzt.
+- [x] Boot-Log-Toggle von ATS-Diagnose-Log abgegrenzt.
+- [ ] Fehlende Settings nur nach Funktions-/Hardwareprüfung als Portierungsentscheidung behandeln.
