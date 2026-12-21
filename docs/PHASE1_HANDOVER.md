@@ -64,7 +64,7 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 ## 4. Noch zu erledigen – nächste Arbeitsschritte
 
 ### A. Phase 1 vollständig abschließen
-- [ ] Aktuellen Mini_OS-Branch erneut rekursiv inventarisieren und sicherstellen, dass keine seit dem letzten Tree-Abruf hinzugekommenen Quellmodule fehlen.
+- [x] Aktuellen Mini_OS-Branch rekursiv inventarisiert; vollständiger Git-Tree (`truncated=false`) und 115 Firmware-Quell-/Headerdateien mit Blob-SHAs in `docs/SOURCE_TREE_INVENTORY.md` dokumentiert. Keine zusätzlichen Firmware-Quellpfade außerhalb der erfassten Struktur im geprüften Commit gefunden.
 - [ ] Indirekte Worker und Timer in den tatsächlich verwendeten Bibliotheken untersuchen (insbesondere LovyanGFX, SI4735 und Arduino-/ESP-IDF-Netzwerkpfade); nur die zum Projektprofil gehörenden Pfade bewerten.
 - [ ] Exakte generierte SDK-Konfiguration der Arduino-ESP32-3.3.12-Paketartefakte für OSPI und QSPI ermitteln. Die Builder-Defconfigs sind kein Ersatz für die erzeugte `sdkconfig`.
 - [ ] Prüfen, ob `esp_timer_init_os` im konkreten Firmwareimage gelinkt und ausgeführt wird. Ohne Linkmap/Runtime-Taskliste nicht als garantierten Task-Baselineposten behandeln.
@@ -104,3 +104,18 @@ Mini_OS soll stabilisiert werden, indem Worker-Lebensdauern, Ressourcenbesitz, S
 **Phase 1 ist weit fortgeschritten, aber noch nicht abgeschlossen.** Der direkte Anwendungscode-Timer-/Task-Audit und die zusätzliche FTX-DSP-Abgrenzung sind dokumentiert. Offen bleiben insbesondere indirekte Bibliotheks-/Frameworkpfade, exakte OSPI-/QSPI-SDK-Konfiguration, Linkmap-/Runtime-Nachweise und die ATS-`initVfo()`-Implementierung.
 
 **Bis zur ausdrücklichen Freigabe gilt:** nur Analyse und Dokumentation; keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Ergänzung – vollständige rekursive Firmware-Quellinventur (2026-12-21)
+
+- [x] Branch-Head vor der Inventur erneut verifiziert: `eedfbe1291b8a90da96c07947f7c6ebca788c849`.
+- [x] Rekursiven Git-Tree dieses Commits abgerufen; GitHub meldete `truncated=false`.
+- [x] 223 Tree-Einträge insgesamt und 173 Dateien im Repository erfasst.
+- [x] 115 Firmware-Quell-/Headerdateien unter `firmware/ats-mini-os/` vollständig aufgelistet und jeweils mit Blob-SHA dokumentiert.
+- [x] Inventur nach Sketch root, Audio, CW, Digital/FTX, Display, EiBi, Input, Logo, Menüs, Netzwerk, News, Radio, Settings, Storage, System, Tuner, Weather und Tests gruppiert.
+- [x] Neue Datei `docs/SOURCE_TREE_INVENTORY.md` erstellt.
+- [ ] Bedingte Kompilierung und tatsächliche Link-/Runtime-Aktivität bleiben durch Tree-Inventur allein unbestätigt; dafür sind effektive SDK-Konfiguration, Linkmap oder Hardwaremessung erforderlich.
+
+**Inventur-Commit:** `74f702b86bdfd699bcaac468eef432a36a13228b`.
+
+**Sicherheitsgrenze:** Nur Markdown-Dokumentation geändert. Keine Firmwaredatei, kein Build, keine GitHub Actions, kein Flash.
