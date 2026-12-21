@@ -315,5 +315,3 @@ const char* countryForCall(const char* call)
 }
 }
 const char* amberwaveCountryForCall(const char* callsign) { return countryForCall(callsign); }
-
-const char* amberwaveCountryForCall(const char* callsign) { return countryForCall(callsign); }
