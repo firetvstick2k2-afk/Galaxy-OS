@@ -788,7 +788,7 @@ Die Anwendungstranslationseinheiten des aktuellen Mini_OS-Branches wurden ergän
 | `audio-capture` | `AudioCaptureService::begin()` | 4096 B | Endlosschleife ohne Task-Handle/Stop-Signal; bei null Subscriber nur 25-ms-Wartephase |
 | `ftx-decoder` | `FtxDecoderService::begin()` | 8192 B | Queue-Worker bleibt nach `exit()` bestehen und wartet weiter; kein kooperativer Stop/Completion-Nachweis |
 | `WeatherWorker` | `WeatherService::begin()` | 12288 B | Endlosschleife mit 1-s-Warteintervall; kein Stop-/Join-Pfad |
-| `NewsFeed` | `NewsService::begin()` | in `NewsService.h` definiert | statischer Workerstatus; kein regulärer Shutdown |
+| `NewsFeed` | `NewsService::begin()` | 8192 B (`TASK_STACK_WORDS` in `NewsService.cpp`) | statischer Workerstatus; kein regulärer Shutdown |
 | `stationLogo` | `StationLogoClient::update()` | 8192 B | Einmaliger Lookup-Task, Jobdaten werden im Einstieg gelöscht, Task beendet sich selbst |
 
 Die Inventur fand keine weiteren direkten Anwendungstaskstarts in den geprüften Mini_OS-Translationseinheiten. Frameworktasks (Arduino Events, ESP-IDF Event Loop/lwIP, IPC, Idle sowie bedingte Timerdienste) bleiben separat und dürfen nicht mit diesen fünf Anwendungspfaden vermischt werden.
