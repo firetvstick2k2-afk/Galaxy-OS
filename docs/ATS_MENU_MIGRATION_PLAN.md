@@ -334,6 +334,13 @@ Diese Klarstellung ist Teil der verbindlichen Anforderungen für Phase A bis D u
 - [x] CW-/FT8-/FileManager-/Scanner-/Seek-Sessiongrenzen und Rückkehr-/Restore-Anforderungen festgehalten.
 - [x] Page 29, Page 15 und MenuSSB-/BFO-Page-12 als offene technische Risiken festgehalten.
 - [x] FREQUENZ-LINE auf PortPending korrigiert; Keypad ist kein Ersatz.
-- [ ] Page-15-Auswahlanzahl und Page-12/MenuSSB-Überlappung auflösen.
+- [x] Page-15-Auswahlanzahl an die fünf sichtbaren Positionen angepasst.
+- [ ] Page-12/MenuSSB-Überlappung auflösen.
 - [ ] Verbleibende Radio-Command-/Popup-/Exitpfade vollständig prüfen.
 - [ ] Legacy-Adapter und Parent-/Back-Stack erst nach vollständigem Review festlegen.
+
+## Page-15-Auswahlzähler korrigiert (2026-12-21)
+
+- [x] Encoder-Rotationsgrenze der LW/MW/KW-Layoutseite auf fünf Einträge angepasst.
+- [x] Die vier vorhandenen Layoutoptionen und ihre IDs bleiben erhalten.
+- [ ] Nutzerseitiger Build und Hardwaretest.
