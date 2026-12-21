@@ -602,3 +602,22 @@ Ausgangsstand vor diesem Schritt: Mini_OS-Branch-HEAD `e6e1dd0dc361be8d24d023456
 - [ ] Race-/Stress-Test bei wiederholtem WLAN-Suspend während DNS-/HTTPS-Aufrufen; DNS-Shutdown-Latenz verifizieren.
 
 **Nicht durchgeführt:** Kein Build, keine GitHub Actions, kein Flash, keine Hardwaretests.
+
+## Neue verbindliche Priorität – ATS-Menüsystem zuerst (Nutzerentscheidung 2026-12-21)
+
+Die bisherige Reihenfolge der Decoder-Portierung wird durch die neue Nutzerentscheidung ergänzt und für den nächsten Umsetzungsschritt übersteuert: **Zuerst wird das vollständige ATS-Mini-Dev-Menüsystem in Mini_OS angeglichen.** Erst wenn Hauptmenü, Untermenüs, Programmemenü, Kategorien, Reihenfolge, Navigation und Darstellung vollständig abgeglichen sind, werden die weiteren Decoder integriert.
+
+- [x] Nutzerentscheidung festgehalten: erst vollständige Menüparität, dann weitere Programm-/Decoder-Integration.
+- [x] Detaillierten Arbeitsplan `docs/ATS_MENU_MIGRATION_PLAN.md` angelegt.
+- [x] ATS-Referenz `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, als read-only Quelle festgelegt.
+- [x] FT8/FT4 als bereits fertig bestätigt; keine erneute Portierung. Nur Einbindung in die gemeinsame Menüstruktur abgleichen.
+- [ ] Vollständige ATS-Menü-Matrix erstellen: Hauptmenü, Radio-Untermenüs, Einstellungen, UI-Layouts, Programme, Decoder-Kategorien, RF-Monitor, Spektrum und alle weiteren Seiten.
+- [ ] ATS-Navigation und Command-/Page-Zustände in Mini_OS integrieren, ohne Hardware-/Service-Nebenwirkungen ungeprüft zu übernehmen.
+- [ ] ATS-Schriftarten, Farben, Icons, Auswahlrahmen, Zeilenfenster, Vollbild-/Popup-Verhalten und Rücksprunglogik angleichen.
+- [ ] Bestehende Mini_OS-Funktionen und bessere Implementierungen erhalten und sinnvoll einsortieren; keine stillschweigende Funktionsentfernung.
+- [ ] Nach Menüabschluss Decoder-Reihenfolge fortsetzen: CW → RTTY → NAVTEX → WEFAX.
+
+**Wichtig:** Mini_OS besitzt bereits eine ATS-inspirierte Full-Screen-Menüoptik, aber noch eine eigenständige Menüstruktur und Navigation. Die vollständige Menüparität ist daher eine eigenständige Migrationsphase und nicht bloß ein Farb-/Schrift-Update.
+
+**Arbeitsgrenze:** Nur Dokumentation und statische Quellprüfung bisher. Noch keine Menü-Codeänderung. Keine GitHub Actions, kein Build, kein Flash und keine Hardwaretests durch ChatGPT.
+
