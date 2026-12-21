@@ -111,7 +111,7 @@ Mini_OS-Erweiterungen bleiben erhalten, müssen aber in passende Unterkategorien
 - [x] Stabile IDs, Commands, Entry-Kinds, Availability, Zielmenüs und ViewKinds definiert.
 - [x] Fünf `static_assert`-Zählprüfungen.
 - [x] Statische Konsistenzprüfung: Enum-Referenzen, doppelte IDs und 101 Einträge geprüft.
-- [x] 31 Einträge als PortPending und 30 TODO(PORT)-Kommentare gekennzeichnet.
+- [x] 31 Einträge als PortPending und 29 TODO(PORT)-Kommentare gekennzeichnet (Stand vor der sichtbaren Sternchen-Kennzeichnung; PortPending bleibt die maßgebliche technische Statusangabe).
 - [ ] Menümodell ist noch nicht in den Runtime-Sketch eingebunden – absichtlich noch keine Verhaltensänderung.
 
 ### Mini_OS-Bestand und Altseiten
@@ -268,3 +268,17 @@ Bitte nicht sofort Code ändern. Zuerst:
 - [ ] Statische Paritätsprüfung; Nutzer-Build und Hardwaretest bleiben nutzerseitig.
 
 Keine Actions, Builds, Flashs oder Hardwaretests gestartet. Keine geschützten Decoder-/Audio-/DSP- oder Boot-/Partitionsbereiche geändert.
+
+
+## 2026-12-21 – Menü-Sternchen für unvollständige Portierungen
+
+- [x] Sichtbarer Status: `*` am Ende eines Menüeintrags kennzeichnet eine noch nicht vollständig portierte ATS-Funktion.
+- [x] Decoder: CW-DECODER *, RTTY-DECODER *, NAVTEX *.
+- [x] Programme: CW TRAINER *, HF BANDMONITOR *, FM-DX *, EiBi ON AIR *.
+- [x] RF-Monitor: RF-WATERFALL *, SIGNALHISTORIE *, BANDMONITOR *.
+- [x] FT8 ORIGINAL und FT8 WATERFALL (AMBERWAVE) sind beide bereits portiert und bleiben ohne Sternchen.
+- [x] FT8 WATERFALL (AMBERWAVE) im Status auf Implemented korrigiert.
+- [x] CW-Decoder bis zum vollständigen ATS-Port als PortPending markiert.
+- [ ] Nach Abschluss jedes offenen Ports Sternchen entfernen und Status erst nach Codeintegration ändern.
+
+Die Kennzeichnung verändert weder ATS-Reihenfolge noch Anzahl der Menüeinträge. Keine Builds/Actions/Hardwaretests gestartet.
