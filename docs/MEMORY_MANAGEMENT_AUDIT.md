@@ -481,19 +481,19 @@ This is fixed resident RAM and stack-copy pressure, not an unnecessary FreeRTOS 
 
 **Scope:** Only duplicated News configuration ownership was changed. News parser, worker/task lifecycle, snapshot structure/copying, network behavior, decoder/audio, DSP, FFT/waterfall, PSRAM, partition and bootloader paths remain unchanged.
 
-## MEM-12 – FileManager entry table permanently resident (2026-12-21)
+## MEM-12 – FileManager entry table lazy allocation (2026-12-21)
 
 ### Static source finding
 
-- The main sketch declares `FileManager::Entry fmEntries[FileManager::MAX_ENTRIES]` globally.
+- Before this change, the main sketch declared `FileManager::Entry fmEntries[FileManager::MAX_ENTRIES]` globally. The current implementation uses a nullable pointer initialized to `nullptr`.
 - `MAX_ENTRIES` is 24. Each entry contains `name[48]`, `path[96]`, a directory flag and a `size_t` file size.
 - The field payload alone is at least 3,576 bytes across the array on the ESP32 target (24 × (48 + 96 + 1 + 4)); compiler alignment can increase the actual `sizeof` result. Exact ABI size is not yet measured.
-- The table is used only by the FileManager flow: directory refresh/selection and the display renderer. It is reserved from boot even if the user never opens FileManager.
+- The table is used only by the FileManager flow: directory refresh/selection and the display renderer. It is now reserved only while the FileManager is active; normal boot no longer reserves this table.
 - FileManager is entered through the Storage menu and the ATS Settings Storage shortcut. It can be exited through the FileManager exit row or the long-press/back handling; every transition must be mapped before changing its lifetime.
 
-### Candidate optimization – not yet implemented
+### Implemented optimization
 
-Allocate the entry table when FileManager is opened and release it when leaving the FileManager page. Use the MemoryManager wrapper with an explicit internal-RAM capability, handle allocation failure without dereferencing a null table, and preserve the table until the render call and all input handling for that page have finished.
+The entry table is allocated when FileManager is opened and released after the render call on the first loop pass where the FileManager page is no longer active. Allocation uses the tracked MemoryManager wrapper with explicit internal-RAM capabilities. Allocation failure leaves a safe zero-entry view and displays a low-memory message.
 
 ### Next steps
 
@@ -511,7 +511,7 @@ Allocate the entry table when FileManager is opened and release it when leaving 
 - [ ] Verify menu rendering and repeated open/close cycles on hardware; compare boot free heap and MemoryManager live-allocation counts.
 - [ ] Verify allocation-failure behavior under constrained internal RAM on hardware or a controlled test build.
 
-**Scope guard:** No FileManager code or global buffer was changed in this audit step. Decoder/audio, DSP, FFT/waterfall, PSRAM policy, partition, bootloader and recovery remain untouched.
+**Scope guard:** The FileManager table's storage lifetime was changed; its file operations, entry layout, decoder/audio, DSP, FFT/waterfall, PSRAM policy, partition, bootloader and recovery remain untouched.
 
 
 ### MEM-12 implementation record – FileManager lazy entry table
