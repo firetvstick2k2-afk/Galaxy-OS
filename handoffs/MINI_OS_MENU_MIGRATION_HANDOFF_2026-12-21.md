@@ -382,3 +382,5 @@ ATS-Referenz Menu_german.cpp.src SHA 50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb. W
 - [ ] Danach übrige ProgramScreen-/SpecialFlow-Ansichten und vollständige Encoder-/Restore-Matrix weiterbearbeiten.
 
 - [ ] Separate ATS-Parameter-Sidebars (`drawSideBar()`) for radio/settings commands remain to be ported; the Long-Press Quick Menu is complete as a separate interaction.
+
+- [x] Decoder-Eintrag im Quick Menu nach Review korrigiert: Einstieg in ATS-Decoder-Untermenü Seite 47, Auswahl 1 (erste Aktion); von dort führt DECODER-FREQUENZEN weiter zur Kategorienseite 26.
