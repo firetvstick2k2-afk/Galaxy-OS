@@ -92,3 +92,22 @@ The source-level startup path was rechecked against the requirement to keep idle
 - [ ] Runtime comparison of free heap and task list at boot versus first activation remains a user-run hardware check; no early hardware test is requested.
 
 **Scope guard:** No decoder, AudioCapture, FTX, CW, RTTY, DSP, PSRAM allocation, task stack, queue, mutex, partition, bootloader or recovery implementation was changed in this step.
+
+## 8. GitHub Actions verification routine and StationLogo default layout
+
+### Actions result verification
+
+- [x] Use the repository Actions overview as the entry point: https://github.com/firetvstick2k2-afk/Mini_OS/actions
+- [x] Check the newest run at the top of the overview, not an earlier run ID remembered from the previous check.
+- [x] Confirm branch `dev/first-build-preparation`, commit SHA/message, final `status=completed` and `conclusion=success` before reporting a green result.
+- [x] If the newest run failed, inspect its job and logs; do not infer success from a later-looking commit or from an older successful run.
+- [x] Latest verified result at this audit update: Run #137, commit `0d9aace43724175daac1bb8a6895d3a6db5749a7`, completed with `conclusion=success`: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50875830298
+- [x] Runs #135 and #136 were failed intermediate workflow runs; Run #137 is the successful later run for the StationLogo mutex-on-demand change.
+
+### StationLogo default layout startup path
+
+- [x] Main-loop condition activates StationLogo when `display.fmLayout() == 0` and the current modulation is FM.
+- [x] On that active layout, `setLayoutActive(true)` allocates the mutex on demand; if allocation fails, the activation flag remains false and the main loop retries on a later pass.
+- [x] Logo lookup and logo-related Wi-Fi startup are gated on successful layout activation. A default FM/DAB-logo layout therefore initializes the logo service as soon as the main loop evaluates the active layout; it is deferred only when the logo layout is not selected.
+- [x] No setup-time eager mutex allocation is required, and no decoder/audio/DSP code was changed.
+- [ ] Continue source review of remaining non-decoder startup allocations and fixed global buffers before requesting any hardware validation.
