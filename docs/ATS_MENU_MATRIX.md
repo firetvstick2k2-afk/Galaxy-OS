@@ -570,3 +570,18 @@ Die Spezifikation trennt Menüdefinition, Command/Aktion, ViewKind/Renderer und 
 - [ ] Erst danach strukturelle Firmwaremigration beginnen.
 
 **Arbeitsgrenze:** Nur statische Quellprüfung und Markdown-Dokumentation. Keine Firmwaredatei geändert. Keine Actions, Builds, Flash- oder Hardwaretests.
+
+
+## 16. ATS Settings-/Renderer-Abgleich (2026-12-21)
+
+- [x] ATS Settings 22 sichtbare Einträge mit Commands und direkten Aktionen dokumentiert.
+- [x] Historischen Settings-Indexversatz (Zurück und Zoom-Sonderbehandlung) festgehalten.
+- [x] ATS Fullscreen-Liste: 320×170, drei sichtbare Zeilen, 36-px-Zeilenabstand, cyan/blauer Rahmen, Auswahloutline, Zähler und Scrollindikator verifiziert.
+- [x] Sidebar, Parameter-Popup und eigenständige Programmoberflächen getrennt dokumentiert.
+- [x] Mini_OS-Renderer-Unterschied: derzeit überwiegend einzelne große Auswahl statt ATS-Dreizeilenliste; Spezialrenderer für Weather/Moon/Decoder/Utilities bleiben getrennt.
+- [x] Iconheader mit 17 Bitmap-Slots und Maps 18/22 Einträge geprüft. Die Maps werden im untersuchten `Menu_german.cpp.src` und `drawFullScreenMenu()` nicht referenziert; nicht ungeprüft übernehmen.
+- [ ] Iconheader-Verwendung in sämtlichen übrigen ATS-Quelldateien abschließend prüfen.
+- [ ] Mini_OS-Settings-Einträge einzeln auf ATS-Settings-Commands abbilden.
+- [ ] Danach Spezifikation final reviewen und erst dann strukturelle Firmwaremigration beginnen.
+
+Details: `docs/MENU_MODEL_SPEC.md`, Abschnitt 11.
