@@ -1,6 +1,12 @@
-name: ATS Mini OS - First Compile (manual only)
+name: ATS Mini OS - First Compile (commit + manual)
 
 on:
+  push:
+    branches:
+      - dev/first-build-preparation
+    paths:
+      - 'firmware/ats-mini-os/**'
+      - '.github/workflows/ats-mini-os-first-compile.yml'
   workflow_dispatch:
 
 permissions:
