@@ -3,8 +3,8 @@
 **Stand:** 21.12.2026  
 **Repository:** `firetvstick2k2-afk/Mini_OS`  
 **Arbeitsbranch:** `dev/first-build-preparation`  
-**Zuletzt vor Erstellung dieser Übergabe verifizierter Branch-Head:** `5edac6fef7d9f1eb737320407dcab6c667836c86`  
-**Letzter Commit:** `docs: finish FTX DSP timer audit`
+**Zuletzt dokumentierter Branch-Head:** `7ba3fc091743e27a392fafa9b4af2421052b5945`  
+**Letzter Commit:** `docs: record MEM-01 Weather heap optimization`
 
 > Diese Übergabe ist die Startstelle für die Fortsetzung. Vor jeder weiteren Änderung müssen Branch-Head, vollständiger aktueller Dateiinhalt und Blob-SHA erneut gelesen werden. Die hier genannten SHAs sind der zuletzt dokumentierte Stand und können sich durch spätere Commits ändern.
 
@@ -17,7 +17,7 @@
 - [x] Erledigte Aufgaben mit `[x]`, offene Aufgaben mit `[ ]` markieren.
 - [x] Keine GitHub Actions starten.
 - [x] Keine Builds starten.
-- [x] Kein Flashen und keine Firmwareänderungen während der laufenden Phase-1-Inventur.
+- [x] Kein Flashen; nach Abschluss der Phase-1-Inventur sind nur die ausdrücklich freigegebenen, schrittweisen Memorymanagement-Änderungen zulässig.
 - [x] Keine Erfolgsaussagen ohne tatsächliche Verifikation.
 - [x] Das gesperrte GitHub-Konto `13HN2709` nicht verwenden; nur das primäre Konto `firetvstick2k2-afk`.
 
@@ -188,3 +188,22 @@ Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden
 - [ ] Laufzeitmessungen vom Nutzergerät abwarten; keine Build-/Actions-/Flash-Aktion durch ChatGPT.
 
 **Status:** Statischer Memorymanagement-Audit ist abgeschlossen. Die Optimierungen selbst sind bewusst noch nicht implementiert, damit die Änderungen auf Grundlage des dokumentierten Befunds kontrolliert erfolgen.
+
+
+## Fortsetzung – Memorymanagement-Implementierung MEM-01 (2026-12-21)
+
+- [x] Nutzer hat die Umsetzung in der festgelegten Reihenfolge freigegeben.
+- [x] Vor jeder Änderung aktuellen vollständigen Quelltext und Blob-SHA gelesen.
+- [x] MEM-01 in firmware/ats-mini-os/src/weather/WeatherService.cpp umgesetzt: Locality-, Geocoding-, Current-Weather- und Forecast-Verarbeitung in getrennte Lebensdauerbereiche aufgeteilt.
+- [x] HTTP-Response-Strings nach erfolgreicher Deserialisierung freigegeben; Forecast-Filterdokument endet vor der Tagesaggregation.
+- [x] Bestehende Response-Grenze von 65.536 Byte, Forecast-Filter, Anbieter, Datenfelder und Snapshot-Schnittstelle beibehalten.
+- [x] Stage-Diagnostik für freien Heap, größten Allokationsblock und Minimum-Free ergänzt.
+- [x] Audit und Implementierungsreihenfolge aktualisiert; Nutzerhinweis zum ATS-Mini-Dev-1:1-Port für MEM-02/03/04 aufgenommen.
+- [ ] Nutzerseitiger Compile-/Gerätetest und Auswertung der [WEATHER][MEM]-Logs.
+- [ ] Vor MEM-02/03/04 die ATS Mini Dev Gegenstücke auf Branch development prüfen, damit Portverbesserungen nicht doppelt implementiert werden.
+
+**Code-Commit:** e48e1e0df71467b69ed19ae266053f7cfe41922c  
+**Audit-Doku-Commit:** 2390b8f5da90a2755c71faf29dfad3a7db9eb5a5  
+**Reihenfolge-Doku-Commit:** 7ba3fc091743e27a392fafa9b4af2421052b5945
+
+**Nicht ausgeführt:** kein Build, keine GitHub Actions, kein Flash. Keine Partition-/DualBoot-/FlashSize-Datei verändert; FlashSize=8M bleibt unverändert.
