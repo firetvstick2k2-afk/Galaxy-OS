@@ -486,33 +486,19 @@ Beim Rückverfolgen des ATS-Aufrufs wurde Folgendes bestätigt:
 - [x] Der FTX-Monitor bleibt hinsichtlich dynamischer PSRAM-/Heap-Allokationen separat dokumentiert; die FFT-/Decoderalgorithmen selbst starten keine zusätzlichen Worker.
 
 
-## Phase 1 – Buildprofil-Drift zwischen Manifest und manuellem Workflow (2026-12-21)
+## Phase 1 – Buildprofil-Abgleich (2026-12-21)
 
-**Quellen erneut direkt vom Branch gelesen:**
-- `firmware/ats-mini-os/sketch.yaml` – beide Profile setzen `FlashSize=8M`.
-- `.github/workflows/ats-mini-os-first-compile.yml` – der vorherige `arduino-cli compile`-Aufruf setzte fälschlich `FlashSize=16M`; FQBN und nachgelagerte Prüfung wurden auf `8M` / `--flash-size 8MB` korrigiert.
-- `firmware/ats-mini-os/README.md` – enthielt zuvor einen inzwischen überholten Hinweis auf die alte Workflow-Abweichung; dieser wurde berichtigt.
+- [x] Nutzer bestätigt `FlashSize=8M` als ausdrücklich gewünschte Buildvorgabe.
+- [x] Manueller Compile-Workflow und `flash_args`-Prüfung auf `FlashSize=8M` / `--flash-size 8MB` synchronisiert.
+- [x] Kein Build gestartet; die Toolchain-Ausgabe bleibt bis zum manuellen Nutzer-Build unbestätigt.
+- [x] Partitionierung und DualBoot bleiben außerhalb des Auftrags und werden nicht verändert.
 
-Befund:
-- [x] Die drei Angaben sind nicht konsistent.
-- [x] Die Workflow-Kommandozeile ist für den dortigen Compile-Aufruf maßgeblich; die Werte aus `sketch.yaml` werden durch den expliziten FQBN-Aufruf nicht automatisch zum effektiven Compile-Profil.
-- [x] Es ist nicht zulässig, aus dem physischen 16-MB-Flash oder aus einer einzelnen der beiden Konfigurationsdateien die richtige finale Flash-/Partitionskonfiguration abzuleiten.
-- [x] Keine dieser Angaben wurde durch einen neuen Build verifiziert; es wurde ausdrücklich kein Build gestartet.
-- [ ] Nutzerentscheidung/Hardware- und Bootmanager-Nachweis klären, welches Flash-Profil für die spätere OSPI-/QSPI-Compile- und Dual-Boot-Zielkonfiguration gelten soll.
-- [ ] Erst nach dieser Klärung Manifest, Workflow und Dokumentation synchronisieren; keine Konfigurationsänderung während des Phase-1-Audits.
 
-**Risikobewertung:** Konfigurationsdrift mit hoher Relevanz für Build-Reproduzierbarkeit und spätere Image-/Partitionsbewertung. Kein Nachweis eines aktuellen Firmwarefehlers und keine Freigabe zum Flashen.
 
-## Phase 1 – ATS Mini Dev VFO-Initialisierung: Suchstand (2026-12-21)
+## ATS Mini Dev VFO-Initialisierung – Suchhistorie (überholt)
 
-- [x] Rekursiven ATS Mini Dev-Tree des Branches `development` gelesen; GitHub meldet `truncated=false` (438 Einträge).
-- [x] Aufruf `initVfo()` in `ats-mini/ats-mini.ino` nach `patchesInit()` und vor den nachfolgenden Radio-/Display-Startschritten bestätigt.
-- [x] Deklaration `void initVfo();` sowie VFO-Zustandsvariablen in `ats-mini/Menu.h` bestätigt.
-- [x] Quelltext von `ats-mini/ats-mini.ino` sowie mehreren naheliegenden Root-Implementierungsdateien geprüft; dort wurde keine Definition gefunden.
-- [ ] Vollständige Definition/Implementierung und alle Seiteneffekte weiter lokalisieren. Die GitHub-Code-Suche lieferte null Treffer mit `incomplete_results=true` und ist daher kein Vollständigkeitsbeweis.
-- [ ] Bis zur belegten Definition keine VFO-Initialisierungslogik nachbilden oder übernehmen.
+Die frühere Notiz „Definition nicht gefunden“ war ein Zwischenstand. `initVfo()` wurde später in `Menu_german.cpp.src` lokalisiert und die Build-Einbindung nachvollzogen. Siehe den aktualisierten VFO-Abschnitt in `docs/PHASE1_HANDOVER.md`.
 
-**Grenze:** Der Aufruf und die Deklaration sind bestätigt; die konkrete Implementierung bleibt offen. Daraus wird ausdrücklich nicht abgeleitet, dass die ATS-Referenz nicht kompilierbar ist.
 
 
 ## ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert (2026-12-21)
