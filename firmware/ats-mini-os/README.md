@@ -80,11 +80,10 @@ The existing Performance Manager already provides the requested CPU behavior: th
 OSPI und QSPI verwenden `FlashSize=8M`. Der manuelle Compile-Workflow wurde auf denselben FQBN-Wert und die Prüfung `--flash-size 8MB` synchronisiert. Diese Build-FlashSize ist nicht mit der tatsächlichen Größe eines DualBoot-App-Slots gleichzusetzen.
 
 
-## DualBoot-Flashlayout – 16 MB physisch, zwei Firmware-Versionen
+## Flash-/DualBoot-Hinweis
 
-Die Zielhardware verfügt über 16 MB physischen Flash. Der DualBoot-Manager hält zwei Firmware-Versionen parallel vor. `FlashSize=8M` ist die ausdrücklich bestätigte Buildvorgabe, aber nicht automatisch die Größe eines App-Slots. Die DBFM-v4.2.2-Unterlagen in diesem Repository nennen App0/App1 mit jeweils 3,5 MiB; das ATS-Referenz-CSV enthält dagegen zwei App-Partitionen mit je 3 MiB in einem eigenen 8-MB-Layout. Diese Layouts sind nicht austauschbar.
+`FlashSize=8M` ist die bestätigte Buildvorgabe. Das vorhandene DualBoot-/Partitionslayout ist nach Nutzerangabe korrekt und bleibt unverändert. Dieses Projekt nimmt daran keine Änderungen vor.
 
-Vor einem Flashvorgang müssen aktive Bootmanager-Version, tatsächlich verwendete Partitionsübersicht, Slot-Offsets und Update-/Erase-Pfade konkret nachgewiesen werden.
 
 
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
