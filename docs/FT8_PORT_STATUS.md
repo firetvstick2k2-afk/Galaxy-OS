@@ -175,3 +175,14 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien 
 - [x] Statischer Algorithmusvergleich: Waterfall-Pixelpfad und Flaggenzeichnung identisch nach Ersetzen des globalen `spr` durch Canvas.
 - [ ] ATS-Amberwave-Actions-Overlay und QTH-Persistenz portieren.
 - [ ] Hardwaremessung der Bildrate/Flüssigkeit; kein Assistenten-Build ausgeführt.
+
+
+## Amberwave-Aktionslogik-Mapping (2026-12-21)
+
+- [x] Vollständige ATS-Referenzdatei `AmberwaveFtxUi.cpp` geprüft (391 Zeilen; Start/Stop, QTH, FT8/FT4-Presets, Preview/Restore, Volume, View-Wechsel).
+- [x] Vorhandene Mini_OS-Displayseiten 42–45 und `FtxUiState` identifiziert.
+- [x] Integrationslücke festgestellt: UI-State/Encoder-Controller ist im aktuellen `ats-mini-os.ino` noch nicht verdrahtet.
+- [ ] Eigenen Mini_OS-FtxUiController implementieren und State-Transitions anbinden.
+- [ ] ATS-Preset-Preview mit RadioCore-Band-/VFO-/BFO-APIs sicher nachbilden.
+- [ ] QTH über SettingsStore persistieren; Board-Audio-/Netzwerkzustand korrekt sichern und restaurieren.
+- [ ] Hardwaretest für Navigation und Restore-Verhalten.
