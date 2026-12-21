@@ -162,3 +162,20 @@ Statische Quellprüfung am 2026-12-21. Keine Firmware-Datei geändert, kein Buil
 - Kein Decoder-, AudioCapture-, Flash-Layout- oder Partitionierungs-Code geändert.
 
 **Noch offen:** Compile-Ergebnis der MEM-10-Änderungen, Hardwaretest während DNS/TLS/HTTP/Parser und wiederholter Suspend-/Resume-Zyklen. Die Arduino-API für `WiFi.hostByName()` hat keinen expliziten Timeout-Parameter; tatsächliche DNS-Latenz bleibt Hardware-Prüfpunkt.
+
+  
+## Hardware-Randbedingung: Mini_OS Dual-Boot-Layout und Recovery-Preflight (2026-12-21)
+
+Die tatsächliche Gerätetabelle (vom Nutzer per Displayfotos bestätigt) weist `app0` bei `0x010000` und `app1` bei `0x390000` mit jeweils **3584 KB** aus. Das entspricht **3.670.016 Byte je App-Slot**. Das Gerät ist auf die vorhandene 8-MB-Flash-Konfiguration ausgelegt.
+
+Der Nutzer bestätigt aus eigener Hardwarepraxis, dass das Recovery vor dem Schreiben ablehnt:
+- Images, die größer als der verfügbare App-Slot sind;
+- Images mit unpassender 16-MB-FlashSize-Konfiguration.
+
+Diese Prüfung wird als zusätzliche Recovery-Schutzschicht betrachtet. Die genaue Recovery-Implementierung ist damit noch nicht quellcode-seitig auditiert.
+
+- [x] Slotgröße und Startadressen als feste Hardware-Randbedingung aufgenommen.
+- [x] Nutzerbestätigtes Preflight-Verhalten dokumentiert.
+- [ ] Recovery-Prüfcode separat untersuchen, falls im Repository verfügbar.
+
+**Entscheidung:** Das bestehende Partitionsschema bleibt unverändert. Keine Änderung an FlashSize=8M, Slotgrößen, Offsets, Bootloader, DualBoot oder Recovery. Build-Prüfungen müssen weiterhin vor dem Flashen gegen 3584 KB pro App-Slot prüfen. Ein zu großes Image wird optimiert, nicht durch Vergrößern eines Slots passend gemacht.
