@@ -25,8 +25,20 @@ Dieses Dokument hält fehlgeschlagene manuelle Compile-Runs, ihre nachgewiesenen
 
 ### Noch offen
 
-- [ ] Nutzer startet den nächsten manuellen Compile-Run.
+- [ ] Nächsten automatisch durch einen Firmware-Push ausgelösten Compile-Run auswerten.
 - [ ] Ergebnis und gegebenenfalls nächste Compilerfehlermeldung prüfen.
 - [ ] Erst nach erfolgreichem Compile weitere Menü-Routing-Piloten ausbauen.
 
 **Wichtig:** Die Include-Korrektur ist committed, aber noch nicht durch einen erneuten Build verifiziert. Es wird kein Build und keine GitHub Action automatisch gestartet.
+
+
+## 2026-12-21 – Workflow auf Commit-Push umgestellt
+
+- [x] Nutzer hat ausdrücklich freigegeben, dass Firmware-Commits auf diesem Arbeitsbranch automatisch einen Compile-Run starten dürfen.
+- [x] Workflow bleibt zusätzlich manuell über `workflow_dispatch` startbar.
+- [x] Automatischer Trigger ist auf `dev/first-build-preparation` begrenzt.
+- [x] Pfadfilter beschränken automatische Runs auf Änderungen unter `firmware/ats-mini-os/**` oder am Workflow selbst; reine Dokumentations-Commits starten keinen Build.
+- [x] Kein Push-Trigger für `main` und keine Änderung am ATS-Referenzrepository.
+- [ ] Ersten automatisch ausgelösten Run nach diesem Workflow-Commit auswerten.
+
+**Hinweis:** Der Commit der Workflow-Datei selbst löst wegen des Pfadfilters einen Compile-Run aus. Weitere Firmware-Commits auf diesem Branch lösen ebenfalls einen Run aus. Dokumentations-Commits allein lösen keinen Run aus.
