@@ -597,3 +597,8 @@ Die bereits im Repository dokumentierte DBFM-v4.2.2-Partitionsübersicht nennt A
 - [ ] Sicherstellen, dass kein Erase-/Write-Schritt den jeweils anderen Slot berührt.
 
 **Sicherheitsregel:** `FlashSize=8M` bleibt verbindlich. Keine Aussage über die Größe eines App-Slots oder einen sicheren Flash-Offset ohne den konkreten Bootmanager-Nachweis.
+
+
+## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
+
+**Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
