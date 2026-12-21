@@ -494,13 +494,24 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const int h = canvas.height();
   if (page == 18) { drawWeatherScreen(canvas, weatherSnapshot, selection); return; }
   if (page == 20) { drawMoonScreen(canvas, moonSnapshot); return; }
-  // Main-menu order follows ATS Mini Dev. The previously unsupported VHF spectrum
-  // placeholder is now used for the FT8 / FT4 decoder. A trailing * remains an inert item.
+  // ATS Mini Dev main-menu order. Port-pending functions remain visible with a trailing '*'.
   static const char* const mainItems[] = {
-    "Zurück", "Decoder-Frequenzen", "FT8 / FT4 Decoder", "CW DECODER", "Modulation", "Bänder", "Lautstärke",
-    "Keypad", "DUAL RX*", "VFO A/B*", "Frequenz*", "BFO", "STEP", "Suche", "Scannen",
-    "Speicher", "Rauschsperre", "Bandbreite", "AGC/Dämpfung", "Auto-Lautstärke",
-    "Soft-Mute", "Einstellungen", "Wetterbericht", "Mondkalender"
+    "LAUTSTÄRKE", "KEYPAD", "BAND", "MODULATION", "BFO", "STEPS", "SUCHE",
+    "SCANNEN", "SPEICHER", "RAUSCHSPERRE", "BANDBREITE", "FREQUENZ-LINE *",
+    "AGC/DÄMPFUNG", "AUTO-LAUTSTÄRKE", "SOFT-MUTE", "DUAL RX *", "VFO A/B *",
+    "VHF SPEKTRUM *", "ALL BAND SPEKTRUM *", "UI LAYOUTS", "PROGRAMME",
+    "EINSTELLUNGEN", "ZURÜCK"
+  };
+  static const char* const programmesItems[] = {
+    "DECODER", "RF-MONITOR", "CW TRAINER *", "HF BANDMONITOR *", "FM-DX *",
+    "EiBi ON AIR *", "WETTERBERICHT", "MONDKALENDER", "ZURÜCK"
+  };
+  static const char* const decoderItems[] = {
+    "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER *", "RTTY-DECODER *",
+    "FT8 ORIGINAL", "FT8 WATERFALL (AMBERWAVE)", "NAVTEX *"
+  };
+  static const char* const rfMonitorItems[] = {
+    "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
   };
   static const char* const volumeItems[] = {
     "Zurück", "Lautstärke", "Stumm (später)"
@@ -508,7 +519,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const displayItems[] = {
     "Zurück", "Display-Helligkeit", "Layout", "Farbschema"
   };
-  static const char* const layoutGroupItems[] = { "Zurück", "UKW / FM", "LW / MW / KW" };
+  static const char* const layoutGroupItems[] = { "UKW / FM", "LW / MW / KW", "ZURÜCK" };
   static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "TEF6686 - Newsfeed", "Decoder", "Live FFT Waterfall" };
   static const char* const amLayoutItems[] = { "Zurück", "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW" };
   static const char* const decoderCategoryItems[] = {
@@ -545,6 +556,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   uint8_t count = sizeof(mainItems) / sizeof(mainItems[0]);
   const char* title = "HAUPTMENÜ";
   switch (page) {
+    case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title="PROGRAMME"; break;
+    case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title="DECODER"; break;
+    case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title="RF-MONITOR"; break;
     case 26: items=decoderCategoryItems; count=sizeof(decoderCategoryItems)/sizeof(decoderCategoryItems[0]); title="DECODER-KATEGORIEN"; break;
     case 1: items=volumeItems; count=sizeof(volumeItems)/sizeof(volumeItems[0]); title="AUDIO"; break;
     case 2: items=displayItems; count=sizeof(displayItems)/sizeof(displayItems[0]); title="ANZEIGE"; break;
@@ -561,7 +575,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       else { items=ssbBandwidthItems; count=sizeof(ssbBandwidthItems)/sizeof(ssbBandwidthItems[0]); }
       title="BANDBREITE"; break;
     case 8: count=static_cast<uint8_t>(BandManager::count()+1); title="BAND WÄHLEN"; break;
-    case 11: items=radioSettingsItems; count=(modulation==RadioModulation::FM?10:14); title="EMPFANG"; break;
+    case 11: items=radioSettingsItems; count=sizeof(radioSettingsItems)/sizeof(radioSettingsItems[0]); title="AGC / SOFT-MUTE / AVC"; break;
     case 25: items=receiverFeatureItems; count=sizeof(receiverFeatureItems)/sizeof(receiverFeatureItems[0]); title="RX / FM OPTIONEN"; break;
     case 12: items=bfoItems; count=sizeof(bfoItems)/sizeof(bfoItems[0]); title="SSB / BFO"; break;
     case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title="DSP PATCH"; break;
