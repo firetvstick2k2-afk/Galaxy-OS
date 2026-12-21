@@ -38,6 +38,7 @@ portMUX_TYPE snapshotMux = portMUX_INITIALIZER_UNLOCKED;
 portMUX_TYPE configMux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool workerRunning = false;
 volatile bool workerStopRequested = false;
+SemaphoreHandle_t workerStopped = nullptr;
 bool refreshRequested = false;
 bool workerWifiConnected = false;
 uint32_t lastAttemptMs = 0;
@@ -127,14 +128,14 @@ uint8_t parseFeedStream(Stream& input,size_t maxBytes,uint8_t source,NewsService
   bool insideItem=false, insideTitle=false;
   const uint8_t before=snap.count;
   uint16_t blocks=0,titleTags=0;
-  while(consumed<maxBytes && snap.count<NewsService::MAX_HEADLINES) {
+  while(consumed<maxBytes && snap.count<NewsService::MAX_HEADLINES && !workerStopRequested) {
     const int value=input.read();
     if(value<0) break;
     ++consumed;
     const char ch=static_cast<char>(value);
     if(ch=='<') {
       tagLen=0;
-      while(consumed<maxBytes) {
+      while(consumed<maxBytes && !workerStopRequested) {
         const int next=input.read();
         if(next<0) break;
         ++consumed;
@@ -225,12 +226,14 @@ bool fetchOne(const char* url,uint8_t source,NewsService::Snapshot& snap) {
     host, static_cast<int>(WiFi.status()),
     WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0);
 
+  if (workerStopRequested) return false;
   IPAddress resolvedAddress;
   const uint32_t dnsStartMs = millis();
   const int dnsResult = WiFi.hostByName(host, resolvedAddress);
   BootDiagnostics::printf("[NEWS] DNS result=%d elapsed_ms=%lu ip=%s",
     dnsResult, static_cast<unsigned long>(millis() - dnsStartMs),
     dnsResult == 1 ? resolvedAddress.toString().c_str() : "unresolved");
+  if (workerStopRequested) return false;
   if (dnsResult != 1) {
     BootDiagnostics::write("[NEWS] DNS resolution failed; skipping HTTPS request");
     return false;
@@ -257,6 +260,7 @@ bool fetchOne(const char* url,uint8_t source,NewsService::Snapshot& snap) {
   logNewsResources("before_http_get_tls_handshake");
   int code=http.GET();
   logNewsResources("after_http_get");
+  if (workerStopRequested) { http.end(); return false; }
   const String errorText = code < 0 ? HTTPClient::errorToString(code) : String("HTTP response");
   BootDiagnostics::printf("[NEWS] GET returned feed=%u http_code=%d error=%s elapsed_ms=%lu wifi_status=%d",
     static_cast<unsigned>(source + 1), code, errorText.c_str(),
@@ -287,6 +291,7 @@ bool fetchOne(const char* url,uint8_t source,NewsService::Snapshot& snap) {
     BootDiagnostics::printf("[NEWS] abort feed=%u reason=unsupported_encoding",static_cast<unsigned>(source+1));
     http.end(); return false;
   }
+  if (workerStopRequested) { http.end(); return false; }
   WiFiClient* stream=http.getStreamPtr();
   if(!stream) { http.end(); return false; }
   const uint8_t before=snap.count;
@@ -294,6 +299,7 @@ bool fetchOne(const char* url,uint8_t source,NewsService::Snapshot& snap) {
   const uint8_t added=parseFeedStream(*stream,static_cast<size_t>(length),source,snap);
   logNewsResources("after_stream_parse");
   http.end();
+  if (workerStopRequested) return false;
   if(added) saveCachedHeadlines(source,snap,before);
   BootDiagnostics::printf("[NEWS] fetch result feed=%u headlines_added=%u success=%s",
     static_cast<unsigned>(source+1),static_cast<unsigned>(snap.count-before),added?"yes":"no");
@@ -307,6 +313,7 @@ void newsWorker(void*) {
     if (workerStopRequested) {
       BootDiagnostics::write("[NEWS][TASK] stop requested; worker releasing task stack");
       workerInstance = nullptr;
+      if (workerStopped) xSemaphoreGive(workerStopped);
       workerRunning = false;
       vTaskDelete(nullptr);
       return;
@@ -325,7 +332,12 @@ void newsWorker(void*) {
         fresh.fetchedAtMs=millis();
         for(uint8_t i=0;i<NewsService::MAX_FEEDS && fresh.count<NewsService::MAX_HEADLINES;i++) {
           if (workerStopRequested) break;
-          if(cfg.urls[i][0]) { const uint8_t before=fresh.count; if(!fetchOne(cfg.urls[i],i,fresh) && fresh.count==before) loadCachedFeed(i,fresh); }
+          if(cfg.urls[i][0]) {
+            const uint8_t before=fresh.count;
+            const bool fetched=fetchOne(cfg.urls[i],i,fresh);
+            if (workerStopRequested) break;
+            if(!fetched && fresh.count==before) loadCachedFeed(i,fresh);
+          }
           vTaskDelay(pdMS_TO_TICKS(20));
         }
         if (workerStopRequested) continue;
@@ -369,16 +381,33 @@ NewsService::Snapshot NewsService::snapshot() const { Snapshot copy; portENTER_C
 bool NewsService::begin() {
   BootDiagnostics::write("[NEWS] begin entered");
   if(workerRunning) { BootDiagnostics::write("[NEWS] worker already running"); return true; }
+  if (!workerStopped) workerStopped = xSemaphoreCreateBinary();
+  if (!workerStopped) {
+    BootDiagnostics::write("[NEWS] worker start failed: completion semaphore allocation failed");
+    return false;
+  }
+  xSemaphoreTake(workerStopped, 0);
   workerStopRequested = false;
   workerInstance=this;
-  if(xTaskCreatePinnedToCore(newsWorker,"NewsFeed",TASK_STACK_WORDS,nullptr,TASK_PRIORITY,nullptr,TASK_CORE)==pdPASS) { workerRunning=true; BootDiagnostics::write("[NEWS] worker task created"); return true; }
+  workerRunning = true;
+  if(xTaskCreatePinnedToCore(newsWorker,"NewsFeed",TASK_STACK_WORDS,nullptr,TASK_PRIORITY,nullptr,TASK_CORE)==pdPASS) {
+    BootDiagnostics::write("[NEWS] worker task created");
+    return true;
+  }
+  workerRunning = false;
+  workerInstance = nullptr;
   BootDiagnostics::write("[NEWS] ERROR: worker task creation failed");
   return false;
 }
 void NewsService::stop() {
-  if (!workerRunning || workerStopRequested) return;
+  if (!workerRunning) return;
   workerStopRequested = true;
-  BootDiagnostics::write("[NEWS][TASK] cooperative stop requested");
+  BootDiagnostics::write("[NEWS][TASK] cooperative stop requested; waiting for worker completion");
+  if (!workerStopped || xSemaphoreTake(workerStopped, portMAX_DELAY) != pdTRUE) {
+    BootDiagnostics::write("[NEWS][TASK] completion wait failed; worker state retained");
+    return;
+  }
+  BootDiagnostics::write("[NEWS][TASK] worker completion confirmed");
 }
 bool NewsService::running() const { return workerRunning; }
 void NewsService::update(bool wifiConnected) {
