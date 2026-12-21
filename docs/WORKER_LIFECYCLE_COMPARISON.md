@@ -775,3 +775,28 @@ Zusätzlich zu den Netzwerk-Workern wurden die ESP-IDF-/FreeRTOS-Systemtasks gep
 - ESP Timer besitzt einen separaten Task. Der Builder setzt 8192 Byte Basisstack; mit dem IDF-Extraanteil sind 8704 Byte zu erwarten. Er wird nur eingebunden, wenn ein gelinkter Bestandteil ESP Timer APIs verwendet.
 
 Diese Tasks gehören zur System-Grundlast bzw. zu bedingten Frameworkdiensten. Sie dürfen nicht mit App-Worker-Lifecycles verwechselt werden. Für die spätere Messung zählen tatsächliche Taskliste und Stack-High-Water-Marks, nicht nur konfigurierte Stackreserven.
+
+
+## Phase 1 – abschließende Anwendungstask-Inventur und FTX-Ressourcenhinweis (2026-12-21)
+
+Die Anwendungstranslationseinheiten des aktuellen Mini_OS-Branches wurden ergänzend auf direkte Taskstarts, Timer-APIs, GPIO-Interruptregistrierungen und dynamische Speicherreservierungen geprüft. Details und Blob-SHAs stehen in `docs/DEPENDENCY_AUDIT.md`.
+
+### Bestätigte Anwendungstask-Kandidaten
+
+| Task | Startpfad | Stack | Aktueller Lifecycle |
+|---|---|---:|---|
+| `audio-capture` | `AudioCaptureService::begin()` | 4096 B | Endlosschleife ohne Task-Handle/Stop-Signal; bei null Subscriber nur 25-ms-Wartephase |
+| `ftx-decoder` | `FtxDecoderService::begin()` | 8192 B | Queue-Worker bleibt nach `exit()` bestehen und wartet weiter; kein kooperativer Stop/Completion-Nachweis |
+| `WeatherWorker` | `WeatherService::begin()` | 12288 B | Endlosschleife mit 1-s-Warteintervall; kein Stop-/Join-Pfad |
+| `NewsFeed` | `NewsService::begin()` | in `NewsService.h` definiert | statischer Workerstatus; kein regulärer Shutdown |
+| `stationLogo` | `StationLogoClient::update()` | 8192 B | Einmaliger Lookup-Task, Jobdaten werden im Einstieg gelöscht, Task beendet sich selbst |
+
+Die Inventur fand keine weiteren direkten Anwendungstaskstarts in den geprüften Mini_OS-Translationseinheiten. Frameworktasks (Arduino Events, ESP-IDF Event Loop/lwIP, IPC, Idle sowie bedingte Timerdienste) bleiben separat und dürfen nicht mit diesen fünf Anwendungspfaden vermischt werden.
+
+### FTX-Decoder – bedingter Speicherfreigabehinweis
+
+`FtxDecoder::begin()` ruft `monitor_init()` auf und prüft anschließend die regulären Monitorpuffer. Bei fehlgeschlagener Initialisierung wird `monitor_free()` aufgerufen; bei regulärem `end()` ebenfalls. Im Monitorcode wird unter dem optionalen Makro `WATERFALL_USE_PHASE` zusätzlich `ifft_work` alloziert, aber im geprüften `monitor_free()` nicht freigegeben. Die Aktivierung dieses Makros für das aktuelle Firmwareprofil ist noch nicht belegt.
+
+Dieser Befund wird nicht durch eine Sofortreparatur der alten Mini_OS-Decoder verfolgt: Gemeinsame Decoder sollen später gemäß Migrationsplan durch die ATS-Mini-Dev-Version ersetzt werden. Die effektive Compile-Konfiguration und die Ressourcenfreigabe der migrierten Version müssen dann ausdrücklich geprüft werden.
+
+**Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.**
