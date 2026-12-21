@@ -4,7 +4,7 @@
 **Referenz:** `firetvstick2k2-afk/ats-mini-dev` – Branch `development`  
 **Referenz-Commit bei Inventur:** `f018c5181657a5199d897a88bc505a9ba48509d3`  
 **Mini_OS-Commit bei Inventur:** `50e1e75b79db5789398ccd8cb93734d881eb661a`  
-**Status:** Datei-für-Datei-Inventur abgeschlossen; Portierung beginnt mit beiden FT8-Engines.
+**Status:** Beide Decoder-Kerne und DSP-Unterbauten sind im aktiven Mini_OS-Baum; UI-Referenzdateien sind gespiegelt, UI-Adaption steht noch aus.
 
 ## Umfang richtig abgegrenzt
 
@@ -23,7 +23,7 @@ Beide Designs sind Portumfang. Sie dürfen nicht mit zwei unabhängigen DSP-Engi
 
 ## Datei-Inventur
 
-Im ATS-FTX-Ordner wurden **68 Dateien** gefunden:
+Im ATS-FTX-Ordner wurden **68 Dateien** gefunden (Abgleich mit aktivem Mini_OS-Zielpfad nach dem Decoder-Port):
 - **38** im Mini_OS-Zielpfad fehlend (ADD),
 - **26** byte-identisch (IDENTICAL),
 - **4** bestehende Mini_OS-Dateien mit anderem Blob-SHA (REPLACE).
@@ -112,7 +112,7 @@ Im ATS-FTX-Ordner wurden **68 Dateien** gefunden:
 
 Der aktuelle Mini_OS-Quellbaum besitzt nicht die ATS-Header `Common.h`, `Menu.h`, `Storage.h`, `MultiSpectrumCapture.h`, `Themes.h` und `Utils.h`. Die ATS-UI-Dateien können deshalb nicht einfach in den aktiven Mini_OS-Quellordner kopiert werden, ohne den Build zu brechen.
 
-Das ist kein Grund, Design oder Funktionen wegzulassen: Die vollständigen ATS-UI-Dateien werden als verbindliche Referenz übernommen und anschließend auf Mini_OS-`DisplayDriver`, `RadioSnapshot`, `EncoderInput`, `SettingsStore` und die vorhandene Storage-/Theme-API adaptiert. Decoderlogik bleibt dabei unverändert; jede notwendige Integrationsabweichung wird separat protokolliert.
+Das ist kein Grund, Design oder Funktionen wegzulassen: Die zehn ATS-UI-Dateien liegen bereits als verbindliche Referenzkopien unter `firmware/ats-mini-os/reference/ats-mini-dev/ftx/`; sie sind aber noch nicht im aktiven `src/digital/ftx/`-Buildpfad. Die Integrationsdetails stehen in `docs/FT8_UI_INTEGRATION.md`. Sie werden auf Mini_OS-`DisplayDriver`, `RadioSnapshot`, `EncoderInput`, `SettingsStore` und die vorhandene Storage-/Theme-API adaptiert. Decoderlogik bleibt dabei unverändert; jede notwendige Integrationsabweichung wird separat protokolliert.
 
 ## Memory-Balance – verbindliche Portregeln
 
@@ -131,10 +131,10 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die vollständigen ATS-U
 - [x] Beide FT8-Engines identifiziert; Original und Experimental sind getrennte Decoder-Implementierungen.
 - [x] Vollständige FTX-Dateiliste samt ATS Blob-SHAs und Zielpfaden erfasst.
 - [x] Gemeinsame AudioCapture-Abhängigkeit und ATS-UI-Abhängigkeiten identifiziert.
-- [ ] DSP-/Engine-Kern beider Decoder vollständig übernehmen.
-- [ ] FTX-Service-/Worker-Lifecycle übernehmen und mit Mini_OS-Diagnostik verbinden.
-- [ ] Beide Monitor-Allokationspfade in MemoryManager-Tracking integrieren.
-- [ ] ATS-UI- und Amberwave-Design vollständig auf Mini_OS-Display/Input/Storage adaptieren.
+- [x] DSP-/Engine-Kern beider Decoder und beide DSP-Unterbauten in den aktiven Mini_OS-Baum übernehmen; Tests vorhanden, Hardwareprüfung offen.
+- [x] FTX-Service-/Worker-Lifecycle aus ATS übernommen und mit Mini_OS-Diagnostik verbunden; Laufzeitprüfung offen.
+- [x] Beide Monitor-Allokationspfade über Memory-Bridge an MemoryManager-Tracking angebunden; Laufzeitbilanz offen.
+- [ ] ATS-UI- und Amberwave-Design vollständig auf Mini_OS-Display/Input/Storage adaptieren (Referenzkopien liegen bereit).
 - [ ] Menü-/Navigation-/Draw-/Tick-Integration in Mini_OS abschließen.
 - [ ] Alte Mini_OS-FTX-Implementierung erst nach vollständiger Integration entfernen.
 - [ ] Datei-für-Datei-SHA-Vergleich gegen ATS durchführen; Abweichungen nur für klar dokumentierte Mini_OS-Adapter zulassen.
@@ -148,4 +148,13 @@ Das ist kein Grund, Design oder Funktionen wegzulassen: Die vollständigen ATS-U
 - Keine GitHub Actions, Builds oder Flash-Vorgänge durch den Assistenten starten.
 - Jede abgeschlossene Teilgruppe, jede neue Idee, offene Arbeit und jeder Nutzer-Test wird in Markdown dokumentiert.
 
-**Wichtig:** Inventur ist abgeschlossen, aber der FT8-Port ist noch nicht fertig oder getestet.
+**Wichtig:** Decoder-Kerne sind portiert, aber die beiden vollständigen ATS-Oberflächen sind noch nicht aktiv integriert. Kein Build und kein Hardwaretest wurden vom Assistenten ausgeführt.
+
+
+## UI-Analyse-Update (2026-12-21)
+
+- [x] Korrektur der Datei-Inventur: Die zehn UI-Dateien liegen bereits unter `reference/ats-mini-dev/ftx/`; sie sind nur noch nicht aktiv in `src/digital/ftx/` integriert.
+- [x] Mini_OS-DisplayDriver, EncoderInput, RadioSnapshot, SettingsStore und FTX-Service als Integrationspunkte ermittelt.
+- [x] ATS-UI-Globals und fehlende ATS-Subsysteme dokumentiert; keine Dummy-Globals vorgesehen.
+- [x] UI-Integrationsplan erstellt: `docs/FT8_UI_INTEGRATION.md`.
+- [ ] Als nächstes Canvas-basiertes Decoder-Menü und Amberwave-Layout adaptieren.
