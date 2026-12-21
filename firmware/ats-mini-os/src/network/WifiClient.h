@@ -76,6 +76,7 @@ private:
   bool accessPointEnabled() const;
   void applyMode();
   void startDataWorkers();
+  void stopDataWorkers();
   void updateMdns();
   void stopMdns();
 
