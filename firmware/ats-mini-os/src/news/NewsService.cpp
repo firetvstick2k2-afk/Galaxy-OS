@@ -400,6 +400,7 @@ bool NewsService::begin() {
     BootDiagnostics::write("[NEWS] worker start failed: completion semaphore allocation failed");
     return false;
   }
+  bool snapshotAllocatedNow = false;
   if (!snapshot_) {
     void* storage = MemoryManager::allocate(
       sizeof(Snapshot), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, "NewsSnapshot");
@@ -409,6 +410,7 @@ bool NewsService::begin() {
       return false;
     }
     snapshot_ = new (storage) Snapshot{};
+    snapshotAllocatedNow = true;
     BootDiagnostics::printf("[NEWS][MEM] snapshot allocated on demand bytes=%u",
       static_cast<unsigned>(sizeof(Snapshot)));
   }
@@ -422,6 +424,12 @@ bool NewsService::begin() {
   }
   workerRunning = false;
   workerInstance = nullptr;
+  if (snapshotAllocatedNow) {
+    Snapshot* failedStorage = snapshot_;
+    snapshot_ = nullptr;
+    MemoryManager::deallocate(failedStorage);
+    BootDiagnostics::write("[NEWS][MEM] released newly allocated snapshot after task creation failure");
+  }
   BootDiagnostics::write("[NEWS] ERROR: worker task creation failed");
   return false;
 }
