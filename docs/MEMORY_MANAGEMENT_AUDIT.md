@@ -533,3 +533,27 @@ The entry table is allocated when FileManager is opened and released after the r
 - [ ] Measure exact target ABI sizes and task/loop stack high-water before selecting the implementation. Source dimensions indicate at least 2,316 bytes of headline character payload, not the exact structure size.
 
 **Assessment:** The snapshot is a stronger resident-RAM candidate than the already-removed duplicate URL configuration, but its renderer lifetime and worker synchronization make a direct pointer conversion unsafe without a dedicated design. No News snapshot code was changed in this audit.
+
+
+## MEM-13 – News snapshot allocation on demand (2026-12-21)
+
+### Implementation
+
+- [x] Replaced the permanently embedded `NewsService::Snapshot` object with a nullable pointer initialized to `nullptr`.
+- [x] Allocate the snapshot through `MemoryManager::allocate(sizeof(Snapshot), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, "NewsSnapshot")` only when `NewsService::begin()` is called. The existing WifiClient gate calls begin only after Wi-Fi/data services are available and News is enabled with at least one valid feed.
+- [x] Construct the object with placement new and log the exact target ABI allocation size at runtime as `[NEWS][MEM]`.
+- [x] Keep the allocated snapshot across cooperative worker stops so the last valid cached headlines remain available to the display and a later worker restart does not lose them.
+- [x] Keep snapshot reads/writes protected by the existing `snapshotMux`; when no allocation exists, `snapshot()` returns a default empty/stale snapshot and publish/markStale safely do nothing.
+- [x] If worker task creation fails after a new snapshot allocation, release that new allocation through `MemoryManager::deallocate()` and restore the pointer to null. Existing retained cache is not discarded on a later restart failure.
+- [x] No News parser, feed configuration, worker stop protocol, network request, decoder/audio, DSP, FFT/waterfall, PSRAM, partition, bootloader or recovery code was changed.
+
+### Expected effect and verification
+
+- The global NewsService object no longer embeds the twelve-headline snapshot during normal boot. Its storage is deferred until the News worker is genuinely needed; exact bytes are emitted by the runtime allocation diagnostic and must be measured on hardware.
+- Once News has started successfully, the snapshot remains resident for the remainder of that device session to preserve cached headlines, including across Wi-Fi suspend/resume. This is intentional and avoids unsafe freeing while the renderer or worker may use the data.
+- [ ] Verify the new source changes with the newest automatic Actions run; do not dispatch Actions manually.
+- [ ] On hardware, compare free internal heap and MemoryManager live allocations before Wi-Fi/News activation, after News starts, after worker stop, and after restart. Confirm the snapshot is allocated once and retained as documented.
+- [ ] Confirm News layout shows the empty/waiting state before first activation, displays cached headlines after fetch, and retains them across Wi-Fi suspend/resume.
+- [ ] Confirm allocation-failure and task-creation-failure paths leave no dangling pointer and permit a later retry.
+
+**Status:** Source implementation committed; compile verification pending. No hardware test has been requested or performed.
