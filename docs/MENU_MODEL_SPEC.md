@@ -457,3 +457,17 @@ Die bisherigen Mini_OS-Auswahlgruppen für UKW/FM sowie LW/MW/KW sind als getren
 - Mini_OS-Settings-Unterkategorien → EINSTELLUNGEN.
 
 Die Definitionen sind noch nicht in den Laufzeitcode eingebunden. Der nächste Schritt ist die vollständige Legacy-Page-/Handler-/Exit-Matrix, insbesondere Short-Press, Long-Press, Session-Restore und Sonder-Aufräumaktionen.
+
+
+## 15. Legacy-Adapter-Matrix begonnen (2026-12-21)
+
+Neue Datei: `docs/LEGACY_MENU_ADAPTER_MATRIX.md`.
+
+- [x] Legacy-Seiten 0–45 mit bekannten Funktions-/Zielkategorien erfasst.
+- [x] Altes 24-Einträge-Hauptmenü gegen ATS-23-Einträge-Hauptmenü abgeglichen.
+- [x] Short-Press-/Long-Press-Sonderverhalten und wichtige Session-Grenzen dokumentiert.
+- [x] Dateimanager-, Scanner-, Seek-, CW- und FT8-Sonderzustände berücksichtigt.
+- [x] ATS FREQUENZ-LINE als `PortPending` markiert; das alte Keypad ist kein bestätigter Ersatz.
+- [ ] Page-15-Layout-Anzahl und MenuSSB-/BFO-Page-12-Überlappung klären.
+- [ ] Vollständige Radio-Command-/Popup-/Exit-Matrix abschließen.
+- [ ] Legacy-Adapter erst nach vollständigem Review spezifizieren.
