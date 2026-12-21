@@ -179,3 +179,18 @@ Diese Prüfung wird als zusätzliche Recovery-Schutzschicht betrachtet. Die gena
 - [ ] Recovery-Prüfcode separat untersuchen, falls im Repository verfügbar.
 
 **Entscheidung:** Das bestehende Partitionsschema bleibt unverändert. Keine Änderung an FlashSize=8M, Slotgrößen, Offsets, Bootloader, DualBoot oder Recovery. Build-Prüfungen müssen weiterhin vor dem Flashen gegen 3584 KB pro App-Slot prüfen. Ein zu großes Image wird optimiert, nicht durch Vergrößern eines Slots passend gemacht.
+
+
+## MEM-10 – Compile-Nachweis Run #122 (2026-12-21)
+
+- [x] GitHub Actions Run #122 direkt geprüft: `ATS Mini OS - First Compile (commit + manual)`.
+- [x] Trigger: `push` auf `dev/first-build-preparation`.
+- [x] Getesteter Commit: `165039b8d6d42fed8bdd575f8b318e62e65d6102` (`fix: stop WiFi data workers concurrently before shutdown`).
+- [x] Run abgeschlossen mit `status=completed`, `conclusion=success` (Run-ID `50857977969`).
+- [x] Der Nutzer übergab als erfolgreiche Job-Prüfpunkte: ESP32-S3-Target, Abhängigkeiten, Compile ATS Mini OS scaffold, read-only Slot-Limit-Validierung, Firmware-Binary-Vorbereitung und Artefakt-Upload.
+- [x] Der Erfolg bezieht sich ausschließlich auf Compile und die im Workflow ausgeführte Slotprüfung; Artefakt-Upload ist kein Geräte-Flash.
+- [ ] Hardwarevalidierung gemäß MEM-10 durchführen. Run #122 ersetzt keinen realen WLAN-Suspend-/Resume-Test.
+
+**Nachweis:** https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50857977969
+
+**Status:** MEM-10 ist quellcode-seitig implementiert und Compile-seitig erfolgreich geprüft. Hardwarevalidierung bleibt offen; DNS-Latenz und kooperatives Auslaufen synchroner Netzwerkoperationen sind weiterhin gezielt zu beobachten.
