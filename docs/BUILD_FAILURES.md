@@ -94,3 +94,26 @@ Dieses Dokument hält fehlgeschlagene Compile-Runs, ihre nachgewiesenen Ursachen
 ### Einordnung
 
 Die vorherigen Korrekturen aus Run #105 wurden vom Compiler passiert: die vorherigen `BootDiagnostics`- und `drawFitText`-Fehler erscheinen nicht mehr als Fehler. Warnungen zu Format-Spezifizierern, `volatile` und IRAM-Attributen bleiben Nebenbefunde und waren nicht der Abbruchgrund dieses Runs.
+
+## 2026-12-21 – Memorymanagement Stack-Diagnose, Run #147
+
+- **Commit des Runs:** `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`
+- **Run:** https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
+- **Ergebnis:** fehlgeschlagen im Compile-Schritt.
+
+### Nachgewiesener Compilerfehler
+
+`firmware/ats-mini-os/src/logo/StationLogoClient.cpp:270`:
+`error: 'BootDiagnostics' has not been declared`
+
+Die neue StationLogo-Stackdiagnose rief `BootDiagnostics::printf()` auf, ohne die Deklaration einzubinden.
+
+### Korrektur
+
+- [x] Vollständigen aktuellen Quelltext und Blob-SHA vor der Änderung abgerufen.
+- [x] Fehlenden direkten Include `#include "../system/BootDiagnostics.h"` ergänzt.
+- [x] Korrektur committed: `d6e9629fec00eb4934979b987af88b298e9dacc6`.
+- [ ] Automatisch ausgelösten Run #148 prüfen: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
+- [ ] Compile-Erfolg erst nach tatsächlichem Abschluss des Runs bestätigen.
+
+**Einordnung:** Die Korrektur ergänzt nur einen fehlenden Header-Include. Keine Worker-Lifecycle-, Stackgrößen-, Decoder-, Audio- oder DSP-Änderung.
