@@ -107,3 +107,13 @@ Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisheri
 - [ ] In die aktive FT8-Menü-/Aktionsnavigation integrieren.
 - [ ] Amberwave Split/Waterfall/Log/Map adaptieren.
 - [ ] Haupt-FTX-UI mit Flaggen, Distanz, Logging und Presets portieren.
+
+
+## Amberwave Layout (2026-12-21)
+
+- [x] Split, Waterfall, Log und Map als aktives Canvas-Layout portiert.
+- [x] Waterfall-Inner-Loop unverändert; statischer Normalisierungsvergleich exakt.
+- [x] Flaggenzeichnung unverändert; Map-Bitmap byte-identisch.
+- [x] DisplayDriver-Menüseite 41 mit vier Ansichten verknüpft.
+- [ ] Actions-Overlay, QTH, Presets und Audio-/Lautstärkeaktionen portieren.
+- [ ] Runtime-Bildrate mit ATS Mini Dev auf Hardware vergleichen.
