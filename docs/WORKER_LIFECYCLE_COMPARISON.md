@@ -854,6 +854,23 @@ Die früheren Bestandsaufnahmen in diesem Dokument beschreiben den Mini_OS-Altst
 - [x] Der FTX-UI-Startpfad stellt bei fehlgeschlagenem Start WLAN und – falls bereits erfasst – den vorherigen Audiozustand wieder her.
 - [x] Der FTX-UI-Stopp wartet zuerst auf das Ende des Decoder-Workers und stellt anschließend Amplifier/Mute sowie den vorherigen WLAN-Modus wieder her.
 - [ ] Laufzeitmessungen der AudioCapture-/FTX-Task-Stacks und Wiederholungs-/Race-Tests bleiben offen.
-- [ ] News-/Weather-Worker bleiben bei WifiClient::suspend() aktiv; dies ist ein separater, noch nicht umgebauter Lifecycle-Pfad.
+- [x] News-/Weather-Worker werden bei WifiClient::suspend() jetzt kooperativ beendet; die Task-Stacks werden nach Rückkehr aus laufenden Netzwerkaufrufen freigegeben und beim Resume bedarfsgerecht neu gestartet.
 
 **Aktuelle Quellgrundlage:** AudioCaptureService.cpp, FtxDecoderService.cpp, WifiClient.cpp, ClockService.cpp, TunerDriver.cpp und ats-mini-os.ino auf dev/first-build-preparation. Die älteren Tabellen zu permanentem AudioCapture-/FTX-Worker sind historische Vor-Port-Befunde.
+
+## News-/Weather-Worker – kooperativer WLAN-Suspend (2026-12-21)
+
+- [x] Befund bestätigt: News (8.192-Byte-Taskstack) und Weather (12.288-Byte-Taskstack) liefen vor dieser Änderung bei WLAN-Suspend weiter und pollten lediglich den Verbindungsstatus.
+- [x] NewsService um kooperatives Stop-Request-/Running-API ergänzt. Der Worker prüft den Stop vor dem nächsten Refresh und zwischen Feedabrufen, beendet sich selbst und gibt damit seinen Taskstack frei.
+- [x] WeatherService um kooperatives Stop-Request-/Running-API ergänzt. Der Worker beendet sich nach Abschluss/Abbruch des aktuellen Wetterabrufs selbst und gibt seinen Taskstack frei; ein gültiger letzter Snapshot bleibt erhalten und wird als veraltet markiert.
+- [x] WifiClient::suspend() fordert beide Worker zum Stop auf.
+- [x] WifiClient beendet Datenworker ebenfalls beim Wechsel auf OFF, AP_ONLY oder SYNC_ONLY sowie sobald keine Stationsverbindung bzw. keine erlaubten Datendienste mehr bestehen.
+- [x] Beim Wiederverbinden werden beendete Worker anhand ihres tatsächlichen Running-Status erkannt und bei Bedarf neu gestartet. Ein noch auslaufender Worker wird nicht parallel dupliziert.
+- [x] News-/Weather-Snapshots und News-Cache bleiben beim Workerende erhalten; nur die Task-Stacks werden freigegeben.
+- [ ] Runtime prüfen: Taskliste/Heap vor WLAN, nach News+Weather-Start, nach Suspend und nach Wiederverbindung vergleichen.
+- [ ] Race-/Stressprüfung für wiederholtes Suspend/Resume während DNS-/HTTPS-Aufrufen; Tasks beenden sich kooperativ erst nach Rückkehr aus dem aktuellen Netzwerkaufruf.
+- [ ] DNS-Timeout und tatsächliche maximale Shutdown-Latenz am ESP32-S3 verifizieren; HTTP-Timeouts sind im Quellcode gesetzt, DNS-Verhalten muss praktisch gemessen werden.
+
+**Sicherheitsgrenze:** Keine erzwungene Tasklöschung. Keine Änderung an Feed-Parser, Wetter-Parsing, Refreshintervallen, Cacheformat, Netzwerkzugangsdaten oder Radio-/Decoderpfaden. Kein Build, keine Actions, kein Flash und kein Hardwaretest durch den Assistenten.
+
+**Quelländerungen:** NewsService.h/.cpp, WeatherService.h/.cpp, WifiClient.h/.cpp. Erster Code-Commit 03bea078b2a9e768e69dc1085e4c5087662d3aa1; letzter Korrektur-Commit fb6670aaf5c211da56651f3628aaf5b375b7c839.
