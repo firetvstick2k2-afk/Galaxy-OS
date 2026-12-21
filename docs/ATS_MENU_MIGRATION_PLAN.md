@@ -145,3 +145,19 @@ Kein Bestandteil wird allein aufgrund seiner Existenz im ATS blind kopiert. ATS 
 - [ ] Eine fortlaufende ATS-Portierungsliste für neue Ideen und spätere Module pflegen.
 
 **Aktueller Status:** Diese Erweiterung ist dokumentiert. Die aktive Reihenfolge bleibt unverändert: zuerst ATS-Menü-Inventur und Menü-Matrix; normale UI-Layouts folgen danach. Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash.
+
+
+## Erste technische Menü-Inventur begonnen (2026-12-21)
+
+- [x] Aktuellen Mini_OS-Branch-HEAD vor der Inventur verifiziert: `fcc93608a98b3c3c96ae89198489abe3efa59c8e`.
+- [x] ATS-Referenzbranch-HEAD verifiziert: `f018c5181657a5199d897a88bc505a9ba48509d3`.
+- [x] Beide rekursiven Repository-Trees vollständig gelesen (`truncated=false`).
+- [x] Erste ATS↔Mini_OS-Menümatrix in `docs/ATS_MENU_MATRIX.md` erstellt.
+- [x] Hauptmenüreihenfolge, Programme-, Decoder-, Decoder-Kategorien-, RF-Monitor-, Spektrum- und Einstellungen-Listen als erste Bestandsaufnahme dokumentiert.
+- [x] Zentrale Architekturabweichung festgehalten: ATS unterscheidet Vollbildlisten, kompakte Popup-/Sidebar-Menüs und eigenständige Programmseiten; Mini_OS nutzt derzeit überwiegend einen gemeinsamen Vollbildrenderer.
+- [x] Mini_OS-Encoder-Events und bestehende numerische Menüseiten als Integrationsausgangspunkt identifiziert.
+- [ ] Vollständige Command-ID-, Handler-, Draw-Funktions- und Rücksprungmatrix abschließen.
+- [ ] ATS-Icons und sämtliche UI-Details vollständig zuordnen.
+- [ ] Mini_OS-Seiten und Aktionen vollständig auf die ATS-Struktur abbilden.
+
+**Wichtig:** Die neu angelegte Matrix ist eine erste belastbare Bestandsaufnahme, noch keine abgeschlossene Vollinventur. Es wurden noch keine Firmwaredateien geändert. Keine Builds, Actions, Flash- oder Hardwaretests.
