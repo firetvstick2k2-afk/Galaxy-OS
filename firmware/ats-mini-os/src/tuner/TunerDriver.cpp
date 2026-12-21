@@ -255,6 +255,26 @@ bool TunerDriver::setVolume(uint8_t volume) {
   return true;
 }
 
+bool TunerDriver::captureAudioOutputState(TunerAudioOutputState& state) const {
+  if (!ready_) return false;
+  state.amplifierEnabled = digitalRead(kAmplifierEnablePin) == HIGH;
+  state.muted = digitalRead(kAudioMutePin) == HIGH;
+  return true;
+}
+
+bool TunerDriver::setAudioOutputState(bool amplifierEnabled, bool muted) {
+  if (!ready_) return false;
+  // Assert mute before changing the amplifier to avoid audible switching pops.
+  digitalWrite(kAudioMutePin, HIGH);
+  digitalWrite(kAmplifierEnablePin, amplifierEnabled ? HIGH : LOW);
+  digitalWrite(kAudioMutePin, muted ? HIGH : LOW);
+  return true;
+}
+
+bool TunerDriver::restoreAudioOutputState(const TunerAudioOutputState& state) {
+  return setAudioOutputState(state.amplifierEnabled, state.muted);
+}
+
 uint8_t TunerDriver::bandwidthChoiceCount() const {
   if (modulation_ == RadioModulation::FM) return 5;
   if (modulation_ == RadioModulation::AM) return 7;
