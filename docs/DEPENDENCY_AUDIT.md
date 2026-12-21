@@ -150,3 +150,79 @@ Inspected upstream tag `3.3.12`:
 - [ ] The underlying ESP-IDF/lwIP socket and network-driver infrastructure remains a separate framework layer and must not be mistaken for an application HTTP worker.
 
 **Assessment:** distinguish the persistent Arduino Network event-dispatch task from Mini_OS's synchronous WebServer request handling. News/Weather HTTP calls still run in the context of their own Mini_OS workers where those services invoke HTTPClient; HTTPClient itself is not evidence of another independent task.
+
+## ESP-IDF 5.5 – Default Event Loop, lwIP and Wi-Fi driver lifecycle
+
+### Exact framework family
+
+The Arduino-ESP32 3.3.12 package manifest (package/package_esp32_index.template.json, tag 3.3.12) selects the bundled esp32-arduino-libs package version idf-release_v5.5-b774170f-v3. This identifies the ESP-IDF 5.5 release family. The upstream source paths below were inspected at ESP-IDF tag v5.5. The repository does not contain the effective generated ESP32-S3 sdkconfig; build-specific Kconfig overrides are therefore not claimed as verified.
+
+### Two distinct event workers
+
+Sources:
+- Arduino-ESP32 3.3.12 libraries/Network/src/NetworkEvents.cpp
+- Arduino-ESP32 3.3.12 libraries/Network/src/NetworkManager.cpp
+- ESP-IDF v5.5 components/esp_event/default_event_loop.c
+- ESP-IDF v5.5 components/esp_system/include/esp_task.h
+- ESP-IDF v5.5 components/esp_system/Kconfig
+
+- [x] NetworkEvents::initNetworkEvents() calls esp_event_loop_create_default() before creating the Arduino-specific arduino_events task.
+- [x] The ESP-IDF default event loop creates its own task named sys_evt; it is separate from Arduino's arduino_events task.
+- [x] The default event-loop task uses ESP_TASKD_EVENT_STACK, ESP_TASKD_EVENT_PRIO and core 0 in the inspected ESP-IDF v5.5 source.
+- [x] The base Kconfig default for CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE is 2304 bytes.
+- [x] Stack-size correction: 2304 bytes is not necessarily the final allocated task stack. ESP_TASKD_EVENT_STACK adds TASK_EXTRA_STACK_SIZE (0 with CONFIG_LIBC_NEWLIB_NANO_FORMAT, otherwise 512 bytes) and adds another 2048 bytes when CONFIG_LWIP_TCPIP_CORE_LOCKING is enabled. The effective Mini_OS value remains unverified until the exact bundled ESP32-S3 sdkconfig is inspected.
+- [x] The Arduino event task separately defaults to 4096 bytes through ARDUINO_NETWORK_EVENT_TASK_STACK_SIZE; a repository-wide source search found no project override. The core permits a compile-time override.
+- [x] No call to esp_event_loop_delete_default() occurs in the inspected Arduino Wi-Fi OFF/deinit path. The default sys_evt loop is therefore not torn down by WiFi.mode(WIFI_OFF) in this path.
+- [x] The Arduino NetworkEvents object also has no normal Wi-Fi-off destructor path; its arduino_events task, event group, queue and mutex remain resident after first initialization.
+
+### lwIP TCP/IP task
+
+Sources:
+- Arduino-ESP32 3.3.12 libraries/Network/src/NetworkManager.cpp
+- ESP-IDF v5.5 components/esp_netif/lwip/esp_netif_lwip.c
+- ESP-IDF v5.5 ESP-NETIF API documentation
+
+- [x] NetworkManager::begin() calls esp_netif_init() once through a static initialization guard.
+- [x] ESP-NETIF initializes the underlying TCP/IP stack; the lwIP initialization path starts the TCP/IP core thread.
+- [x] ESP-IDF v5.5 documents esp_netif_deinit() as not supported yet. The Arduino Wi-Fi OFF path does not deinitialize the TCP/IP stack.
+- [x] The lwIP TCP/IP task is therefore another persistent framework task after the first network initialization, independent of whether the Wi-Fi radio is currently on.
+- [ ] Verify the effective CONFIG_LWIP_TCPIP_TASK_STACK_SIZE and core-affinity values from the actual ESP32-S3 package configuration; the documented generic default must not be mistaken for a verified project value.
+
+### Wi-Fi driver task and resource release
+
+Sources:
+- Arduino-ESP32 3.3.12 libraries/WiFi/src/WiFiGeneric.cpp
+- ESP-IDF v5.5 components/esp_wifi/include/esp_wifi.h
+- ESP-IDF v5.5 components/esp_wifi/Kconfig
+
+- [x] First Wi-Fi activation calls esp_wifi_init(), which creates the Wi-Fi driver task and initializes driver resources.
+- [x] On the OFF transition, Arduino calls esp_wifi_stop(), then wifiLowLevelDeinit().
+- [x] wifiLowLevelDeinit() unregisters Wi-Fi event handlers, destroys the default STA/AP netif instances and calls esp_wifi_deinit().
+- [x] The ESP-IDF API explicitly describes esp_wifi_deinit() as freeing resources allocated by esp_wifi_init() and stopping the Wi-Fi task. Static Wi-Fi RX/TX buffers are also documented as released at deinit.
+- [x] Therefore the Wi-Fi driver task is expected to stop and its driver-owned allocations to be released on a successful Arduino WIFI_OFF transition. Do not classify that driver task as permanently resident.
+- [x] This does not delete the ESP-IDF sys_evt default event loop, the Arduino arduino_events task, or the lwIP TCP/IP core task.
+
+### Lifecycle classification after first Wi-Fi activation followed by OFF
+
+| Resource | After successful WIFI_OFF | Classification |
+|---|---|---|
+| Arduino arduino_events task + queue/group/mutex | Remains | Persistent Arduino framework service |
+| ESP-IDF sys_evt default event-loop task | Remains | Persistent ESP-IDF framework service |
+| lwIP TCP/IP core task | Remains; ESP-NETIF deinit unsupported | Persistent network-stack service |
+| Wi-Fi driver task | Stopped by esp_wifi_deinit() | Expected temporary resource |
+| Default STA/AP netif instances | Destroyed by Arduino deinit path | Expected released resources |
+| Wi-Fi event-handler registrations | Unregistered by Arduino deinit path | Expected released registrations |
+
+Assessment: after the first WLAN activation and subsequent OFF, Mini_OS should not expect to return to its pre-network task baseline. At least the Arduino event worker, ESP-IDF default event-loop worker and lwIP TCP/IP core task remain part of the framework runtime. The Wi-Fi driver task itself is designed to stop on deinit. This is a lifecycle/resource accounting result, not evidence of a leak or proof of the cause of earlier resets.
+
+ATS Mini-OS design implication: the application should own and stop its own services (News, Weather, TCP remote, scanners and other feature workers) in a coordinated order. Framework-global event and TCP/IP infrastructure must be measured and budgeted as persistent system services unless a supported framework teardown path exists. We must not manually delete framework tasks or call internal destructors as a shortcut.
+
+### Remaining Phase-1 checks
+
+- [ ] Obtain/inspect the exact effective ESP32-S3 sdkconfig from the Arduino-ESP32 3.3.12 package for both OSPI and QSPI profiles.
+- [ ] Record effective CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE, CONFIG_LWIP_TCPIP_CORE_LOCKING, CONFIG_LWIP_TCPIP_TASK_STACK_SIZE, Wi-Fi task configuration and relevant buffer settings.
+- [ ] Include the three persistent network framework tasks in later before/after task-count and stack-HWM measurements.
+- [ ] Measure Wi-Fi driver resources before activation, while active and after successful OFF/deinit on hardware.
+- [ ] Continue the remaining Phase-1 inventory; no framework teardown or firmware changes are authorized by this audit.
+
+Boundary: static source audit only. No firmware source changed, no build or GitHub Actions run started, and no device was flashed.
