@@ -400,7 +400,7 @@ Das ist noch kein Beweis für eine fehlende Implementierung: Möglich bleiben ei
 - [x] Globale Service-Instanzen in der Mini_OS-Hauptdatei erfasst.
 - [x] `initVfo()`-Aufruf bestätigt und zusätzliche lokale Suchstellen ohne Definition geprüft.
 - [ ] Konstruktor-Nebenwirkungen der globalen ATS- und Mini_OS-Objekte bis zu den Bibliotheks-/Treiberklassen prüfen.
-- [ ] `initVfo()` in allen verbleibenden Quelldateien/externen Abhängigkeiten eindeutig lokalisieren.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` gefunden und Build-Einbindung nachvollzogen; nur externe Bibliotheksinternas bleiben offen.
 - [ ] Callback-, Timer- und Task-Erzeugung durch globale Konstruktoren bzw. Bibliotheken vollständig ausschließen oder dokumentieren.
 - [ ] Tatsächlich aktive Dienste nach abgeschlossenem Boot vollständig erfassen.
 
@@ -492,7 +492,7 @@ Die zentralen Service-Header und Implementierungen wurden auf explizite Konstruk
 - [ ] Tatsächlich aufgelöste Mini_OS-Bibliotheksversionen aus der lokalen Build-Umgebung bzw. einem vom Nutzer ausgeführten Build erfassen, ohne selbst einen Build zu starten.
 - [ ] Externe Bibliotheksquellen/Quellarchive in exakt den verwendeten Versionen beschaffen oder einsehen und Konstruktor-/Task-/Timer-Verhalten gezielt prüfen.
 - [ ] Restliche globale Objekte und indirekte Memberkonstruktoren in beiden Projekten vervollständigen.
-- [ ] `initVfo()`-Definition weiter lokalisieren; bislang nur Aufruf bekannt.
+- [x] `initVfo()`-Definition in `Menu_german.cpp.src` lokalisiert; der frühere Zwischenstand „nur Aufruf bekannt“ ist überholt.
 - [ ] Tatsächlich aktive Tasks/Dienste nach vollständigem Boot abschließend erfassen.
 
 **Unverändert:** Keine Firmware-Codeänderung, kein Build, keine GitHub Actions, kein Flash und kein Hardwaretest.
@@ -833,3 +833,8 @@ Die eingebetteten KISS-FFT-/FT8-DSP-C-Dateien wurden zusätzlich auf Task-, Time
 - [x] `selectBand()`-Kette bis zu DSP-Patch, SI4735-Bandkonfiguration, Bandbreite und Mute-/Stationsstatuswechsel nachvollzogen.
 - [x] `prefsRequestSave()` ist eine Loop-basierte verzögerte Speicherung, kein separater Speicher-Worker.
 - [ ] SI4735-interne Task-/Timer-/Allokationsnebenwirkungen bleiben bis zur Fixierung der tatsächlichen Bibliotheksrevision offen.
+
+
+## Korrektur des Such-Zwischenstands – initVfo() gefunden (2026-12-21)
+
+Die früheren Notizen „nur Aufruf bekannt“ bzw. „Definition nicht gefunden“ waren Zwischenstände der ersten Dateisuche. Der Funktionskörper ist inzwischen in `ats-mini/Menu_german.cpp.src` lokalisiert. Der ATS-Build-Workflow kopiert diese Datei vor dem Compile nach `Menu.cpp`. Die alten Suchnotizen sind deshalb als historischer, überholter Zwischenstand zu lesen; die aktuelle Analyse samt Seiteneffekten steht im Abschnitt „ATS Mini Dev – VFO-Initialisierung vollständig lokalisiert“ bzw. im jeweiligen VFO-Abschnitt.
