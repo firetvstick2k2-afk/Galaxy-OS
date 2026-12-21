@@ -172,7 +172,7 @@ jobs:
           PROFILE="${{ env.PROFILE }}"
           BUILD_OUT="build/$PROFILE"
           mkdir -p "$BUILD_OUT"
-          # The intended firmware flash profile is explicitly 8 MB per DualBoot slot, even though the physical flash is 16 MB. The ESP32 core exports flash_args into the sketch-local build/ tree.
+          # The intended firmware flash profile is explicitly 8 MB FlashSize build profile (not a statement of app-slot capacity), even though the physical flash is 16 MB. The ESP32 core exports flash_args into the sketch-local build/ tree.
           # Remove any prior exported artifacts and force a clean compile so stale
           # flash_args cannot override the actual current profile's settings.
           rm -rf firmware/ats-mini-os/build
@@ -187,7 +187,7 @@ jobs:
             --build-property "compiler.cpp.extra_flags=-Ifirmware/ats-mini-os/src/vendor/LovyanGFX -Ifirmware/ats-mini-os/src/vendor/LovyanGFX/lgfx -Ifirmware/ats-mini-os/src/vendor/LovyanGFX/lgfx/v1 -I$HOME/Arduino/libraries/PU2CLR_SI4735/src -Ifirmware/ats-mini-os/src/vendor/ArduinoJson" \
             firmware/ats-mini-os 2>&1 | tee "build/$PROFILE-COMPILE-LOG.txt"
           # Require the generated arguments from this clean build to agree with
-          # the explicitly intended 8 MB OSPI/QSPI DualBoot slot profile, rather than merely printing the intended value.
+          # the explicitly intended 8 MB OSPI/QSPI FlashSize profile, rather than merely printing the intended value.
           FLASH_ARGS="$(find firmware/ats-mini-os/build "$BUILD_OUT" -type f -name flash_args -print -quit 2>/dev/null || true)"
           if [ -z "$FLASH_ARGS" ] || [ ! -s "$FLASH_ARGS" ]; then
             echo "ERROR: clean build did not generate flash_args." >&2
