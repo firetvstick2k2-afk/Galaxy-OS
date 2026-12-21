@@ -97,3 +97,21 @@ Besondere Klarstellung: Der zuvor dokumentierte FM-Audio-FFT-Stackbedarf gehört
 - [x] Abhängigkeiten auf ATS-Globals und fehlende Subsysteme erfasst.
 - [x] Integrationsplan mit Canvas-, Encoder-, Settings- und Lifecycle-Grenzen angelegt (`docs/FT8_UI_INTEGRATION.md`).
 - [ ] UI-Dateien auf Mini_OS-APIs adaptieren und beide Ansichten auswählbar machen.
+
+
+## Verbindliche Nutzerentscheidung – alle ATS-Decoder vollständig übernehmen (2026-12-21)
+
+- [x] Nicht nur Decoder-Kerne: Funktionen, Verarbeitung, Audio-/Signalpfade, Worker/Lifecycle, Fehlerbehandlung, Menüs, Anzeigen, Design, UI und Layout gehören zum Portumfang.
+- [x] Vollständige aktive ATS-Decoderliste als Ziel festgelegt: FT8/FT4, CW, RTTY, NAVTEX und WEFAX.
+- [x] FT8/FT4 ist bereits teilweise portiert und dient als bestehendes Migrationsmuster; beide Engines und beide UI-Designs müssen vollständig abgeschlossen werden.
+- [ ] CW vollständig übernehmen und erst danach den alten Mini_OS-CW-Decoder entfernen.
+- [ ] RTTY vollständig übernehmen und erst danach den alten Mini_OS-RTTY-Decoder entfernen.
+- [ ] NAVTEX als vollständigen neuen Decoder inklusive UI/Service integrieren.
+- [ ] WEFAX als vollständigen neuen Decoder inklusive UI/Service integrieren.
+- [ ] Für jeden Port ATS-Dateien und Abhängigkeiten mit Blob-SHAs erfassen; Abweichungen ausschließlich in der Mini_OS-Integrationsschicht dokumentieren.
+- [ ] ATS-Verhalten und visuelle Gestaltung in Mini_OS erhalten; eine vereinfachte oder funktional reduzierte UI ist nicht ausreichend.
+- [ ] Keine alten/neuen Parallelpfade oder Fallbacks. Alte Implementierungen erst nach vollständiger Integration, Referenzprüfung und Entfernen aller Aufrufpfade löschen.
+- [ ] Einheitliche Laufzeitdiagnostik für alle Decoder ergänzen, ohne zeitkritische DSP-/Waterfall-Schleifen zu belasten.
+- [ ] Nutzer-Build und Hardwaretest je Portpaket abwarten; keine Builds/Actions durch den Assistenten.
+
+**Reihenfolge:** FT8/FT4 samt UI abschließen → CW → RTTY → NAVTEX → WEFAX.
