@@ -331,3 +331,22 @@ Nach der Migration werden auch die übernommenen ATS-Decoder im Mini_OS-Kontext 
 **Dokumentationsverweis:** `docs/DEPENDENCY_AUDIT.md` und `docs/WORKER_LIFECYCLE_COMPARISON.md`.
 
 **Status:** Statische Analyse und Dokumentation; keine Firmwareänderung, kein Build, keine Actions, kein Flash.
+
+## Phase 1 – ESP-IDF Event Loop, lwIP und Wi-Fi Driver Lifecycle (2026-12-21)
+
+- [x] Arduino-ESP32 3.3.12 Paketmanifest geprüft: gebündeltes ESP-IDF-Artefakt idf-release_v5.5-b774170f-v3; Upstream-Quellen gegen ESP-IDF-Tag v5.5 abgeglichen.
+- [x] Zweiten Event-Worker identifiziert: esp_event_loop_create_default() wird von Arduino NetworkEvents::initNetworkEvents() aufgerufen und erstellt den separaten ESP-IDF-Task sys_evt.
+- [x] Stackgrößen-Notiz präzisiert: 2304 Byte ist der Kconfig-Basiswert; ESP_TASKD_EVENT_STACK addiert Newlib- und optionalen lwIP-Core-Locking-Overhead. Effektive Mini_OS-Größe bleibt ohne tatsächliches ESP32-S3-sdkconfig offen.
+- [x] Arduino arduino_events-Worker (4096 Byte Default) und ESP-IDF sys_evt-Worker als zwei getrennte Tasks dokumentiert.
+- [x] lwIP TCP/IP core task als weitere persistente Framework-Ressource dokumentiert: esp_netif_init() initialisiert den TCP/IP-Stack; ESP-IDF v5.5 kennzeichnet esp_netif_deinit() als noch nicht unterstützt.
+- [x] Wi-Fi driver task korrekt als temporär klassifiziert: esp_wifi_init() erstellt ihn; Arduino OFF ruft esp_wifi_stop() und esp_wifi_deinit() auf; die IDF-API beschreibt Deinit als Stop des Wi-Fi-Tasks und Freigabe der Init-Ressourcen.
+- [x] Arduino OFF-Pfad zerstört die Default STA/AP-Netif-Instanzen und meldet Wi-Fi-Event-Handler ab; er löscht aber weder den ESP-IDF Default-Eventloop noch den Arduino Network-Event-Worker oder den lwIP TCP/IP task.
+- [x] ARDUINO_NETWORK_EVENT_TASK_STACK_SIZE im Mini_OS-Repository gesucht; kein Projekt-Override gefunden.
+- [ ] Effektive ESP32-S3 sdkconfig-Werte für OSPI und QSPI aus dem installierten Arduino-ESP32 3.3.12 Paket ermitteln (Event-Loop-Stack, lwIP-Core-Locking, TCP/IP-Stack, Wi-Fi-Task und Buffer).
+- [ ] Die drei persistenten Netzwerk-Framework-Tasks in die spätere Task-/Stack-HWM-Instrumentierung aufnehmen.
+- [ ] Hardwaremessung vor WLAN, während WLAN aktiv und nach erfolgreichem OFF/Deinit durchführen.
+- [ ] Phase-1-Inventur der übrigen Framework-/Treiber-Tasks und Callback-Lebensdauern fortsetzen.
+
+**Dokumentationsverweis:** docs/DEPENDENCY_AUDIT.md, Abschnitt „ESP-IDF 5.5 – Default Event Loop, lwIP and Wi-Fi driver lifecycle“, sowie docs/WORKER_LIFECYCLE_COMPARISON.md, gleichnamiger Fortsetzungsabschnitt.
+
+**Status:** Ausschließlich statische Quellcodeanalyse und Markdown-Dokumentation. Keine Firmwareänderung, kein Build, keine GitHub Actions, kein Flash.
