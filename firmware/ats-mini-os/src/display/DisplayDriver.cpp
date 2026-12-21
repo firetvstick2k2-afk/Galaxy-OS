@@ -1056,7 +1056,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout = (s.modulation == RadioModulation::FM && fmLayout_ == 5) ||
     (s.modulation != RadioModulation::FM && amLayout_ == 4);
-  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || (menuPage>=30 && menuPage<=40)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==41) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || (menuPage>=30 && menuPage<=40)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
   if(!returningToRadio && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
   lastGeneration_=s.generation;
   lastDrawMs_=now;
@@ -1074,7 +1074,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
     if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxDecoderPage(sprite_,s,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxDecoderPage(device_,s,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized);}return;}
-    if(menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);}return;}
+    if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection);}return;}
     if(menuPage==19 && keypadView){if(useSprite_){sprite_.fillSprite(BLACK);drawFrequencyKeypad(sprite_,*keypadView);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFrequencyKeypad(device_,*keypadView);}return;}
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
     if (useSprite_) {

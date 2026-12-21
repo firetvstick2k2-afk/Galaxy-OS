@@ -220,7 +220,7 @@ bool startDecoderPreset(uint8_t presetIndex) {
     suspendWifiForDecoder();
     const bool entered = ftxDecoder.enter(mode, wifi.isOff(), systemClock.synchronized(), false, audioCapture, FtxEngine::Original);
     if (!entered) restoreWifiAfterDecoder();
-    menuOpen = true; menuPage = 29; menuSelection = 0;
+    menuOpen = true; menuPage = 41; menuSelection = 0;
     lastDecoderPreviewSelection = -1;
     BootDiagnostics::printf("[DECODER] preset=%s kind=%s %s wifiOff=%u utc=%u",
       preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8",
@@ -478,7 +478,7 @@ void loop() {
         const int16_t rotationDelta = (menuOpen || bfoAdjustmentActive || frequencyCursorActive) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
-          if(menuPage==29) {
+          if(menuPage==41) {
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 5;
             if (next < 0) next += 5;
             menuSelection = static_cast<uint8_t>(next);
@@ -536,7 +536,7 @@ void loop() {
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 6 :
               menuPage == 10 ? 4 : menuPage == 11 ?
               (radio.snapshot().modulation == RadioModulation::FM ? 10 : 14) :
-              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 29 ? 5 : menuPage == 27 ? 4 :
+              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 5 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
               menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
@@ -643,7 +643,7 @@ void loop() {
           }
         } else if (menuPage == 24) {
           if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
-         } else if (menuPage == 29) {
+         } else if (menuPage == 41) {
           menuPage = 28;
           menuSelection = ftxDecoder.mode() == FtxMode::FT4 ? 2 :
             (ftxDecoder.engine() == FtxEngine::Experimental ? 1 : 0);
@@ -656,7 +656,7 @@ void loop() {
           const bool entered = ftxDecoder.enter(selectedMode,
             wifi.isOff(), systemClock.synchronized(), false, audioCapture, selectedEngine);
           if (!entered) restoreWifiAfterDecoder();
-          else { menuPage = 29; menuSelection = 0; }
+          else { menuPage = 41; menuSelection = 0; }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
             selectedEngine == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL",
@@ -1009,7 +1009,7 @@ void loop() {
           else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=11; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=10; }
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
-          else if (menuPage == 28 || menuPage == 29) { ftxDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
+          else if (menuPage == 28 || menuPage == 41) { ftxDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=20; }
           else if (decoderCategoryForPage(menuPage) >= 0) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; }
           else if (sliderAdjustmentActive) {
             closeMenuToRadio("slider adjustment finished with long press");
