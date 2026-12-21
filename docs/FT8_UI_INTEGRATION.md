@@ -74,11 +74,12 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - [x] Aktive Mini_OS-Display-, Input-, Settings-, Radio- und FTX-Service-Anknüpfungspunkte lokalisiert.
 - [x] Fehlende ATS-Globale/Subsysteme und Integrationsgrenzen identifiziert.
 - [x] Canvas-basierte DecoderMenuUi-Adaptierung unter `src/digital/ftx/DecoderMenuUi.h`; ATS-Geometrie, 3-Zeilen-Fenster, Farben und Fontzuordnung erhalten, globales `spr` entfernt.
-- [ ] Amberwave-Layout und Map-Ansicht aktiv integrieren.
+- [x] Amberwave-Layout mit Split-, Waterfall-, Log- und Map-Ansicht als Canvas-Port im aktiven Mini_OS-Tree vorhanden und über Menüseite 41 aufrufbar; Runtime-Hardwaretest offen.
 - [ ] Amberwave-Aktionen und QTH-Persistenz integrieren.
 - [ ] ATS-Haupt-FTX-UI vollständig integrieren.
 - [ ] UI-Auswahl und Runtime-Navigation integrieren.
-- [ ] Referenzvergleich und Nutzer-Hardwaretest.
+- [x] Statischer Referenzvergleich: Waterfall-Zeichenfunktion und Flaggen-Zeichenlogik exakt (nach Canvas-Parameter-Normalisierung); Map-Bitmap byte-identisch.
+- [ ] Referenzvergleich und Nutzer-Hardwaretest auf Hardware.
 
 **Arbeitsgrenzen:** Nur Branch `dev/first-build-preparation`; keine Partition-/DualBoot-/FlashSize-Änderung; kein Build, keine GitHub Actions und kein Flash durch den Assistenten.
 
@@ -127,3 +128,14 @@ Vor der Runtime-UI-Integration ist eine eigene, freie Seiten-/Zustands-ID zu wä
 - Noch offen: UI-Controller, Runtime-Refresh, Ansichtswechsel, Aktionen und Einbindung in DisplayDriver.
 
 **Vergleichsergebnis (statischer Quellvergleich):** Wasserfall-Zeichenalgorithmus nach Normalisierung des Canvas-Parameters exakt gleich; Flaggen-Zeichenlogik exakt gleich; Karten-Bitmap byte-identisch. Das bestätigt keine Laufzeit-Framerate – diese bleibt bis zum Hardwarevergleich offen.
+
+
+### DisplayDriver-Verknüpfung (2026-12-21)
+
+- [x] Amberwave-Layout in `DisplayDriver.cpp` eingebunden.
+- [x] Menüseite 41 zeichnet das bestehende Original-FTX-Panel oder eine der vier Amberwave-Ansichten.
+- [x] Snapshot liegt als langlebiges globales Objekt im `EXT_RAM_BSS_ATTR`-Bereich, sofern die Plattform das Attribut bereitstellt; kein großes lokales Snapshot-Objekt auf dem Render-Stack.
+- [x] `FtxDecodedMessage`-Zwischenpuffer in `AmberwaveFtxPresentation` ist statisch statt lokal auf dem Stack.
+- [x] Canvas-Templates für Auswahl-/Aktivseite korrigiert.
+- [ ] ATS-Amberwave-Actions-Overlay (QTH, Presets, Lautstärke, Aktionen) auf Mini_OS-Services portieren.
+- [ ] ATS-Refresh-/Tick-Verhalten gegen Mini_OS-Redraw-Intervall abgleichen; keine langsamere Waterfall-Aktualisierung zulassen.
