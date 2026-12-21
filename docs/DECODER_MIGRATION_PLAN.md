@@ -117,3 +117,14 @@ Die Decoder-Matrix ist eine Bestandsaufnahme, noch keine Portierung. Die bisheri
 - [x] DisplayDriver-Menüseite 41 mit vier Ansichten verknüpft.
 - [ ] Actions-Overlay, QTH, Presets und Audio-/Lautstärkeaktionen portieren.
 - [ ] Runtime-Bildrate mit ATS Mini Dev auf Hardware vergleichen.
+
+
+## Amberwave Actions – Controller-Mapping (2026-12-21)
+
+- [x] ATS-Referenz-Controller vollständig gelesen und Bedienfunktionen inventarisiert.
+- [x] Mini_OS besitzt bereits Renderseiten für Actions/Presets/Volume/QTH, aber noch keinen verdrahteten Zustandscontroller.
+- [ ] Mini_OS-FtxUiController mit Encoder-Navigation und klaren Zuständen erstellen.
+- [ ] FT8-/FT4-Preset-Vorschau und Abbruch-Wiederherstellung über RadioCore implementieren.
+- [ ] QTH-Editor/Validierung/Persistenz und Lautstärke-/Audiozustand portieren.
+- [ ] Start/Stop-Sequenz mit Netzwerk-/UTC-/Speakerzustand integrieren.
+- [ ] ATS-Waterfall-Refresh-/Draw-Pfad unverändert halten.
