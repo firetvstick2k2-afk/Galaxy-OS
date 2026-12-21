@@ -89,3 +89,8 @@ OSPI und QSPI verwenden `FlashSize=8M`. Der manuelle Compile-Workflow wurde auf 
 ## Verbindliche Nutzeranweisung – Partitionen bleiben unangetastet (2026-12-21)
 
 **Diese Anweisung hat Vorrang vor früheren Audit-Notizen zu Partitionen:** Das bestehende DualBoot-/Partitionslayout ist korrekt und soll nicht verändert werden. Keine Änderungen oder Umbauten an Partitionstabellen, Slotgrößen, Flash-Offsets, Bootloader, Recovery oder DualBoot-Manager. Frühere Hinweise auf abweichende Partitionsdateien waren reine Beobachtungen und sind keine offenen Aufgaben; sie werden nicht weiterverfolgt. `FlashSize=8M` bleibt als vorhandene Buildvorgabe unverändert. Der Arbeitsumfang ist ausschließlich Memorymanagement: RAM, PSRAM, Heap, Stack, Fragmentierung, Task-Stacks, Buffer-Lebenszyklen und Freigabe von Ressourcen.
+
+
+## Memorymanagement – MEM-01 WeatherService (2026-12-21)
+
+The weather fetch pipeline now scopes each HTTP response and ArduinoJson document to its request/parse phase. It copies only the required values into the fixed-size weather Snapshot, releases response Strings after deserialization, and drops the full forecast response before daily aggregation. Existing response-size limits, JSON filtering, provider behavior and Snapshot interface are retained. Stage diagnostics report free heap, largest allocatable block and minimum free heap around the phases. Runtime impact is pending a user-run compile and device log review; no build or GitHub Actions run was started for this change.
