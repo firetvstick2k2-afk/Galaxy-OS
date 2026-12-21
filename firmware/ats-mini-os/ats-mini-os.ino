@@ -702,7 +702,6 @@ void setup() {
     StorageDiscovery::anchorPath());
   eibi.begin();
   FileManager::begin();
-  stationLogoClient.begin();
 
   encoder.begin();
   Serial.printf("[SETTINGS] dedicated NVS %s\n", settingsReady ? "ready" : "unavailable; using defaults");
@@ -1731,8 +1730,8 @@ void loop() {
   const bool keepStationLogo = display.fmLayout() == 0 &&
     currentSnapshot.modulation == RadioModulation::FM;
   if (stationLogoLayoutActive != keepStationLogo) {
-    stationLogoClient.setLayoutActive(keepStationLogo);
-    stationLogoLayoutActive = keepStationLogo;
+    if (stationLogoClient.setLayoutActive(keepStationLogo))
+      stationLogoLayoutActive = keepStationLogo;
   }
   char currentLogoKey[40] = {};
   if (currentSnapshot.piCode && currentSnapshot.frequencyKHz) {
@@ -1750,11 +1749,12 @@ void loop() {
         currentLogoIsLocal ? "stays off" : "may be enabled");
     }
   }
-  if (!menuOpen && currentSnapshot.modulation == RadioModulation::FM &&
+  if (stationLogoLayoutActive && !menuOpen && currentSnapshot.modulation == RadioModulation::FM &&
       display.fmLayout() == 0 && currentLogoKey[0] && !currentLogoIsLocal) {
     wifi.ensureStarted();
   }
-  if (!menuOpen && currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
+  if (stationLogoLayoutActive && !menuOpen &&
+      currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
     stationLogoClient.update(currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
