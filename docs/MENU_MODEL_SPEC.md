@@ -1,0 +1,215 @@
+# Menu Model Specification – ATS Mini Dev → Mini_OS
+
+**Status:** Architekturvorschlag auf Basis der statischen Quellinventur; noch keine Firmwareimplementierung.  
+**Stand:** 2026-12-21  
+**Zielbranch:** `dev/first-build-preparation`  
+**Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development` (read-only)
+
+## 1. Verbindliche Ziele
+
+- Die Menüstruktur, Reihenfolge, Beschriftungen und Navigation folgen ATS Mini Dev exakt.
+- Die ATS-Darstellungsarten bleiben unterscheidbar: Vollbildlisten, kompakte Sidebar, Parameter-Popup und eigenständige Programmoberflächen.
+- Mini_OS-eigene, bereits vorhandene Funktionen bleiben erhalten und werden an passenden ATS-Menüstellen einsortiert.
+- Nicht vorhandene ATS-Funktionen werden als offene Portierungsaufgaben dokumentiert, nicht als funktionsfähige Einträge vorgetäuscht.
+- Bestehende Services und Renderer werden nach Möglichkeit über Adapter weiterverwendet.
+- Keine Änderung an geschützten Radio-/DSP-/Waterfall-/Boot-/Lizenz-/Hardwarebereichen im Rahmen des Menüumbaus.
+
+## 2. Trennung der vier Ebenen
+
+### 2.1 Menüdefinition
+Beschreibt nur die sichtbare Struktur:
+- stabile symbolische Menü-ID,
+- stabile symbolische Eintrags-ID,
+- Label/Übersetzungsschlüssel,
+- Elternmenü und Reihenfolge,
+- Eintragstyp (Untermenü, Aktion, Wert, Toggle, Zurück),
+- Sichtbarkeits-/Verfügbarkeitsbedingung.
+
+Ein Listenindex ist niemals eine dauerhafte Identität.
+
+### 2.2 Command / Aktion
+Ein Command beschreibt, was beim Bestätigen geschieht, z. B. Lautstärke-Popup öffnen, Band wechseln, Scanner starten, Weather-Service öffnen oder eine Einstellung speichern. Commands werden unabhängig von Menüpositionen definiert. ATS-`CMD_*`-Werte werden nicht als Mini_OS-Seiten-IDs übernommen.
+
+### 2.3 Ansichtstyp / Renderer
+Mindestens folgende Typen:
+1. `FullScreenList` – ATS-Vollbildlisten für Hauptmenü, Programme, Decoder, RF-Monitor, Spektrum und Einstellungen.
+2. `RadioSidebar` – kompakte Radio-/Settings-Sidebar mit ATS-Auswahl-/Zoom-Verhalten.
+3. `ParameterPopup` – gezielte Parameterkarte mit Wert/Bar/Bedienhinweis.
+4. `ProgramScreen` – eigenständige Programmoberfläche, z. B. Decoder, Weather, Moon oder RF-Visualisierung.
+5. `SpecialFlow` – mehrstufige Eingabe-/Sessionansicht, wenn eine Funktion eigene Zwischenzustände und Rollback benötigt (z. B. FT8-Preset-Preview).
+
+Nicht jedes Menü wird zum Vollbildmenü umgebaut. Bestehende Spezialrenderer für Weather, Moon, FT8, CW, Dateimanager und SSB/BFO bleiben erhalten, bis eine getrennte Funktionsprüfung etwas anderes belegt.
+
+### 2.4 Navigation / Exit
+Jeder Übergang kennt:
+- Zielmenü oder Zielansicht,
+- Eltern-/Zurückziel,
+- zu erhaltende Auswahlposition,
+- Eintrittsaktion,
+- Short-Press-Aktion,
+- Long-Press-/Abbruchaktion,
+- erforderliche Session-Aufräumaktion (z. B. Scanner stoppen, Decoder beenden, WLAN wiederherstellen, Preview zurückrollen).
+
+Ein pauschales „Menü schließen“ darf keine Session-Aufräumarbeiten ersetzen.
+
+## 3. Vorgeschlagenes Datenmodell (konzeptionell)
+
+```cpp
+enum class MenuId : uint16_t { Main, Programmes, Decoder, RfMonitor, Spectrum, Settings, /* ... */ };
+enum class MenuEntryKind : uint8_t { Submenu, Command, Value, Toggle, Back };
+enum class ViewKind : uint8_t { FullScreenList, RadioSidebar, ParameterPopup, ProgramScreen, SpecialFlow };
+enum class InputAction : uint8_t { Rotate, ShortPress, LongPress, Cancel };
+
+struct MenuEntry {
+  MenuEntryId id;             // stabile symbolische Identität
+  const char* labelKey;       // Anzeige/Übersetzung
+  MenuEntryKind kind;
+  MenuId targetMenu;          // nur für Submenu
+  CommandId command;          // nur für Aktion/Wert/Toggle
+  AvailabilityId availability;
+};
+
+struct MenuDefinition {
+  MenuId id;
+  const char* titleKey;
+  ViewKind view;
+  const MenuEntry* entries;
+  uint8_t entryCount;
+  MenuId parent;
+};
+
+struct NavigationTransition {
+  MenuId targetMenu;
+  ViewKind targetView;
+  EntryAction onEnter;
+  EntryAction onShortPress;
+  EntryAction onLongPress;
+  ExitAction onExit;
+};
+```
+
+Dies ist eine Spezifikation, kein bereits angelegter C++-Code. Die finalen Typen und Speicheranforderungen werden vor Implementierung gegen die ESP32-Speicher-/Flash-Budgets geprüft. Keine dynamische Heap-Abhängigkeit ohne begründete Notwendigkeit.
+
+## 4. Zuständigkeiten
+
+| Baustein | Verantwortung | Darf nicht |
+|---|---|---|
+| MenuDefinitions | ATS-konforme Einträge, Labels, Reihenfolge, Eltern | Hardware/Radio direkt steuern |
+| MenuController | Auswahl, Rotation, Bestätigung, Navigation | Renderdetails oder Radio-Register enthalten |
+| CommandDispatcher | Command an passenden Adapter/Service geben | Menüindex als Command interpretieren |
+| ViewRouter | Renderer/ViewKind auswählen | Programmfunktionen duplizieren |
+| InputAdapter | Encoder-Ereignisse und Long-/Short-Press übersetzen | eigene Menülisten pflegen |
+| ServiceAdapter | vorhandene Mini_OS-Services auf Commands abbilden | geschützte Kernmodule verändern |
+| RenderAdapter | ATS-Optik und vorhandene Spezialrenderer nutzen | Commands/Radiozustände verändern |
+
+## 5. Mini_OS-Seiteninventar und Integrationshinweise
+
+Die bisherige Implementierung verwendet `menuPage` als numerischen Sammelzustand. Die folgenden IDs sind Bestandswerte, keine Ziel-IDs des neuen Modells.
+
+| Bestandsseite | Aktuelle Funktion | Zielkategorie / Behandlung |
+|---:|---|---|
+| 0 | Hauptmenü | Durch ATS-Hauptmenü ersetzen |
+| 1 | Lautstärke | ATS Hauptmenü → LAUTSTÄRKE; Sidebar/Popup gemäß ATS prüfen |
+| 2 | Anzeige/Helligkeit/Layout/Theme | ATS EINSTELLUNGEN bzw. UI LAYOUTS; vorhandene Spezialpfade erhalten |
+| 3 | Radio-Untermenü | ATS-Radio-Commands; nicht als zusätzliches ATS-Untermenü ausgeben, wenn ATS Sidebar genügt |
+| 4 | WLAN-Modus | EINSTELLUNGEN → WLAN/Verbindung |
+| 5 | Systemeinstellungen | EINSTELLUNGEN; Mini_OS-Zusatzfunktionen darin einsortieren |
+| 6 | Dateimanager | EINSTELLUNGEN → Speicher/Dateimanager (Mini_OS-Erweiterung) |
+| 7 | Bandbreite | ATS Hauptmenü → BANDBREITE |
+| 8 | Bandwahl | ATS Hauptmenü → BAND |
+| 9 | Schrittweite | ATS Hauptmenü → STEPS |
+| 10 | Theme-Auswahl | EINSTELLUNGEN → THEMEN |
+| 11 | Empfang (AGC/Soft-Mute/AVC) | ATS Hauptmenü → AGC/DÄMPFUNG, AUTO-LAUTSTÄRKE, SOFT-MUTE; passende ATS-Sidebar/Popup-Commands |
+| 12 | BFO / separates MenuSSB | ATS Hauptmenü → BFO; vorhandene SSB-Feinabstimmung erhalten |
+| 13 | Layout-Gruppe | ATS Hauptmenü → UI LAYOUTS |
+| 14 | FM-Layouts | UI LAYOUTS → UKW/FM |
+| 15 | AM/KW/MW/LW-Layouts | UI LAYOUTS → LW/MW/KW |
+| 16 | Modulation | ATS Hauptmenü → MODULATION |
+| 17 | CPU-Profil | EINSTELLUNGEN → System/Leistung (Mini_OS-Erweiterung) |
+| 18 | Weather-Spezialansicht | PROGRAMME → WETTERBERICHT |
+| 19 | Frequenz-Keypad | ATS Hauptmenü → KEYPAD |
+| 20 | Moon-Spezialansicht | PROGRAMME → MONDKALENDER |
+| 21 | CW-Decoder | PROGRAMME → DECODER → CW-DECODER |
+| 22 | Speicherverwaltung | ATS Hauptmenü → SPEICHER |
+| 23 | Scanner/Spectrum-Peaks | ATS Hauptmenü → SCANNEN; nicht mit ATS RF-WATERFALL gleichsetzen |
+| 24 | Seek/Seeker | ATS Hauptmenü → SUCHE |
+| 25 | RX/FM-Optionen | EINSTELLUNGEN/Radioempfang; Einzeloptionen auf ATS-Sidebar-/Settings-Commands abbilden |
+| 26 | Decoder-Kategorien | PROGRAMME → DECODER → DECODER-FREQUENZEN |
+| 27 | DSP-Patch-Profil | EINSTELLUNGEN → DSP PATCHES |
+| 28 | FT8/FT4-Auswahl/Session-Einstieg | PROGRAMME → DECODER; vorhandenen FT8/FT4-Decoder erhalten, nicht erneut portieren |
+| 29 | Im geprüften Hauptsketch kein aktiver Eintritt/Renderer gefunden | Als ungenutzt/unbestätigt behandeln; nicht neu belegen, bis vollständige Referenzprüfung abgeschlossen |
+| 30–40 | Decoder-Preset-Kategorien (dynamisch aus Kategorieindex) | Unter DECODER-FREQUENZEN; keine separaten Top-Level-Menüs |
+| 41 | FT8-Decoder-Hauptansicht | PROGRAMME → DECODER → FT8; bestehende Ansicht erhalten |
+| 42 | FT8-Aktions-/Ansichtsauswahl | FT8-SpecialFlow |
+| 43 | FT8-Preset-Preview inkl. Rollback | FT8-SpecialFlow; Rollback zwingend erhalten |
+| 44 | FT8-Unteransicht | FT8-SpecialFlow |
+| 45 | FT8-QTH-/Locator-Eingabe | FT8-SpecialFlow; Locator-Speicherung erhalten |
+| `MenuSSB::kPage` (= 12) | SSB/BFO-Feinabstimmung | Bestehendes BFO-Untermenü im Radio-Kontext erhalten |
+
+**Wichtig:** Seite 12 wird sowohl als BFO-Seite als auch als symbolische `MenuSSB::kPage` verwendet. Diese Überlagerung ist ein weiteres Argument, Bestandsseiten nicht als neue stabile Menü-IDs zu verwenden.
+
+## 6. Mini_OS-Funktionen, die erhalten und einsortiert werden müssen
+
+| Funktion | Zielposition | Status / Entscheidung |
+|---|---|---|
+| Decoder-Frequenzlisten inkl. Live-Preview und Radio-Rollback | PROGRAMME → DECODER → DECODER-FREQUENZEN | Vorhanden; Audio-/VFO-/BFO-Rollback zwingend erhalten |
+| FT8/FT4-Decoder und Unteransichten | PROGRAMME → DECODER | Vorhanden; keine erneute Portierung |
+| CW-Decoder | PROGRAMME → DECODER → CW-DECODER | Vorhanden; WLAN-/Audio-Aufräumlogik erhalten |
+| Speicherplätze/Umbenennen | Hauptmenü → SPEICHER | Vorhanden |
+| Scanner | Hauptmenü → SCANNEN | Vorhanden; Stop/Exit-Verhalten erhalten |
+| Seek | Hauptmenü → SUCHE | Vorhanden; Stop/Exit-Verhalten erhalten |
+| Dateimanager | EINSTELLUNGEN → Speicher/Dateimanager | Vorhanden; Kopieren/Verschieben/Löschen/Ordner/Umbenennen erhalten |
+| CPU-Profile | EINSTELLUNGEN → System/Leistung | Vorhanden; Mini_OS-Erweiterung |
+| FM- und AM-Layoutgruppen | UI LAYOUTS | Vorhanden; Layout-IDs und gespeicherte Einstellungen erhalten |
+| WLAN-Modi und NTP-Synchronisation | EINSTELLUNGEN → Verbindung | Vorhanden; WLAN-/Decoder-Abhängigkeiten beachten |
+| Boot-Log-Schalter | EINSTELLUNGEN → Diagnose | Vorhanden; direkter Toggle statt normaler Popup-Seite |
+| RX-/FM-Optionen (RSSI/SNR/Squelch/ATT/Region/Stereo) | EINSTELLUNGEN/Radioempfang | Vorhanden; einzeln auf ATS-Settings/Sidebar abbilden |
+| Wetterbericht | PROGRAMME → WETTERBERICHT | Vorhandene Spezialansicht erhalten |
+| Mondkalender | PROGRAMME → MONDKALENDER | Vorhandene Spezialansicht erhalten |
+| SSB-BFO-Feinabstimmung | Hauptmenü → BFO | Vorhandenes MenuSSB erhalten |
+
+## 7. ATS-Funktionen, die nicht als Mini_OS-fertig gelten dürfen
+
+- RF-MONITOR-Untermenü mit RF-WATERFALL, SIGNALHISTORIE und BANDMONITOR: Mini_OS-FM-FFT/Panorama ist nicht ohne Funktionsvergleich gleichwertig.
+- CW TRAINER, HF BANDMONITOR und FM-DX: als eigenständige zukünftige Programmports führen.
+- EiBi ON AIR: vom vorhandenen EiBi-Fahrplanladen unterscheiden; Laden allein ist kein On-Air-Browser.
+- RTTY und NAVTEX: nicht vorhanden bzw. nicht als vollständiger Decoder bestätigt; nach Menüfundament portieren.
+- FT8 WATERFALL (Amberwave): ATS-Ansicht nicht mit vorhandenen Mini_OS-Waterfall-Layouts gleichsetzen; nur nach Vergleich/gezielter Portierung.
+- VHF SPEKTRUM und ALL BAND SPEKTRUM: Scanner/Seek/Panorama nicht automatisch als gleichwertig markieren.
+- DUAL RX und VFO A/B: ATS-Funktionalität gezielt vergleichen; vorhandene Mini_OS-Platzhalter mit Stern sind kein Nachweis.
+- Gesamtes Bandspektrum: ATS-Handler markiert den zweiten Spektrumseintrag im geprüften Stand ausdrücklich als späteren Ausbau.
+
+## 8. Input- und Navigationsregeln
+
+- Rotation: nur die aktive Menüdefinition/Ansicht bewegt ihre Auswahl; Werte-Popups dürfen Rotation an den Parameteradapter geben.
+- ShortPress: aktiviert den selektierten Eintrag gemäß EntryKind/Command.
+- LongPress: kontextabhängige ExitAction; Session-Cleanup vor dem Navigationswechsel.
+- Back: navigiert zum expliziten Elternmenü und stellt die dortige Auswahlposition wieder her.
+- Encoder-Events bleiben aus `EncoderInput`; die bestehende Interrupt-/Debounce-/Beschleunigungslogik wird im Menüumbau nicht verändert.
+- Auswahlzustände je Menü/Session getrennt speichern, nicht in einem globalen Index zusammenfassen.
+
+## 9. Implementierungsreihenfolge
+
+1. [x] Statische ATS-Menüstruktur und wesentliche Dispatchpfade inventarisiert.
+2. [x] Mini_OS-Bestandsseiten und wesentliche Spezial-Exitpfade inventarisiert.
+3. [x] Erhaltungs-/Integrationskategorien und offene ATS-Portierungen festgehalten.
+4. [x] Vier-Ebenen-Menümodell (Definition, Command, ViewKind, Navigation/Exit) spezifiziert.
+5. [ ] Review der Spezifikation und vollständiger Abgleich verbleibender Renderer-/Settings-Details.
+6. [ ] Symbolische Menü-/Command-Definitionen als reine Struktur einführen, ohne Verhalten zu ändern.
+7. [ ] MenuController und ViewRouter schrittweise einführen.
+8. [ ] ATS-Menübaum und Reihenfolge auf neue Struktur umstellen.
+9. [ ] Mini_OS-Serviceadapter verbinden und alle vorhandenen Funktionen erhalten.
+10. [ ] Statische Quellprüfung, Diff-Review und Dokumentation; Builds/Actions/Hardwaretests führt ausschließlich der Nutzer aus.
+
+## 10. Schutz- und Qualitätscheckliste
+
+- [ ] Branch ausschließlich `dev/first-build-preparation`.
+- [ ] Keine Änderungen an `main`.
+- [ ] Vor jeder Codeänderung vollständige Datei und aktueller Blob-SHA abrufen.
+- [ ] Keine Package-/Application-ID-Änderung.
+- [ ] Keine Lizenz-/TSL1-/Licence-Studio-/Product-Claim-/Admin-Aktivierungsänderung.
+- [ ] Keine Änderungen an Bootloader, Recovery, Partitionen, Slots, Offsets oder `FlashSize=8M`.
+- [ ] Keine Änderungen an RadioCore, DSP-/Decoder-Kern, Hardwarepins oder Waterfall-Performancepfad.
+- [ ] Keine bestehenden Mini_OS-Funktionen still entfernen.
+- [ ] Keine GitHub Actions, Builds, Flash- oder Hardwaretests starten.
+- [ ] Jeden Schritt, jede neue Idee, erledigte und offene Aufgabe in Markdown dokumentieren.
