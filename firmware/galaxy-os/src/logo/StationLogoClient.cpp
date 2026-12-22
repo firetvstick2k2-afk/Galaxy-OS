@@ -404,7 +404,6 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
       const String url=String("https://tef.noobish.eu/logos/D/")+piUpper+"_"+clean+".png";
       int status=-1; String image=httpGet(url,kMaxLogoBytes,status);
       if (shouldStop(generation)) return;
-      if (shouldStop(generation)) return;
       if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str(),generation)) return;
     }
     const char* exts[]={".png",".jpg",".jpeg"};
