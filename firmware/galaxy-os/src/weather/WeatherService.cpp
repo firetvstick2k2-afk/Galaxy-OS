@@ -295,7 +295,7 @@ void WeatherService::update(bool wifiConnected) {
     lastReported = wifiConnected;
     BootDiagnostics::printf("[WEATHER] data-service WiFi=%s postal_configured=%s\n",
       wifiConnected ? "connected" : "disconnected",
-      strlen(postalCode_) == 5 ? "yes" : "no");
+      hasConfiguredLocation() ? "yes" : "no");
   }
 }
 void WeatherService::taskEntry(void* context) {
