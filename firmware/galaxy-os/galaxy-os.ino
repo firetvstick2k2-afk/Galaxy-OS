@@ -606,7 +606,6 @@ void commitFtxPresetPreview() {
 enum class FtxStartRequestResult : uint8_t { Started, Pending, Failed };
 
 void activateFtxDecoderUi(bool showDecoderUi) {
-  ftxUiState.autoScroll = true;
   resetFtxUiHistory();
   lastDecoderPreviewSelection = -1;
   if (!showDecoderUi) return;
@@ -791,7 +790,6 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     }
     menuOpen = true; menuPage = 41; menuSelection = 0;
     ftxUiState.viewSelection = 0;
-    ftxUiState.autoScroll = true;
     resetFtxUiHistory();
     lastDecoderPreviewSelection = -1;
     commitDecoderPresetRadioState();
