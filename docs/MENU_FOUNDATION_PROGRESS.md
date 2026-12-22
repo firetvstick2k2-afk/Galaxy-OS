@@ -1039,3 +1039,29 @@ Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-
 ### Verifikationsgrenze
 
 Statische Prüfung der UI-Reihenfolge, der Galaxy-Tuner-Zuordnung und der dokumentierten SI4735-API. Codeänderung auf dem Branch gespeichert. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+
+## 30. Decoder-Preset-Preview: Rollback bei Teilfehlern – 22.12.2026
+
+### Prüfung und Korrektur
+
+- [x] Snapshot-Erfassung und Wiederherstellung für Band, Modulation, Frequenz, BFO, Bandbreite und Schrittweite geprüft.
+- [x] Die reguläre Vorschau erfasst den Originalzustand nur einmal; weitere Presetwechsel bleiben innerhalb derselben Vorschau-Sitzung.
+- [x] Fehlerpfad gefunden: Wenn beim Anwenden eines Presets nach dem Bandwechsel eine spätere Operation fehlschlug, kehrte `tuneDecoderPreset()` sofort zurück. Dadurch konnte der Empfänger in einem teilweise geänderten Zustand bleiben, obwohl ein gültiger Original-Snapshot vorlag.
+- [x] Korrigiert: Fehler beim Wechsel auf ALL, bei Modulation, BFO, Bandbreite oder Frequenz lösen nun unmittelbar `restoreDecoderPresetRadioState()` aus.
+- [x] Der Fehlerpfad protokolliert die fehlgeschlagene Stufe und ob die Wiederherstellung erfolgreich war oder als Snapshot für einen erneuten Versuch erhalten bleibt.
+- [x] Erfolgreiche Vorschauen und die bisherige Commit-/Abbruchlogik bleiben unverändert.
+
+### Weiterhin bewusst unverändert
+
+- Der Snapshot enthält die Einstellungen, die der Preset-Vorschaupfad aktiv verändert: Band, Modulation, Frequenz, BFO, Bandbreite und Schrittweite.
+- Laut Tuner-Code bleiben Lautstärke, AGC-/Attenuator-, Soft-Mute- und AVC-Konfiguration als Tuner-Einstellungen erhalten und werden beim Modulationswechsel modeabhängig erneut angewendet.
+- Die getrennte FT4-/FT8-Vorschau verwendet weiterhin ihren eigenen Snapshot- und Rollback-Pfad.
+
+### Verifikationsgrenze und offene Punkte
+
+- [x] Statische Prüfung der Funktionsreihenfolge und des Rollback-Aufrufs im Quelltext.
+- [ ] Hardwareprüfung: reguläre Preset-Vorschau, Wechsel zwischen Presets, Abbruch sowie absichtlich ausgelöster Tunerfehler.
+- [ ] FT4-/FT8-Vorschau separat auf Gerät prüfen.
+
+Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
