@@ -569,3 +569,23 @@ Nach dem vollständigen Aufrufpfad-Review wird die Freigabe nicht über einzelne
 - [ ] Wenn die passende Ansicht gerade aktiv ist, darf der laufende/neu startende Worker die geänderte Konfiguration übernehmen.
 
 **Status:** Weitere Race- und Loop-Abhängigkeiten sind dokumentiert. Noch keine Firmwarequelle geändert.
+
+
+## Entscheidung – vollständige Entfernung des News-Features (22.12.2026)
+
+Der Nutzer hat ausdrücklich bestätigt, dass News in Galaxy OS vollständig entfernt werden soll. Begründung: News wird auf dem ATS-Mini-Dev nicht mehr verwendet und ist auch im persönlichen Einsatz entbehrlich. Ziel ist nicht nur das Abschalten des Workers, sondern die Entfernung sämtlicher News-spezifischer Laufzeit-, UI-, Konfigurations- und Speicherpfade.
+
+- [x] Umfang durch aktuellen Branch-Quellcode konkretisiert: `NewsService`, `WifiClient`-Anbindung, RSS-/Atom-Webkonfiguration (`/news/save`), NVS-Schlüssel (`newson`, `nmin`, `nurl1`–`nurl4`), Cache `/Extra/News`, News-Snapshot und Display-Renderer.
+- [ ] Alle Referenzen in Firmware, Menümodell, UI-/Display-Renderer und Dokumentation vollständig inventarisieren.
+- [ ] Newsfeed-Layoutoption aus FM-Layoutauswahl und Menümodell entfernen; übrige FM-Layouts unverändert erhalten.
+- [ ] News-Snapshot aus `DisplayDriver`-Schnittstellen und Hauptloop entfernen.
+- [ ] News-Service-Dateien und sämtliche Worker-/Semaphore-/Speicherpfade löschen.
+- [ ] News-Webserver-Formular, Route, POST-Handler, NVS-Lese-/Schreibzugriffe und News-Cache-Verzeichnisanlage entfernen.
+- [ ] Alte News-NVS-Schlüssel beim Settings-/Preferences-Start kontrolliert bereinigen, sofern dies ohne Seiteneffekt auf andere Einstellungen möglich ist.
+- [ ] Alle betroffenen `.md`-Dokumente aktualisieren; historische Audit-Ergebnisse als historische Befunde kennzeichnen, nicht stillschweigend umschreiben.
+- [ ] Statische Restreferenzsuche durchführen; keine `NewsService`-, `requestNews`-, RSS-/Atom-Konfigurations- oder Newsfeed-Renderer-Referenzen im aktiven Firmwarepfad belassen.
+- [ ] Nutzer-Build und Hardwaretest stehen aus. Keine Actions manuell starten.
+
+**Schutzumfang:** Weather, SNTP/ClockService, TCP Remote, EiBi, StationLogo, Audio-Capture, FTX/Decoder, DSP, FFT und WLAN-Grundbetrieb bleiben erhalten. Keine Änderungen an `main`; Arbeitsbranch bleibt `dev/first-build-preparation`.
+
+**Verifizierter Ausgangsbefund:** `galaxy-os.ino` bindet `NewsService` ein, erzeugt den globalen Dienst, initialisiert ihn mit `WifiClient`, ruft `update()` im Hauptloop auf, legt `/Extra/News` an, fordert ihn beim FM-Layout 3 an und kopiert pro Loop einen News-Snapshot in den Display-Renderer. `WifiClient` enthält Workersteuerung, NVS-Konfiguration und ein RSS-/Atom-Webformular. `DisplayDriver` besitzt einen dedizierten TEF6686-Newsfeed-Renderer. Die vollständige Entfernung erfordert daher mehrere zusammenhängende Quelländerungen; sie ist mit diesem Dokumentationseintrag noch nicht implementiert.
