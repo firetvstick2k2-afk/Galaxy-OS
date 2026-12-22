@@ -934,3 +934,31 @@ Die vier vom Nutzer gewünschten HFGCS-USB-Frequenzen wurden anhand einer USAF-B
 - Priyom HFGCS overview: https://priyom.org/military-stations/united-states/hfgcs
 
 **Verifikationsgrenze:** Frequenzrollen anhand veröffentlichter Referenzen geprüft. Noch keine Firmwareänderung.
+
+
+## 26. Renderer-/Page-ID-Abgleich für 13 Decoder-Kategorien – 22.12.2026
+
+**Zusätzlich frisch geprüfte Datei:**
+- Galaxy `firmware/galaxy-os/src/display/DisplayDriver.cpp`, Branch `dev/first-build-preparation`, Blob-SHA `a778693c7ad602fe1a0fc8da589367aa90d5e51d`.
+
+### Doppelte Kategorie-Definitionen
+
+- [x] Die Kategorienamen im Decoder-Kategorienmenü sind in `DisplayDriver.cpp` als eigenes Array mit derzeit 11 Kategorien plus Zurück-Zeile hinterlegt.
+- [x] Die Preset-Unterseiten besitzen in `drawDecoderFrequencyPage()` ein zweites, unabhängiges Set aus Startindizes, Größen und Titeln; auch dieses Set enthält derzeit nur 11 Kategorien.
+- [x] Zusätzlich liegen Startindizes und Größen ein drittes Mal im Hauptsketch (`galaxy-os.ino`). Die drei Stellen können auseinanderlaufen.
+- [ ] Beim Implementieren eine gemeinsame Quelle für Kategorien/Startindizes/Größen verwenden oder die drei Stellen in einem einzigen Änderungspaket nachweisbar synchron halten.
+
+### Page-ID-Kollision beim einfachen Erweitern
+
+- [x] Die bisherigen Kategorien-Unterseiten verwenden Page 30–40 für elf Kategorien.
+- [x] Page 41 und Page 42 sind bereits für FT4-/FTX-Aktivansicht bzw. FTX-Aktionsseite belegt. Ein schlichtes Erweitern der bisherigen Formel `30 + categoryIndex` auf 13 Kategorien würde bestehende FT4-/FTX-Seiten überschreiben.
+- [x] Page 43–45 sind ebenfalls durch FTX-Presets, Lautstärke und QTH belegt.
+- [x] In den geprüften beiden Dateien gibt es derzeit keine Verwendung von `menuPage == 55` oder `menuPage == 56`.
+- [ ] Die neuen WEFAX- und NAVTEX-Kategorien benötigen daher konfliktfreie Page-IDs (vorläufig 55 und 56) oder eine explizite nicht zusammenhängende Page-ID-Zuordnung. Rotation, Klick, Back, Long-Press, Renderer und Redraw-Intervall müssen dieselbe Zuordnung verwenden.
+- [ ] Vor endgültiger Nutzung von Page 55/56 die restlichen Firmwaredateien nach globalen Page-ID-Konventionen und möglichen Kollisionen prüfen.
+
+### Konsequenz
+
+Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-Labels, Preset-Startindizes, Auswahlgrößen, dynamische Seitenzuordnung und Renderer müssen gemeinsam geändert werden. FT4/FT8-Seiten 41–45 bleiben unangetastet.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung. Keine Firmwareänderung, kein Build, keine Action und kein Gerätetest.
