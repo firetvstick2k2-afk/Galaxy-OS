@@ -12,6 +12,7 @@ struct DecoderFrequencyPreset {
   RadioModulation modulation;
   uint8_t bandwidthChoice;
   DecoderKind decoder = DecoderKind::None;
+  int16_t bfoOffsetHz = 0;
 };
 
 static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
@@ -107,11 +108,48 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"HF DATA HUNT 10.150", 10150, RadioModulation::USB, 4},
   {"HF DATA HUNT 14.070", 14070, RadioModulation::USB, 4},
   {"HF DATA HUNT 21.070", 21070, RadioModulation::USB, 4},
+  {"RUSSIA PIP DAY", 5448, RadioModulation::USB, 3},
+  {"RUSSIA PIP NIGHT", 3756, RadioModulation::USB, 3},
+  {"RUSSIA SQUEAKY DAY", 5367, RadioModulation::USB, 3},
+  {"RUSSIA SQUEAKY NIGHT", 3364, RadioModulation::USB, 3},
+  {"HFGCS NIGHT", 4724, RadioModulation::USB, 4},
+  {"HFGCS PRIMARY", 8992, RadioModulation::USB, 4},
+  {"HFGCS PRIMARY", 11175, RadioModulation::USB, 4},
+  {"HFGCS DAY", 15016, RadioModulation::USB, 4},
 
   // CB
   {"CB KANAL 24", 27235, RadioModulation::AM, 4},
   {"CB KANAL 25", 27245, RadioModulation::AM, 4},
+  {"JAPAN JMH 3620.6", 3621, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"CHINA XSQ 4197.85", 4198, RadioModulation::USB, 4, DecoderKind::None, -150},
+  {"SOUTH KOREA HLL2 5855.6", 5856, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"THAILAND HSW64 7393.1", 7393, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"SOUTH KOREA HLL2 7431.6", 7432, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"JAPAN JMH 7793.1", 7793, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"GERMANY DDK3 7878.1", 7878, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"CHINA XSQ 8410.6", 8411, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"USA NMC 8680.1", 8680, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"SOUTH KOREA HLL2 9163.1", 9163, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"USA KVM70 9980.6", 9981, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"AUSTRALIA VMC 11028.1", 11028, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"CHINA XSQ 12627.35", 12627, RadioModulation::USB, 4, DecoderKind::None, 350},
+  {"USA NMC 12784.1", 12784, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"AUSTRALIA VMC 13918.1", 13918, RadioModulation::USB, 4, DecoderKind::None, 100},
+  {"JAPAN JMH 13986.6", 13987, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"NAVTEX 518 INT", 517, RadioModulation::USB, 4},
+  {"NAVTEX 490 NAT", 489, RadioModulation::USB, 4},
+  {"NAVTEX 4208.5 HF", 4209, RadioModulation::USB, 4},
 };
-
+struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
+static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
+  {"CW","CW",0,9},{"FT8","FT8",9,10},{"FT4","FT4",19,8},{"RTTY","RTTY",27,5},
+  {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
+  {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
+  {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3}
+};
+static constexpr uint8_t kDecoderFrequencyCategoryCount =
+  sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
