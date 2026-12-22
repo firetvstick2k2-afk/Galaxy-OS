@@ -511,3 +511,42 @@ Die folgenden Namen bilden den verbindlichen Schnittstellenentwurf für den erst
 - [ ] Vollständige statische Prüfung aller Call-Sites und Fehlerpfade steht aus.
 
 **Zwischenstand:** Die beiden Worker besitzen nun einen externen Retire-Pfad; der übergeordnete Coordinator ist noch nicht verdrahtet. Bis dahin bleibt der alte synchrone WifiClient-Aufruf bestehen, damit WLAN nicht vorzeitig abgeschaltet wird. Kein Build, keine Actions, kein Flash und kein Gerätetest.
+
+
+## 22. Implementierungsstand – Coordinator, WLAN-Pending und Weather-Control-State (22.12.2026)
+
+### Implementiert
+
+- [x] Neues Modul `src/network/NetworkWorkerCoordinator.h/.cpp` angelegt und im Hauptsketch verdrahtet.
+- [x] Coordinator pollt beide Lifecycle-Endpunkte und startet maximal einen der beiden speicherintensiven Worker.
+- [x] Weather-Demand ist eine UI-Lease: `menuOpen && menuPage == 18`; der Demand wird nach der Eventverarbeitung gesetzt.
+- [x] Weather hat Vorrang. Ein aktiver StationLogo-Lookup erhält einen kooperativen Stop-Request; sein Gate bleibt bis zum externen Delete belegt.
+- [x] StationLogo-Aufträge werden auf den neuesten PI-/Frequenz-Snapshot zusammengeführt und innerhalb des Retryfensters dedupliziert.
+- [x] StationLogo erhält `remoteAllowed` explizit. Offline-Lookups dürfen lokale LittleFS-Logos prüfen, aber keine Remote-HTTP-Anfragen starten.
+- [x] Weather- und Logo-Worker werden ausschließlich vom Loop-Kontext extern gelöscht; das Gate wird erst danach frei.
+- [x] WifiClient besitzt nun `requestedMode_` und `mode_` als getrennte Werte. `mode()`, `isOff()` und `dataServicesAllowed()` melden den aktiven Zustand, bis die Worker retired sind.
+- [x] WLAN-Moduswechsel laufen über `modeChangePending_`; der Hauptloop pollt Worker non-blockierend und wendet den neuen Modus erst nach `allRetired()` an.
+- [x] `WifiClient::suspend()` ist jetzt ein nicht-blockierender Request. `finishSuspend()` schaltet Hardware/WebServer erst nach vollständigem Worker-Retire ab.
+- [x] SYNC_ONLY besitzt einen einmaligen Start-Pending-Zustand. Nach Erfolg oder Timeout wird WLAN suspendiert, ohne dass derselbe Auftrag im nächsten Loop automatisch erneut startet.
+- [x] Weather-Cross-Task-Zustand verwendet jetzt `controlMux_` statt `volatile`: PLZ, WLAN-Status, Stop-Request und Refresh-/Konfigurationsgeneration werden konsistent kopiert.
+- [x] NVS-/String-Arbeit bleibt außerhalb des Control-Critical-Sections.
+- [x] Weather-Fetch verwendet einen lokalen PLZ-Snapshot. Ändert sich die Konfigurationsgeneration während des Abrufs, wird das Ergebnis verworfen und mit der neuen Konfiguration erneut gearbeitet.
+- [x] Die Hauptloop-Integration unterdrückt neue Workerstarts, solange ein WLAN-Moduswechsel pending ist.
+
+### Noch vorhandene Kompatibilitätsgrenze
+
+- [ ] `suspendAndWait()` wird aktuell noch vom Decoder-Einstieg verwendet. Es pollt den neuen asynchronen Suspend, wartet aber synchron, bis WLAN wirklich aus ist. Das erhält die bisherige CW-/FTX-Semantik und verhindert, dass Decoder mit noch aktivem WLAN starten.
+- [ ] CW-/FTX-Pending-Startobjekt im Hauptsketch implementieren; danach kann auch diese letzte synchrone Decoder-Brücke entfernt werden.
+- [ ] FTX-Restart nach Offline-Sync-Änderung sowie Preset-Preview-Commit/Rollback in die Pending-Transaktion übernehmen.
+- [ ] Alle Decoder-Aufrufstellen und Cancel-/Fehlerpfade statisch gegenprüfen.
+- [ ] Den nicht mehr vom WifiClient verwendeten Weather-Legacy-`waitForStop()`-Wrapper nach vollständigem Call-Site-Review entfernen.
+- [ ] Vollständiger statischer Gesamt-Review; Build/Flash/Test erfolgen anschließend durch den Nutzer.
+
+### Sicherheitsgrenzen
+
+- Decoder-/Audio-/DSP-/FFT-Implementierungen wurden nicht geändert.
+- Keine Arduino-/ESP-IDF-Abhängigkeit oder Buildkonfiguration geändert.
+- Kein Build, keine GitHub Actions, kein Flash und kein Gerätetest gestartet.
+- Alle Quelländerungen erfolgten auf `dev/first-build-preparation`; `main` blieb unangetastet.
+
+**Nächster konkreter Schritt:** Pending-Decoder-Start im Hauptsketch, damit `suspendAndWait()` vollständig entfallen kann.
