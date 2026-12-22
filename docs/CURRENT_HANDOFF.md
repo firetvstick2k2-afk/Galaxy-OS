@@ -887,3 +887,20 @@ Die erste Einordnung „ATS Mini Dev ist loop-zentriert“ war zu grob und wird 
 
 **Befund:** Das ist ein klarer Lifecycle-Unterschied zur ATS-Referenz und ein konkreter Kandidat für unnötige Laufzeit und wiederholte Workerstarts. Noch kein Nachweis, dass er allein den früheren Watchdog-Reset verursacht hat.
 
+
+
+### Ergänzung – WLAN-Worker-Lifecycle und Stop-Pfade (22.12.2026)
+
+- [x] WifiClient::update() ruft bei Disconnect bzw. gesperrten Datendiensten stopDataWorkers() auf; die Funktion wartet aktuell synchron und unbeschränkt auf News und Weather.
+- [x] Derselbe Stop-Pfad wird auch von suspend() und bestimmten WLAN-Moduswechseln genutzt.
+- [x] Weather läuft nach Verlassen von Menüseite 18 weiter, weil kein Release erfolgt; die sticky Anforderung kann den Worker nach Reconnect erneut starten.
+- [x] News-Anforderung bleibt nach Auswahl des Newsfeed-Layouts ebenfalls sticky; ein Release beim Wechsel des FM-Layouts fehlt.
+- [x] Weather hat bis zu vier serielle HTTP-Phasen mit 8-s-Timeout-Konfiguration; News verarbeitet bis zu vier Feeds mit 5-s Connect-/Read-Timeout-Konfiguration.
+- [x] News und Weather signalisieren Completion unmittelbar vor dem Selbstlöschen des Tasks; Restart-/Semaphore-Rennen werden noch formal geprüft.
+- [ ] Zentrale Demand-Lease-/Release-Logik mit nicht-blockierendem Stop und sicher konsumierter Completion implementieren.
+- [ ] Reconnect ausschließlich für aktive Funktions-Leases zulassen.
+- [ ] Einmalige Refresh-Aktion aus Web-Konfiguration von dauerhaftem Ansichtsbedarf trennen.
+- [ ] Task- und Speicherinventar einschließlich Audio-/FTX-/StationLogo-Pfaden abschließen, ohne diese Echtzeitpfade vorschnell umzubauen.
+- [ ] Nach Korrektur Nutzer-Build abwarten; keine Actions durch den Assistenten starten.
+
+**Aktueller Stand:** Statische Lifecycle-Risiken sind konkreter eingegrenzt. Noch keine Quellcodeänderung aus diesem Teil-Audit, kein neuer Build und kein Hardwaretest. UI-Politur bleibt zurückgestellt.
