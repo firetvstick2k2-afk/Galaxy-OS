@@ -420,7 +420,7 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   body.clear();
 
   WiFiClientSecure client; client.setTimeout(8000); client.useBuiltinCACertBundle();
-  HTTPClient http; http.setTimeout(8000); http.setReuse(false);
+  HTTPClient http; http.setConnectTimeout(5000); http.setTimeout(8000); http.setReuse(false);
   if (!http.begin(client, url)) {
     BootDiagnostics::printf("[WEATHER] HTTP begin failed type=%s\n", requestType);
     return false;
