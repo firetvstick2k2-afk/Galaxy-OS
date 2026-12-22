@@ -734,11 +734,11 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     canvas.drawFastVLine(313, 40, 105, blue);
     const int thumbY = 40 + (count > visibleRows ? static_cast<int>(selection) * 80 / (count - 1) : 0);
     canvas.fillRoundRect(311, thumbY, 5, 25, 2, cyan);
-    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 151, cyan, &lgfx::fonts::Font0);
+    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 160, cyan, &lgfx::fonts::Font0);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
     canvas.setFont(&lgfx::fonts::Font0);
-    canvas.drawString("KLICK: ÖFFNEN", 308, 151);
+    canvas.drawString("KLICK: ÖFFNEN", 308, 160);
     return;
   }
 
@@ -769,8 +769,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     const char* section = settingsPopupPage ? "EINSTELLUNGEN" : "MENÜ";
     drawMenuDigitalText(canvas, section, 18, 8, cyan, &lgfx::fonts::FreeSansBold9pt7b);
     const int sectionWidth = canvas.textWidth(section, &lgfx::fonts::FreeSansBold9pt7b);
-    drawMenuDigitalText(canvas, " / ", 18 + sectionWidth, 8, cyan, &lgfx::fonts::FreeSansBold9pt7b);
-    drawMenuDigitalText(canvas, title, 22 + sectionWidth, 8, white, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, " / ", 18 + sectionWidth, 8, cyan, &lgfx::fonts::Font0);
+    drawMenuDigitalText(canvas, title, 22 + sectionWidth, 8, white, &lgfx::fonts::Font0);
     canvas.drawFastHLine(10, 34, 300, blue);
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
     drawMenuDigitalText(canvas, popupLabel, 160 - canvas.textWidth(popupLabel, &lgfx::fonts::FreeSansBold9pt7b) / 2,
@@ -797,11 +797,11 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         88, white, &lgfx::fonts::Orbitron_Light_24);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 151, cyan, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 160, cyan, &lgfx::fonts::Font0);
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
     canvas.setFont(&lgfx::fonts::Font0);
-    canvas.drawString("KLICK: OK", 308, 151);
+    canvas.drawString("KLICK: OK", 308, 160);
     return;
   }
 
@@ -943,9 +943,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   canvas.setTextDatum(TL_DATUM);
   canvas.setFont(&lgfx::fonts::Font0);
   canvas.setTextColor(menuCyan, BLACK);
-  drawMenuDigitalText(canvas,"DREHEN: AUSWÄHLEN",12,h-18,menuCyan,&lgfx::fonts::Font0);
+  drawMenuDigitalText(canvas,"DREHEN: AUSWÄHLEN",12,h-9,menuCyan,&lgfx::fonts::Font0);
   canvas.setTextDatum(TR_DATUM);
-  canvas.drawString("KLICK: OK", w-12, h-18);
+  canvas.drawString("KLICK: OK", w-12, h-9);
 
   // Do not leak menu text alignment/scale into the next radio frame.
   canvas.setTextDatum(TL_DATUM);
