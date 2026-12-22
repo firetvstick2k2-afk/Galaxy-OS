@@ -308,5 +308,20 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [x] `snapshotMux_` bleibt getrennt; Control- und Snapshot-Lock dürfen nie gleichzeitig gehalten werden.
 - [x] StationLogo nutzt seinen vorhandenen Mutex für kurze State-/Pointer-Updates; TaskHandle-Retire bleibt Koordinatorbesitz.
 - [x] SYNC_ONLY benötigt einen einmaligen Pending-Auftrag pro Boot bzw. expliziter Nutzerauswahl, damit nach Suspend nicht automatisch erneut gestartet wird.
-- [ ] Konkrete API-/Header-Schnittstellen für NetworkWorkerCoordinator und beide Services ausformulieren.
+- [x] Konkrete API-/Header-Schnittstellen für NetworkWorkerCoordinator, WeatherService und StationLogoClient festgelegt.
 - [ ] Danach Firmware-Patch auf frischen Blob-SHAs; ausschließlich Weather-/Logo-/WLAN-/Main-Sketch-Orchestrierung, keine Decoder-/Audio-/DSP-/FFT-Änderungen.
+
+
+### Paket B – Implementierungsvertrag abgeschlossen (22.12.2026)
+
+- [x] Öffentliche APIs für WeatherService, StationLogoClient, NetworkWorkerCoordinator und WifiClient festgelegt.
+- [x] Zustandsbesitz, Worker-Gate, Startpriorität, Logo-Pending-Auftrag und WLAN-Abschaltbedingung definiert.
+- [x] Hauptsketch-Einbindung und Demand-/Logo-Meldung nach Eventverarbeitung festgelegt.
+- [x] Decoder-Pending-Start einschließlich FTX-Preset-Preview-Commit/Rollback und SYNC_ONLY-Gate dokumentiert.
+- [ ] Erster Firmware-Patch: WeatherService und StationLogo auf externen Retire-Pfad umstellen.
+- [ ] NetworkWorkerCoordinator implementieren und Services verdrahten.
+- [ ] WifiClient auf Pending-Suspend/Modewechsel umbauen; tatsächlichen WLAN-Off-Zustand korrekt melden.
+- [ ] Hauptsketch auf Weather-Lease/Logo-Auftrag/Pending-Decoder-Start umstellen.
+- [ ] Statischer Gesamt-Review aller betroffenen Call-Sites und Fehlerpfade.
+
+**Maßgeblich:** [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitte 11–20. Paket B ist als Architekturentwurf abgeschlossen; Implementierung beginnt erst nach frischem SHA-Abruf.
