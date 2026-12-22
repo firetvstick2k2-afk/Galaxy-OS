@@ -706,3 +706,20 @@ Diese Abweichung soll nicht jetzt nebenbei umgebaut werden. Zuerst werden Decode
 Diese Vereinheitlichung ist ausdrücklich der letzte größere Schritt und beginnt erst nach den vorgelagerten Portierungs- und Stabilitätsarbeiten. Keine vorzeitige Layout-Zusammenlegung und keine Entfernung bestehender Varianten, bevor die ATS-Referenz und die technischen Abhängigkeiten geprüft sind.
 
 Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückgestellt.
+
+
+---
+
+## Projektumbenennung zu Galaxy OS und Firmware-Dateiname (22.12.2026)
+
+- [x] Projektbranding in Root-README und Firmware-Dokumentation auf **Galaxy OS** vereinheitlicht.
+- [x] Firmware-Verzeichnis von `firmware/ats-mini-os/` auf `firmware/galaxy-os/` umgestellt.
+- [x] Arduino-Sketch passend zum Verzeichnis in `galaxy-os.ino` umbenannt.
+- [x] Compile-Workflow und seine Pfadfilter auf `.github/workflows/galaxy-os-first-compile.yml` umgestellt.
+- [x] Build-Ausgabe auf eine einzelne Firmwaredatei `Galaxy-OS_#<BUILDNUMBER>.bin` festgelegt.
+- [x] Zusätzliche projekterzeugte ZIP-Datei entfällt; der Workflow lädt nur die einzelne BIN-Datei als Artefakt hoch.
+- [x] ATS Mini Dev bleibt ausdrücklich die unveränderte, nur lesend verwendete Referenz.
+- [ ] Nutzerseitigen Compile-Lauf nach der Umbenennung durchführen und Ergebnis kontrollieren.
+- [ ] Tatsächliche Geräte-/Flash-Kompatibilität separat prüfen; ein erfolgreicher Compile ist keine Flash-Freigabe.
+
+**Buildnummer:** GitHub Actions `github.run_number`; Beispiel: `Galaxy-OS_#133.bin`. Der Workflow wurde nicht manuell gestartet. GitHub kann ihn nach dem Push aufgrund des Branch-/Pfadfilters automatisch auslösen.

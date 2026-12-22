@@ -1,12 +1,12 @@
-name: ATS Mini OS - First Compile (commit + manual)
+name: Galaxy OS - First Compile (commit + manual)
 
 on:
   push:
     branches:
       - dev/first-build-preparation
     paths:
-      - 'firmware/ats-mini-os/**'
-      - '.github/workflows/ats-mini-os-first-compile.yml'
+      - 'firmware/galaxy-os/**'
+      - '.github/workflows/galaxy-os-first-compile.yml'
   workflow_dispatch:
 
 permissions:
@@ -154,25 +154,25 @@ jobs:
           # from the compiled-library list, leaving its methods undefined at link time.
           # Stage upstream source files under the sketch's recursive src tree so
           # Arduino CLI compiles them as ordinary sketch sources.
-          mkdir -p firmware/ats-mini-os/src/vendor/LovyanGFX
-          cp -R "$HOME/Arduino/libraries/LovyanGFX/src/." firmware/ats-mini-os/src/vendor/LovyanGFX/
-          cp "$HOME/Arduino/libraries/PU2CLR_SI4735/src/SI4735.cpp" firmware/ats-mini-os/src/vendor/SI4735Library.cpp
-          mkdir -p firmware/ats-mini-os/src/vendor/ArduinoJson
-          cp -R "$HOME/Arduino/libraries/ArduinoJson/src/." firmware/ats-mini-os/src/vendor/ArduinoJson/
-          test -f firmware/ats-mini-os/src/vendor/ArduinoJson/ArduinoJson.h
+          mkdir -p firmware/galaxy-os/src/vendor/LovyanGFX
+          cp -R "$HOME/Arduino/libraries/LovyanGFX/src/." firmware/galaxy-os/src/vendor/LovyanGFX/
+          cp "$HOME/Arduino/libraries/PU2CLR_SI4735/src/SI4735.cpp" firmware/galaxy-os/src/vendor/SI4735Library.cpp
+          mkdir -p firmware/galaxy-os/src/vendor/ArduinoJson
+          cp -R "$HOME/Arduino/libraries/ArduinoJson/src/." firmware/galaxy-os/src/vendor/ArduinoJson/
+          test -f firmware/galaxy-os/src/vendor/ArduinoJson/ArduinoJson.h
 
           # Upstream getRdsDateTime() ORs the MJD bitfield into an uninitialized
           # integer. Initialize date fields in this staged copy to remove UB and
           # the compiler warning without changing the installed upstream library.
-          sed -i 's/uint32_t mjd, day, month, year;/uint32_t mjd = 0, day = 0, month = 0, year = 0;/' firmware/ats-mini-os/src/vendor/SI4735Library.cpp
-          grep -F 'uint32_t mjd = 0, day = 0, month = 0, year = 0;' firmware/ats-mini-os/src/vendor/SI4735Library.cpp
-          test -f firmware/ats-mini-os/src/vendor/LovyanGFX/LovyanGFX.hpp
-          test -f firmware/ats-mini-os/src/vendor/LovyanGFX/lgfx/v1/LGFX_Sprite.inl
-          echo "Verified LGFX_Sprite.inl at firmware/ats-mini-os/src/vendor/LovyanGFX/lgfx/v1/LGFX_Sprite.inl"
-          test -s firmware/ats-mini-os/src/vendor/SI4735Library.cpp
+          sed -i 's/uint32_t mjd, day, month, year;/uint32_t mjd = 0, day = 0, month = 0, year = 0;/' firmware/galaxy-os/src/vendor/SI4735Library.cpp
+          grep -F 'uint32_t mjd = 0, day = 0, month = 0, year = 0;' firmware/galaxy-os/src/vendor/SI4735Library.cpp
+          test -f firmware/galaxy-os/src/vendor/LovyanGFX/LovyanGFX.hpp
+          test -f firmware/galaxy-os/src/vendor/LovyanGFX/lgfx/v1/LGFX_Sprite.inl
+          echo "Verified LGFX_Sprite.inl at firmware/galaxy-os/src/vendor/LovyanGFX/lgfx/v1/LGFX_Sprite.inl"
+          test -s firmware/galaxy-os/src/vendor/SI4735Library.cpp
           echo "Staged LovyanGFX and SI4735 implementations into sketch src tree."
 
-      - name: Compile ATS Mini OS scaffold
+      - name: Compile Galaxy OS scaffold
         run: |
           set -euo pipefail
           PROFILE="${{ env.PROFILE }}"
@@ -181,7 +181,7 @@ jobs:
           # The intended firmware flash profile is explicitly 8 MB FlashSize build profile (not a statement of app-slot capacity), even though the physical flash is 16 MB. The ESP32 core exports flash_args into the sketch-local build/ tree.
           # Remove any prior exported artifacts and force a clean compile so stale
           # flash_args cannot override the actual current profile's settings.
-          rm -rf firmware/ats-mini-os/build
+          rm -rf firmware/galaxy-os/build
           arduino-cli compile \
             --clean \
             --output-dir "$BUILD_OUT" \
@@ -190,11 +190,11 @@ jobs:
             --build-property "build.flash_freq=80m" \
             --warnings all \
             --libraries "$HOME/Arduino/libraries" \
-            --build-property "compiler.cpp.extra_flags=-Ifirmware/ats-mini-os/src/vendor/LovyanGFX -Ifirmware/ats-mini-os/src/vendor/LovyanGFX/lgfx -Ifirmware/ats-mini-os/src/vendor/LovyanGFX/lgfx/v1 -I$HOME/Arduino/libraries/PU2CLR_SI4735/src -Ifirmware/ats-mini-os/src/vendor/ArduinoJson" \
-            firmware/ats-mini-os 2>&1 | tee "build/$PROFILE-COMPILE-LOG.txt"
+            --build-property "compiler.cpp.extra_flags=-Ifirmware/galaxy-os/src/vendor/LovyanGFX -Ifirmware/galaxy-os/src/vendor/LovyanGFX/lgfx -Ifirmware/galaxy-os/src/vendor/LovyanGFX/lgfx/v1 -I$HOME/Arduino/libraries/PU2CLR_SI4735/src -Ifirmware/galaxy-os/src/vendor/ArduinoJson" \
+            firmware/galaxy-os 2>&1 | tee "build/$PROFILE-COMPILE-LOG.txt"
           # Require the generated arguments from this clean build to agree with
           # the explicitly intended 8 MB OSPI/QSPI FlashSize profile, rather than merely printing the intended value.
-          FLASH_ARGS="$(find firmware/ats-mini-os/build "$BUILD_OUT" -type f -name flash_args -print -quit 2>/dev/null || true)"
+          FLASH_ARGS="$(find firmware/galaxy-os/build "$BUILD_OUT" -type f -name flash_args -print -quit 2>/dev/null || true)"
           if [ -z "$FLASH_ARGS" ] || [ ! -s "$FLASH_ARGS" ]; then
             echo "ERROR: clean build did not generate flash_args." >&2
             exit 1
@@ -216,7 +216,7 @@ jobs:
           set -euo pipefail
           PROFILE="${{ env.PROFILE }}"
           BUILD_OUT="build/$PROFILE"
-          APP_BIN="$(find "$BUILD_OUT" firmware/ats-mini-os/build -type f -name 'ats-mini-os.ino.bin' -print -quit 2>/dev/null || true)"
+          APP_BIN="$(find "$BUILD_OUT" firmware/galaxy-os/build -type f -name 'galaxy-os.ino.bin' -print -quit 2>/dev/null || true)"
           if [ -z "$APP_BIN" ] || [ ! -s "$APP_BIN" ]; then
             echo "ERROR: Arduino app image was not found after compile." >&2
             exit 1
@@ -254,20 +254,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP_BIN="$(find "build/$PROFILE" -type f -name 'ats-mini-os.ino.bin' -print -quit)"
+          APP_BIN="$(find "build/$PROFILE" -type f -name 'galaxy-os.ino.bin' -print -quit)"
           if [ -z "$APP_BIN" ] || [ ! -s "$APP_BIN" ]; then
             echo "ERROR: validated application binary was not found." >&2
             exit 1
           fi
           mkdir -p release-artifacts
-          cp "$APP_BIN" "release-artifacts/ATS-Mini-OS-$LABEL-Build-${{ github.run_number }}-${{ github.run_attempt }}.ino.bin"
+          cp "$APP_BIN" "release-artifacts/Galaxy-OS_#${{ github.run_number }}.bin"
           ls -lh release-artifacts/
 
       - name: Upload firmware binary only
-        if: success() && hashFiles('release-artifacts/*.ino.bin') != ''
+        if: success() && hashFiles('release-artifacts/*.bin') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: ATS-Mini-OS-OSPI-DE-Firmware-BIN
-          path: release-artifacts/*.ino.bin
+          name: Galaxy-OS-Firmware-BIN
+          path: release-artifacts/*.bin
           if-no-files-found: error
           retention-days: 14

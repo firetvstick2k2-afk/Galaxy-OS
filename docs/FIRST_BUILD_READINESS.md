@@ -72,7 +72,7 @@ Noch erforderlich:
 
 ## Manueller Compile-Workflow vorbereitet
 
-Die Datei `.github/workflows/ats-mini-os-first-compile.yml` ist angelegt. Sie startet nur manuell, verlangt die explizite Eingabe `COMPILE` und erstellt getrennte Compile-Jobs für OSPI und QSPI. Sie enthält keinen Flash-Schritt.
+Die Datei `.github/workflows/galaxy-os-first-compile.yml` ist angelegt. Sie startet nur manuell, verlangt die explizite Eingabe `COMPILE` und erstellt getrennte Compile-Jobs für OSPI und QSPI. Sie enthält keinen Flash-Schritt.
 
 Der Workflow ist **noch nicht gestartet**. Vor der ersten Freigabe ist der Review des Workflow-/Profilpfads erforderlich. Der bestehende 16-MB-Dual-Boot-Aufbau wird nicht verändert; die mitgelieferte Partitionstabelle ist nur eine 8-MB-Referenz und ausdrücklich keine Freigabe zum Flashen.
 
@@ -119,4 +119,4 @@ Arduino CLI Setup und ESP32-S3-Board-Erkennung waren erfolgreich. Beide Profile 
 
 Der Nutzer bestätigte per Screenshot, dass Workflow-Lauf **#5** auf `dev/first-build-preparation` erfolgreich ist. Commit `f8d80de`; Gesamtdauer 4m 45s. Beide Profile (`esp32s3-ospi`, `esp32s3-qspi`) sind erfolgreich; zwei Compile-Report-Artefakte mit je 6.78 KB vorhanden. Die angezeigten Node.js-20-Deprecation-Hinweise sind Warnungen, kein Build-Fehler.
 
-**Bedeutung:** Der aktuelle ATS Mini OS Scaffold besteht den Compile-Test für beide PSRAM-Profile. Das bedeutet noch nicht, dass die vollständige Radio-Firmware implementiert oder Hardware getestet ist. Es wurde nichts geflasht. Der nächste sichere Schritt ist die Prüfung der Build-Reports und danach die modulare Implementierung der minimalen FM-Radio-Funktion. Bestehende Partitionierung, Boot-Slots und Recovery bleiben unverändert.
+**Bedeutung:** Der aktuelle Galaxy OS Scaffold besteht den Compile-Test für beide PSRAM-Profile. Das bedeutet noch nicht, dass die vollständige Radio-Firmware implementiert oder Hardware getestet ist. Es wurde nichts geflasht. Der nächste sichere Schritt ist die Prüfung der Build-Reports und danach die modulare Implementierung der minimalen FM-Radio-Funktion. Bestehende Partitionierung, Boot-Slots und Recovery bleiben unverändert.

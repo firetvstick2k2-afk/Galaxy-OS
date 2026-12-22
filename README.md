@@ -1,4 +1,4 @@
-# ATS Mini OS
+# Galaxy OS
 
 Ein neues, modular geplantes OS-/Firmwareprojekt für den ATS Mini V4 und perspektivisch kompatible ESP32-basierte Radios.
 
@@ -12,7 +12,7 @@ Dieses Repository ist ein neues, getrenntes Projekt. Bestehende Firmware-Reposit
 
 ## Dokumentation
 
-- [Firmware-Grundgerüst](firmware/ats-mini-os/README.md)
+- [Firmware-Grundgerüst](firmware/galaxy-os/README.md)
 - [Vorbereitung bis zum ersten Build](docs/FIRST_BUILD_READINESS.md)
 - [Hardware-, Build- und Dual-Boot-Recherche für OSPI/QSPI](docs/HARDWARE_BUILD_DUALBOOT_RESEARCH.md)
 
@@ -62,6 +62,6 @@ Die Verzeichnisse enthalten zunächst nur Beschreibungen und Platzhalter. Konkre
 
 ## Firmware scaffold status
 
-The modular bring-up scaffold is now under `firmware/ats-mini-os/`. Each independent module uses its own `.h` and `.cpp` under `src/`; the sketch remains a thin entry point. A manual-only compile workflow is prepared at `.github/workflows/ats-mini-os-first-compile.yml`, with OSPI and QSPI jobs. It has **not** been started.
+The modular Galaxy OS bring-up scaffold is now under `firmware/galaxy-os/`. Each independent module uses its own `.h` and `.cpp` under `src/`; the sketch remains a thin entry point. A manual-only compile workflow is prepared at `.github/workflows/galaxy-os-first-compile.yml`, with OSPI and QSPI jobs. It has **not** been started.
 
 The first compile is intentionally compile-only. It must not flash a device or modify boot slots. The current partition CSV is a reference layout and is not approved as the final 16 MB dual-boot layout.

@@ -1,4 +1,4 @@
-# ATS Mini OS firmware scaffold
+# Galaxy OS firmware scaffold
 
 This is the first code-bearing scaffold, not yet the complete radio firmware.
 
@@ -16,11 +16,11 @@ This is the first code-bearing scaffold, not yet the complete radio firmware.
 - Final firmware release and verified dual-boot packaging.
 
 ## Build and flash safety
-The manual-only workflow `.github/workflows/ats-mini-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. Both use the explicitly intended `FlashSize=8M` build setting; the manual workflow FQBN and generated `flash_args` validation are aligned to that setting. OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
+The manual-only workflow `.github/workflows/galaxy-os-first-compile.yml` compiles OSPI and QSPI as separate profiles. Both use the explicitly intended `FlashSize=8M` build setting; the manual workflow FQBN and generated `flash_args` validation are aligned to that setting. OSPI-DE uses `PSRAM=opi` and QSPI-DE uses `PSRAM=enabled`. The user has confirmed OSPI-DE builds successfully and runs in their Dual Boot setup. This does not make the QSPI profile interchangeable with OSPI-DE.
 
 The partition CSV is retained as a compile reference. Do not flash this scaffold or change partition offsets/sizes based only on the physical 16 MB flash capacity. A compile is not proof of partition, bootloader, or hardware compatibility. The workflow has no flash/device-write step and must only be started by the user.
 
-The source ZIP is assembled from the actual sketch tree after third-party source files are staged by the runner. It includes those staged implementations, along with project files. It is not a promise that every toolchain package is included for a completely offline build.
+The compile workflow publishes one directly named firmware image: `Galaxy-OS_#<BUILDNUMBER>.bin`. No additional source ZIP is created. GitHub Actions may wrap downloadable workflow artifacts in its own ZIP container; the firmware file inside remains a single `.bin` image.
 
 ## Dauerhafte Entwicklungsregel: Modularität
 
