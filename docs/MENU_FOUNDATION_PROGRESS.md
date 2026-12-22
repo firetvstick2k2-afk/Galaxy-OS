@@ -286,4 +286,4 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 - [ ] Vollständige ATS-Referenzaufnahme (Menübaum, Reihenfolge, Bezeichnungen, Layoutliste und Bedienpfade) vor der späteren Umsetzung.
 - [ ] 1:1-Abgleich und Umsetzung in einem zusammenhängenden Arbeitspaket; keine vorgezogene Änderung während der laufenden Menüinventur.
 
-**Status:** Anforderung dokumentiert; noch keine Firmware- oder Menüdefinitionsdatei geändert. Statische Dokumentationsänderung בלבד.
+**Status:** Anforderung dokumentiert; noch keine Firmware- oder Menüdefinitionsdatei geändert. Nur eine statische Dokumentationsänderung.
