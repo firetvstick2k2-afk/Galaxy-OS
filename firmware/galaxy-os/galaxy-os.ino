@@ -999,9 +999,9 @@ void setup() {
     radio.setFmStereoMode(fmStereo);
     radio.setSsbBandwidthChoice(ssbBandwidth);
     radio.setBfoOffsetHz(bfoOffset);
-    Serial.printf("[SETTINGS] RX restored: AGC=%s/%u SoftMute=%u dB AVC=%u\n",
+    Serial.printf("[SETTINGS] RX restored: AGC=%s/%u SoftMute=%u dB\\n",
       agcAuto ? "AUTO" : "MANUAL", static_cast<unsigned>(agcIndex),
-      static_cast<unsigned>(softMuteDb), static_cast<unsigned>(avcGain));
+      static_cast<unsigned>(softMuteDb));
     Serial.printf("Radio ready: %.1f MHz\n",radio.snapshot().frequencyKHz/1000.0f);
   } else {
     Serial.println("[TUNER] init failed; check I2C, radio power and GPIO configuration.");
@@ -1755,7 +1755,8 @@ void loop() {
             Serial.printf("[SETTINGS] Soft Mute=%u dB %s\n",
               static_cast<unsigned>(attenuation), saved ? "saved" : "save failed");
             closeMenuToRadio("Soft Mute selected");          }
-        } else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
+        } /* AVC selection temporarily disabled; retained for future reactivation.
+else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
           static const uint8_t avcGains[] = {12, 30, 60, 90};
           const uint8_t gain = avcGains[menuSelection - 10];
           if (radio.setAvcGain(gain)) {
@@ -1763,6 +1764,7 @@ void loop() {
             Serial.printf("[SETTINGS] AVC=%u %s\n",
               static_cast<unsigned>(gain), saved ? "saved" : "save failed");
           }
+        */
         } else if (menuPage == 16 && menuSelection == 0) {
           menuPage = 0; menuSelection = 3;
         } else if (menuPage == 16 && menuSelection > 0) {
