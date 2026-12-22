@@ -207,3 +207,13 @@ Zusätzlich wurde `DisplayDriver::render()` / `drawMenu()` geprüft:
 - [x] Der Snapshot selbst ist bereits durch `snapshotMux_` geschützt; diese Sicherung deckt die übrigen Felder nicht ab.
 
 **Paket A abgeschlossen.** Der Weather-Aufruf- und UI-Pfad ist statisch erfasst. Paket B muss vor jedem Firmware-Patch den Zustandsautomaten, die Synchronisation der gemeinsam genutzten Konfiguration/Flags und die asynchronen Suspend-/Modewechsel festlegen.
+
+
+### Zusätzlicher Netzwerk-Worker – StationLogo (22.12.2026)
+
+- [x] `StationLogoClient::update()` wurde geprüft: Der übergebene Parameter `wifiConnected` wird aktuell ignoriert.
+- [x] Bei aktivem Logo-Layout kann ein One-shot-Task (`stationLogo`, Stackparameter 8192, Priorität 1) starten und mehrere HTTP-Requests ausführen.
+- [x] Nach dem Verlassen der Wetterseite kann StationLogo im selben Loop starten, bevor der nächste `wifi.update()`-Tick den Weather-Stop anfordert.
+- [ ] StationLogo muss WLAN-Verfügbarkeit respektieren und während Weather-Stop/Completion/Retire zurückgestellt werden.
+- [ ] Netzwerk-Worker-Startbudget zentral koordinieren; kein gleichzeitiger speicherintensiver Start aus Weather und StationLogo.
+- [ ] Logo-Decoder, Cache und Renderer bleiben unangetastet.
