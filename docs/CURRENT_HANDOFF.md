@@ -873,3 +873,17 @@ Die erste Einordnung „ATS Mini Dev ist loop-zentriert“ war zu grob und wird 
 
 **Wichtige Vergleichskorrektur:** Die bloße Existenz eines Workers ist offenbar nicht der entscheidende Stabilitätsunterschied. Galaxy Weather verwendet ebenfalls Stackparameter 12288, Priorität 1 und Core 0, hat aber HTTP-/Client-Timeouts von 8 Sekunden statt 3 Sekunden im ATS-Wetterpfad. Beide Implementierungen warten beim Stop synchron auf eine Completion-Semaphore. Der Vergleich muss daher insbesondere Startzeitpunkt, Stop-Aufrufkontext, HTTP-Abbruchlatenz, Zahl der Requests pro Aktualisierung, Speicherpeaks und tatsächliche Laufzeitlast gegenüberstellen.
 
+
+### UI-Lifecycle-Vergleich – Weather-Worker bleibt in Galaxy nach Verlassen aktiv (22.12.2026)
+
+- [x] ATS `WeatherUi.cpp` geprüft: `begin()` beim Betreten der Wetteransicht, `stop()` beim Verlassen.
+- [x] Galaxy Hauptsketch geprüft: Wetteranforderung beim Öffnen von Menüseite 18; kein entsprechender `releaseWeather()/stop()`-Aufruf beim Verlassen der Seite gefunden.
+- [x] Galaxy `weatherRequested_` bleibt nach der ersten Anforderung gesetzt; Reconnect kann den Wetterworker daher auch später erneut starten.
+- [x] Galaxy `newsRequested_` bleibt nach Layoutanforderung ebenfalls gesetzt; kein expliziter Release-Pfad beim Wechsel auf ein anderes Layout gefunden.
+- [ ] UI-/State-Übergänge vollständig abbilden, damit Start und Freigabe nicht bei einzelnen Menürouten vergessen werden.
+- [ ] Demand-basierte Lease-/Release-API entwerfen: Wetter nur solange die Wetteransicht aktiv ist; News nur solange das Newsfeed-Layout aktiv ist, sofern keine ausdrücklich festgelegte Hintergrundoption existiert.
+- [ ] Beim Release kooperativ stoppen, ohne den Hauptloop synchron auf einen potenziell blockierten HTTP-Request warten zu lassen.
+- [ ] Reconnect darf nur aktuell aktive Funktions-Leases fortsetzen; keine alten, längst verlassenen Anforderungen wiederbeleben.
+
+**Befund:** Das ist ein klarer Lifecycle-Unterschied zur ATS-Referenz und ein konkreter Kandidat für unnötige Laufzeit und wiederholte Workerstarts. Noch kein Nachweis, dass er allein den früheren Watchdog-Reset verursacht hat.
+
