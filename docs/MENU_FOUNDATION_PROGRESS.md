@@ -1195,3 +1195,30 @@ Diese Checkliste ist für den späteren Test am Gerät vorbereitet. Sie ist eine
 - [ ] Erst nach reproduzierbarem Fehler eine gezielte Codekorrektur planen.
 
 **Verifikationsgrenze:** Es wurde ausschließlich die Dokumentation ergänzt. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+
+## 33. FT8-Decoder: letzte optische Korrekturen nach Geräte-Rückmeldung – 22.12.2026
+
+Der Nutzer hat klargestellt, dass FT8 ORIGINAL und FT8-FFT/Amberwave bereits weitgehend portiert sind und am Gerät sehr gut laufen. Die bisherige Formulierung, beide müssten noch vollständig portiert werden, ist für den aktuellen Arbeitsstand zu pauschal. Es stehen laut Nutzer nur wenige gezielte optische Korrekturen aus.
+
+### FT8 ORIGINAL
+
+- [ ] DXCC-/Callsign-Flaggen werden aktuell nicht angezeigt; Anzeige wiederherstellen und Ursache im Renderer/Flaggenpfad prüfen.
+- [ ] Signalwert (Beispiel `-6.0`) exakt in derselben Schriftgröße wie die dekodierte CQ-Nachricht darstellen.
+- [ ] KM-/Distanzwert exakt in derselben Schriftgröße wie die dekodierte CQ-Nachricht darstellen.
+
+### FT8-FFT / Amberwave
+
+- [ ] Länderkennung/-beschriftung ist falsch positioniert. Im Nutzerfoto steht ein einzelnes `D` links unterhalb der Frequenzanzeige; die vorgesehene Länder-/Spaltenposition ist zu prüfen und zu korrigieren.
+- [x] Nutzer bestätigt, dass der übrige Decoder sehr gut läuft. Waterfall-Rendering und dessen Performance bleiben unangetastet.
+
+### Einordnung und nächster Schritt
+
+- [x] Nutzer-Rückmeldung zum bereits erfolgreichen praktischen Betrieb beider Decoder aufgenommen.
+- [x] Schriftgrößen-Vorgabe eindeutig festgehalten: CQ-Nachricht, Signalwert und KM-/Distanzwert erhalten dieselbe Schriftgröße.
+- [ ] Betroffene aktive Renderer-/Layoutstellen und ATS-Referenz vor Änderungen vergleichen; aktuelle Datei-Inhalte und Blob-SHAs abrufen.
+- [ ] Nur die beschriebenen UI-Stellen korrigieren; keine Änderungen an Decoderkern, FFT-/Waterfall-Pixelpfad, Auflösung, Farbkurve oder Refresh-Rate.
+- [ ] Statische Prüfung und Dokumentation der Änderungen.
+- [ ] Danach Memory-Management- und Menü-Abschluss gemäß vereinbarter Reihenfolge fortsetzen; gemeinsamer Live-Gerätetest mit Diagnose-Log erst nach Abschluss dieser Vorarbeiten.
+
+**Verifikationsgrenze:** Die Funktionsbewertung beruht auf der Nutzer-Rückmeldung zum Gerätelauf. Die genannten optischen Korrekturen sind noch offen. Keine Builds, GitHub Actions, Flash- oder Hardwaretests durch den Assistenten gestartet.
