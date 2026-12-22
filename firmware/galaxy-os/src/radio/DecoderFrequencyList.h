@@ -136,8 +136,10 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"USA NMC 12784.1", 12784, RadioModulation::USB, 4, DecoderKind::None, 100},
   {"AUSTRALIA VMC 13918.1", 13918, RadioModulation::USB, 4, DecoderKind::None, 100},
   {"JAPAN JMH 13986.6", 13987, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"NAVTEX 518 INT", 517, RadioModulation::USB, 4},
-  {"NAVTEX 490 NAT", 489, RadioModulation::USB, 4},
+  // NAVTEX MF channels are AM-tuneable below the SI4735 SSB lower limit.
+  {"NAVTEX 518 INT", 518, RadioModulation::AM, 4},
+  {"NAVTEX 490 NAT", 490, RadioModulation::AM, 4},
+  // HF NAVTEX remains USB within the supported 1.8-30 MHz SSB range.
   {"NAVTEX 4208.5 HF", 4209, RadioModulation::USB, 4},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
