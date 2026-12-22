@@ -478,3 +478,36 @@ Die folgenden Namen bilden den verbindlichen Schnittstellenentwurf für den erst
 - Pending-Decoder-Start wird unmittelbar nach `wifi.update()` geprüft, damit WLAN-Off im selben Loop-Durchlauf als abgeschlossener Zustand genutzt werden kann.
 
 **Implementierungsreihenfolge:** 1) WeatherService + StationLogo Retire, 2) NetworkWorkerCoordinator, 3) WifiClient Pending-Suspend/Mode, 4) Hauptsketch Demand-/Logo-Wiring, 5) Decoder-Pending-Start und SYNC_ONLY-Gate, 6) statischer Gesamt-Review. Kein Build/Action/Gerätetest durch den Assistenten.
+
+
+## 21. Implementierungsstand – erster Firmware-Schnitt (22.12.2026)
+
+### Umgesetzte Änderungen
+
+- [x] `WeatherService`: Completion-Semaphore für den Worker-Ende-Pfad entfernt.
+- [x] `WeatherService::taskEntry()` markiert Completion unter `lifecycleMux_` und suspendiert sich anschließend selbst.
+- [x] `WeatherService::pollLifecycle()` prüft Completion und `eTaskGetState()==eSuspended`; nur der Loop löscht den Task extern und gibt damit TCB/Stack frei.
+- [x] `WeatherService::waitForStop()` ist vorerst als Legacy-Kompatibilität erhalten, wartet aber nicht mehr auf eine Semaphore; es pollt den externen Retire-Pfad. Der Aufrufer blockiert damit weiterhin bis zum Worker-Ende und wird in einem folgenden WLAN-Coordinator-Schritt entfernt.
+- [x] `StationLogoClient`: TaskHandle wird jetzt gespeichert; `busy_` bleibt bis zum externen Delete gesetzt.
+- [x] StationLogo-Worker setzt Completion unter `logoMutex_`, suspendiert sich und wird durch `pollLifecycle()` extern gelöscht.
+- [x] `requestStop()` invalidiert die laufende Lookup-Generation; `shouldStop()` prüft den Stop-/Layout-/Generation-Zustand zwischen den Netzwerkphasen.
+- [x] Hauptloop pollt beide Lifecycle-Endpunkte. So werden One-shot-Logo-Tasks auch nach normalem Ende tatsächlich freigegeben.
+- [x] Vor jeder Quelländerung wurden die aktuellen Dateien samt Blob-SHA vom Branch abgerufen.
+
+### Geänderte Firmwaredateien
+
+| Datei | Änderung |
+|---|---|
+| `src/weather/WeatherService.h/.cpp` | Weather-Retire und Completion-Synchronisierung |
+| `src/logo/StationLogoClient.h/.cpp` | Logo-TaskHandle, kooperativer Stop und externer Retire |
+| `galaxy-os.ino` | Lifecycle-Polling im Hauptloop |
+
+### Bewusst noch offen
+
+- [ ] `WifiClient::stopDataWorkers()` ruft weiterhin den Legacy-Blocking-Wait auf. WLAN-Suspend/Modewechsel ist deshalb noch nicht nicht-blockierend.
+- [ ] Der gemeinsame `NetworkWorkerCoordinator` und das exklusive Weather-/Logo-Worker-Gate sind noch nicht implementiert.
+- [ ] Weather-Control-State und PLZ-Snapshot/Generation sind noch nicht vollständig auf den zuvor festgelegten Lockvertrag umgestellt.
+- [ ] Pending-WLAN-Moduswechsel, Decoder-Pending-Start und SYNC_ONLY-Einmalzustand sind noch nicht implementiert.
+- [ ] Vollständige statische Prüfung aller Call-Sites und Fehlerpfade steht aus.
+
+**Zwischenstand:** Die beiden Worker besitzen nun einen externen Retire-Pfad; der übergeordnete Coordinator ist noch nicht verdrahtet. Bis dahin bleibt der alte synchrone WifiClient-Aufruf bestehen, damit WLAN nicht vorzeitig abgeschaltet wird. Kein Build, keine Actions, kein Flash und kein Gerätetest.
