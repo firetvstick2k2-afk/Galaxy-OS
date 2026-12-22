@@ -825,15 +825,9 @@ void setup() {
 void loop() {
   static bool firstLoopDiagnostics = true;
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] entered first loop");
-  static bool layoutNetworkInitialized = false;
-  if (!layoutNetworkInitialized) {
-    layoutNetworkInitialized = true;
-    if (display.fmLayout() == 3 ||
-        wifi.mode() == WifiClient::Mode::SYNC_ONLY) {
-      BootDiagnostics::write("[LOOP][TRACE] selected layout/time-sync requires Wi-Fi");
-      wifi.ensureStarted();
-      BootDiagnostics::write("[LOOP][TRACE] on-demand Wi-Fi startup returned");
-    }
+  if (wifi.mode() == WifiClient::Mode::SYNC_ONLY && wifi.isOff()) {
+    BootDiagnostics::write("[LOOP][TRACE] explicit SYNC_ONLY mode requests Wi-Fi");
+    wifi.ensureStarted();
   }
   MemoryManager::update();
   performance.update();
@@ -1289,7 +1283,7 @@ void loop() {
           // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
           if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
           else if (menuSelection == 1) { menuPage = 48; menuSelection = 0; }
-          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); }
+          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); wifi.requestWeather(); }
           else if (menuSelection == 7) { menuPage = 20; menuSelection = 0; }
           else if (menuSelection == 8) { menuPage = 0; menuSelection = 20; }
           else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
@@ -1349,7 +1343,7 @@ void loop() {
                 menuSelection = 1;
                 sliderAdjustmentActive = true;
               }
-              if (menuPage == 18) wifi.ensureStarted();
+              if (menuPage == 18) { wifi.ensureStarted(); wifi.requestWeather(); }
               if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
               else if (menuPage == 21) {
                 suspendWifiForDecoder();
@@ -1397,7 +1391,7 @@ void loop() {
         } else if (menuPage == 14 && menuSelection > 0) {
           const uint8_t layout = menuSelection == 1 ? 0 : (menuSelection == 2 ? 2 : (menuSelection == 3 ? 3 : (menuSelection == 4 ? 4 : 5)));
           display.setFmLayout(layout);
-          if (layout == 3) wifi.ensureStarted();
+          if (layout == 3) { wifi.ensureStarted(); wifi.requestNews(); }
           const bool saved = settingsStore.saveDisplayFmLayout(layout);
           Serial.printf("[SETTINGS] FM layout=%s %s\n",
             layout == 5 ? "Live FFT Waterfall" : (layout == 4 ? "Decoder" : (layout == 3 ? "TEF6686 - Newsfeed" : (layout == 2 ? "TEF6686 -FM Version" : "DAB Style"))), saved ? "saved" : "save failed");
