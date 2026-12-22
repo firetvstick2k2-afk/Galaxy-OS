@@ -281,3 +281,27 @@ Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag
 **Abgrenzung:** Diese Regel betrifft nicht das pauschale Hinzufügen von EXIT zu jeder einzelnen Funktion innerhalb einer Anwendung. Innerhalb von Menüs wird über den sichtbaren Menüpunkt EXIT ausgestiegen; innerhalb einer geöffneten Anwendung/Funktion dient Long Press als Ausstieg.
 
 **Verifikationsgrenze:** Nutzerentscheidung dokumentiert. Die Umsetzung in Renderer und Handler ist noch offen; keine Firmwaredatei geändert, kein Build, keine Action und kein Hardwaretest gestartet.
+
+
+## Nutzerentscheidung 22.12.2026 – EXIT auf jeder Menüebene, Long Press in Anwendungen
+
+- [x] Die EXIT-Regel gilt **für jede Menüoberfläche**, nicht nur für die beiden Root-Menüs: Hauptmenü, Quick-Menü und sämtliche Untermenüs – ausdrücklich auch PROGRAMME, DECODER, RF-MONITOR, EINSTELLUNGEN und alle Einstellungs-Unterseiten.
+- [x] Jede Menüoberfläche erhält einen eigenen, sichtbaren Menüpunkt **EXIT**. Seine Aktion führt direkt und vollständig zurück zum normalen Radio-Layout.
+- [x] Ein vorhandener Eintrag „ZURÜCK“ bleibt davon getrennt, sofern er zur Navigation in die übergeordnete Menüebene benötigt wird. EXIT ersetzt nicht pauschal die normale Zurück-Navigation.
+- [x] Das Quick-Menü besitzt im aktuellen Quellstand bereits einen sichtbaren Eintrag „Exit“; der Auswahlpfad schließt das Overlay und lässt das Radio-Layout sichtbar. Diese bestehende Funktion ist zu erhalten.
+- [x] Die eigentlichen Anwendungen/Funktionen/Programme behalten ihr anwendungsspezifisches **Long-Press-Verhalten** zum Verlassen der Anwendung. Die neue Menü-EXIT-Regel darf diese Bedienpfade nicht überschreiben.
+- [ ] Vollständige Liste aller gerenderten Menüseiten und dynamischen Untermenüs erfassen; für jede Seite prüfen, ob EXIT sichtbar ist und ob der Klickpfad direkt `closeMenuToRadio()` bzw. eine gleichwertige sichere Rückkehr ausführt.
+- [ ] Auswahlanzahlen und Renderer-Arrays gemeinsam mit den Auswahl-Dispatchern anpassen, sobald EXIT-Zeilen ergänzt werden; keine Indexverschiebung ohne korrespondierende Handlerkorrektur.
+- [ ] EXIT bei Seiten mit aktiven Transaktionen/Anwendungen (z. B. Dateimanager, Decoder-Preset-Vorschau, Scanner, CW/FTX) auf notwendige Stop-, Save-, Rollback- und WLAN-Wiederherstellungsschritte prüfen. Keine laufenden Ressourcen durch einen generischen Menü-Exit zurücklassen.
+- [ ] Nach der vollständigen Routenmatrix ein zusammenhängendes Firmware-Paket für Menü-EXIT erstellen und anschließend statisch auf Seiteneffekte prüfen.
+
+### Bereits verifizierter Ausgangspunkt
+
+- Quick-Menü-Renderer in `DisplayDriver.cpp`: sieben Einträge, letzter Eintrag `Exit`.
+- Quick-Menü-Auswahl in `galaxy-os.ino`: letzter Index schließt das Quick-Menü; das Radio-Layout bleibt darunter aktiv.
+- Hauptmenü-Renderer: 23 Einträge, letzter Eintrag derzeit `ZURÜCK`.
+- Hauptmenü-Dispatcher: Index 22 validiert aktuell den typisierten `MainBack`-Eintrag und ruft `closeMenuToRadio()` auf. Dieser Eintrag kann in der späteren Umsetzung als sichtbares `EXIT` bezeichnet werden; die Auswahlanzahl bleibt dabei unverändert.
+- PROGRAMME (Seite 46), DECODER (47), RF-MONITOR (48) sowie EINSTELLUNGEN (49) und deren Unterseiten (50–54) besitzen derzeit teils einen „ZURÜCK“-Eintrag, aber noch keinen separaten EXIT-Eintrag.
+- Diese Befunde stammen aus statischer Quellprüfung der am 22.12.2026 erneut abgerufenen Dateien. Es wurden noch keine Firmwaredateien geändert.
+
+**Verifikationsgrenze:** Dokumentationsfortschreibung und statische Quellprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
