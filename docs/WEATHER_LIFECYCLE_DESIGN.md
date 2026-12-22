@@ -60,21 +60,23 @@ Vorgesehene Zustände:
 | `Starting` | Semaphore/Task-Ressourcen werden vorbereitet und Task-Erzeugung läuft | `Running` oder zurück zu `Idle` mit Backoff |
 | `Running` | Worker verarbeitet Refresh oder wartet auf Intervall | `StopRequested` oder Completion |
 | `StopRequested` | Koordinator hat kooperatives Stop-Flag gesetzt | `CompletionPending` |
-| `CompletionPending` | Worker hat das Ende signalisiert; Koordinator muss das Signal konsumieren | `Retiring` |
-| `Retiring` | Completion ist konsumiert; kein neuer Workerstart im selben Update-Tick | `Idle` nach Retire-Gate |
+| `CompletionPending` | Worker hat seine Arbeit beendet und markiert den Zustand; er läuft noch bis zur Selbst-Suspendierung | `Retiring` sobald `eTaskGetState()` `eSuspended` meldet |
+| `Retiring` | Koordinator löscht den nachweislich suspendierten Worker extern; FreeRTOS gibt TCB und Stack synchron frei | `Idle` nach erfolgreichem `vTaskDelete()` und optionalem Ein-Update-Gate |
 
 Regeln:
 
 1. Nur der Lifecycle-Koordinator verändert TaskHandle, Completion-Objekt und den zentralen Zustand.
 2. `requestStop()` ist idempotent und blockiert nicht.
 3. Der Worker prüft Stop vor und nach jeder Netzwerkphase sowie in Warte-/Retry-Pfaden.
-4. Der Worker signalisiert Completion genau einmal und greift danach auf keine gemeinsam genutzten Service-Daten mehr zu.
-5. Der Koordinator konsumiert Completion non-blockierend (Timeout 0); kein `portMAX_DELAY` im Hauptloop.
-6. Ein neuer Start ist erst nach Completion-Konsum und Retire-Gate erlaubt.
-7. Kann die Task-Erzeugung wegen vorübergehend noch nicht freigegebenem Stack-Speicher nicht erfolgen, wird nicht in jeder Loop-Runde erneut versucht; ein begrenzter Backoff greift.
-8. Ein Startversuch ist nur zulässig, wenn Demand aktiv, WLAN verbunden, Datenmodus erlaubt, Konfiguration gültig und Backoff abgelaufen ist.
+4. Nach Ende der Arbeit setzt der Worker unter dem Zustands-Lock `CompletionPending`, greift danach auf keine Service-Daten mehr zu und ruft `vTaskSuspend(nullptr)` auf. Er löscht sich ausdrücklich **nicht selbst**.
+5. Der Koordinator pollt `eTaskGetState(taskHandle_)` non-blockierend. Solange der Worker noch `eRunning`/`eReady` ist, wird nichts gelöscht. Erst bei `eSuspended` darf der Koordinator fortfahren.
+6. Der Koordinator ruft dann `vTaskDelete(taskHandle_)` von außen auf. Da der Worker suspendiert und auf keinem Core mehr aktiv ist, nimmt ESP-IDF 5.5 den Nicht-Running-Pfad und ruft `prvDeleteTCB()` direkt auf; TCB und Stack sind beim Rücksprung aus `vTaskDelete()` freigegeben. Kein Warten auf die Idle-Task und kein Completion-Semaphor nötig.
+7. `taskHandle_` wird ausschließlich vom Koordinator verwaltet. Nach erfolgreichem externem Delete setzt er den Handle auf `nullptr`; anschließend folgt `Retiring` und erst im nächsten Update-Tick `Idle` (konservatives Start-Gate, nicht mehr als Speicherfreigabe-Mechanismus).
+8. Die Verfügbarkeit von `eTaskGetState`, `vTaskSuspend` und `vTaskDelete` wurde im ESP-IDF-5.5-FreeRTOSConfig geprüft: `INCLUDE_eTaskGetState=1`, `INCLUDE_vTaskSuspend=1`, `INCLUDE_vTaskDelete=1`.
+9. Kann Task-Erzeugung wegen Speichermangel fehlschlagen, wird nicht in jeder Loop-Runde erneut versucht; ein begrenzter Backoff greift.
+10. Ein Startversuch ist nur zulässig, wenn Demand aktiv, WLAN verbunden, Datenmodus erlaubt, Konfiguration gültig und Backoff abgelaufen ist.
 
-Die genaue technische Umsetzung des Retire-Gates und der Completion-Synchronisierung wird vor dem Patch gegen die FreeRTOS-/ESP32-Semantik finalisiert. Ein bloßes `volatile bool` gilt nicht als Thread-Synchronisierung.
+**Warum kein Self-Delete:** ESP-IDF v5.5 legt selbstgelöschte oder auf dem anderen Core noch laufende Tasks auf `xTasksWaitingTermination`; die Idle-Task räumt TCB und Stack später frei. Das Completion-Signal unmittelbar vor `vTaskDelete(nullptr)` beweist deshalb keine bereits erfolgte Speicherfreigabe. Der externe Delete eines nachweislich suspendierten Tasks vermeidet dieses Fenster. Die Implementierung muss sicherstellen, dass kein anderer Code den privaten Worker-Handle resumiert oder löscht.
 
 ## 5. Cross-Task-Synchronisierung
 
@@ -163,3 +165,36 @@ Erforderliche Behandlung:
 - [ ] Keine Änderungen an der Logo-Decodierung, dem Logo-RAM-Cache oder Display-Renderer im Weather-Lifecycle-Patch.
 
 **Status:** zusätzlicher statischer Befund; noch keine Quellcodeänderung.
+
+
+## 11. Verifizierte FreeRTOS-5.5-Completion-/Retire-Semantik (22.12.2026)
+
+Die Plattformangaben aus `firmware/galaxy-os/sketch.yaml` pinnen Arduino-ESP32 3.3.12. Dessen Paketmanifest ordnet die Plattform dem ESP-IDF-5.5-Paket zu; der Repository-Dependency-Audit nennt den gebündelten Build `idf-release_v5.5-b774170f-v3`.
+
+Geprüfte Upstream-Dateien:
+- `espressif/esp-idf`, Tag `v5.5`, `components/freertos/FreeRTOS-Kernel/tasks.c`
+- `espressif/esp-idf`, Tag `v5.5`, `components/freertos/config/include/freertos/FreeRTOSConfig.h`
+- `espressif/arduino-esp32`, Tag `3.3.12`, `cores/esp32/main.cpp`
+
+Exakte Kernelbefunde:
+- [x] `vTaskDelete()` prüft, ob der Zieltask auf einem der beiden Kerne gerade läuft.
+- [x] Ist der Task aktuell laufend (einschließlich Ausführung auf dem jeweils anderen Core), kommt er auf `xTasksWaitingTermination`; die Idle-Task ruft später `prvDeleteTCB()` auf und gibt TCB/Stack frei.
+- [x] Ist der Zieltask nicht laufend, ruft `vTaskDelete()` `prvDeleteTCB()` direkt auf. Die Freigabe ist dann vor der Rückkehr aus dem API-Aufruf abgeschlossen.
+- [x] Die Idle-Task ruft `prvCheckTasksWaitingTermination()` am Anfang ihres Loops auf; das ist die verzögerte Self-Delete-Bereinigung.
+- [x] `INCLUDE_vTaskDelete=1`, `INCLUDE_vTaskSuspend=1` und `INCLUDE_eTaskGetState=1` sind im ESP-IDF-5.5-FreeRTOSConfig definiert.
+- [x] `eTaskGetState()` unterscheidet `eRunning`, `eReady`, `eBlocked`, `eSuspended`, `eDeleted` und `eInvalid`. Der API-Kommentar weist auf mögliche Zustandsänderung zwischen Abfrage und Auswertung hin; für den geplanten Worker-Retire-Pfad bleibt der Task nach `vTaskSuspend(nullptr)` jedoch suspendiert, da ausschließlich der Koordinator den privaten Handle besitzt und ihn nicht resumed.
+- [x] Arduino `loopTask` wird über `xTaskCreateUniversal(..., ARDUINO_RUNNING_CORE)` gestartet. Die sichere externe Löschung hängt nicht von einer Annahme über den Loop-Core ab: ein nachweislich suspendierter Task läuft auf keinem Core.
+
+### Festgelegter Weather-Worker-Abschluss
+
+1. Worker beendet alle HTTP-/JSON-/Snapshot-Arbeiten und schreibt die finale Snapshot-/Statusänderung.
+2. Worker setzt `CompletionPending` unter dem State-Lock.
+3. Worker ruft `vTaskSuspend(nullptr)` auf und greift danach nie wieder auf Service-/Semaphore-/Snapshot-Daten zu.
+4. Der Loop-Koordinator prüft `eTaskGetState(taskHandle_)` ohne zu warten.
+5. Nur bei `eSuspended` ruft der Koordinator `vTaskDelete(taskHandle_)` auf.
+6. Da der Task nicht mehr läuft, gibt ESP-IDF TCB und dynamischen Stack im externen Delete-Pfad synchron frei.
+7. Erst nach Rückkehr aus `vTaskDelete()` setzt der Koordinator `taskHandle_ = nullptr` und geht in `Retiring`; danach wird `Idle` freigegeben.
+
+Ein Completion-Semaphor ist für diese konkrete Zustandsfolge nicht erforderlich; der geschützte Servicezustand plus der FreeRTOS-Taskzustand bilden die Zwei-Phasen-Übergabe. Falls die Implementierung später einen Semaphore-/Notification-Pfad benötigt, muss dessen zusätzlicher Besitz-/Cleanup-Vertrag separat begründet werden.
+
+**Noch zu prüfen vor Implementierung:** Alle Pfade, die einen Worker vor normalem Abschluss beenden könnten; die genaue State-Lock-Semantik; Task-Erstellungsfehler; Shutdown während aktiver HTTP-Phase; und die Vermeidung jeglicher Resume-/Delete-Aufrufe außerhalb des Koordinators.
