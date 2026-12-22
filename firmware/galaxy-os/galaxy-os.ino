@@ -139,6 +139,21 @@ bool ftxPresetPreviewActive = false;
 int16_t ftxPresetPreviewedIndex = -1;
 uint32_t ftxPresetPreviewChangedAtMs = 0;
 
+struct PendingFtxStartRequest {
+  bool active = false;
+  FtxMode mode = FtxMode::FT8;
+  bool offlineSignalSync = false;
+  FtxEngine engine = FtxEngine::Original;
+  bool commitPresetPreview = false;
+  bool showDecoderUi = true;
+  int16_t presetIndex = -1;
+  bool replacingActiveSession = false;
+  uint32_t generation = 0;
+  uint32_t requestedAtMs = 0;
+};
+PendingFtxStartRequest pendingFtxStart;
+uint32_t ftxStartRequestGeneration = 0;
+
 static constexpr uint8_t kDecoderCategoryCount = 11;
 static constexpr uint8_t kDecoderCategoryStart[kDecoderCategoryCount] = {0, 9, 19, 27, 32, 41, 46, 52, 60, 67, 72};
 static constexpr uint8_t kDecoderCategorySize[kDecoderCategoryCount] = {9, 10, 8, 5, 9, 5, 6, 8, 7, 5, 2};
@@ -311,7 +326,9 @@ void restoreFtxAudioOutputState() {
 }
 
 bool enterFtxDecoderSession(FtxMode mode, bool offlineSignalSync, FtxEngine engine) {
-  suspendWifiForDecoder();
+  // FT8 keeps WLAN alive for NTP. Other existing FTX modes retain their
+  // established Wi-Fi-off admission requirement.
+  if (mode != FtxMode::FT8) suspendWifiForDecoder();
   const bool entered = ftxDecoder.enter(mode, wifi.isOff(),
     systemClock.synchronized(), offlineSignalSync, audioCapture, engine);
   if (!entered) {
@@ -536,6 +553,109 @@ void commitFtxPresetPreview() {
   ftxUiState.presetPreviewActive = false;
 }
 
+enum class FtxStartRequestResult : uint8_t { Started, Pending, Failed };
+
+void activateFtxDecoderUi(bool showDecoderUi) {
+  ftxUiState.autoScroll = true;
+  resetFtxUiHistory();
+  lastDecoderPreviewSelection = -1;
+  if (!showDecoderUi) return;
+  menuOpen = true;
+  menuPage = 41;
+  menuSelection = 0;
+  ftxUiState.viewSelection = 0;
+}
+
+FtxStartRequestResult requestFtxDecoderSession(
+    FtxMode mode, bool offlineSignalSync, FtxEngine engine,
+    int16_t presetIndex = -1, bool commitPreviewOnSuccess = false,
+    bool showDecoderUi = true) {
+  // If a different request supersedes a pending preview transaction, restore
+  // the original radio state before dropping that transaction.
+  if (pendingFtxStart.active && pendingFtxStart.commitPresetPreview &&
+      !commitPreviewOnSuccess) {
+    cancelFtxPresetPreview();
+  }
+
+  const bool waitingForUtc = mode == FtxMode::FT8 &&
+    !offlineSignalSync && !systemClock.synchronized();
+  if (waitingForUtc) {
+    pendingFtxStart.active = true;
+    pendingFtxStart.mode = mode;
+    pendingFtxStart.offlineSignalSync = offlineSignalSync;
+    pendingFtxStart.engine = engine;
+    pendingFtxStart.commitPresetPreview = commitPreviewOnSuccess;
+    pendingFtxStart.showDecoderUi = showDecoderUi;
+    pendingFtxStart.presetIndex = presetIndex;
+    pendingFtxStart.replacingActiveSession = ftxDecoder.active();
+    pendingFtxStart.generation = ++ftxStartRequestGeneration;
+    pendingFtxStart.requestedAtMs = millis();
+
+    // A pending FT8 request may need NTP. Activate the configured network
+    // mode when currently off; never suspend it while waiting for UTC.
+    if (wifi.isOff()) {
+      const bool wifiStarted = wifi.ensureStarted();
+      BootDiagnostics::printf("[FTX][PENDING] Wi-Fi activation requested=%u mode=%u",
+        wifiStarted ? 1U : 0U, static_cast<unsigned>(wifi.mode()));
+    }
+    BootDiagnostics::printf(
+      "[FTX][PENDING] waiting for synchronized UTC generation=%lu engine=%u replace=%u preset=%d",
+      static_cast<unsigned long>(pendingFtxStart.generation),
+      static_cast<unsigned>(engine),
+      pendingFtxStart.replacingActiveSession ? 1U : 0U,
+      static_cast<int>(presetIndex));
+    return FtxStartRequestResult::Pending;
+  }
+
+  pendingFtxStart.active = false;
+  if (!enterFtxDecoderSession(mode, offlineSignalSync, engine))
+    return FtxStartRequestResult::Failed;
+  activateFtxDecoderUi(showDecoderUi);
+  return FtxStartRequestResult::Started;
+}
+
+void updatePendingFtxStart() {
+  if (!pendingFtxStart.active) return;
+  if (pendingFtxStart.mode == FtxMode::FT8 &&
+      !pendingFtxStart.offlineSignalSync && !systemClock.synchronized()) {
+    if (wifi.isOff()) wifi.ensureStarted();
+    return;
+  }
+
+  const PendingFtxStartRequest request = pendingFtxStart;
+  pendingFtxStart.active = false;
+  if (!enterFtxDecoderSession(request.mode, request.offlineSignalSync,
+                              request.engine)) {
+    if (request.commitPresetPreview) cancelFtxPresetPreview();
+    BootDiagnostics::printf("[FTX][PENDING][START_FAIL] generation=%lu preset=%d",
+      static_cast<unsigned long>(request.generation),
+      static_cast<int>(request.presetIndex));
+    return;
+  }
+
+  // A preset preview becomes permanent only after the decoder really entered.
+  if (request.commitPresetPreview) commitFtxPresetPreview();
+  activateFtxDecoderUi(request.showDecoderUi);
+  BootDiagnostics::printf("[FTX][PENDING][START_OK] generation=%lu waited_ms=%lu",
+    static_cast<unsigned long>(request.generation),
+    static_cast<unsigned long>(millis() - request.requestedAtMs));
+}
+
+bool cancelPendingFtxStart(const char* reason) {
+  if (!pendingFtxStart.active) return false;
+  const PendingFtxStartRequest request = pendingFtxStart;
+  pendingFtxStart.active = false;
+  ++ftxStartRequestGeneration;
+  if (request.commitPresetPreview && !cancelFtxPresetPreview()) {
+    BootDiagnostics::printf("[FTX][PENDING][CANCEL_BLOCKED] generation=%lu radio restore failed",
+      static_cast<unsigned long>(request.generation));
+    return false;
+  }
+  BootDiagnostics::printf("[FTX][PENDING][CANCEL] generation=%lu reason=%s",
+    static_cast<unsigned long>(request.generation), reason ? reason : "unspecified");
+  return true;
+}
+
 uint8_t ftxPresetCount(uint8_t presetDecoder) {
   const DecoderKind wanted = presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
   uint8_t count = 0;
@@ -564,14 +684,39 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     BootDiagnostics::printf("[DECODER] preset=%s kind=CW %s", preset.label, entered ? "active" : "opened with diagnostic");
     return true;
   }
-  if (preset.decoder == DecoderKind::FT8 || preset.decoder == DecoderKind::FT4) {
-    const FtxMode mode = preset.decoder == DecoderKind::FT4 ? FtxMode::FT4 : FtxMode::FT8;
-    const bool offlineSignalSync = settingsStore.ftxOfflineSync() && mode == FtxMode::FT8 && engine == FtxEngine::Original;
-    const bool entered = enterFtxDecoderSession(mode, offlineSignalSync, engine);
+  if (preset.decoder == DecoderKind::FT8) {
+    const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
+      engine == FtxEngine::Original;
+    const bool commitPreview = ftxPresetSnapshotValid && ftxPresetPreviewActive;
+    const FtxStartRequestResult result = requestFtxDecoderSession(
+      FtxMode::FT8, offlineSignalSync, engine, static_cast<int16_t>(presetIndex),
+      commitPreview, true);
+    if (result == FtxStartRequestResult::Failed) {
+      lastDecoderPreviewSelection = -1;
+      BootDiagnostics::printf("[DECODER] preset=%s kind=FT8 start failed",
+        preset.label);
+      return false;
+    }
+    if (result == FtxStartRequestResult::Pending) {
+      lastDecoderPreviewSelection = -1;
+      if (!menuOpen) {
+        menuOpen = true;
+        menuPage = 47;
+        menuSelection = engine == FtxEngine::Experimental ? 5 : 4;
+      }
+      return true;
+    }
+    BootDiagnostics::printf("[DECODER] preset=%s kind=FT8 active wifiOff=%u utc=%u",
+      preset.label, wifi.isOff(), systemClock.synchronized());
+    return true;
+  }
+  if (preset.decoder == DecoderKind::FT4) {
+    const bool entered = enterFtxDecoderSession(
+      FtxMode::FT4, false, FtxEngine::Original);
     if (!entered) {
       lastDecoderPreviewSelection = -1;
-      BootDiagnostics::printf("[DECODER] preset=%s kind=%s start failed; state rolled back",
-        preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8");
+      BootDiagnostics::printf("[DECODER] preset=%s kind=FT4 start failed; state rolled back",
+        preset.label);
       return false;
     }
     menuOpen = true; menuPage = 41; menuSelection = 0;
@@ -579,8 +724,8 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     ftxUiState.autoScroll = true;
     resetFtxUiHistory();
     lastDecoderPreviewSelection = -1;
-    BootDiagnostics::printf("[DECODER] preset=%s kind=%s active wifiOff=%u utc=%u",
-      preset.label, mode == FtxMode::FT4 ? "FT4" : "FT8", wifi.isOff(), systemClock.synchronized());
+    BootDiagnostics::printf("[DECODER] preset=%s kind=FT4 active wifiOff=%u utc=%u",
+      preset.label, wifi.isOff(), systemClock.synchronized());
     return true;
   }
   closeMenuToRadio("listen-only decoder frequency selected");
@@ -836,6 +981,7 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] weatherService.update done");
   systemClock.update(wifi.connected());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] systemClock.update done");
+  updatePendingFtxStart();
   struct tm utcNow{};
   const bool utcValid = systemClock.getUtc(utcNow);
   eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, radio.snapshot().frequencyKHz);
@@ -1109,9 +1255,11 @@ void loop() {
               ftxUiState.offlineSync = nextOfflineSync;
               if (ftxDecoder.active() && ftxDecoder.mode() == FtxMode::FT8 &&
                   ftxDecoder.engine() == FtxEngine::Original) {
-                const bool entered = enterFtxDecoderSession(
-                  FtxMode::FT8, nextOfflineSync, FtxEngine::Original);
-                if (entered) { ftxUiState.autoScroll = true; resetFtxUiHistory(); }
+                const FtxStartRequestResult result = requestFtxDecoderSession(
+                  FtxMode::FT8, nextOfflineSync, FtxEngine::Original,
+                  -1, false, false);
+                if (result == FtxStartRequestResult::Failed)
+                  BootDiagnostics::write("[FTX] Offline-Sync change could not restart the decoder");
               }
             }
           } else if (action == 4) {
@@ -1136,9 +1284,8 @@ void loop() {
             menuPage = 41;
             menuSelection = ftxUiState.viewSelection;
           } else if (action == 11) {
-            ftxDecoder.exit();
-            ftxLog.stop();
-            restoreWifiAfterDecoder();
+            cancelPendingFtxStart("FTX exit");
+            stopFtxDecoderSession();
             menuPage = 0;
             menuSelection = 20;
           }
@@ -1148,7 +1295,7 @@ void loop() {
             FtxEngine engine = ftxDecoder.active() ? ftxDecoder.engine() : FtxEngine::Original;
             if (ftxUiState.presetDecoder) engine = FtxEngine::Original;
             if (startDecoderPreset(presetIndex, engine)) {
-              commitFtxPresetPreview();
+              if (!pendingFtxStart.active) commitFtxPresetPreview();
             } else {
               cancelFtxPresetPreview();
               BootDiagnostics::printf("[FTX] preset start failed index=%u", static_cast<unsigned>(presetIndex));
@@ -1171,14 +1318,22 @@ void loop() {
           const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
           const FtxEngine selectedEngine = selected == 1
             ? FtxEngine::Experimental : FtxEngine::Original;
-          const bool offlineSignalSync = settingsStore.ftxOfflineSync() && selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
-          const bool entered = enterFtxDecoderSession(
-            selectedMode, offlineSignalSync, selectedEngine);
-          if (entered) { menuPage = 41; menuSelection = 0; ftxUiState.viewSelection = 0; ftxUiState.autoScroll = true; resetFtxUiHistory(); }
+          const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
+            selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
+          FtxStartRequestResult result = FtxStartRequestResult::Failed;
+          if (selectedMode == FtxMode::FT8) {
+            result = requestFtxDecoderSession(
+              selectedMode, offlineSignalSync, selectedEngine, -1, false, true);
+          } else if (enterFtxDecoderSession(
+                       selectedMode, offlineSignalSync, selectedEngine)) {
+            activateFtxDecoderUi(true);
+            result = FtxStartRequestResult::Started;
+          }
           Serial.printf("[FTX] %s engine=%s %s (Wi-Fi off=%d, UTC sync=%d)\\n",
             selectedMode == FtxMode::FT4 ? "FT4" : "FT8",
             selectedEngine == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL",
-            entered ? "active" : "not started",
+            result == FtxStartRequestResult::Started ? "active" :
+              (result == FtxStartRequestResult::Pending ? "waiting for NTP" : "not started"),
             wifi.isOff(), systemClock.synchronized());
         } else if (menuPage == 21) {
           cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage = 0; menuSelection = 23;
@@ -1284,18 +1439,12 @@ void loop() {
               ? FtxEngine::Original : FtxEngine::Experimental;
             const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
               selectedEngine == FtxEngine::Original;
-            const bool entered = enterFtxDecoderSession(
-              FtxMode::FT8, offlineSignalSync, selectedEngine);
-            if (entered) {
-              menuPage = 41;
-              menuSelection = 0;
-              ftxUiState.viewSelection = 0;
-              ftxUiState.autoScroll = true;
-              resetFtxUiHistory();
-            }
+            const FtxStartRequestResult result = requestFtxDecoderSession(
+              FtxMode::FT8, offlineSignalSync, selectedEngine, -1, false, true);
             BootDiagnostics::printf("[FTX] direct programme launch engine=%s result=%s",
               selectedEngine == FtxEngine::Original ? "ORIGINAL" : "EMBERWAVE",
-              entered ? "active" : "failed");
+              result == FtxStartRequestResult::Started ? "active" :
+                (result == FtxStartRequestResult::Pending ? "waiting for NTP" : "failed"));
           } else Serial.printf("[MENU] DECODER entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 48) {
           if (menuSelection == 3) { menuPage = 46; menuSelection = 1; }
@@ -1628,6 +1777,8 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if (pendingFtxStart.active)
+          cancelPendingFtxStart("encoder long press");
         if (quickMenuActive) {
           quickMenuClose();
         } else if (bfoAdjustmentActive) {
@@ -1724,6 +1875,13 @@ void loop() {
       Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
         static_cast<long>(settledDelta), radio.snapshot().frequencyKHz / 1000.0f);
     }
+  }
+  if (menuOpen && menuPage == 43 && pendingFtxStart.active &&
+      pendingFtxStart.commitPresetPreview) {
+    const uint8_t selectedPendingPreset = ftxPresetIndexAt(
+      ftxUiState.presetDecoder, ftxUiState.presetSelection);
+    if (selectedPendingPreset != pendingFtxStart.presetIndex)
+      cancelPendingFtxStart("preset selection changed");
   }
   if (menuOpen && menuPage == 43 && ftxUiState.presetPreviewPending &&
       millis() - ftxPresetPreviewChangedAtMs >= kEncoderTuneSettleMs) {
