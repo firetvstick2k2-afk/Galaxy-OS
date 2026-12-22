@@ -980,7 +980,8 @@ void setup() {
     const bool agcAuto = settingsStore.agcAutomatic(true);
     const uint8_t agcIndex = settingsStore.agcGainIndex(20);
     const uint8_t softMuteDb = settingsStore.softMuteAttenuationDb(8);
-    const uint8_t avcGain = settingsStore.avcGain(90);
+    // AVC remains available in the radio layer but is intentionally disabled in the UI for now.
+    // const uint8_t avcGain = settingsStore.avcGain(90);
     const uint8_t attIndex = settingsStore.attenuationIndex(0);
     const uint8_t squelch = settingsStore.squelchThreshold(0);
     const bool squelchSnr = settingsStore.squelchUsesSnr(false);
@@ -991,7 +992,7 @@ void setup() {
     if (agcAuto) radio.setAgcAutomatic(true);
     else radio.setAgcManualGain(agcIndex);
     radio.setSoftMuteAttenuation(softMuteDb);
-    radio.setAvcGain(avcGain); // Remembered in FM, applied automatically in AM/SSB.
+    // radio.setAvcGain(avcGain); // Temporarily disabled; retain for possible future reactivation.
     radio.setAttenuationIndex(attIndex);
     radio.setSquelch(squelch, squelchSnr);
     radio.setFmRegion(fmRegion);
@@ -1555,8 +1556,7 @@ void loop() {
                 menuSelection = currentModulation == RadioModulation::USB ? 2 :
                   (currentModulation == RadioModulation::LSB ? 3 : 1);
               } else if (menuPage == 11 && selectedMainItem == 12) menuSelection = 1;
-              else if (menuPage == 11 && selectedMainItem == 13) menuSelection = 10;
-              else if (menuPage == 11 && selectedMainItem == 14) menuSelection = 6;
+              else if (menuPage == 11 && selectedMainItem == 13) menuSelection = 6;
               else menuSelection = 0;
               Serial.printf("[MENU] opened selection page %u\n", static_cast<unsigned>(menuPage));
             }
