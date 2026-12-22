@@ -757,3 +757,40 @@ Der Nutzer hat den bereits in einer früheren Sitzung untersuchten Ablauf ausdr�
 6. [ ] Erst nach abgeschlossener Inventur entscheiden, ob weitere Codeänderungen erforderlich sind.
 
 **Weiterhin unverändert:** ATS Mini Dev wird nicht bearbeitet. Galaxy OS wird in diesem Arbeitspaket ebenfalls nicht verändert. Keine Builds, Actions, Flash-Vorgänge oder Hardwaretests durch den Assistenten.
+
+
+## Fortsetzung 22.12.2026 – START-03 WLAN-Aufrufstellen abgeschlossen
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Account/Owner:** `firetvstick2k2-afk`  
+**HEAD vor diesem Handoff-Update:** `0b7a40a0910071d74185097a622d2bdac931cbad`
+
+### Erledigt
+
+- [x] Alle `wifi.ensureStarted()`-Aufrufstellen in `firmware/galaxy-os/galaxy-os.ino` vollständig klassifiziert.
+- [x] WLAN-Grundverhalten in `WifiClient::begin()` / `ensureStarted()` / `update()` geprüft.
+- [x] Weather-Workerstart und UI-Lease gegen `NetworkWorkerCoordinator` und `WeatherService` gegengeprüft.
+- [x] Gegenprüfung: WeatherService, StationLogo, ClockService und EiBi-Polling aktivieren WLAN im geprüften Ablauf nicht selbstständig.
+- [x] Detaillierte Befunde, Quell-SHAs und offene Designfragen in `docs/BACKGROUND_TASK_AUDIT.md`, Abschnitt 30, dokumentiert.
+
+### Zentrale Erkenntnis
+
+Der Weather-Worker ist bereits an die sichtbare Wetteransicht und verfügbare Datenverbindung gebunden. Es wurde kein spontaner WLAN-Start durch WeatherService oder StationLogo gefunden. Die verbliebenen Fragen liegen an expliziten Startstellen: FT8/NTP bei WLAN-Modus OFF (möglicher AP_CONNECT-Fallback), EiBi-Download (WLAN bleibt nach Abschluss/Timeout aktiv) und Öffnen der WLAN-Einstellungsseiten bei gespeichertem OFF-Modus.
+
+### Offen – vor Codeänderungen entscheiden
+
+- [ ] Prüfen, ob FT8 bei OFF wirklich AP_CONNECT/Webserver statt eines begrenzten SYNC_ONLY-Verhaltens starten soll. Decoder-/FTX-Code bleibt eingefroren.
+- [ ] Entscheiden, ob EiBi-WLAN nach dem Download resident bleiben soll oder einen klaren Demand-/Lease-Abschluss benötigt.
+- [ ] Entscheiden, ob reine WLAN-Einstellungsansichten bei OFF den AP/Webserver starten müssen.
+- [ ] Verhalten von Weather im Modus SYNC_ONLY ausdrücklich festlegen.
+- [ ] Danach erst ein zusammenhängendes, risikoarmes Implementierungspaket definieren.
+
+### Nächste Arbeit
+
+1. ATS Mini Dev Netzwerk-/NTP-/Webserver-Start- und Stop-Übergänge sowie Callbacks weiter read-only inventarisieren.
+2. Galaxy globale/statische Konstruktoren und Setup-Fehlerpfade erfassen.
+3. Vollständige erste Loop-Reihenfolge als Abhängigkeits-/Zeitdiagramm dokumentieren.
+4. Erst nach Abschluss dieser statischen Prüfung konkrete Firmwareänderungen festlegen.
+
+**Verifikationsgrenze:** Nur statische Quellcodeprüfung und Dokumentation. Keine Firmwarequelle geändert; keine Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet. ATS Mini Dev blieb unangetastet.
