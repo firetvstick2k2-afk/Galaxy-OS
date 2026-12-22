@@ -74,7 +74,7 @@ bool resolveDistance(const AmberwaveFtxPresentation::Message&m,double qlat,doubl
 
 template <typename Canvas> void drawFitText(Canvas& canvas,const char* text,int x,int y,int maxWidth){
   char fit[FTX_MAX_MESSAGE_LENGTH+1];strncpy(fit,text,sizeof(fit)-1);fit[sizeof(fit)-1]=0;
-  while(fit[0]&&canvas.textWidth(fit,(&lgfx::fonts::Font2))>maxWidth)fit[strlen(fit)-1]=0;
+  while(fit[0]&&canvas.textWidth(fit,(&lgfx::fonts::Font0))>maxWidth)fit[strlen(fit)-1]=0;
   canvas.setTextDatum(TL_DATUM);canvas.setFont(&lgfx::fonts::Font0);canvas.setTextColor(kText,kBg);canvas.drawString(fit,x,y);
 }
 template <typename Canvas> void drawSplit(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
@@ -84,7 +84,7 @@ template <typename Canvas> void drawSplit(Canvas& canvas,const AmberwaveFtxPrese
     const auto&m=s.messages[s.messageCount-n+i];int yy=y+static_cast<int>(i)*rh;
     char km[16]={};
     if(have)resolveDistance(m,qlat,qlon,km,sizeof(km));
-    int kmWidth=km[0]?canvas.textWidth(km,(&lgfx::fonts::Font2))+2:0;
+    int kmWidth=km[0]?canvas.textWidth(km,(&lgfx::fonts::Font0))+2:0;
     drawFitText(canvas,m.text,x,yy,w-kmWidth-5);
     if(km[0]){canvas.setTextDatum(TR_DATUM);canvas.setFont(&lgfx::fonts::Font0);canvas.setTextColor(kCyan,kBg);canvas.drawString(km,x+w,yy);}
   }
