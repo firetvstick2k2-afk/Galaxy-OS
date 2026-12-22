@@ -834,4 +834,4 @@ Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert
 
 **Paket START-03:** Alle Galaxy-`ensureStarted()`-Aufrufstellen klassifizieren und den ATS-Netzwerkstart-/Stop-Aufrufpfaden gegenüberstellen. Danach globale Konstruktoren, Setup-Fehlerpfade und die erste vollständige Loop-Reihenfolge erfassen.
 
-**Abgrenzung:** Statische Quellprüfung und Dokumentation בלבד. Keine Firmwarequelle geändert; kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
+**Abgrenzung:** Ausschließlich statische Quellprüfung und Dokumentation. Keine Firmwarequelle geändert; kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
