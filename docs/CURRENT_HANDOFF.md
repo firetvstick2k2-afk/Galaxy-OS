@@ -806,3 +806,35 @@ Ziel ist eine kontrollierte Startkoordination statt unkontrollierter Parallelsta
 **Wichtige Grenze:** Ein Scheduler kann Startspitzen und Speicherdruck reduzieren, aber keinen echten Deadlock, eine blockierende Bibliothek, einen Task-Watchdog-Fehler oder Brownout automatisch heilen. Diese Fehlerursachen müssen weiterhin separat diagnostiziert werden.
 
 **Stand:** Anforderungen und erste Quellcodebefunde dokumentiert. Keine Scheduler-Implementierung, keine Änderung an Decoder-/Audio-Timingpfaden und kein Build/Actions-Run in diesem Schritt.
+
+
+## ATS Mini Dev – Stabilitäts-/Architekturvergleich (22.12.2026)
+
+Referenz: `firetvstick2k2-afk/ats-mini-dev`, Branch `development` (nur lesend geprüft). Geprüfte Quellstände: `ats-mini/ats-mini.ino` Blob `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`; `ats-mini/sketch.yaml` Blob `36ff02e8ff01b07ac52f90b1873ea266eefd0ed1`; `README.md` Blob `db690af4b447a38e50462a9b3165f6fe10ae104b`.
+
+### Bestätigte Beobachtungen aus ATS Mini Dev
+
+- [x] Der geprüfte Hauptsketch ist stark loop-zentriert: Initialisierung in `setup()`, danach periodische/inkrementelle Arbeit im zentralen `loop()`.
+- [x] Im geprüften `ats-mini.ino` wurden keine Aufrufe von `xTaskCreate`, `xTaskCreatePinnedToCore` oder eigene FreeRTOS-Task-Handles gefunden. Das ist ein Befund für diesen geprüften Sketch, keine Aussage über intern von Framework/Bibliotheken erzeugte Tasks.
+- [x] Wetter- und Band-Opening-Services werden nur aktualisiert, wenn die jeweilige Ansicht aktiv ist (`currentCmd == CMD_WEATHER` bzw. `CMD_BAND_OPENING`).
+- [x] NTP wird im Hauptloop zeitgesteuert geprüft (Intervallkonstante `NTP_CHECK_TIME = 60000`), statt im gezeigten Hauptsketch einen eigenen sichtbaren Worker-Task zu starten.
+- [x] Der Sketch prüft beim Start explizit PSRAM-Verfügbarkeit und `memoriesInit()`; bei fehlender PSRAM wird ein sichtbarer Fehler angezeigt und der Start angehalten.
+- [x] Die Firmware verwendet PSRAM gezielt für den großen Display-Sprite (`spr.setPsram(true)`) und validiert die PSRAM-/Memory-Initialisierung.
+- [x] Buildprofile definieren ESP32-S3 mit PSRAM (OSPI/QSPI) und CPU 80 MHz.
+
+### Bedeutung für Galaxy OS
+
+Die bisherige Evidenz deutet auf einen wichtigen Architekturunterschied: ATS Mini Dev erledigt viele periodische und UI-gebundene Arbeiten kooperativ im Hauptloop und startet im geprüften Sketch nicht sichtbar zahlreiche eigene Hintergrundtasks. Galaxy OS besitzt dagegen mehrere getrennte Services/Worker, darunter im Fehlerlog den WeatherWorker. Mehr parallele Taskstarts können den Druck auf Stack, internen SRAM, Heap und Scheduler erhöhen.
+
+Das beweist noch nicht, dass die Task-Anzahl allein die Reset-Ursache ist. Auch blockierende Netzwerk-/HTTP-Aufrufe, Task-Stackgrößen, PSRAM-Zugriffe, Heap-Fragmentierung, Bibliothekstasks und Race Conditions müssen verglichen werden.
+
+### Nächste Vergleichsschritte
+
+- [ ] Vollständige Task-/Worker-Inventur in Galaxy OS erstellen: Taskname, Erzeugungsstelle, Core, Priorität, Stackgröße, Lebensdauer, Startbedingung, Blockierstellen und Watchdog-Verhalten.
+- [ ] ATS Mini Dev systematisch auf alle relevanten Module und Bibliotheken erweitern; nach Task-Erzeugung, Async-Callbacks, Timer, Netzwerkservern und dynamischen Allokationen suchen.
+- [ ] Kritische Funktionen paarweise vergleichen: WLAN/NTP, Wetter, EiBi, Webserver/TCP, Display-Sprites, Decoder-/FFT-Puffer, PSRAM und Speicherinitialisierung.
+- [ ] Unterschiede bei PSRAM-Heap, internem Heap, größtem freien Block, Task-Stacks und Task-Watchdog dokumentieren.
+- [ ] Entscheiden, welche Galaxy-OS-Funktionen besser als kooperative, inkrementelle Loop-Services laufen können und welche zwingend eigene Tasks benötigen.
+- [ ] Erst nach dem Vergleich Architekturänderung festlegen; keinen pauschalen Umbau in einen Scheduler vornehmen, bevor die tatsächlichen Ursachen und Abhängigkeiten bekannt sind.
+
+**Wichtig:** ATS Mini Dev ist Referenz und bleibt unverändert. Kein Build, keine Actions und kein Hardwaretest wurden durch diese Analyse gestartet.
