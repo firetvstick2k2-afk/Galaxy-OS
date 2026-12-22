@@ -296,3 +296,32 @@ Die vorherigen Abschnitte 7, 9 und 15 beschrieben die News-/Weather-Worker als v
 - [ ] Watchdog und Brownout als separate Fehlerklassen behandeln; Warteschlange nicht als garantierte Fehlerbehebung darstellen.
 
 **Quellcode-Stand:** MemoryManager erfasst bereits freien/größten Speicherblock, Fragmentierungsindikatoren, Allokationsfehler, Modulstatistiken und Stack-High-Water des aufrufenden Tasks. Er ist derzeit ein Diagnose-/Tracking-System, kein Scheduler und keine automatische Speicherreservierungs- oder Task-Startverwaltung.
+
+
+## 18. ATS Mini Dev Vergleich – erste Quellcodebefunde (22.12.2026)
+
+Referenzrepo `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, read-only. Geprüfte Dateien: `ats-mini/ats-mini.ino`, `ats-mini/sketch.yaml`, `ats-mini/EibiTime.h`, `ats-mini/PageConfig.h`, `ats-mini/PageMemory.h`, `README.md`.
+
+| Prüfpunkt | ATS Mini Dev – Befund | Status |
+|---|---|---|
+| Hauptarchitektur | setup()/loop()-zentriert; periodische Arbeit im zentralen Loop | [x] |
+| Eigene FreeRTOS-Tasks | Im geprüften Hauptsketch keine expliziten xTaskCreate-/xTaskCreatePinnedToCore-Aufrufe gefunden | [x] |
+| Wetter/Band Opening | Service-Update nur bei aktiver jeweiliger Ansicht | [x] |
+| NTP | Zeitgesteuerter Aufruf aus Hauptloop, 60-s-Prüfintervall | [x] |
+| PSRAM | Bootprüfung; Display-Sprite explizit in PSRAM; Fehler bei fehlender PSRAM | [x] |
+| Task-/Bibliotheksdetails | Intern erzeugte Tasks und alle Bibliotheks-Callbacks noch nicht vollständig untersucht | [ ] |
+| Heap-/Stack-Metriken | Direkter Vergleich mit Galaxy-MemoryManager noch offen | [ ] |
+
+### Erste Arbeitshypothese
+
+ATS Mini Dev könnte einen Teil seiner Stabilität dadurch erreichen, dass mehr Arbeit kooperativ und inkrementell im Hauptloop erledigt wird, statt mehrere eigene Worker parallel zu starten. Diese Hypothese ist plausibel, aber noch nicht bewiesen. Die eigentliche Ursache kann zusätzlich oder stattdessen in Stackgrößen, blockierenden Calls, Heap-Fragmentierung, PSRAM-Verwendung oder Nebenläufigkeitsfehlern liegen.
+
+### Konkrete nächste Prüfschritte
+
+- [ ] Galaxy OS Task-Inventur inkl. xTaskCreate*, Task-Stack, Core, Priorität und Lebensdauer.
+- [ ] ATS Mini Dev Suche über den gesamten relevanten Quellbaum und eingebundene Bibliotheken nach Tasks, Timern, Async-Callbacks und Allokationen.
+- [ ] Wetter/News/EiBi/NTP/WLAN/TCP/Webserver sowie Decoder-/FFT-Puffer paarweise gegenüberstellen.
+- [ ] Prüfen, ob einzelne Galaxy Worker in nicht-blockierende Loop-Services umgebaut werden können.
+- [ ] Erst danach Dienstekoordination bzw. gezielte Task-Reduktion entwerfen.
+
+**Abgrenzung:** MemoryManager in Galaxy OS ist derzeit Diagnose/Tracking und kein Ressourcen-Scheduler. ATS-Vergleich ist rein lesend; Referenzrepo nicht verändert. Kein Build/Actions-/Hardwaretest ausgeführt.
