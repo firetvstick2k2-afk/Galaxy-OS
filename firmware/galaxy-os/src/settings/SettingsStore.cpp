@@ -209,12 +209,12 @@ bool SettingsStore::saveCpuProfile(uint8_t profile) {
          preferences_.putUChar(kCpuProfileKey, profile) == sizeof(uint8_t);
 }
 
-bool SettingsStore::bootLogEnabled(bool fallback) {
-  return ready_ ? preferences_.getBool(kBootLogEnabledKey, fallback) : fallback;
+bool SettingsStore::usbLoggingEnabled(bool fallback) {
+  return ready_ ? preferences_.getBool(kUsbLoggingEnabledKey, fallback) : fallback;
 }
 
-bool SettingsStore::saveBootLogEnabled(bool enabled) {
-  return ready_ && preferences_.putBool(kBootLogEnabledKey, enabled) == sizeof(bool);
+bool SettingsStore::saveUsbLoggingEnabled(bool enabled) {
+  return ready_ && preferences_.putBool(kUsbLoggingEnabledKey, enabled) == sizeof(bool);
 }
 
 
