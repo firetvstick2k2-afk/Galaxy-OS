@@ -28,4 +28,6 @@ private:
   bool pendingLogoRemoteAllowed_ = false;
   uint32_t lastWeatherStartAttemptMs_ = 0;
   uint32_t lastLogoStartAttemptMs_ = 0;
+  uint32_t lastLogoRequestMs_ = 0;
+  char lastLogoRequestKey_[40] = {};
 };
