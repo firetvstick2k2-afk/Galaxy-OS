@@ -115,7 +115,6 @@ static const MenuEntryDefinition kUiLayoutsMenuEntries[] = {
 static const MenuEntryDefinition kUiLayoutsFmEntries[] = {
   {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmDabStyle, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DAB STYLE"},
   {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmTefVersion, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "TEF6686 - FM VERSION"},
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmNewsfeed, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "TEF6686 - NEWSFEED"},
   {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmDecoder, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DECODER"},
   {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmLiveFft, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "LIVE FFT WATERFALL"},
   {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::UiLayouts, ViewKind::SpecialFlow, "ZURÜCK"}
