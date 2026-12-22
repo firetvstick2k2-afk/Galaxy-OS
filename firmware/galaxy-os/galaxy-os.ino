@@ -291,7 +291,7 @@ void quickMenuSelect() {
 void suspendWifiForDecoder() {
   if (!wifiPausedForDecoder && !wifi.isOff()) {
     wifiPausedForDecoder = true;
-    wifi.suspend();
+    wifi.suspendAndWait();
   }
 }
 void restoreWifiAfterDecoder() {
