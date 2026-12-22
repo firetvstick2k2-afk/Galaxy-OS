@@ -220,3 +220,41 @@ Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
 - [ ] Logs auf Watchdog-/Panic-/Reset-Hinweise prüfen.
 
 Weiterhin offen bleiben reale Stack-High-Water-Messungen, Netzwerk-Stop-Latenzen, Suspend/Resume und die Laufzeit-Taskliste. Erst nach Auswertung des Baseline-Logs wird die nächste Teststufe festgelegt.
+
+
+
+## 16. Korrektur: WLAN-Verbindung darf optionale Datenworker nicht starten (22.12.2026)
+
+Die vorherigen Abschnitte 7, 9 und 15 beschrieben die News-/Weather-Worker als verbindungs- und konfigurationsabhängig. Das war unvollständig: Die Kombination aus WLAN-Verbindung und gespeicherter Konfiguration reichte in `WifiClient::update()` tatsächlich zum automatischen Worker-Start. Das Gerätelog bestätigte dies unmittelbar nach der WLAN-Verbindung.
+
+### Geänderte Policy und Codepfade
+
+- [x] News-/Weather-Worker starten nicht mehr allein aufgrund `WL_CONNECTED`, Datenfreigabe und gespeicherter Konfiguration.
+- [x] `WifiClient::requestNews()` und `requestWeather()` bilden explizite Startanforderungen.
+- [x] News-Anforderung erfolgt bei bewusster Auswahl des FM-Newsfeed-Layouts.
+- [x] Wetter-Anforderung erfolgt beim bewussten Öffnen des Wetterberichts bzw. beim ausdrücklichen Speichern der Wetterkonfiguration.
+- [x] Bei Verbindungsverlust werden aktive Worker kooperativ gestoppt. Bei Reconnect dürfen nur zuvor ausdrücklich angeforderte Dienste wieder anlaufen.
+- [x] Der gespeicherte Newsfeed-Layoutwert allein aktiviert WLAN nicht mehr automatisch beim ersten Loop nach Boot.
+- [ ] Nutzer-Compile und Gerätetest stehen aus. Keine Build-/Actions-Ausführung durch den Assistenten.
+
+### Weitere Netzwerkreaktionen, die keine News-/Weather-Worker sind
+
+| Funktion | Verhalten im geprüften Quellcode | Bewertung / nächste Prüfung |
+|---|---|---|
+| SNTP / ClockService | `systemClock.update(wifi.connected())` startet SNTP automatisch bei bestehender WLAN-Verbindung. | [ ] Nutzerentscheidung/Policy klären; Zeitabhängigkeiten vor Änderung prüfen. |
+| StationLogo | Aktives FM-Logo-Layout kann bei fehlendem lokalen Logo `wifi.ensureStarted()` auslösen. | [ ] Prüfen, ob Online-Logoabruf explizit freigegeben werden muss. |
+| EiBi-Download | `beginDownload(true)` wird über die Nutzeraktion im Settings-Menü angefordert; bei fehlender Verbindung wird die Anforderung befristet vorgemerkt. | [x] Kein automatischer Download nur durch WLAN-Verbindung gefunden. |
+| EiBi-Schedule-Lookup | `EiBiService::update()` prüft lokal gespeicherte Einträge anhand UTC-Zeit und Frequenz. | [x] Kein Netzwerkabruf; nicht mit Download verwechseln. |
+| TCP-Remote | `TcpRemoteService::update()` öffnet den Listener nur bei Netzwerkverfügbarkeit und aktivierter Einstellung. | [x] Konfigurationsgesteuerter Netzwerkdienst; kein eigener App-Worker. |
+| Webserver / mDNS | Werden durch `ensureStarted()` und WLAN-Modus aktiviert. | [x] Teil des explizit gestarteten WLAN-/Setup-Modus; nicht durch bloße Verbindung zusätzlich gestartet. |
+| WLAN-Scan / Reconnect | Bestandteil der WLAN-Verbindungsverwaltung. | [x] Notwendige Verbindungspflege; kein optionaler Inhaltsdienst. |
+
+### Verifikation nach Nutzer-Build
+
+- [ ] WLAN verbinden, 60 Sekunden im Radio-Hauptbildschirm warten: keine `[NEWS] begin entered`- oder `[WEATHER] begin entered`-Meldung.
+- [ ] Wetterbericht öffnen: WeatherWorker darf starten.
+- [ ] Newsfeed-Layout ausdrücklich auswählen: NewsFeed darf starten.
+- [ ] Reconnect testen: nur explizit angeforderte Dienste dürfen fortgesetzt werden.
+- [ ] Watchdog-/Brownout-Verhalten anhand vollständigem seriellen Log separat prüfen.
+
+**Hinweis:** Die neue Start-Gating-Logik belegt keine Behebung des zuvor beobachteten WeatherWorker-Watchdogs. Sie verhindert zunächst den ungefragten Start und macht den nächsten Gerätetest reproduzierbar.
