@@ -1,11 +1,11 @@
 # Aktuelle Übergabe – Mini_OS Memorymanagement & Startup-Audit
 
-**Stand:** 21.12.2026  
+**Stand:** 22.12.2026 (aktualisiert nach Run #168)  
 **Repository:** https://github.com/firetvstick2k2-afk/Galaxy-OS  
 **Arbeitsbranch:** `dev/first-build-preparation`  
-**Letzter GALAXY-OS-Code-Commit:** `6d8dee77842a3cdb610650b395058363857ca080`  
-**Commit:** `feat(boot): add non-blocking GALAXY OS start gate`  
-**Letzter Dokumentations-Commit:** `e0d448875ed2ddd554ca055324d16d059948e03d`
+**Letzter GALAXY-OS-Code-Commit:** `963bb9d51d5719221d7dbe6b201affc7742bba47`  
+**Commit:** `fix(ftx-ui): enlarge decoder action menu typography`  
+**Letzter Dokumentations-Commit vor dieser Aktualisierung:** `33de9944cf7c331a4216b3277ceec14b663e8cc1`
 
 > Dieses Dokument ist die aktuelle Einstiegshilfe für einen neuen Chat. Bei Abweichungen zwischen älteren Übergaben und diesem Dokument gilt der neuere, durch GitHub verifizierte Stand. Vor jeder weiteren Änderung Branch, HEAD, Dateiinhalt und Blob-SHA erneut abrufen.
 
@@ -474,3 +474,97 @@ Commits:
 - [ ] Hardwareprüfung: FT8-FFT-Action-Menü und Frequenz-Untermenüs gegen ATS Mini Dev vergleichen; bei Überbreite/Zeilenkollision Font oder Spaltenbreite feinjustieren.
 
 Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47` – fix(ftx-ui): enlarge decoder action menu typography.
+
+
+---
+
+# AKTUELLE ÜBERGABE – FT8 / FT8-FFT Decoder-UI (22.12.2026)
+
+> **Diese Sektion ist der maßgebliche aktuelle Einstiegspunkt.** Ältere Abschnitte dieses Dokuments enthalten historische Projektphasen und teils überholte Statusangaben. Für den nächsten Arbeitsschritt gilt ausschließlich der hier zusammengefasste Stand plus der jeweils erneut von GitHub gelesene Quellcode.
+
+## Repository-Stand
+
+- Repository: https://github.com/firetvstick2k2-afk/Galaxy-OS
+- Arbeitsbranch: `dev/first-build-preparation`
+- Verifizierter Branch-HEAD vor dieser Übergabe: `33de9944cf7c331a4216b3277ceec14b663e8cc1`
+- Letzter Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47`
+- Letzter Commit vor dieser Übergabe: `33de9944cf7c331a4216b3277ceec14b663e8cc1` (Dokumentation zum Decoder-Menüfont)
+- `main` wurde nicht verändert.
+- ATS-Referenz `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, bleibt ausschließlich lesend.
+- GitHub Actions wurden von uns nicht manuell gestartet.
+
+## Build-/Run-Status
+
+- [x] **Run #168** erfolgreich: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50938641644
+- [x] Branch im Run: `dev/first-build-preparation`
+- [x] Getesteter Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47`
+- [x] Job `Compile-only / esp32s3-ospi`: `completed / success`
+- [x] Compile-Schritt, App-Slot-Limitprüfung und Firmware-Binary-Vorbereitung erfolgreich.
+- [x] Run #167 ebenfalls erfolgreich: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50932964210
+- [ ] Hardwaretest durch den Nutzer steht noch aus.
+
+**Einordnung:** Run #168 bestätigt die Kompilierbarkeit des Code-Commits. Er bestätigt weder die Darstellung auf dem ATS-Mini-Display noch das reale Verhalten der Decoder.
+
+## Zuletzt erledigt
+
+- [x] FT8-Decoder-Menüeinträge auf die gewünschte Bezeichnung gebracht: `FT8 ORIGINAL` und `FT8-FFT DEKODER`.
+- [x] Startdiagnostik für blockierte oder fehlgeschlagene Decoderstarts ergänzt. Relevante Logmarker: `[FTX][START_BLOCKED]` und `[FTX][START_FAIL]`.
+- [x] Decoder-Aktionsmenü in `firmware/ats-mini-os/src/digital/ftx/DecoderMenuUi.h` angepasst: Menüeinträge und Werte verwenden nun FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben bewusst kompakter.
+- [x] Dokumentationsstand und Run #168 geprüft.
+- [x] Nutzer hat bereits gemeldet, dass der Decoder-Log grundsätzlich Stationen dekodiert (u. a. DEC-Anzeige, SNR und Callsigns). Der Decoderkern ist daher nicht Gegenstand der nächsten UI-Korrekturen.
+
+## Offene Decoder-UI-Korrekturen – Reihenfolge für den nächsten Chat
+
+### 1. FT8-FFT-Ansicht korrekt aufrufen und eigene Darstellung erhalten
+- [ ] Startpfad von `FT8 ORIGINAL` und `FT8-FFT DEKODER` erneut vollständig nachverfolgen.
+- [ ] Sicherstellen, dass FT8-FFT unmittelbar seine eigene AmberWave/FFT-Ansicht verwendet und nicht versehentlich den gemeinsamen Original-Decoder-Renderer.
+- [ ] Die eigenständige Drei-Seiten-Struktur der FT8-FFT-Ansicht erhalten.
+- [ ] Keine zusätzliche Engine-Auswahlseite zwischen Menüeintrag und Decoderstart einführen.
+
+### 2. FT8-FFT-Wasserfall-Farben
+- [ ] Dunkles, sattes Originalblau für den Hintergrund bzw. die niedrigen und mittleren Intensitätsstufen wiederherstellen.
+- [ ] Rote Signalspuren ausdrücklich erhalten; sie sollen sich klar vom blauen Hintergrund abheben.
+- [ ] Nur die Farbzuordnung/Farbkurve anpassen.
+- [ ] FFT-Berechnung, Signalzuordnung, Scrollrichtung und den bewährten Historienaufbau nicht verändern. Neue Samples erscheinen unten und wandern nach oben.
+
+### 3. LOG-/Länderseite
+- [ ] Header `LAND` vollständig und sauber über der Länder-/Flaggenspalte platzieren.
+- [ ] Spaltenkoordinaten gemeinsam prüfen; die bisherige Position kollidierte optisch mit dem Frequenzbereich (auf dem Foto war nur ein Teil des Wortes sichtbar).
+- [ ] Frequenzspalte, Flaggen und Ländertexte dürfen sich nicht überlagern.
+
+### 4. Action-Menüs und Untermenüs im ATS-Vergleich
+- [ ] Alle FT8-Action-Menüs und Frequenz-/Decoder-Untermenüs direkt mit ATS Mini Dev vergleichen.
+- [ ] Schriftgröße, Zeilenabstand, Auswahlrahmen, Kopfzeile, Status-/Zählerdarstellung, Footer und Scrollfenster prüfen.
+- [ ] Der bereits vergrößerte Menüfont aus Run #168 ist Ausgangspunkt; nicht blind erneut vergrößern.
+- [ ] Galaxy OS hat derzeit mehr Action-Einträge als die ATS-Referenz. Keine Funktionen entfernen, nur um die gleiche Anzahl zu erreichen. Stattdessen lesbare, konsistente Darstellung für den vorhandenen Funktionsumfang herstellen.
+
+## Verbindliche Schutzregeln für diesen Arbeitsblock
+
+- Keine Änderungen am Decoderkern, DSP, FFT-Berechnung, Audio-Capture, Decoder-Queues oder Worker-Lifecycle.
+- MemoryManager, Heap-/PSRAM-Strategie, Task-Stacks und Synchronisierung nicht anfassen.
+- Encoder-Doppelklick/Latenz bleibt zurückgestellt; keine Änderungen daran.
+- Wasserfall-Historie und Scrollverhalten bleiben unverändert.
+- Keine Änderungen an Boot, Partitionen, Dual-Boot, Flash-Konfiguration oder `main`.
+- Vor jeder Codeänderung die betroffenen Dateien vollständig von GitHub abrufen und den aktuellen Blob-SHA verwenden.
+- Nach jedem sinnvollen Paket die Änderungen und offenen Punkte in Markdown dokumentieren.
+- Keine Actions manuell starten. Commit-getriggerte Runs nur beobachten und tatsächlich verifizieren.
+- Nutzer erstellt und flasht den eigenen Build und meldet das Hardwareergebnis.
+
+## Hardware-/Stabilitätsrückmeldung
+
+- [x] Nutzer berichtete nach den vorangegangenen Speicher-/Startup-Arbeiten von keinen Resets beim Navigieren und Öffnen der Decoder.
+- [ ] Das ist ein positives erstes Praxissignal, aber noch kein Langzeit-Stabilitätsnachweis.
+- [ ] Bei allen nächsten UI-Änderungen dieses Verhalten als Regression-Schutzbedingung berücksichtigen.
+
+## Neue Idee – später vormerken
+
+- [ ] **Antennenvergleich in GALAXY OS:** später eine Vergleichsansicht für Teleskopantenne und externe Antenne/Antennenkopplung prüfen. Mögliche Messgrößen: Rauschboden, SNR und Anzahl dekodierter Stationen unter möglichst gleichen Bedingungen. Noch nicht implementieren; zunächst Decoder-UI abschließen. Keine direkte elektrische Verbindung zu fremden Metallzäunen oder unbekannten Leitungen als Voraussetzung vorsehen.
+
+## Nächster konkreter Einstieg
+
+1. Zuerst die vier betroffenen UI-Bereiche anhand des aktuellen Branch-Quellcodes und der ATS-Referenz prüfen.
+2. Mit dem FT8-FFT-Startpfad beginnen, danach Wasserfallfarben, Länder-Header und Menüvergleich.
+3. Änderungen in einem zusammenhängenden, aber risikoarmen Paket durchführen und dieses Dokument direkt aktualisieren.
+4. Danach den automatisch ausgelösten Compile-Run prüfen; anschließend Hardwaretest durch den Nutzer.
+
+**Wichtig für den neuen Chat:** Nicht wieder beim Memorymanagement oder bei den allgemeinen Settings anfangen. Der Nutzer hat ausdrücklich festgelegt: zuerst die FT8-Decoder fertigstellen. Einstellungen und Encoder-Verhalten bleiben bis dahin zurückgestellt.
