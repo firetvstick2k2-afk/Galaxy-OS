@@ -550,3 +550,13 @@ Die folgenden Namen bilden den verbindlichen Schnittstellenentwurf für den erst
 - Alle Quelländerungen erfolgten auf `dev/first-build-preparation`; `main` blieb unangetastet.
 
 **Nächster konkreter Schritt:** Pending-Decoder-Start im Hauptsketch, damit `suspendAndWait()` vollständig entfallen kann.
+
+
+### Nachtrag – zentraler Poll und Remote-Logo-Entzug (22.12.2026)
+
+- [x] Lifecycle-Polling liegt jetzt ausschließlich beim `NetworkWorkerCoordinator`; doppelte direkte Poll-Aufrufe aus dem Hauptsketch wurden entfernt.
+- [x] Hauptsketch blockiert Workerstarts sowohl bei `modeChangePending_` als auch bei `suspendPending_`.
+- [x] StationLogo hält die Remote-Berechtigung des aktiven Jobs fest. Bei Verlust der Datenservice-Verbindung fordert der Coordinator den Remote-Job kooperativ zum Stop auf.
+- [x] WLAN-Moduswechsel und Suspend bleiben bis zum tatsächlichen externen Delete gesperrt; der aktive WLAN-Zustand wird vorher nicht als OFF gemeldet.
+
+**Offene Grenze bleibt unverändert:** Decoder-Aufrufer verwenden `suspendAndWait()` als synchrone Übergangsbrücke, bis Pending-CW-/FTX-Start umgesetzt ist.
