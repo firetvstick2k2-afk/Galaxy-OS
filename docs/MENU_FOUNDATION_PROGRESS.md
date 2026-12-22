@@ -750,3 +750,52 @@ Quellabgleich:
 **Zusätzlicher Befund:** Galaxy verwendet ebenfalls `kEncoderTuneSettleMs = 2000`; die reine Vorschauverzögerung entspricht damit zeitlich der ATS-Vorgabe von zwei Sekunden. Die vollständige Zustandswiederherstellung ist weiterhin separat zu prüfen.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung und Vergleich mit dem vom Nutzer bereitgestellten Screenshot. Keine Firmwaredatei geändert, kein Build, keine GitHub Action und kein Gerätetest.
+
+
+## 23. Sitzungsübergabe – Menü-/Decoder-Preset-Audit (22.12.2026)
+
+### Repository- und Branch-Sicherung
+- Repository: `firetvstick2k2-afk/Galaxy-OS`
+- Arbeitsbranch: `dev/first-build-preparation`
+- Branch-HEAD bei Übergabe: `87cd7b709bc0800ff30447142fcca559153511a4`
+- ATS-Referenz bleibt ausschließlich lesend: `firetvstick2k2-afk/ats-mini-dev`, Branch `development`.
+- `main` wurde nicht verändert.
+- Vor dieser Dokumentationsänderung wurden Branch, aktueller Dokumentinhalt und Blob-SHA erneut abgerufen.
+
+### Erledigter Auditstand
+- [x] ATS-Originalquellen und die echten Menümodule `.cpp.src` gefunden und gelesen.
+- [x] ATS-Menübaum, Untermenüs, gemeinsame Listenansicht und gemeinsame UI-Layoutliste dokumentiert.
+- [x] Galaxy-Menübaum und bestehende Abweichungen inventarisiert.
+- [x] Decoder-Frequenz-Presetdateien beider Projekte vollständig abgerufen.
+- [x] Array-Zählung korrigiert: ATS 98, Galaxy 75; Galaxy-Kategorienavigation erreicht derzeit nur 74.
+- [x] Nicht erreichbares Galaxy-Preset identifiziert: `CB KANAL 25`, 27245 kHz AM, Array-Index 74.
+- [x] Nutzerwunsch zur Übernahme der zusätzlichen ATS-Frequenzen einschließlich WEFAX und NAVTEX festgehalten.
+- [x] Screenshot-Frequenz 4724 kHz USB mit beiden Presetdateien abgeglichen: nicht vorhanden.
+- [x] 4724 kHz USB als gewünschtes zusätzliches HFGCS-Preset in `Signal / Datenfunk` vorgemerkt.
+- [x] 2000-ms-Vorschauzeit in Galaxy gegen ATS (2 Sekunden) geprüft; Zeitwert stimmt überein.
+
+### Offene Arbeiten – in dieser Reihenfolge
+1. [ ] ATS- und Galaxy-Presets feldweise vergleichen: Label, Frequenz, Modulation, Bandbreite, Decoderkennung und Reihenfolge. Gleiche Anzahl allein genügt nicht.
+2. [ ] ATS-Kategorien und -Grenzen vollständig aus der Referenz rekonstruieren; insbesondere Signal / Datenfunk, WEFAX und NAVTEX.
+3. [ ] Decoder-Frequenz-Vorschau und Restore-Zustand in Galaxy vollständig gegen ATS prüfen (VFO, Band, BFO, Modulation, Bandbreite, Step und Rücksprung).
+4. [ ] Sichere Trennung zwischen Preset-Tuning und Decoderstart festlegen. FT8 Original und FT8 Waterfall bleiben erhalten; alle Nicht-FT8-Decoder bleiben Ersatz-/Neuentwicklungsumfang.
+5. [ ] Danach ein zusammenhängendes Firmwarepaket planen: ATS-Presets ergänzen, Kategorienavigation korrigieren, CB Kanal 25 erreichbar machen und 4724 kHz USB / HFGCS aufnehmen.
+6. [ ] Erst nach abgeschlossenem Menü-/Preset-Audit die weiteren Menüfamilien und Short-/Long-Press-Abweichungen fertig vergleichen.
+7. [ ] Nach Abschluss der Menügrundlage später zum umfassenden Memory-/Worker-/Lifecycle-Audit zurückkehren; kein vorgezogener Wechsel in diese Phase.
+
+### HFGCS – Frequenzwunsch
+- Screenshot-Angabe: 4724 kHz USB, Beschriftung „U.S. Air Force High Frequency Global Communications System (HFGCS)“.
+- Beide geprüften Presetdateien enthalten 4724 kHz nicht.
+- Geplanter kurzer Listenname: `HFGCS 4.724`, Kategorie `Signal / Datenfunk`.
+- Die Screenshot-Beschriftung dokumentiert die Quelle des Nutzerwunsches; vor Implementierung die Frequenz-/Betriebsverwendung unabhängig prüfen. Keine Aussage über eine aktuell aktive Aussendung treffen.
+- Weitere HFGCS-Frequenzen (z. B. 8992, 11175 und 15016 kHz USB) wurden im Gespräch als mögliche Kandidaten genannt, sind aber **noch nicht** gegen die ATS- und Galaxy-Quellen geprüft und daher nicht als bestätigte Presets zu behandeln.
+
+### Arbeitsregeln und Verifikationsgrenze
+- Ausschließlich `dev/first-build-preparation`; ATS-Referenz nur lesend; `main` bleibt unangetastet.
+- Vor jeder Dateiänderung Repository, Branch, aktuellen Inhalt und Blob-SHA prüfen.
+- Änderungen und neue Ideen in dieser bestehenden Markdown-Dokumentation fortführen; keine konkurrierende zweite Menü-Inventardatei anlegen.
+- Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests eigenständig starten.
+- Bisherige Arbeit in diesem Audit: Dokumentation und statische Quelltextprüfung. Keine Firmwaredatei geändert; kein Build und kein Gerätetest durchgeführt.
+
+### Einstieg für die nächste Sitzung
+Zuerst die beiden Presetdateien erneut mit den oben dokumentierten Blob-SHAs abrufen und den feldweisen Vergleich vervollständigen. Dabei die ATS-Referenz nicht verändern. Erst wenn die komplette Zuordnung samt Kategoriegrenzen nachvollziehbar ist, das gebündelte Firmware-Änderungspaket vorbereiten.
