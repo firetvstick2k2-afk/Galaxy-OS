@@ -287,3 +287,14 @@ Die Retire-Semantik für einen einzelnen WeatherWorker ist geklärt; der Gesamtk
 - [ ] Danach Paket B als Gesamtarchitektur abschließen und den zusammenhängenden Firmware-Patch planen.
 
 Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 15.
+
+
+### Zusätzliche Kontrollflussprüfung – Decoder-Pending und SYNC_ONLY (22.12.2026)
+
+- [x] Decoder-Startaufrufe bis zu allen Menü-/Direktstartstellen lokalisiert: CW direkt, CW-Preset, FTX direkt aus PROGRAMME, FTX-Modusauswahl, FTX-Presetvorschau und FTX-Neustart nach Offline-Sync-Änderung.
+- [x] FTX-Presetvorschau wird derzeit vom Aufrufer unmittelbar nach erfolgreichem synchronem Start committed. Bei Pending-Start muss Commit bis zum tatsächlichen `enter()`-Erfolg warten; Fehler/Abbruch müssen Preview zurückrollen.
+- [x] CW-Preset öffnet bisher auch bei fehlgeschlagenem Decoderstart die Diagnose-Seite; dieses Verhalten muss erhalten bleiben.
+- [x] FTX-Neustart nutzt bereits aktiven Audio-Output-Snapshot; Pending-Start darf ihn nicht verwerfen.
+- [x] SYNC_ONLY-Kontrollfluss geprüft: Hauptloop startet bei `mode()==SYNC_ONLY && isOff()` erneut; Suspend lässt den Modus unverändert und setzt `started_=false`. Damit kann derselbe Sync-Auftrag im nächsten Loop erneut starten.
+- [ ] Pending-Decoder-Datensatz und UI-/Cancel-Verhalten implementieren, einschließlich Preview-Commit/Rollback.
+- [ ] SYNC_ONLY einmaligen Abschlusszustand spezifizieren und im WLAN-Koordinator berücksichtigen.
