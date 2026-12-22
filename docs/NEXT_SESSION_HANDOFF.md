@@ -173,3 +173,21 @@ Direkt gegen den aktuellen Branch-HEAD `e903c056e095c5621a565ba703c608874b0ad40c
 - [ ] FFT-Seite 3: vollständiges Wort „Land“ zwischen horizontalen Linien und auf Höhe von Distanz/Details ausrichten.
 - [ ] Original FT8: Signalwert (z. B. −6,0) und Kilometerdistanz auf CQ-Textgröße vergrößern.
 - [ ] Danach die bereits vorgemerkten Menükorrekturen bearbeiten; Decoder-/Audio-/FFT-Echtzeitpfade bleiben bis zur Freigabe geschützt.
+
+
+### Ergänzung zu Paket A – Decoder-Suspend und WLAN-Moduswechsel
+
+Die Aufrufstellen von `wifi.suspend()`, `wifi.setMode()` und `suspendWifiForDecoder()` wurden zusätzlich vollständig im Hauptsketch nachverfolgt.
+
+- [x] `wifi.suspend()` wird zentral über `suspendWifiForDecoder()` und zusätzlich aus dem SYNC_ONLY-Abschlusspfad in `WifiClient::update()` erreicht.
+- [x] `suspendWifiForDecoder()` wird vor CW- und FTX-Starts aufgerufen.
+- [x] FTX-Starts erfolgen nicht nur aus einem Menüpfad: betroffen sind direkte Programmeinträge, Decoder-Presetstarts und ein erneuter Sessionstart nach Änderung der Offline-Sync-Einstellung.
+- [x] CW-Presetstarts und der direkte CW-Menüpfad rufen ebenfalls unmittelbar nach `suspendWifiForDecoder()` den Decoderstart auf.
+- [x] Die aktuellen Decoder-Aufrufer erwarten, dass WLAN bereits ausgeschaltet ist, bevor `cwDecoder.enter(..., wifi.isOff())` bzw. `ftxDecoder.enter(..., wifi.isOff(), ...)` ausgeführt wird.
+- [x] `WifiClient::setMode()` wird aus dem WLAN-Einstellungsmenü aufgerufen. Der aktuelle Code setzt den Modus und führt danach bei nicht datenfähigen Modi den synchronen Worker-Stop aus.
+- [x] Eine rein nicht-blockierende Änderung von `suspend()` oder `setMode()` wäre daher nicht ausreichend: Decoder könnten starten, während WLAN/Weather noch aktiv ist, oder ein neuer WLAN-Modus könnte vor dem Workerabschluss angewendet werden.
+- [ ] Für Decoderstarts ist ein expliziter Pending-Start-Zustand erforderlich. Der Decoder darf erst gestartet werden, wenn der WLAN-Suspend vollständig abgeschlossen und `wifi.isOff()` bestätigt ist. CW-/FTX-Parameter und Preset-Preview-Zustand müssen bis dahin erhalten bleiben.
+- [ ] WLAN-Moduswechsel benötigen getrennte gewünschte und tatsächlich angewendete Zustände oder einen gleichwertigen Pending-Mode-Mechanismus.
+- [ ] SYNC_ONLY-Abschluss und wiederholte Suspend-Anforderungen müssen idempotent durch denselben Koordinator laufen.
+
+**Architekturgrenze:** Audio-/Decoder-/DSP-/FFT-Implementierungen bleiben unangetastet. Erforderliche Änderungen betreffen ausschließlich die Orchestrierung im Hauptsketch und den WLAN-/Weather-Lifecycle. Kein Firmware-Patch in diesem Schritt.
