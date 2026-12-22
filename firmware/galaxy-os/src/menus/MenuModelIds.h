@@ -110,12 +110,8 @@ enum class MenuEntryId : uint16_t {
   SettingsBrightness = 0x0701,
   SettingsDateTime = 0x0702,
   SettingsUtcOffset = 0x0703,
-  SettingsSleep = 0x0704,
-  SettingsSleepMode = 0x0705,
   SettingsThemes = 0x0706,
   SettingsUiDesigns = 0x0707,
-  SettingsMenuZoom = 0x0708,
-  SettingsScrollDirection = 0x0709,
   SettingsRdsText = 0x070A,
   SettingsFmStereo = 0x070B,
   SettingsFmRegion = 0x070C,
@@ -128,7 +124,7 @@ enum class MenuEntryId : uint16_t {
   SettingsBluetooth = 0x0713,
   SettingsWifi = 0x0714,
   SettingsAbout = 0x0715,
-  SettingsDiagnosticLog = 0x0716,
+  SettingsUsbLogging = 0x0716,
 
   // Mini_OS-only category entries are appended after the exact ATS Settings list.
   SettingsCategoryStorage = 0x0800,
@@ -147,9 +143,6 @@ enum class MenuEntryId : uint16_t {
   SettingsRadioSquelchExtras = 0x0B02,
   SettingsRadioAttenuation = 0x0B03,
   SettingsRadioReceptionBack = 0x0B04,
-  SettingsCategoryDiagnostics = 0x0C00,
-  SettingsDiagnosticsBootLog = 0x0C01,
-  SettingsDiagnosticsBack = 0x0C02
 };
 
 enum class CommandId : uint16_t {
@@ -203,12 +196,8 @@ enum class CommandId : uint16_t {
   SetBrightness = 0x3001,
   OpenDateTime = 0x3002,
   SetUtcOffset = 0x3003,
-  SetSleep = 0x3004,
-  SetSleepMode = 0x3005,
   OpenThemes = 0x3006,
   OpenUiDesigns = 0x3007,
-  SetMenuZoom = 0x3008,
-  SetScrollDirection = 0x3009,
   SetRdsText = 0x300A,
   SetFmStereo = 0x300B,
   SetFmRegion = 0x300C,
@@ -221,7 +210,7 @@ enum class CommandId : uint16_t {
   ConfigureBluetooth = 0x3013,
   OpenWifiSettings = 0x3014,
   OpenAbout = 0x3015,
-  ToggleDiagnosticLog = 0x3016,
+  ToggleUsbLogging = 0x3016,
 
   // Mini_OS extensions retained under Settings.
   OpenFileManager = 0x4001,
@@ -230,12 +219,10 @@ enum class CommandId : uint16_t {
   OpenWifiModes = 0x4004,
   OpenNtpSettings = 0x4005,
   OpenRadioReceptionExtras = 0x4006,
-  ToggleBootLog = 0x4007,
   OpenSettingsStorage = 0x4008,
   OpenSettingsSystem = 0x4009,
   OpenSettingsConnection = 0x400A,
   OpenSettingsRadioReception = 0x400B,
-  OpenSettingsDiagnostics = 0x400C,
   SelectUiLayout = 0x400D,
 
   Back = 0x7F00
