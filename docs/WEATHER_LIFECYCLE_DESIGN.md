@@ -641,3 +641,38 @@ Die FT8-WLAN-Korrektur aus dem vorangehenden Nachtrag ist eine verbindliche Arch
 - [ ] Erst nach statischem Review den Nutzer-Build abwarten. Der Assistent startet keine Actions, Builds, Flash-Vorgänge oder Gerätetests.
 
 **Audit-Hinweis:** Der Abgleich erfolgte anhand der aktuellen Quelltexte auf `dev/first-build-preparation`; er ist keine Build- oder Hardwareabnahme. Die vollständige Datei-/SHA-Liste und die detaillierte Aufgabenübergabe stehen in `docs/NEXT_SESSION_HANDOFF.md`, Abschnitt 14.
+
+
+## 24. FT8-WLAN/NTP-Pending-Start – Implementierungsstand (22.12.2026)
+
+Dieser Abschnitt ergänzt den Audit in Abschnitt 23.2. Er ersetzt nicht die dort aufgeführten Laufzeit-Abnahmepunkte.
+
+### Im Quellcode umgesetzt
+
+- [x] FT8-Einstieg suspendiert WLAN nicht mehr; NTP bleibt verfügbar.
+- [x] `FtxDecoderService::enter()` akzeptiert WLAN aktiv nur für FT8. FT4 behält die bisherige WLAN-Off-Voraussetzung.
+- [x] Pending-FT8-Anforderung hält Engine, Offline-Sync-Option, optionalen Presetindex/Preview-Commit, UI-Ziel, Request-Generation und Replace-Status.
+- [x] Fehlt UTC und ist Offline-Sync nicht erlaubt, bleibt der Auftrag pending. Der Hauptloop prüft nach dem NTP-/Clock-Update erneut.
+- [x] Original darf nur mit der bestehenden Offline-Sync-Option ohne UTC starten. Experimental benötigt weiterhin synchronisierte UTC.
+- [x] Ein aktiver FT8-Lauf bleibt während eines wartenden Restart-Auftrags aktiv; der Austausch erfolgt erst, wenn die Zeitbedingung erfüllt ist.
+- [x] Audio-Output-Snapshot bleibt über den Session-Austausch erhalten und wird bei Exit/Fehler kontrolliert wiederhergestellt.
+- [x] Preset-Preview wird erst nach erfolgreichem Decoderstart committed; Cancel/Fehler rollen den Radio-Snapshot zurück.
+- [x] Long-Press bricht pending Starts ab; Auswahlwechsel im Presetmenü beendet die alte Preview-Transaktion und plant die neue Vorschau erneut ein.
+- [x] Gemeinsamer FT8-Exit räumt Decoder, Log und Audio-Ausgabe auf. WLAN-Restore erfolgt nur, wenn der Decoderpfad WLAN tatsächlich pausiert hatte.
+
+### Bewusst unverändert
+
+- [x] FT4 behält den bisherigen WLAN-Off-Eintrittspfad.
+- [x] CW und RTTY bleiben unangetastet.
+- [x] FT8 Original/Experimental DSP, Decoderalgorithmen und Audio-Sampling bleiben unangetastet.
+- [x] Keine Änderung an `WifiClient` oder dem NetworkWorkerCoordinator in diesem Implementierungsschritt.
+
+### Noch offen
+
+- [ ] Vollständiger statischer Review aller Start-/Fehler-/Cancel-/Restart-/Exit-Aufrufstellen.
+- [ ] SYNC_ONLY-Randfall nach bereits verbrauchtem Einmalauftrag bei später fehlender UTC-Synchronisation prüfen.
+- [ ] Nutzer-Laufzeitabnahme FT8 Original/Experimental, WLAN/NTP, Offline-Sync, Preset-Preview, Cancel, Restart und Exit.
+- [ ] FT4-Regressionsprüfung mit seinem bisherigen WLAN-Off-Ablauf.
+- [ ] Nutzer-Build und Hardwaretest abwarten; keine Builds/Actions/Flash-Vorgänge durch den Assistenten.
+
+**Stand:** Firmwareänderungen sind in GitHub gespeichert und statisch nachgeprüft, aber nicht gebaut oder auf Hardware getestet. Detaillierte Commits und Blob-SHAs: `docs/NEXT_SESSION_HANDOFF.md`, Abschnitt 16.
