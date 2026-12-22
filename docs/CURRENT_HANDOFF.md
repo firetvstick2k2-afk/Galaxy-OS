@@ -768,3 +768,41 @@ Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückges
 - [ ] Brownout-Meldung beim nachfolgenden Boot separat bewerten; nicht mit dem ersten Watchdog-Reset gleichsetzen.
 
 **Schutzbereich:** Keine Änderungen an FT8/FT4, CW, AudioCapture, DSP, FFT-/Waterfall- oder Decoder-Timingpfaden.
+
+
+## Dienstesteuerung, EiBi und automatische Uhrzeit (22.12.2026)
+
+### Verbindliche Nutzerentscheidung
+
+- [x] EiBi-Netzwerkdownload bleibt ausschließlich an die ausdrückliche Auswahl der EiBi-Downloadfunktion im Menü gebunden.
+- [x] Eine zuvor ausdrücklich gestartete EiBi-Anforderung darf bei noch nicht verbundenem WLAN befristet auf die Verbindung warten; WLAN allein erzeugt keine EiBi-Anforderung.
+- [x] Automatische Zeit-Synchronisierung bei bestehender WLAN-Verbindung ist ausdrücklich erwünscht und bleibt aktiv.
+- [x] TCP-Remote und notwendige Netzwerk-/Zeitdienste werden nicht pauschal deaktiviert. Aktivierungsbedingungen und Ressourcenverbrauch werden einzeln geprüft.
+- [ ] Zeit-/Datumsanzeige in den Einstellungen gegen die tatsächlich synchronisierte Systemzeit prüfen und korrigieren, falls die UI veraltet oder abweichend bleibt.
+- [ ] Zeitzonenanzeige in den Einstellungen prüfen: Ziel ist Europe/Berlin mit automatischer Winterzeit CET (UTC+1) und Sommerzeit CEST (UTC+2).
+
+### Quellcodebefunde zur Uhrzeit
+
+- [x] `ClockService::begin()` setzt die POSIX-Zeitzonenregel `CET-1CEST,M3.5.0/2,M10.5.0/3` und ruft `tzset()` auf.
+- [x] Die Systemzeit bleibt als UTC-Epoch gespeichert; lokale Zeitfunktionen verwenden die Europe/Berlin-Regel einschließlich automatischer Sommer-/Winterzeit.
+- [x] `ClockService::update(wifi.connected())` startet SNTP automatisch bei WLAN-Verbindung und beendet es bei WLAN-Verlust.
+- [x] Drei NTP-Server sind konfiguriert; das Synchronisationsintervall beträgt fünf Minuten.
+- [ ] Prüfen, warum die Einstellungen die synchronisierte Uhrzeit bzw. das Datum derzeit offenbar nicht korrekt anzeigen/übernehmen. Die Backend-Zeitzonenregel ist vorhanden; daraus folgt noch nicht, dass die Settings-Oberfläche ihre Werte korrekt aktualisiert.
+
+### Geplantes Dienstemanagement – Architekturarbeit, noch nicht implementiert
+
+Ziel ist eine kontrollierte Startkoordination statt unkontrollierter Parallelstarts. Das ist keine pauschale Serialisierung sämtlicher Tasks: zeitkritische Audio-/Decoderpfade und notwendige Netzwerk-/Zeitdienste dürfen nicht durch einen generischen Scheduler blockiert werden.
+
+- [ ] Zuerst alle Anwendungstasks und größeren asynchronen Vorgänge nach Klasse inventarisieren: kritisch/echtzeitnah, Systemdienst, nutzerangeforderter Hintergrunddienst, einmaliger Netzwerk-/Dateivorgang.
+- [ ] Für jeden Dienst Startbedingungen, Ressourcenbedarf (interner SRAM/PSRAM), Laufzeit, Stop-Verhalten, Abhängigkeiten und Wiederholungsstrategie dokumentieren.
+- [ ] Eine kleine Startwarteschlange für geeignete, nicht zeitkritische Hintergrunddienste entwerfen; nur ein ressourcenintensiver Startvorgang gleichzeitig.
+- [ ] Dienstzustände definieren: angefordert, wartend, startend, aktiv, stop angefordert, beendet, fehlgeschlagen/Timeout.
+- [ ] Prioritäten festlegen: Systemzeit und notwendige Netzwerkpflege erhalten Vorrang; explizite Benutzeraktionen werden fair abgearbeitet; optionale Dienste starten nur nach ausdrücklicher Anforderung.
+- [ ] Speicher-/Fragmentierungsgrenzen und Task-Erstellungsfehler berücksichtigen; bei Ressourcenmangel kontrolliert warten und begrenzt erneut versuchen, nicht in einer Endlosschleife blockieren.
+- [ ] Für lange Vorgänge Fortschritt/Status wie „Bitte warten“ anbieten, ohne den Radio-Hauptloop oder Encoder zu blockieren.
+- [ ] Vor Implementierung prüfen, welche bestehenden Worker bereits kooperativ laufen und welche APIs nur im Hauptloop abgearbeitet werden.
+- [ ] Erst nach Quellcodeentwurf gezielte Implementierung und anschließend Nutzer-Build-/Gerätetest.
+
+**Wichtige Grenze:** Ein Scheduler kann Startspitzen und Speicherdruck reduzieren, aber keinen echten Deadlock, eine blockierende Bibliothek, einen Task-Watchdog-Fehler oder Brownout automatisch heilen. Diese Fehlerursachen müssen weiterhin separat diagnostiziert werden.
+
+**Stand:** Anforderungen und erste Quellcodebefunde dokumentiert. Keine Scheduler-Implementierung, keine Änderung an Decoder-/Audio-Timingpfaden und kein Build/Actions-Run in diesem Schritt.
