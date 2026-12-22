@@ -949,16 +949,27 @@ Die Worker-Freigabe wird zentral aus dem tatsächlichen UI-Zustand abgeleitet un
 Der Nutzer hat ausdrücklich bestätigt, dass News in Galaxy OS vollständig entfernt werden soll. Begründung: News wird auf dem ATS-Mini-Dev nicht mehr verwendet und ist auch im persönlichen Einsatz entbehrlich. Ziel ist nicht nur das Abschalten des Workers, sondern die Entfernung sämtlicher News-spezifischer Laufzeit-, UI-, Konfigurations- und Speicherpfade.
 
 - [x] Umfang durch aktuellen Branch-Quellcode konkretisiert: `NewsService`, `WifiClient`-Anbindung, RSS-/Atom-Webkonfiguration (`/news/save`), NVS-Schlüssel (`newson`, `nmin`, `nurl1`–`nurl4`), Cache `/Extra/News`, News-Snapshot und Display-Renderer.
-- [ ] Alle Referenzen in Firmware, Menümodell, UI-/Display-Renderer und Dokumentation vollständig inventarisieren.
-- [ ] Newsfeed-Layoutoption aus FM-Layoutauswahl und Menümodell entfernen; übrige FM-Layouts unverändert erhalten.
-- [ ] News-Snapshot aus `DisplayDriver`-Schnittstellen und Hauptloop entfernen.
-- [ ] News-Service-Dateien und sämtliche Worker-/Semaphore-/Speicherpfade löschen.
-- [ ] News-Webserver-Formular, Route, POST-Handler, NVS-Lese-/Schreibzugriffe und News-Cache-Verzeichnisanlage entfernen.
-- [ ] Alte News-NVS-Schlüssel beim Settings-/Preferences-Start kontrolliert bereinigen, sofern dies ohne Seiteneffekt auf andere Einstellungen möglich ist.
-- [ ] Alle betroffenen `.md`-Dokumente aktualisieren; historische Audit-Ergebnisse als historische Befunde kennzeichnen, nicht stillschweigend umschreiben.
-- [ ] Statische Restreferenzsuche durchführen; keine `NewsService`-, `requestNews`-, RSS-/Atom-Konfigurations- oder Newsfeed-Renderer-Referenzen im aktiven Firmwarepfad belassen.
+- [x] Alle aktiven Firmware-Referenzen in Hauptsketch, WLAN-Client, Display-Renderer und FM-Menümodell inventarisiert und entfernt.
+- [x] Newsfeed-Layoutoption aus FM-Auswahl und Menümodell entfernt; DAB Style, TEF FM, Decoder und Live FFT bleiben erhalten.
+- [x] News-Snapshot aus `DisplayDriver`-Schnittstellen und Hauptloop entfernt.
+- [x] `NewsService.cpp` und `NewsService.h` gelöscht; News-Worker-/Semaphore-/Snapshot-Pfade entfernt.
+- [x] News-Webformular, `/news/save`-Route, POST-Handler, RSS-/Atom-NVS-Konfiguration und `/Extra/News`-Cacheanlage entfernt.
+- [x] Veraltete NVS-Schlüssel `newson`, `nmin` und `nurl1`–`nurl4` werden beim WLAN-Start entfernt.
+- [x] Zentrale `.md`-Dokumente aktualisiert; historische Watchdog-Befunde bleiben als historische Befunde erhalten.
+- [x] Restreferenzsuche in allen bearbeiteten aktiven Quelldateien: keine News-Service-, Request-, Webformular-, Feed-Konfigurations- oder Renderer-Referenzen mehr.
 - [ ] Nutzer-Build und Hardwaretest stehen aus. Keine Actions manuell starten.
 
 **Schutzumfang:** Weather, SNTP/ClockService, TCP Remote, EiBi, StationLogo, Audio-Capture, FTX/Decoder, DSP, FFT und WLAN-Grundbetrieb bleiben erhalten. Keine Änderungen an `main`; Arbeitsbranch bleibt `dev/first-build-preparation`.
 
 **Verifizierter Ausgangsbefund:** `galaxy-os.ino` bindet `NewsService` ein, erzeugt den globalen Dienst, initialisiert ihn mit `WifiClient`, ruft `update()` im Hauptloop auf, legt `/Extra/News` an, fordert ihn beim FM-Layout 3 an und kopiert pro Loop einen News-Snapshot in den Display-Renderer. `WifiClient` enthält Workersteuerung, NVS-Konfiguration und ein RSS-/Atom-Webformular. `DisplayDriver` besitzt einen dedizierten TEF6686-Newsfeed-Renderer. Die vollständige Entfernung erfordert daher mehrere zusammenhängende Quelländerungen; sie ist mit diesem Dokumentationseintrag noch nicht implementiert.
+
+
+**Code-Commits auf `dev/first-build-preparation`:**
+- `e4d020d` – News-Worker-/Webkonfiguration aus `WifiClient` entfernt; alte NVS-Schlüssel werden bereinigt.
+- `7cb0dac` – News-Schnittstellen und Member aus `WifiClient.h` entfernt.
+- `671cd11` / `f3fe0e0` – Newsfeed-Renderer und News-Snapshot aus Display-API entfernt.
+- `e5ad1de` / `32191b8` – Newsfeed-Menüeintrag und ID entfernt.
+- `ba9f5db` – News-Service-Aufrufe, Snapshot und Layoutauswahl im Hauptsketch entfernt.
+- `2a8c0b6` / `e45b8b4` – `NewsService.cpp` und `NewsService.h` gelöscht.
+
+**Wichtige Einordnung:** News ist aus dem aktiven Code entfernt. Das beseitigt den News-Worker als möglichen Last-/WLAN-Auslöser, beweist aber nicht, dass der frühere Task-Watchdog-Reset ausschließlich durch News verursacht wurde. Weather-Lifecycle und der separate Brownout-Befund bleiben eigenständige Stabilitätsprüfpunkte.
