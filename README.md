@@ -27,7 +27,9 @@ Dieses Repository ist ein neues, getrenntes Projekt. Bestehende Firmware-Reposit
 - [Modul- und Schnittstellenplan](docs/MODULES_AND_INTERFACES.md)
 - [Risiken und Prüfplan](docs/RISK_REGISTER_AND_CHECKLIST.md)
 
-- [Repository-Sicherheitsregeln und Repo-Guard](docs/REPO_GUARD.md)\n\n## Geplante Bereiche
+- [Repository-Sicherheitsregeln und Repo-Guard](docs/REPO_GUARD.md)
+
+## Geplante Bereiche
 
 Die Verzeichnisse enthalten zunächst nur Beschreibungen und Platzhalter. Konkrete Implementierungen folgen erst nach Quellcode- und Hardwareprüfung sowie entsprechender Freigabe.
 
