@@ -874,3 +874,21 @@ Die früheren Bestandsaufnahmen in diesem Dokument beschreiben den Mini_OS-Altst
 **Sicherheitsgrenze:** Keine erzwungene Tasklöschung. Keine Änderung an Feed-Parser, Wetter-Parsing, Refreshintervallen, Cacheformat, Netzwerkzugangsdaten oder Radio-/Decoderpfaden. Kein Build, keine Actions, kein Flash und kein Hardwaretest durch den Assistenten.
 
 **Quelländerungen:** NewsService.h/.cpp, WeatherService.h/.cpp, WifiClient.h/.cpp. Erster Code-Commit 03bea078b2a9e768e69dc1085e4c5087662d3aa1; letzter Korrektur-Commit fb6670aaf5c211da56651f3628aaf5b375b7c839.
+
+
+## 22.12.2026 – Aktualisierung für Galaxy-OS: FreeRTOS-5.5-Retire statt Self-Delete
+
+Dieses Dokument enthält ältere Mini_OS-/ATS-Vergleiche. Für den aktuellen Branch `firetvstick2k2-afk/Galaxy-OS` / `dev/first-build-preparation` gilt die folgende Plattformverifikation und Architekturkorrektur.
+
+- [x] Arduino-ESP32 3.3.12 aus `firmware/galaxy-os/sketch.yaml` bestätigt; zugehöriger ESP-IDF-Familienstand 5.5.
+- [x] ESP-IDF 5.5 `tasks.c` geprüft: `vTaskDelete(nullptr)` bzw. das Löschen eines auf einem anderen Core laufenden Tasks reiht den Task in die Termination-Liste ein; die Idle-Task gibt TCB und Stack später frei.
+- [x] Derselbe Kernelpfad löscht einen nicht laufenden Task direkt durch `prvDeleteTCB()`; die Freigabe ist vor Rückkehr aus externem `vTaskDelete(handle)` erfolgt.
+- [x] `INCLUDE_vTaskDelete`, `INCLUDE_vTaskSuspend` und `INCLUDE_eTaskGetState` sind in der ESP-IDF-5.5-Konfiguration aktiviert.
+- [x] Der bisherige Weather-Pfad (Completion-Semaphore unmittelbar vor Self-Delete) ist kein sicherer Nachweis für bereits freigegebenen Task-Stack.
+- [x] Neue Zielsequenz: Worker beendet alle Servicezugriffe → setzt geschützten Zustand `CompletionPending` → `vTaskSuspend(nullptr)` → Koordinator pollt `eTaskGetState()` → nur bei `eSuspended` externes `vTaskDelete(handle)` → Handle/State zurücksetzen.
+- [x] Kein fremder Code darf den privaten Worker-Handle resumieren oder löschen.
+- [ ] Dieselbe externe Retire-Semantik für StationLogo festlegen; dessen bisheriges `busy_=false` vor Self-Delete lässt ein Restart-Fenster offen.
+- [ ] Gemeinsames Netzwerk-Worker-Gate für Weather und StationLogo implementieren.
+- [ ] WifiClient-Pending-Suspend/Modewechsel und CW-/FTX-Pending-Start einschließlich Preset-Preview-Transaktion als übergeordneten Koordinator fertig spezifizieren.
+
+**Aktuelle maßgebliche Architektur:** `docs/WEATHER_LIFECYCLE_DESIGN.md`, Abschnitte 11–14. Keine Firmwaredatei wurde geändert; kein Build, keine Action und kein Gerätetest.
