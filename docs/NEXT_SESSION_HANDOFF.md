@@ -726,3 +726,34 @@ Der Nutzer hat den bereits in einer früheren Sitzung untersuchten Ablauf ausdr�
 - [ ] Danach globale/statische Initialisierung und Fehler-/Abbruchpfade des Bootvorgangs ergänzen.
 
 **Prüfstatus:** Nur statische Quellprüfung und Dokumentation. Keine Firmwareänderung, kein Build, keine Action und kein Gerätetest.
+
+
+## 21. Inventurfortschritt – Setup und Netzwerkstart im ATS-/Galaxy-Vergleich (22.12.2026)
+
+### Erledigt in dieser Inventurrunde
+
+- [x] Repository-Identität und Branch geprüft: `firetvstick2k2-afk/Galaxy-OS`, `dev/first-build-preparation`.
+- [x] ATS Mini Dev Branch `development` als read-only Referenz geprüft.
+- [x] Galaxy-`setup()` und ATS-`setup()` statisch nebeneinander erfasst.
+- [x] ATS `netRequestConnect()` / `netTickTime()` / `netInit()` / `wifiConnect()` geprüft.
+- [x] Galaxy `WifiClient::begin()` / `ensureStarted()` / `update()` und `NetworkWorkerCoordinator::update()` geprüft.
+- [x] Befunde in `docs/BACKGROUND_TASK_AUDIT.md`, Abschnitte 28 und 29, dokumentiert.
+- [x] Historischen Watchdog-Ablauf gemäß Nutzerklärung in Abschnitt 20 festgehalten.
+
+### Zentrale Befunde
+
+- ATS verschiebt den Verbindungsstart über einen 3-Sekunden-Request-Timer; der anschließende `netInit()`-Pfad wartet synchron auf WiFiMulti-Verbindung (bis 30 Sekunden) und versucht danach NTP in bis zu zehn 500-ms-Schritten.
+- Galaxy hält WLAN beim Setup zunächst aus. `WifiClient::begin()` lädt Konfiguration; `ensureStarted()` aktiviert WLAN ausdrücklich und wartet nicht synchron auf die Routerverbindung. Scan, Verbindungsversuche und Reconnect laufen über Loop-Polling.
+- Galaxy koordiniert Weather und StationLogo über einen zentralen Worker-Koordinator. Weather-Demand wird aus der sichtbaren Wetteransicht abgeleitet; WLAN-Verfügbarkeit allein ist kein Weather-Auftrag.
+- Die ATS-Implementierung ist nicht pauschal als Vorlage zu übernehmen: ihr synchroner Verbindungs-/NTP-Pfad unterscheidet sich deutlich von Galaxys asynchronem Ablauf.
+
+### Offene Inventur – nächste Reihenfolge
+
+1. [ ] Alle Galaxy-`ensureStarted()`-Aufrufstellen nach Anlass klassifizieren: Wetteransicht, EiBi, FT8/NTP, WLAN-Einstellungsseiten und weitere Feature-Einstiege.
+2. [ ] ATS `netInit()`-/`netStop()`-Aufrufstellen und WLAN-Moduswechsel vollständig nachverfolgen.
+3. [ ] Globale/statische Service-Konstruktoren und Initialisierungsreihenfolge beider Projekte vergleichen.
+4. [ ] Fehler-/Abbruchpfade von Storage, PSRAM, Display, Tuner und Netzwerk gegenüberstellen.
+5. [ ] Die vollständige erste Loop-Reihenfolge beider Systeme als Ablaufdiagramm dokumentieren.
+6. [ ] Erst nach abgeschlossener Inventur entscheiden, ob weitere Codeänderungen erforderlich sind.
+
+**Weiterhin unverändert:** ATS Mini Dev wird nicht bearbeitet. Galaxy OS wird in diesem Arbeitspaket ebenfalls nicht verändert. Keine Builds, Actions, Flash-Vorgänge oder Hardwaretests durch den Assistenten.
