@@ -31,6 +31,7 @@ public:
   bool connected() const;
   bool setupAccessPointActive() const { return apActive_; }
   bool syncOnlyStartPending() const { return syncOnlyStartPending_; }
+  bool modeTransitionPending() const { return modeChangePending_; }
 
 private:
   static constexpr uint8_t NETWORK_COUNT = 3;
