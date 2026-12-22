@@ -363,3 +363,39 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 - [ ] Vor jeder Codeänderung alle betroffenen Quelldateien erneut abrufen und ihre aktuellen Blob-SHAs dokumentieren.
 
 **Verifikationsgrenze:** Statische Quellprüfung. Kein Build, keine Action, kein Flash und kein Hardwaretest.
+
+
+
+## 16. ATS-Referenzzugriff wiederhergestellt: tatsächlicher Quellpfad gefunden
+
+**Read-only-Referenz:** `firetvstick2k2-afk/ats-mini-dev`, Branch `development`. Der Branch wurde erneut bestätigt. Der zuvor angenommene Pfad `firmware/ats-mini/...` war falsch; die ATS-Firmware liegt im Verzeichnis `ats-mini/`.
+
+### Erfolgreich gelesene ATS-Quelldateien
+
+| Datei | Blob-SHA | Befund |
+|---|---|---|
+| `README.md` | `db690af4b447a38e50462a9b3165f6fe10ae104b` | Repository-/Projektidentität und Firmwarebeschreibung bestätigt |
+| `ats-mini/ats-mini.ino` | `7e6080223c60184c54b2e540e22a1ad5b9d3bd80` | Hauptsketch, Setup und Eingabe-/Radio-Laufzeit |
+| `ats-mini/Menu.h` | `2f96e589f4d90e98795c3f3f4bd938650ef6e00b` | ATS-Command-IDs, Menü-/Settings-Kommandos und Layout-IDs |
+| `ats-mini/Draw.cpp` | `972dc08124caee23dd410f42ea3486fde97ddbde` | Renderer-Einstieg, Layout-Renderer und Status-Overlay |
+| `ats-mini/Draw.h` | `9fb90ac4a7ad2974a957e9bb0de1fba42212fcf3` | Display-/Menü-Rendering-Schnittstellen |
+| `ats-mini/Common.h` | `7c423524ead8839fcb361a19ad4a46a0f8056d33` | Gemeinsame Firmwaredefinitionen |
+
+### Gesicherte erste Referenzbefunde
+
+- [x] Der ATS-Quellpfad wurde gefunden; die vorherige Annahme eines `firmware/ats-mini/`-Unterbaums war falsch.
+- [x] ATS besitzt dedizierte Command-IDs für Hauptmenü, Settings, Decoder-Menü, Programme und RF-Monitor.
+- [x] `Draw.cpp` leitet Hauptmenü, Settings, Spektrum-Menü, Decoder-Menü, Programme und RF-Monitor-Menü an denselben `drawFullScreenMenu(currentCmd))-Renderer weiter.
+- [x] Der ATS-Renderer hat ein eigenes Status-Overlay; `Utils.h` definiert dafür `statusShow()` und `statusTick()`.
+- [x] Die ATS-Layout-IDs sind nicht auf FM und AM/KW/MW/LW als getrennte Menügruppen festgelegt; die Rendering-Auswahl erfolgt über einen gemeinsamen `uiLayoutIdx`. DAB Style (Index 8) ist FM-spezifisch; außerhalb FM wird TinyRadio als Alternative gezeichnet.
+- [ ] Die tatsächliche Menüeintragsliste und die vollständige Short-/Long-Press-Dispatchlogik müssen noch aus den zugehörigen ATS-Quelldateien gelesen werden.
+- [ ] Die exakte gemeinsame Allround-Layoutliste samt Eintragsreihenfolge, Auswahlverhalten und Rückkehrpfaden muss noch direkt aus dem ATS-Renderer/Dispatcher rekonstruiert werden.
+- [ ] Den Quellbaum vollständig lokalisieren: Die verfügbaren GitHub-Dateifunktionen bieten hier keine Verzeichnisauflistung; mehrere vermutete Dateinamen/Pfade lieferten weiterhin 404. Keine ATS-Datei wurde geändert.
+
+### Nächster Schritt
+
+1. [ ] ATS-Quellmodule für Menürenderer und Click-/Encoder-Dispatch anhand der tatsächlichen Includes/Projektstruktur lokalisieren.
+2. [ ] ATS-Menübaum und Layoutliste vollständig erfassen und gegen die bestehenden Galaxy-Matrizen abgleichen.
+3. [ ] Erst nach abgeschlossenem Referenzabgleich den Galaxy-Implementierungsumfang festlegen.
+
+**Verifikationsgrenze:** Ausschließlich statische Lesung der ATS-Referenz und Galaxy-Dokumentation. Keine Firmwareänderung, kein Build, keine Action, kein Flash und kein Hardwaretest.
