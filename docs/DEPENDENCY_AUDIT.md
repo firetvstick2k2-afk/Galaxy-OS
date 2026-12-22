@@ -580,3 +580,25 @@ Quellen: ATS Mini Dev `ats-mini/ats-mini.ino`, `Storage.cpp`, `Memories.cpp`, `P
 ## Memorymanagement-Audit – Referenz (2026-12-21)
 
 Die statische Prüfung der Memory-/Task-Lifecycle-Pfade ist in `docs/MEMORY_MANAGEMENT_AUDIT.md` zusammengefasst. Offene Punkte und priorisierte Risiken sind dort nach MEM-01 bis MEM-07 dokumentiert. Partitionierung und DualBoot bleiben unangetastet.
+
+
+## ESP-IDF 5.5 FreeRTOS – Task-Delete-/Retire-Semantik für Galaxy OS (2026-12-22)
+
+Aktueller Firmwarepfad: `firmware/galaxy-os/sketch.yaml`, Arduino-ESP32 `3.3.12`; das Paketmanifest dieser Core-Version referenziert den ESP-IDF-5.5-Build `idf-release_v5.5-b774170f-v3`.
+
+Geprüfte unveränderte Upstream-Quellen:
+- `https://github.com/espressif/esp-idf/blob/v5.5/components/freertos/FreeRTOS-Kernel/tasks.c`
+- `https://github.com/espressif/esp-idf/blob/v5.5/components/freertos/config/include/freertos/FreeRTOSConfig.h`
+- `https://github.com/espressif/arduino-esp32/blob/3.3.12/cores/esp32/main.cpp`
+
+Kernelbefunde:
+- [x] `INCLUDE_vTaskDelete=1`, `INCLUDE_vTaskSuspend=1`, `INCLUDE_eTaskGetState=1`.
+- [x] `vTaskDelete()` erkennt, ob der Zieltask aktuell auf einem der SMP-Kerne ausgeführt wird.
+- [x] Laufende bzw. sich selbst löschende Tasks werden in `xTasksWaitingTermination` eingereiht; die Idle-Task gibt TCB und Stack später frei.
+- [x] Nicht laufende Tasks werden direkt über `prvDeleteTCB()` freigegeben, bevor `vTaskDelete()` zurückkehrt.
+- [x] `eTaskGetState()` ist in dieser Konfiguration verfügbar. Die Abfrage allein ist kein Synchronisationsersatz; für einen ausschließlich vom Service-Koordinator verwalteten, selbst suspendierten Worker ist `eSuspended` jedoch ein stabiler Retire-Punkt, sofern kein fremder Code den privaten Handle resumed.
+- [x] Arduino erstellt `loopTask` über `xTaskCreateUniversal()` mit `ARDUINO_RUNNING_CORE`; der Retire-Mechanismus setzt keine feste Core-Annahme für den Loop voraus.
+
+**Designentscheidung für Weather:** Worker beendet die gesamte Servicearbeit, setzt den geschützten Zustand `CompletionPending`, ruft `vTaskSuspend(nullptr)` auf und greift danach nicht mehr auf Servicezustand zu. Der Loop-Koordinator pollt `eTaskGetState()`; ausschließlich bei `eSuspended` löscht er den Task extern. Da der Task nicht mehr läuft, erfolgt die TCB-/Stackfreigabe synchron im externen `vTaskDelete()`-Pfad. Danach darf der Koordinator Handle und Lifecycle-Zustand zurücksetzen. Der bisherige Completion-Semaphore-Ansatz ist für diesen Ablauf nicht erforderlich.
+
+**Wichtig:** Keine Änderung an Arduino-/ESP-IDF-Abhängigkeiten oder an der Buildkonfiguration. Dies ist ein Quellenabgleich gegen die deklarierte Plattformversion, kein Runtime- oder Buildnachweis.
