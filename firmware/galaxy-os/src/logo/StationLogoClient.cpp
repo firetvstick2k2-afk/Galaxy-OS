@@ -18,6 +18,38 @@ namespace {
 constexpr size_t kMaxLogoBytes = 220000;
 constexpr size_t kMaxSearchBytes = 45000;
 struct LookupJob { StationLogoClient* self; RadioSnapshot state; uint32_t generation; bool remoteAllowed; };
+// Keep logo and search responses bounded even when the server omits
+// Content-Length or uses chunked transfer encoding.
+class BoundedStringStream final : public Stream {
+public:
+  BoundedStringStream(String& target, size_t limit) : target_(target), limit_(limit) {}
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  void flush() override {}
+  size_t write(uint8_t value) override { return write(&value, 1); }
+  size_t write(const uint8_t* data, size_t size) override {
+    if (!data || size == 0) return 0;
+    const size_t current = target_.length();
+    if (current > limit_ || size > limit_ - current) return 0;
+    const size_t required = current + size;
+    if (required > reservedCapacity_) {
+      size_t nextCapacity = reservedCapacity_ < 256 ? 256 : reservedCapacity_;
+      while (nextCapacity < required) {
+        const size_t doubled = nextCapacity * 2;
+        nextCapacity = doubled > limit_ ? limit_ : doubled;
+      }
+      if (!target_.reserve(static_cast<unsigned int>(nextCapacity))) return 0;
+      reservedCapacity_ = nextCapacity;
+    }
+    return target_.concat(data, static_cast<unsigned int>(size)) ? size : 0;
+  }
+private:
+  String& target_;
+  const size_t limit_;
+  size_t reservedCapacity_ = 0;
+};
+
 String httpGet(const String& url, size_t maxBytes, int& status) {
   status = -1;
   WiFiClientSecure secure;
@@ -28,13 +60,26 @@ String httpGet(const String& url, size_t maxBytes, int& status) {
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   http.setUserAgent("ATS-Mini-OS/0.1 (station logo lookup)");
   if (!http.begin(secure, url)) return String();
+
   status = http.GET();
   String body;
   if (status == HTTP_CODE_OK) {
-    const int size = http.getSize();
-    if (size < 0 || static_cast<size_t>(size) <= maxBytes) {
-      body = http.getString();
-      if (body.length() > maxBytes) body = String();
+    const int declaredSize = http.getSize();
+    if (declaredSize > 0 && static_cast<size_t>(declaredSize) > maxBytes) {
+      BootDiagnostics::printf("[LOGO][HTTP] response rejected: declared=%d limit=%u",
+        declaredSize, static_cast<unsigned>(maxBytes));
+    } else {
+      BoundedStringStream boundedBody(body, maxBytes);
+      const int copiedBytes = http.writeToStream(&boundedBody);
+      const bool lengthMatches = declaredSize < 0 || copiedBytes == declaredSize;
+      if (copiedBytes < 0 || !lengthMatches ||
+          static_cast<size_t>(copiedBytes) != body.length() || body.isEmpty()) {
+        BootDiagnostics::printf(
+          "[LOGO][HTTP] bounded response read failed: copied=%d buffered=%u declared=%d limit=%u",
+          copiedBytes, static_cast<unsigned>(body.length()), declaredSize,
+          static_cast<unsigned>(maxBytes));
+        body = String();
+      }
     }
   }
   http.end();
