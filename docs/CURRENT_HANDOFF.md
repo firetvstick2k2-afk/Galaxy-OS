@@ -602,3 +602,27 @@ Code-Commits:
 - [ ] Run #171: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943578366 – `in_progress` beim letzten Abruf.
 - [ ] Run #172: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943596012 – `in_progress` beim letzten Abruf.
 - [ ] Compile-Ergebnis und App-Slot-/Artifact-Schritte nach Abschluss verifizieren.
+
+
+### ATS-Quellcodeprüfung – Flaggen und DX im Originaldecoder (22.12.2026)
+
+- [x] ATS Mini Dev `ats-mini/src/ftx/FtxUi.cpp` geprüft: Originaldecoder besitzt `countryForCall()`, `extractMetadata()`, `drawFlag()` und `distanceFromQthKm()`.
+- [x] Originaldecoder zeigt Länderflaggen und DX-Entfernung in den empfangenen Nachrichtenzeilen.
+- [x] Locator-basierte Distanz hat Vorrang; ohne Locator wird bei bekannter Station eine ungefähre Länderzentrum-Distanz markiert.
+- [x] Original-`drawFlag()` verwendet für nicht selbst gezeichnete Flaggen den gemeinsamen `amberwaveDrawFlag()`-Fallback.
+- [x] AmberWave nutzt dieselbe ATS-Flaggenfamilie über `AmberwaveFtxFlags.h`, ergänzt um eigene Darstellung der Ländernamen und Distanz.
+- [ ] Diese Originaldecoder-Metadaten in Galaxy OS vollständig nachziehen; keine neue Flaggenbibliothek erfinden.
+- [ ] Details sind in `docs/FTX_LAYOUT_PARITY.md` dokumentiert.
+
+### Nachgelagerte Hauptmenü-/Settings-Funktionsprüfung (vom Nutzer priorisiert, nach Decoderabschluss)
+
+- [ ] Erst nach Abschluss und Hardwareprüfung beider FT8-Decoder eine vollständige Funktionsprüfung des gesamten Hauptmenüs beginnen.
+- [ ] Nutzerbericht als Ausgangslage festhalten: geschätzt über 80 %, möglicherweise 80–90 % der Menüfunktionen reagieren nicht; auch das Einstellungsmenü ist betroffen und Anwendungen/Unterseiten öffnen sich häufig nicht.
+- [ ] Jeden Menüeintrag einzeln erfassen: sichtbarer Eintrag, Encoder-Auswahl, Klick/Bestätigung, erwartetes Ziel, tatsächlicher Handler, tatsächlicher Seiten-/Anwendungsstart und Rückweg.
+- [ ] Fehler nach Ursache klassifizieren: fehlender Event-Handler, falsche Menü-ID/Index-Zuordnung, nicht erreichbarer Dispatch-Zweig, fehlende Initialisierung/Service-Abhängigkeit, nicht implementiertes Ziel oder Rendering-/Navigationfehler.
+- [ ] Einstellungen separat vollständig prüfen: jeder Eintrag, Änderbarkeit, Speichern/Persistenz und Wiederherstellung nach Neustart.
+- [ ] Funktionsmatrix und priorisierte Reparaturliste in `docs/MAIN_MENU_FUNCTIONAL_AUDIT.md` pflegen.
+- [ ] Erst nach Bestandsaufnahme in überschaubaren Paketen reparieren; bestehende Radio-/Decoder-Funktionen und stabile Bereiche nicht blind umbauen.
+- [ ] Nach jedem Paket Markdown-Dokumentation aktualisieren, aktuellen Blob-SHA abrufen und automatisch gestartete Compile-Runs nur beobachten.
+
+**Reihenfolge verbindlich:** FT8 ORIGINAL und AmberWave fertigstellen → Compile-/Hardwareprüfung → vollständiger Hauptmenü- und Settings-Audit → Reparaturpakete.
