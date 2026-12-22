@@ -590,3 +590,54 @@ Verbindliche Architekturkorrektur:
 - [ ] Vor Änderungen an FT8-Aufrufstellen tatsächliche Zeit-Sync-Aufrufe und beide Engine-Pfade im Code prüfen.
 
 **Korrektur:** Die vorherige Formulierung „Decoder erst nach bestätigtem WLAN-Off starten“ gilt ausdrücklich nicht für FT8 und wird für die FT8-Integration verworfen.
+
+
+## 23. Konsolidierter Ist-Abgleich und offene Abnahme (22.12.2026)
+
+**Geltungsbereich:** Dieser Abschnitt konsolidiert die historischen Entwurfs-Checklisten aus Abschnitt 9 bis 20 mit dem tatsächlich vorhandenen Quellcode. Für den aktuellen Aufgabenstand ist Abschnitt 23 zusammen mit `docs/NEXT_SESSION_HANDOFF.md` Abschnitt 14 maßgeblich. Die früheren offenen Checkboxen in den Entwurfsabschnitten sind historische Zwischenstände und dürfen nicht isoliert als aktueller Implementierungsstatus gelesen werden.
+
+### 23.1 Im Quellcode umgesetzt (statisch geprüft)
+
+- [x] Weather-Worker: Completion markieren, selbst suspendieren, extern im Loop-Kontext löschen.
+- [x] StationLogo-Worker: TaskHandle/Completion verwalten, kooperativ stoppen, zwischen lokalen/Remote-Phasen auf Stop prüfen und extern löschen.
+- [x] NetworkWorkerCoordinator: zentraler Lifecycle-Poll, exklusives Weather-/Logo-Worker-Gate, Weather-Priorität und neuester pending Logo-Snapshot.
+- [x] Weather-Demand als sichtbare UI-Lease; Setzen nach Menü-/Eventverarbeitung.
+- [x] Remote-Logo-Lookup nur bei expliziter Datenservice-Freigabe; kooperativer Stop bei Verlust der Remote-Berechtigung; lokale LittleFS-Prüfung offline möglich.
+- [x] Weather-Control-State über `controlMux_`; PLZ-Snapshot und Konfigurations-/Refresh-Generationen; veraltete Fetch-Ergebnisse werden verworfen.
+- [x] Getrennter `snapshotMux_`; keine gemeinsame Haltezeit mit dem Control-Lock vorgesehen.
+- [x] WifiClient: gewünschter und aktiver Modus getrennt; Moduswechsel und Suspend warten non-blockierend auf den externen Worker-Retire.
+- [x] Workerstarts während WLAN-Suspend/Moduswechsel gesperrt; Hardware-Off erst nach `allRetired()`.
+- [x] SYNC_ONLY-Einmalauftrag: Start-Pending beim Boot/bei expliziter Moduswahl und Verbrauch beim Start/Abschluss, damit Erfolg oder Timeout nicht automatisch denselben Auftrag erneut starten.
+- [x] Hauptsketch übergibt Weather-Demand, Logo-Auftrag und Startfreigabe an den Coordinator; direkte doppelte Lifecycle-Polls sind entfernt.
+
+### 23.2 Noch offen – FT8 und NTP (kritischer nächster Schritt)
+
+Die FT8-WLAN-Korrektur aus dem vorangehenden Nachtrag ist eine verbindliche Architekturentscheidung. Der Quellcode erfüllt sie derzeit **noch nicht**:
+
+- [ ] `enterFtxDecoderSession()` ruft weiterhin `suspendWifiForDecoder()` auf.
+- [ ] Bei aktivem WLAN führt dieser Pfad `wifi.suspendAndWait()` aus und schaltet die Verbindung vor dem Decoderstart ab.
+- [ ] `FtxDecoderService::enter()` verlangt derzeit zusätzlich `wifiOff == true` und weist einen Start bei aktivem WLAN zurück.
+- [ ] Das Service-Start-Gate so ändern, dass FT8 bei aktivem WLAN starten kann und WLAN/NTP nicht selbst abschaltet. Die Änderung bleibt auf Start-/Lifecycle-Freigabe beschränkt; FT8-Decoderkerne, DSP und Audio-Sampling bleiben unangetastet.
+- [ ] Pending-FT8-Anforderung im Hauptsketch ergänzen: FT8-Modus, Engine Original/Experimental, Offline-Sync-Option, optionaler Presetindex/Preview-Transaktion und Request-Generation.
+- [ ] Zeitbedingung erhalten: Experimental benötigt laut bestehendem Servicevertrag synchronisierte UTC; Original darf ohne UTC nur mit der bereits vorgesehenen Offline-Sync-Option starten. Keine stillschweigende Änderung dieser fachlichen Regeln.
+- [ ] FT8-Auftrag bei fehlender erforderlicher Zeitsynchronisation kontrolliert pending halten oder sauber ablehnen; WLAN bleibt für NTP aktiv.
+- [ ] FT8-Preset-Preview erst nach tatsächlichem Start-Erfolg committen. Cancel, Timeout und Startfehler müssen den bestehenden Radio-Snapshot-Rollback ausführen.
+- [ ] Neustart nach Offline-Sync-Änderung als Replace-/Restart-Transaktion erhalten; Audio-Output-Snapshot weder verlieren noch doppelt wiederherstellen.
+- [ ] FT8-Exit darf keinen WLAN-Restore auslösen, wenn die FT8-Session das WLAN nicht pausiert hat.
+- [ ] Alle FT8-Aufrufstellen einschließlich Preset-Direktstart, Presetvorschau, PROGRAMME > DECODER und Offline-Sync-Neustart auf den neuen Ablauf umstellen.
+
+**Scope-Schutz:**
+- [x] FT8 Original und FT8 Experimental bleiben erhalten.
+- [x] FT4 bleibt außerhalb dieses Arbeitspakets, bis separat geklärt.
+- [x] CW und RTTY bleiben unangetastet; keine Portierung oder Refaktorierung.
+- [x] Keine Änderungen an FT8-DSP, Decoderalgorithmen oder Audio-Sampling.
+
+### 23.3 Weitere offene Punkte und Abnahme
+
+- [ ] `WeatherService::waitForStop()` und `stop()` sind als Legacy-Blocking-Wrapper noch vorhanden. Alle Repository-Call-Sites abschließend prüfen und erst danach entfernen, falls ungenutzt.
+- [ ] Vollständiger statischer Review der Worker-Retire-, WLAN-Pending-, NTP-, FT8-Start-, Restart-, Cancel-, Exit- und Fehlerpfade.
+- [ ] Laufzeitabnahme aller Akzeptanzfälle aus Abschnitt 9 und 10: Wetter-Lease, Stop während DNS/TLS/HTTP, Reconnect mit/ohne Demand, PLZ-Änderung während Fetch, fehlende PLZ/Task-Erstellungsfehler, Logo-Priorität/Remote-Entzug, WLAN-Off/Moduswechsel und SYNC_ONLY bei Erfolg/Timeout.
+- [ ] FT8 Original/Experimental mit WLAN/NTP, bereits synchronisierter Uhr, erforderlicher Offline-Sync-Konfiguration, Preset-Preview-Commit/Rollback, Cancel, Restart und Exit durch den Nutzer testen.
+- [ ] Erst nach statischem Review den Nutzer-Build abwarten. Der Assistent startet keine Actions, Builds, Flash-Vorgänge oder Gerätetests.
+
+**Audit-Hinweis:** Der Abgleich erfolgte anhand der aktuellen Quelltexte auf `dev/first-build-preparation`; er ist keine Build- oder Hardwareabnahme. Die vollständige Datei-/SHA-Liste und die detaillierte Aufgabenübergabe stehen in `docs/NEXT_SESSION_HANDOFF.md`, Abschnitt 14.
