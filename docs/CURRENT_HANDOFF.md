@@ -626,3 +626,18 @@ Code-Commits:
 - [ ] Nach jedem Paket Markdown-Dokumentation aktualisieren, aktuellen Blob-SHA abrufen und automatisch gestartete Compile-Runs nur beobachten.
 
 **Reihenfolge verbindlich:** FT8 ORIGINAL und AmberWave fertigstellen → Compile-/Hardwareprüfung → vollständiger Hauptmenü- und Settings-Audit → Reparaturpakete.
+
+
+### Verbindliche Portierungsstrategie – ATS Mini Dev → Galaxy OS
+
+- [x] Nutzerentscheidung dokumentiert: ATS Mini Dev ist die maßgebliche Referenz für Decoder und vorhandene Funktionen.
+- [x] Sternchen-Regel festgelegt: bereits markierte Galaxy-OS-Funktionen/Decoder bleiben als offene Portierungs- oder Ersatzkandidaten gekennzeichnet; noch fehlende ATS-Funktionen werden ebenfalls mit `*` markiert und in der Matrix erfasst.
+- [x] Eins-zu-eins-Portierung bedeutet vollständige Übernahme von Funktion, Farbgebung, Layout, Untermenüs, Bedienung und Datenanzeige – nicht nur ein optischer Nachbau.
+- [x] Altdecoder bleiben während der Portierung erhalten. Erst nach vollständigem ATS-Paritätsvergleich, erfolgreichem Compile, Hardwaretest und Prüfung aller Abhängigkeiten wird der Altdecoder in einem separaten Schritt gelöscht.
+- [x] Sternchen wird erst nach abgeschlossener Abnahme entfernt.
+- [ ] Vollständiges Inventar aller Decoder, Sternchen-Einträge und ATS-Funktionen erstellen, die Galaxy OS noch fehlen.
+- [ ] Pro Decoder Portierungs- und Abnahmematrix pflegen.
+- [ ] Hauptmenü-/Settings-Audit nach Abschluss der Decoder-Portierungen durchführen.
+- [ ] Neue Nutzerideen als eigene offene Anforderungen dokumentieren.
+
+Details und Abnahmekriterien: `docs/MAIN_MENU_FUNCTIONAL_AUDIT.md`.
