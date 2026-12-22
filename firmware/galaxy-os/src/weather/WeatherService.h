@@ -35,6 +35,9 @@ public:
 
   bool begin();
   void requestStop();
+  bool pollLifecycle();
+  bool isIdle() const { return taskHandle_ == nullptr; }
+  bool isActiveOrRetiring() const { return taskHandle_ != nullptr; }
   void waitForStop();
   void stop();
   bool running() const { return taskHandle_ != nullptr; }
@@ -57,7 +60,7 @@ private:
   mutable portMUX_TYPE snapshotMux_ = portMUX_INITIALIZER_UNLOCKED;
   Snapshot snapshot_{};
   TaskHandle_t taskHandle_ = nullptr;
-  SemaphoreHandle_t workerStopped_ = nullptr;
+  bool completionPending_ = false;
   volatile bool refreshRequested_ = false;
   volatile bool stopRequested_ = false;
   volatile bool wifiConnected_ = false;
