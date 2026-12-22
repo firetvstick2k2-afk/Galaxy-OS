@@ -679,3 +679,30 @@ Galaxy OS soll die bereits in ATS Mini Dev vorhandenen Popup- und Overlay-Bedien
 - [ ] Vorhandene Implementierungen nicht vorschnell löschen oder vereinfachen.
 
 Status: Anforderungen dokumentiert; systematischer Quellcodevergleich und Portierung stehen noch aus.
+
+
+## Abschließende Phase – Vereinheitlichung der Radio-Layouts und Band-Kompatibilität
+
+Neue Nutzeranforderung (22.12.2026), ausdrücklich als **allerletzte große UI-/Architekturphase** eingeordnet:
+
+Galaxy OS und ATS Mini Dev organisieren Radio-Layouts derzeit unterschiedlich. Galaxy OS trennt bestimmte Layouts nach FM einerseits und MW/LW/KW andererseits; ATS Mini Dev arbeitet nach Nutzerbeobachtung deutlich einheitlicher und stellt Layouts bandübergreifend zur Verfügung.
+
+Diese Abweichung soll nicht jetzt nebenbei umgebaut werden. Zuerst werden Decoder-/Funktionsparität, Popups/Overlays, Quick-Menü, Hauptmenü und Settings sowie Stabilität abgeschlossen. Danach erfolgt ein vollständiger Layout- und Band-Kompatibilitätsabgleich.
+
+### Zielbild
+
+- [ ] Alle Radio-Layouts und ihre aktuellen Band-/Modus-Beschränkungen in Galaxy OS inventarisieren.
+- [ ] Entsprechende Layout-Auswahl und Bandlogik in ATS Mini Dev vollständig erfassen.
+- [ ] Unterschiede zwischen FM und MW/LW/KW konkret anhand von Code und Geräteverhalten dokumentieren.
+- [ ] Prüfen, welche Layouts tatsächlich bandunabhängig funktionieren können und welche nachvollziehbare technische Gründe für eine Einschränkung haben.
+- [ ] Ziel ist eine möglichst einheitliche, bandübergreifende Layout-Auswahl und Bedienung wie in ATS Mini Dev.
+- [ ] Layouts sollen überall dort funktionieren, wo ihre Datenquellen und Anzeigeelemente technisch sinnvoll verfügbar sind.
+- [ ] Falls ein Layout einzelne bandabhängige Elemente benötigt, diese gezielt anpassen oder ausblenden, statt das gesamte Layout unnötig auf ein Band zu beschränken.
+- [ ] Encoder-Bedienung, Statusanzeigen, Frequenz-/Modusinformationen, Farben, Schriftarten und Übergänge für alle relevanten Bänder prüfen.
+- [ ] Nach jeder Umstellung alle betroffenen Bänder und Layoutkombinationen auf Regressionen testen.
+
+### Reihenfolge / Sperre
+
+Diese Vereinheitlichung ist ausdrücklich der letzte größere Schritt und beginnt erst nach den vorgelagerten Portierungs- und Stabilitätsarbeiten. Keine vorzeitige Layout-Zusammenlegung und keine Entfernung bestehender Varianten, bevor die ATS-Referenz und die technischen Abhängigkeiten geprüft sind.
+
+Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückgestellt.
