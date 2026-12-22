@@ -85,15 +85,33 @@ void WifiClient::begin() {
 }
 
 void WifiClient::suspend() {
-  stopDataWorkers();
+  if (suspendPending_) return;
+  if (modeChangePending_) return;
+  suspendPending_ = true;
   if (mode_ == Mode::SYNC_ONLY) syncOnlyStartPending_ = false;
-  if (!started_) return;
+  if (networkWorkers_) networkWorkers_->requestStopAll();
+  BootDiagnostics::write("[WIFI] suspend requested; waiting for network workers to retire");
+}
+
+void WifiClient::suspendAndWait() {
+  suspend();
+  while (suspendPending_) {
+    update(false);
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
+}
+
+void WifiClient::finishSuspend() {
+  if (!started_) {
+    suspendPending_ = false;
+    return;
+  }
   scanner_.stop();
   connectCycleActive_ = false;
   attemptInProgress_ = false;
   if (tcpRemoteService_) tcpRemoteService_->stop();
   stopMdns();
-  BootDiagnostics::write("[WIFI] temporarily suspended; stopping web server and radio");
+  BootDiagnostics::write("[WIFI] suspend committed; stopping web server and radio");
   if (serverStarted_) {
     server_.stop();
     serverStarted_ = false;
@@ -103,13 +121,14 @@ void WifiClient::suspend() {
   WiFi.mode(WIFI_OFF);
   apActive_ = false;
   started_ = false;
+  suspendPending_ = false;
   syncOnlyStartedMs_ = 0;
   syncOnlyConnectedAtMs_ = 0;
   lastStatus_ = WL_IDLE_STATUS;
 }
 
 bool WifiClient::ensureStarted() {
-  if (modeChangePending_) return false;
+  if (modeChangePending_ || suspendPending_) return false;
   if (started_) return true;
   if (mode_ == Mode::SYNC_ONLY && !syncOnlyStartPending_) return false;
   // OFF is a runtime state, not a permanent veto: a feature that genuinely
@@ -123,17 +142,6 @@ bool WifiClient::ensureStarted() {
   if (mode_ == Mode::SYNC_ONLY) syncOnlyStartPending_ = false;
   if (mode_ != Mode::SYNC_ONLY) startWebServer();
   return true;
-}
-
-void WifiClient::stopDataWorkers() {
-  if (!networkWorkers_) return;
-  networkWorkers_->requestStopAll();
-  // Transitional safety barrier: the async WifiClient state machine will
-  // replace this bounded-by-HTTP-timeout drain in the next integration step.
-  while (!networkWorkers_->allRetired()) {
-    networkWorkers_->update(false, false);
-    vTaskDelay(pdMS_TO_TICKS(1));
-  }
 }
 
 void WifiClient::stopMdns() {
@@ -202,6 +210,7 @@ void WifiClient::applyMode() {
 }
 
 bool WifiClient::setMode(Mode mode) {
+  if (suspendPending_ || modeChangePending_) return false;
   if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(Mode::SYNC_ONLY)) return false;
   if (preferencesReady_ &&
       preferences_.putUChar("wmode", static_cast<uint8_t>(mode)) != sizeof(uint8_t)) return false;
@@ -492,6 +501,12 @@ void WifiClient::tryNextScannedNetwork() {
 }
 
 void WifiClient::update(bool timeSynchronized) {
+  if (suspendPending_) {
+    if (networkWorkers_) networkWorkers_->update(false, false);
+    if (!networkWorkers_ || networkWorkers_->allRetired()) finishSuspend();
+    else return;
+    return;
+  }
   if (modeChangePending_) {
     if (networkWorkers_) networkWorkers_->update(false, false);
     if (!networkWorkers_ || networkWorkers_->allRetired()) {
@@ -499,7 +514,7 @@ void WifiClient::update(bool timeSynchronized) {
       modeChangePending_ = false;
       syncOnlyConnectedAtMs_ = 0;
       syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
-      if (mode_ == Mode::OFF && serverStarted_) {
+      if ((mode_ == Mode::OFF || mode_ == Mode::SYNC_ONLY) && serverStarted_) {
         server_.stop();
         serverStarted_ = false;
       }
@@ -507,10 +522,6 @@ void WifiClient::update(bool timeSynchronized) {
       started_ = mode_ != Mode::OFF;
       if (mode_ == Mode::SYNC_ONLY) {
         syncOnlyStartPending_ = false;
-        if (serverStarted_) {
-          server_.stop();
-          serverStarted_ = false;
-        }
       } else if (started_) {
         syncOnlyStartPending_ = false;
         startWebServer();
