@@ -207,3 +207,17 @@ Der Nutzer hat den laufenden FT8-Original-Decoder und den FT8-FFT-/Amberwave-Dec
 ### Verifikationsgrenze
 
 Die obigen Beobachtungen stammen aus der Rückmeldung des Nutzers zum Gerätelauf. Die genannten optischen Korrekturen sind noch nicht umgesetzt oder erneut geprüft. Vor Codeänderungen aktuelle Quelltexte und Blob-SHAs abrufen. Keine Builds, Actions oder Flash-Vorgänge durch den Assistenten starten.
+
+
+### FT8 ORIGINAL – Flaggen, SNR und DX-Schriftgröße (22.12.2026)
+
+Die aktive Mini_OS-Originalansicht wurde gezielt an die ATS-Referenz angepasst:
+
+- Callsign-Länderzuordnung nutzt die bestehende `amberwaveCountryForCall()`-Funktion.
+- Locator-Distanz unterstützt Maidenhead 4-/6-Zeichen-Locator; ohne Locator wird bei erkanntem Land die ATS-Länderzentrum-Schätzung mit `~` dargestellt.
+- Flaggen werden pro Nachrichtenzeile über `amberwaveDrawFlag()` gezeichnet. Bei unbekannter Zuordnung erscheint damit die bereits in Amberwave bewährte Piratenflagge.
+- SNR (z. B. `-6.0`) wird direkt hinter der dekodierten Nachricht mit derselben Schriftgröße dargestellt.
+- KM-/Distanzwert verwendet dieselbe `FreeSansBold9pt7b`-Schriftgröße wie CQ-Nachricht und SNR.
+- Amberwave-Renderer, Piratenflaggenlogik und Waterfall-Pixelpfad wurden nicht verändert.
+
+**Offen:** Nutzer-Build und gemeinsame Live-Prüfung am Gerät nach Abschluss von Memory Management und Menü-Audit. Kein Build/Action/Flash/Hardwaretest durch den Assistenten gestartet.
