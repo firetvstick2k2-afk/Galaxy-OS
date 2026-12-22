@@ -22,7 +22,13 @@ void NetworkWorkerCoordinator::requestStationLogo(const RadioSnapshot& snapshot,
     static_cast<unsigned long>(snapshot.frequencyKHz));
   const uint32_t now = millis();
   if (strcmp(lastLogoRequestKey_, key) == 0 &&
-      lastLogoRequestMs_ && now - lastLogoRequestMs_ < 60000) return;
+      lastLogoRequestMs_ && now - lastLogoRequestMs_ < 60000) {
+    if (pendingLogo_) {
+      pendingLogoSnapshot_ = snapshot;
+      pendingLogoRemoteAllowed_ = remoteAllowed;
+    }
+    return;
+  }
   strlcpy(lastLogoRequestKey_, key, sizeof(lastLogoRequestKey_));
   lastLogoRequestMs_ = now ? now : 1;
   pendingLogoSnapshot_ = snapshot;
