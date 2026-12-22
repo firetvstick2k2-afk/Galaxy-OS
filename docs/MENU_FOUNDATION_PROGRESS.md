@@ -100,3 +100,40 @@ Erste Befunde:
 - [ ] Erst nach der Inventur eine konkrete, möglichst zusammenhängende Implementierung planen.
 
 **Verifikationsgrenze:** Bisher nur statische Quellprüfung. In diesem Arbeitsschritt wurden keine Firmwaredateien geändert und keine Builds, Actions, Flash-Vorgänge oder Gerätetests ausgeführt.
+
+
+## 8. Zusätzliche Renderer-/Dispatch-Prüfung
+
+Weitere statische Prüfung von `DisplayDriver.cpp` und den Short-Press-/Encoderpfaden in `galaxy-os.ino`:
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `a778693c7ad602fe1a0fc8da589367aa90d5e51d` |
+| `firmware/galaxy-os/galaxy-os.ino` | `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7` |
+
+### Bestätigte Listenansicht
+
+- [x] Der Renderer zeigt in der ATS-Listenansicht drei Einträge gleichzeitig.
+- [x] Die Auswahl wird über einen sichtbaren Rahmen hervorgehoben.
+- [x] Ein Positionszähler und ein Scrollindikator zeigen die Position in der Liste.
+- [x] Encoder-Drehung bewegt die Auswahl; der Footer weist auf Drehen und Klicken hin.
+- [x] Das ist die gewünschte scrollbare Listenbedienung und nicht das alte Galaxy-OS-Konzept „ein Menüpunkt pro Vollbild“.
+
+### Konkrete Inkonsistenzen, die vor einer Änderung weiter geprüft werden müssen
+
+- [ ] Die Renderer-Bedingung `fullScreenList` enthält Seite 46 (Programme) und die Settings-Seiten 49–54, lässt aber die Seiten 47 (Decoder) und 48 (RF-Monitor) aus. Obwohl für beide Seiten eigene Listenarrays und Auswahlzähler existieren, fallen sie aktuell in den darunterliegenden Legacy-Einzelansichtsrenderer. Das ist eine wahrscheinliche Ursache für uneinheitliche Bedien-/Darstellungserfahrung und muss im späteren Menüpaket gezielt behandelt werden.
+- [ ] Die Hauptmenüdefinitionen führen FREQUENZ-LINE, DUAL RX, VFO A/B, VHF SPEKTRUM und ALL BAND SPEKTRUM als `PortPending`, die sichtbaren Labels im Renderer tragen dafür aktuell aber kein Sternchen.
+- [ ] Die ATS-Settings-Definition enthält mehrere `PortPending`-Einträge (u. a. Datum/Zeit, UTC Offset, Schlaf, Schlafmodus, Zoom, Scrollrichtung, RDS-Text, Kalibrierung, Firmware-Update, USB/TCP-Port, Bluetooth und About), die sichtbaren Settings-Labels im Renderer tragen dafür aktuell ebenfalls nicht durchgehend ein Sternchen.
+- [ ] Die Programmliste zeigt Sternchen an den vorgesehenen noch offenen Programmen. Diese Sternchen bedeuten „noch nicht implementiert/angebunden“.
+- [ ] Decoder-Sternchen bleiben davon ausgenommen: CW, RTTY und NAVTEX sind gemäß Nutzerentscheidung für den späteren eins-zu-eins-Austausch vorgesehen. Die Decoder selbst werden in dieser Phase nicht verändert; FT8 Original und FT8 Waterfall (Amberwave) bleiben erhalten.
+- [ ] Bei `targetPage == 255` im Hauptmenü wird bisher nur auf Serial protokolliert. Eine sichtbare Displaymeldung beim Klick auf einen normalen nicht implementierten Menüpunkt ist damit noch nicht belegt.
+- [ ] Bei den PortPending-Einträgen unter PROGRAMME und DECODER erfolgt ebenfalls nur eine Serial-Meldung. Für das gewünschte Testgerüst muss eine klare, sichtbare UI-Rückmeldung vorgesehen werden, ohne die vorgesehenen Decoder-Austauschpfade anzufassen.
+- [ ] Die Menüdefinitionen sind weiterhin deklarativ und der aktive Hauptsketch verwendet an den geprüften Stellen Legacy-Seitenzahlen und direkte Handler. Die vollständige Integration der stabilen MenuId/EntryId in den Laufzeitdispatcher ist noch nicht nachgewiesen.
+
+### Nächster konkreter Arbeitsschritt
+
+1. [ ] Die vollständigen Renderer- und Short-Press-Pfade für die Seiten 0, 46–49 sowie alle Settings-Unterseiten in einer gemeinsamen Tabelle abgleichen.
+2. [ ] Für jeden sichtbaren Eintrag den Zustand festhalten: funktionierend angebunden, fehlend/mit Stern zu markieren, Decoder-Austausch (nicht anfassen), oder noch nicht eindeutig geprüft.
+3. [ ] Erst nach Abschluss dieser Tabelle das erste zusammenhängende Implementierungspaket festlegen. Vorher keine Menü-Routing- oder Decoderänderungen.
+
+**Verifikationsgrenze:** Nur statische Quellprüfung. Die festgestellten Inkonsistenzen sind noch nicht geändert. Kein Build, keine Action, kein Flash und kein Hardwaretest.
