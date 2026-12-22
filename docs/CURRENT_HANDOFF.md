@@ -452,3 +452,20 @@ Commit:
 Commits:
 - [x] `8b6f48a71003510b99a70fef55bfd9abee925396` – Menüeintrag in FT8-FFT DEKODER umbenannt.
 - [x] `def5c99873165474c52e9209dcef2f7be0289951` – Startdiagnose für FT8-Decoder ergänzt.
+
+
+### FT8-FFT / Decoder-Untermenüs – Vergleich und nächste Korrekturen (22.12.2026)
+
+- [x] Aktuellen Stand im umbenannten Repository `firetvstick2k2-afk/Galaxy-OS` auf `dev/first-build-preparation` gelesen; `main` bleibt unangetastet.
+- [x] Galaxy-OS-FTX-Menüadapter mit der mitgeführten ATS-Mini-Dev-Referenz verglichen.
+- [x] Konkrete Abweichung gefunden: Die Referenz zeichnet die Decoder-Menüzeilen mit `FONT_SMALL`; der Galaxy-OS-Adapter setzt für Zeilennummern und Menüeinträge explizit `Font0`. Das erklärt die sichtbar kleinere Darstellung in Action-/Untermenüs.
+- [x] Weitere strukturelle Abweichung notiert: Die ATS-Referenz-Actionliste hat sieben Einträge; Galaxy OS zeigt derzeit zwölf Aktionen. Das verändert Scrollverhalten und die visuelle Dichte. Nicht ungeprüft entfernen, sondern Funktionsumfang erhalten und die Darstellung passend skalieren.
+- [x] Referenz-Wasserfall-Farbzuordnung geprüft: Die derzeitige lokale `waterfallColor()`-Funktion entspricht der mitgeführten ATS-Referenz. Das rosa-violette Flächenbild entsteht aus den mittleren Intensitätsstufen der bestehenden Farbkurve; die Korrektur soll nur diese Zuordnung betreffen, rote Signalspitzen behalten und den dunklen Originalblau-Hintergrund wiederherstellen.
+- [x] Länder-/Flaggen-Seite geprüft: Überschrift `LAND` wird bei x-Position 9 gezeichnet, der Flaggen-/Ländertext beginnt bei x+26. Hardwarefoto zeigt eine Überlagerung/Fehlposition; Header- und Spaltenkoordinaten müssen gemeinsam angepasst werden.
+- [ ] DecoderMenuUi-Zeilenschrift auf eine zum ATS-Referenzfont passende, gut lesbare Größe anheben; Zähler und Bedienfußzeilen bleiben bewusst kleiner.
+- [ ] FT8-FFT-Wasserfall-Farbkurve überarbeiten: dunkles Originalblau als niedrige/mittlere Grundfläche, rote Signalanteile klar getrennt; FFT-Berechnung, Scrollrichtung und blockweiser Historienaufbau unangetastet lassen.
+- [ ] LOG-/Länder-Seite: Spaltenbreiten und Header-Position so korrigieren, dass `LAND` vollständig links über Flagge/Ländername steht und nicht in die Frequenzanzeige hineinragt.
+- [ ] Action-Menüs und weitere Decoder-Untermenüs systematisch mit ATS Mini Dev vergleichen (Schrift, Zeilenhöhe, Auswahlrahmen, Status, Footer, Scrollfenster); größere Menüschrift übernehmen, ohne Funktionen zu entfernen.
+- [ ] Compile-Run der nachfolgenden Code-Commits prüfen; Actions nicht manuell starten. Nutzer führt anschließend Hardwaretest aus.
+
+**Schutzumfang:** Keine Änderungen an FFT-/DSP-Berechnung, Decoder-Worker, Audio-Capture, MemoryManager, Task-Stacks oder Encoder-Reaktionslogik. Das bestätigte resetfreie Hardwareverhalten bleibt eine wichtige Regression-Schutzbedingung.
