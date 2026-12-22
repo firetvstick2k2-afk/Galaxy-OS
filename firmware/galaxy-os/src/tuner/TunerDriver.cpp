@@ -293,9 +293,11 @@ bool TunerDriver::setBandwidthChoice(uint8_t choice) {
     radio_.setBandwidth(amProperties[choice], 1);
   } else {
     const uint8_t property = ssbProperties[choice];
-    radio_.setSSBAudioBandwidth(property);
-    radio_.setSSBSidebandCutoffFilter(property == 0 || property == 4 || property == 5 ? 0 : 1);
-    radio_.setSSBConfig(property, 1, 0, 1, 0, 1);
+    // Keep the sideband cutoff consistent with the selected audio filter.
+    // Narrow/CW filters (1.2 kHz, 500 Hz and 1 kHz) require SBCUTFLT=0.
+    const uint8_t sidebandCutoffFilter =
+      (property == 0 || property == 4 || property == 5) ? 0 : 1;
+    radio_.setSSBConfig(property, sidebandCutoffFilter, 0, 1, 0, 1);
   }
   Serial.printf("[TUNER] bandwidth choice=%u mode=%u\n",
                 static_cast<unsigned>(choice), static_cast<unsigned>(modulation_));
