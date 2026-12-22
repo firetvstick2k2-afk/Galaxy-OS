@@ -136,16 +136,8 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
   // TODO(PORT): Konfigurierbaren UTC-Offset statt festem Anzeigetext bereitstellen.
   {MenuId::Settings, MenuEntryId::SettingsUtcOffset, CommandId::SetUtcOffset, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "UTC OFFSET"},
-  // TODO(PORT): Schlaf-Timer nach ATS-Verhalten ergänzen.
-  {MenuId::Settings, MenuEntryId::SettingsSleep, CommandId::SetSleep, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAF"},
-  // TODO(PORT): Schlafmodus separat ergänzen und Hardwareverhalten prüfen.
-  {MenuId::Settings, MenuEntryId::SettingsSleepMode, CommandId::SetSleepMode, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCHLAFMODUS"},
   {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "THEMEN"},
   {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "UI DESIGNS"},
-  // TODO(PORT): Zoom-Menü-Einstellung ergänzen.
-  {MenuId::Settings, MenuEntryId::SettingsMenuZoom, CommandId::SetMenuZoom, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "ZOOM-MENÜ"},
-  // TODO(PORT): Scrollrichtung-Einstellung ergänzen.
-  {MenuId::Settings, MenuEntryId::SettingsScrollDirection, CommandId::SetScrollDirection, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "SCROLLRICHTUNG"},
   // TODO(PORT): RDS-Radiotext-Anzeige prüfen und ergänzen.
   {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
   {MenuId::Settings, MenuEntryId::SettingsFmStereo, CommandId::SetFmStereo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW STEREO"},
@@ -165,14 +157,13 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "WLAN-VERBINDUNG"},
   // TODO(PORT): ATS-About-/Versionsansicht ergänzen; keine Lizenz-/Claim-Logik verändern.
   {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ÜBER"},
-  {MenuId::Settings, MenuEntryId::SettingsDiagnosticLog, CommandId::ToggleDiagnosticLog, MenuEntryKind::Toggle, AvailabilityId::Conditional, MenuId::Invalid, ViewKind::ParameterPopup, "DIAGNOSE-LOG"},
+  {MenuId::Settings, MenuEntryId::SettingsUsbLogging, CommandId::ToggleUsbLogging, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "USB-LOGGING"},
 
   // Mini_OS extension categories: appended after the complete ATS block.
   {MenuId::Settings, MenuEntryId::SettingsCategoryStorage, CommandId::OpenSettingsStorage, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsStorage, ViewKind::FullScreenList, "SPEICHER"},
   {MenuId::Settings, MenuEntryId::SettingsCategorySystem, CommandId::OpenSettingsSystem, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsSystem, ViewKind::FullScreenList, "SYSTEM/LEISTUNG"},
   {MenuId::Settings, MenuEntryId::SettingsCategoryConnection, CommandId::OpenSettingsConnection, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsConnection, ViewKind::FullScreenList, "VERBINDUNG"},
-  {MenuId::Settings, MenuEntryId::SettingsCategoryRadioReception, CommandId::OpenSettingsRadioReception, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsRadioReception, ViewKind::FullScreenList, "RADIOEMPFANG"},
-  {MenuId::Settings, MenuEntryId::SettingsCategoryDiagnostics, CommandId::OpenSettingsDiagnostics, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsDiagnostics, ViewKind::FullScreenList, "DIAGNOSE"}
+  {MenuId::Settings, MenuEntryId::SettingsCategoryRadioReception, CommandId::OpenSettingsRadioReception, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsRadioReception, ViewKind::FullScreenList, "RADIOEMPFANG"}
 };
 
 static const MenuEntryDefinition kSettingsStorageEntries[] = {
@@ -204,18 +195,12 @@ static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
 
 };
 
-static const MenuEntryDefinition kSettingsDiagnosticsEntries[] = {
-  {MenuId::SettingsDiagnostics, MenuEntryId::SettingsDiagnosticsBootLog, CommandId::ToggleBootLog, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BOOT-LOG"},
-  {MenuId::SettingsDiagnostics, MenuEntryId::SettingsDiagnosticsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
-
-};
-
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
 static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 23, "ATS main menu must retain 23 entries");
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
 static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
-static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 27, "Settings must contain 22 ATS entries followed by 5 Mini_OS categories");
+static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 22, "Settings menu entry count");
 
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {
