@@ -18,6 +18,7 @@ public:
   void begin();
   bool ensureStarted();
   void suspend();
+  void suspendAndWait();
   bool isOff() const { return !started_ || mode_ == Mode::OFF; }
   bool setMode(Mode mode);
   Mode mode() const { return mode_; }
@@ -70,13 +71,14 @@ private:
   bool started_ = false;
   bool syncOnlyStartPending_ = false;
   bool modeChangePending_ = false;
+  bool suspendPending_ = false;
   Mode requestedMode_ = Mode::AP_CONNECT;
   Mode mode_ = Mode::AP_CONNECT;
 
   bool stationEnabled() const;
   bool accessPointEnabled() const;
   void applyMode();
-  void stopDataWorkers();
+  void finishSuspend();
   void updateMdns();
   void stopMdns();
 
