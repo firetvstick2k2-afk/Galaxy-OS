@@ -21,6 +21,7 @@
 #include "src/input/EncoderInput.h"
 #include "src/input/FrequencyKeypad.h"
 #include "src/network/WifiClient.h"
+#include "src/network/NetworkWorkerCoordinator.h"
 #include "src/network/TcpRemoteService.h"
 #include "src/weather/WeatherService.h"
 #include "src/logo/StationLogoClient.h"
@@ -74,6 +75,7 @@ bool eibiDownloadPending = false;
 uint32_t eibiDownloadRequestedAtMs = 0;
 WeatherService weatherService;
 StationLogoClient stationLogoClient;
+NetworkWorkerCoordinator networkWorkers;
 uint32_t lastStatusMs = 0;
 uint32_t lastFtxLogUpdateMs = 0;
 uint32_t lastObservedFmFrequencyKHz = DEFAULT_FM_FREQUENCY_KHZ;
@@ -790,6 +792,8 @@ void setup() {
   }
   MemoryManager::logStage("RADIO_INIT_DONE");
   wifi.setWeatherService(&weatherService);
+  networkWorkers.attach(&weatherService, &stationLogoClient);
+  wifi.setNetworkWorkerCoordinator(&networkWorkers);
   tcpRemote.begin(&radio, &memories, &display, &settingsStore, &encoder);
   wifi.setTcpRemoteService(&tcpRemote);
   BootDiagnostics::printf("[BOOT][STAGE] before wifi.begin free_heap=%u max_block=%u", static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
@@ -1267,7 +1271,7 @@ void loop() {
           // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
           if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
           else if (menuSelection == 1) { menuPage = 48; menuSelection = 0; }
-          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); wifi.requestWeather(); }
+          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); }
           else if (menuSelection == 7) { menuPage = 20; menuSelection = 0; }
           else if (menuSelection == 8) { menuPage = 0; menuSelection = 20; }
           else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
@@ -1327,7 +1331,7 @@ void loop() {
                 menuSelection = 1;
                 sliderAdjustmentActive = true;
               }
-              if (menuPage == 18) { wifi.ensureStarted(); wifi.requestWeather(); }
+              if (menuPage == 18) { wifi.ensureStarted(); }
               if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
               else if (menuPage == 21) {
                 suspendWifiForDecoder();
@@ -1801,10 +1805,15 @@ void loop() {
   }
   // Online station logos may use Wi-Fi only when the user has already enabled it.
   // A missing local logo must never activate the network by itself.
+  networkWorkers.setWeatherDemand(menuOpen && menuPage == 18);
   if (stationLogoLayoutActive && !menuOpen &&
       currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
-    stationLogoClient.update(currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
+    networkWorkers.requestStationLogo(
+      currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
+  } else {
+    networkWorkers.clearPendingLogoRequest();
   }
+  networkWorkers.update(wifi.connected() && wifi.dataServicesAllowed(), true);
   stationLogoClient.pollLifecycle();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
