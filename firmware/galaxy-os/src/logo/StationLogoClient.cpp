@@ -16,7 +16,7 @@
 namespace {
 constexpr size_t kMaxLogoBytes = 220000;
 constexpr size_t kMaxSearchBytes = 45000;
-struct LookupJob { StationLogoClient* self; RadioSnapshot state; uint32_t generation; };
+struct LookupJob { StationLogoClient* self; RadioSnapshot state; uint32_t generation; bool remoteAllowed; };
 String httpGet(const String& url, size_t maxBytes, int& status) {
   status = -1;
   WiFiClientSecure secure;
@@ -229,7 +229,6 @@ bool StationLogoClient::hasLocalLogo(const RadioSnapshot& state) {
 }
 
 void StationLogoClient::update(const RadioSnapshot& state, bool wifiConnected) {
-  (void)wifiConnected;
   if (!state.piCode || !logoMutex_ ||
       xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return;
   if (!layoutActive_ || busy_) {
@@ -244,7 +243,7 @@ void StationLogoClient::update(const RadioSnapshot& state, bool wifiConnected) {
   }
   strncpy(lastRequestKey_,key,sizeof(lastRequestKey_)-1); lastRequestKey_[sizeof(lastRequestKey_)-1]=0;
   haveRequested_=true; lastAttemptMs_=millis();
-  LookupJob* job=new(std::nothrow) LookupJob{this,state,lookupGeneration_};
+  LookupJob* job=new(std::nothrow) LookupJob{this,state,lookupGeneration_,wifiConnected};
   if (!job) {
     xSemaphoreGive(logoMutex_);
     return;
@@ -269,8 +268,9 @@ void StationLogoClient::taskEntry(void* arg) {
   LookupJob* job=static_cast<LookupJob*>(arg);
   StationLogoClient* self=job->self; RadioSnapshot state=job->state;
   const uint32_t generation=job->generation;
+  const bool remoteAllowed=job->remoteAllowed;
   delete job;
-  self->runLookup(state,generation);
+  self->runLookup(state,generation,remoteAllowed);
   BootDiagnostics::printf("[LOGO][STACK] stage=after_lookup high_water_raw=%u",
     static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   if (self->logoMutex_ && xSemaphoreTake(self->logoMutex_, portMAX_DELAY) == pdTRUE) {
@@ -324,7 +324,7 @@ bool StationLogoClient::pollLifecycle() {
   }
   return true;
 }
-void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generation) {
+void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generation, bool remoteAllowed) {
   char key[40];
   snprintf(key,sizeof(key),"%04X_%lu",static_cast<unsigned>(state.piCode),static_cast<unsigned long>(state.frequencyKHz));
   const String pi=String(state.piCode,HEX); String piUpper=pi; piUpper.toUpperCase();
@@ -378,7 +378,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
   // WiFiClient owns all STA/AP lifecycle and credentials. Logo lookup only
   // uses an already-established router connection; it never starts Wi-Fi.
   if (shouldStop(generation)) return;
-  if (!WiFi.isConnected()) {
+  if (!remoteAllowed || !WiFi.isConnected()) {
     Serial.println("[LOGO] Wi-Fi connection unavailable; remote lookup skipped");
     return;
   }
