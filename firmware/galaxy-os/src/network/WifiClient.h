@@ -68,6 +68,8 @@ private:
   bool apActive_ = false;
   bool started_ = false;
   bool syncOnlyStartPending_ = false;
+  bool modeChangePending_ = false;
+  Mode requestedMode_ = Mode::AP_CONNECT;
   Mode mode_ = Mode::AP_CONNECT;
 
   bool stationEnabled() const;
