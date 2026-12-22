@@ -835,3 +835,68 @@ Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert
 **Paket START-03:** Alle Galaxy-`ensureStarted()`-Aufrufstellen klassifizieren und den ATS-Netzwerkstart-/Stop-Aufrufpfaden gegenüberstellen. Danach globale Konstruktoren, Setup-Fehlerpfade und die erste vollständige Loop-Reihenfolge erfassen.
 
 **Abgrenzung:** Ausschließlich statische Quellprüfung und Dokumentation. Keine Firmwarequelle geändert; kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
+
+
+## 30. START-03 – Klassifizierung aller Galaxy-WLAN-Aktivierungsstellen (22.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Geprüfter HEAD vor Dokumentationsupdate:** `554b9d608bc0b171982756825b4bb198e73a7e00`  
+**Prüfumfang:** alle textuellen `wifi.ensureStarted()`-Aufrufstellen in `firmware/galaxy-os/galaxy-os.ino`, WLAN-Grundverhalten, Weather-Demand, Worker-Koordination und relevante UI-/Feature-Aufrufpfade.
+
+### Verifizierte Quellstände
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `60793053ed7d2319f4ee9b4f4c591539a9ea22fd` |
+| `firmware/galaxy-os/src/network/WifiClient.cpp` | `66ece9d6011b946c429b2f851a37da38077c9795` |
+| `firmware/galaxy-os/src/network/WifiClient.h` | `7a9ac24fd47a3f600e52c0dfa1ef47ba9c00006b` |
+| `firmware/galaxy-os/src/network/NetworkWorkerCoordinator.cpp` | `6948f9b4bd0183020138b632ba5b3477436084c2` |
+| `firmware/galaxy-os/src/weather/WeatherService.cpp` | `33808d3508a51dbebe659c71d518f054decf4a8f` |
+| `firmware/galaxy-os/src/weather/WeatherService.h` | `0bee6c498685b408399bc157baf961c13ee7067e` |
+
+### Vollständige Klassifizierung der `ensureStarted()`-Aufrufstellen
+
+| Stelle | Anlass | Statische Bewertung |
+|---|---|---|
+| `restoreWifiAfterDecoder()` (ca. Zeile 355) | WLAN nach einem Decoder wiederherstellen, sofern es zuvor aktiv war und für den Decoder pausiert wurde. | Bedarfsgebunden; `wifiPausedForDecoder` verhindert einen Start, wenn WLAN vorher aus war. |
+| `requestFtxTimeSyncNetwork()` (ca. Zeilen 624/630) | Ausstehender FT8-Start benötigt UTC/NTP. | Expliziter Featurebedarf. Sonderfall: Bei Modus `SYNC_ONLY` wird der One-Shot erneut angefordert; in anderen Modi wird `ensureStarted()` verwendet. Bei zuvor ausgeschaltetem WLAN kann der OFF-Fallback auf `AP_CONNECT` umschalten – siehe offene Bewertung. |
+| Loop-One-Shot (ca. Zeile 1036) | Führt einen zuvor explizit angeforderten `SYNC_ONLY`-Start aus, sobald der Moduswechsel abgeschlossen ist. | Kein spontaner Start: durch `syncOnlyStartPending()` und `Mode::SYNC_ONLY` begrenzt. |
+| Settings `SettingsWifi` (ca. Zeile 1464) | Nutzer öffnet WLAN-Einstellungen. | Explizite UI-Aktion; startet bei OFF den Default-/Fallback-Modus und damit ggf. AP/Webserver. Prüfen, ob das für reine lokale Einstellungsansicht nötig ist. |
+| Settings-Verbindung, Auswahl 0 (ca. Zeile 1481) | Nutzer öffnet WLAN-Modus-/Verbindungsseite. | Explizite UI-Aktion; gleicher möglicher OFF-Fallback. |
+| Settings-Verbindung, Auswahl 1 (ca. Zeile 1482) | Nutzer öffnet einen weiteren WLAN-/Verbindungs-Unterpunkt. | Explizite UI-Aktion; gleicher möglicher OFF-Fallback. |
+| Programme > Wetter (ca. Zeile 1501) | Nutzer öffnet Wetteransicht. | Richtiger Anlass. Weather-Worker startet nicht direkt hier, sondern nur über den sichtbaren UI-Demand und bei verfügbarer Datenverbindung. |
+| Main-Menü-Adapter (ca. Zeile 1555) | Adapterpfad für eine Zielseite 18. | Im aktuellen Main-Menu-Target-Array ist Seite 18 nicht enthalten; nach aktuellem Routing nicht erreichbar. Zusätzliche defensive/Legacy-Aufrufstelle, kein derzeit bestätigter aktiver Einstieg. |
+| Legacy-WLAN-Menü (ca. Zeile 1632) | Nutzer öffnet WLAN-Einstellungen über den älteren Menüpfad. | Explizite UI-Aktion; gleicher möglicher OFF-Fallback. |
+| EiBi-Download (ca. Zeile 1645) | Nutzer fordert den Download des Frequenzplans an. | Expliziter Featurebedarf; Download wartet bis zu 60 Sekunden auf Datenverbindung. WLAN wird nach Abschluss/Timeout an dieser Stelle nicht automatisch wieder abgeschaltet. |
+
+### Gegenprüfung: Dienste, die WLAN nicht selbst aktivieren
+
+- [x] `WifiClient::begin()` lädt Einstellungen, registriert Ereignisse und setzt `started_ = false`; es startet nicht selbst AP, Station oder Webserver.
+- [x] `WeatherService::update()` übermittelt nur den aktuellen Datenverbindungsstatus; es startet kein WLAN und keinen Worker.
+- [x] `WeatherService::requestRefresh()` erhöht nur die Refresh-Generation; es aktiviert weder WLAN noch einen Worker.
+- [x] Das Speichern der Wetter-PLZ über `/weather/save` setzt Refresh-Bedarf, startet aber keine neue WLAN-Verbindung.
+- [x] Weather startet ausschließlich über `NetworkWorkerCoordinator`, wenn die Wetteransicht sichtbar ist, Datenservices verfügbar sind und kein anderer priorisierter Netzwerkworker läuft.
+- [x] Beim Verlassen der Wetteransicht wird der Weather-Demand zurückgenommen; der Coordinator fordert den Worker-Stop an.
+- [x] StationLogo darf WLAN nicht aktivieren. Remote-Lookup wird nur bei bereits verfügbarer Datenverbindung freigegeben.
+- [x] `systemClock.update()` und `eibi.update()` erhalten den Verbindungszustand, aktivieren WLAN aber nicht selbst.
+
+### Relevante offene Punkte – keine Änderung vor Entscheidung
+
+- [ ] **FT8 bei WLAN-Modus OFF:** `requestFtxTimeSyncNetwork()` ruft außerhalb von `SYNC_ONLY` `ensureStarted()` auf. `ensureStarted()` setzt `Mode::OFF` auf `Mode::AP_CONNECT`. Dadurch kann ein reiner NTP-Bedarf statt eines begrenzten Sync-Pfads auch AP und Webserver aktivieren. Prüfen, ob dies beabsichtigt ist; Decoder-/FTX-Code bleibt bis zu einer separaten Freigabe eingefroren.
+- [ ] **EiBi-Nachlauf:** Nach erfolgreichem Download, Ablehnung oder 60-Sekunden-Timeout wird WLAN nicht an dieser Stelle zurückgenommen. Klären, ob WLAN absichtlich resident bleiben soll (Webserver/weitere Dienste) oder ob ein Demand-/Lease-Modell erforderlich ist.
+- [ ] **WLAN-Einstellungsseiten:** Öffnen der lokalen Einstellungen aktiviert WLAN selbst dann, wenn der gespeicherte Modus OFF ist. Klären, ob die Einstellungsansicht den AP/Webserver tatsächlich benötigt oder nur den gespeicherten Zustand anzeigen soll.
+- [ ] **Weather bei `SYNC_ONLY`:** Weather-Demand kann sichtbar sein, aber Workerstart ist nur bei `dataServicesAllowed()` möglich. Prüfen/definieren, ob Weather in diesem Modus bewusst nicht verfügbar sein soll.
+- [ ] **Legacy-Aufrufstelle Seite 18:** Nach aktuellem Target-Array nicht erreichbar; bei späterer Menü-Routing-Bereinigung entfernen oder korrekt integrieren, nicht isoliert ändern.
+- [ ] Nach Nutzerentscheidung mögliche Änderungen als zusammenhängendes Paket umsetzen; vorher keine WLAN-/FTX-Verhaltensänderung vornehmen.
+
+### Ergebnis
+
+- [x] Alle im aktuellen Hauptsketch gefundenen `wifi.ensureStarted()`-Aufrufstellen klassifiziert.
+- [x] Kein spontaner WLAN-Start durch WeatherService, StationLogo, ClockService oder EiBi-Polling im geprüften Ablauf gefunden.
+- [x] Weather-Workerstart ist an sichtbare Wetteransicht und verfügbare Datenverbindung gebunden.
+- [x] Mindestens drei bewusste Produkt-/Lebenszyklusfragen bleiben offen: FT8-OFF-Fallback, EiBi-WLAN-Nachlauf und WLAN-Settings-OFF-Fallback.
+- [ ] ATS vollständige WLAN-/NTP-/Webserver-Start-/Stop-Übergänge und Callbacks abschließend inventarisieren.
+- [ ] Globale/statische Konstruktoren, Setup-Fehlerpfade und vollständige erste Loop-Reihenfolge weiter erfassen.
+
+**Verifikationsgrenze:** Ausschließlich statische Quellcodeprüfung. Keine Firmwarequelle geändert. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet. ATS Mini Dev blieb read-only.
