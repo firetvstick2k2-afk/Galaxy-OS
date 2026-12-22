@@ -794,3 +794,28 @@ Der Weather-Worker ist bereits an die sichtbare Wetteransicht und verfügbare Da
 4. Erst nach Abschluss dieser statischen Prüfung konkrete Firmwareänderungen festlegen.
 
 **Verifikationsgrenze:** Nur statische Quellcodeprüfung und Dokumentation. Keine Firmwarequelle geändert; keine Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet. ATS Mini Dev blieb unangetastet.
+
+
+## Nutzerentscheidung 22.12.2026 – WLAN/Worker-Stabilität (verbindlich)
+
+Der Nutzer schaltet WLAN vor netzwerkabhängigen Funktionen bewusst manuell ein und nach der Nutzung selbst wieder aus. WLAN darf nach EiBi-Download oder NTP-Anfrage eingeschaltet bleiben; das ist ausdrücklich akzeptiert. Der mögliche FT8/NTP-`AP_CONNECT`-Fallback und das Aktivieren über die WLAN-Einstellungsseite sind im normalen Nutzerablauf kein aktueller Änderungsauftrag.
+
+**Das eigentliche Problem:** Nach dem WLAN-Start reagierten zuvor mehrere Worker eigenständig auf die Verfügbarkeit der Verbindung und starteten gleichzeitig/unkontrolliert. Dies führte laut früheren Logs zu Watchdog-/Reset-Problemen.
+
+**Verbindliches Prinzip:** WLAN-Verfügbarkeit ist kein Worker-Startsignal. Der Nutzer entscheidet, wann WLAN an ist. Firmware-Worker starten ausschließlich aufgrund expliziter Feature-Demands und über eine zentrale, gestaffelte Koordination. Kein Worker darf allein wegen „WLAN ist verbunden“ selbstständig starten. Reconnect darf nur aktuell angeforderte Dienste bedienen.
+
+### Neubewertung
+
+- [x] FT8/NTP-OFF-Fallback als aktuell nicht zu behebenden Fehler zurückgestellt (Decoder-/FTX-Code bleibt eingefroren).
+- [x] EiBi-WLAN-Nachlauf ist gewollt; Nutzer schaltet WLAN selbst aus.
+- [x] WLAN-Start beim bewussten Öffnen der WLAN-Einstellungen ist kein eigenständiger Änderungsauftrag.
+- [x] Zentrale Weather/StationLogo-Koordination ist bereits vorhanden; nun alle übrigen WLAN-abhängigen Worker und Connect-/Reconnect-Callbacks auf unkontrollierte Starts prüfen.
+
+### Nächster Arbeitsschritt
+
+1. Vollständiges Inventar aller netzwerkabhängigen Worker/Dienste und ihrer Startauslöser erstellen.
+2. Connect-/Reconnect-Callbacks auf direkte Taskstarts oder implizite Startanforderungen prüfen.
+3. Startreihenfolge und Worker-Serialisierung gegen den bekannten Watchdog-/Reset-Ablauf bewerten.
+4. Erst danach konkrete, möglichst kleine Stabilitätskorrekturen definieren.
+
+Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests starten.
