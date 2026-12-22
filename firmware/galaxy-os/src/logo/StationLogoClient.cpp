@@ -250,9 +250,12 @@ void StationLogoClient::update(const RadioSnapshot& state, bool wifiConnected) {
     return;
   }
   busy_=true;
-  const BaseType_t created = xTaskCreate(taskEntry,"stationLogo",8192,job,1,nullptr);
+  stopRequested_=false;
+  completionPending_=false;
+  const BaseType_t created = xTaskCreate(taskEntry,"stationLogo",8192,job,1,&taskHandle_);
   if (created != pdPASS) {
     delete job;
+    taskHandle_=nullptr;
     busy_=false;
     Serial.println("[LOGO] could not start lookup task");
   } else {
@@ -271,12 +274,55 @@ void StationLogoClient::taskEntry(void* arg) {
   BootDiagnostics::printf("[LOGO][STACK] stage=after_lookup high_water_raw=%u",
     static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   if (self->logoMutex_ && xSemaphoreTake(self->logoMutex_, portMAX_DELAY) == pdTRUE) {
-    self->busy_=false;
+    self->completionPending_=true;
     xSemaphoreGive(self->logoMutex_);
   } else {
-    self->busy_=false;
+    self->completionPending_=true;
   }
-  vTaskDelete(nullptr);
+  // Keep busy_ and the task handle until the loop has externally deleted this
+  // suspended task and the TCB/stack are synchronously reclaimed.
+  vTaskSuspend(nullptr);
+  for (;;) vTaskSuspend(nullptr);
+}
+
+bool StationLogoClient::shouldStop(uint32_t generation) const {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return true;
+  const bool stop = stopRequested_ || !layoutActive_ || generation != lookupGeneration_;
+  xSemaphoreGive(logoMutex_);
+  return stop;
+}
+
+void StationLogoClient::requestStop() {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return;
+  if (taskHandle_) {
+    stopRequested_=true;
+    ++lookupGeneration_;
+  }
+  xSemaphoreGive(logoMutex_);
+}
+
+bool StationLogoClient::pollLifecycle() {
+  if (!taskHandle_) return true;
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return false;
+  const bool completed=completionPending_;
+  TaskHandle_t task=taskHandle_;
+  xSemaphoreGive(logoMutex_);
+  if (!completed || eTaskGetState(task) != eSuspended) return false;
+
+  vTaskDelete(task);
+  if (logoMutex_ && xSemaphoreTake(logoMutex_, portMAX_DELAY) == pdTRUE) {
+    taskHandle_=nullptr;
+    completionPending_=false;
+    stopRequested_=false;
+    busy_=false;
+    xSemaphoreGive(logoMutex_);
+  } else {
+    taskHandle_=nullptr;
+    completionPending_=false;
+    stopRequested_=false;
+    busy_=false;
+  }
+  return true;
 }
 void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generation) {
   char key[40];
@@ -326,10 +372,12 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
   }
 
 
+  if (shouldStop(generation)) return;
   if (!localLogoFound) Serial.printf("[LOGO] no local file matched PI %s in /logos or /\\n", piUpper.c_str());
 
   // WiFiClient owns all STA/AP lifecycle and credentials. Logo lookup only
   // uses an already-established router connection; it never starts Wi-Fi.
+  if (shouldStop(generation)) return;
   if (!WiFi.isConnected()) {
     Serial.println("[LOGO] Wi-Fi connection unavailable; remote lookup skipped");
     return;
@@ -342,6 +390,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
     String programs[3] = { expectedName(state), String(state.stationName), String() };
     programs[2] = String(state.radioText);
     for (String program : programs) {
+      if (shouldStop(generation)) return;
       program.toUpperCase();
       String clean;
       for (size_t i=0; i<program.length(); ++i) {
@@ -351,10 +400,13 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
       if (clean.length()<2) continue;
       const String url=String("https://tef.noobish.eu/logos/D/")+piUpper+"_"+clean+".png";
       int status=-1; String image=httpGet(url,kMaxLogoBytes,status);
+      if (shouldStop(generation)) return;
+      if (shouldStop(generation)) return;
       if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str(),generation)) return;
     }
     const char* exts[]={".png",".jpg",".jpeg"};
     for (const char* ext : exts) {
+      if (shouldStop(generation)) return;
       const String url=String("https://tef.noobish.eu/logos/D/")+piUpper+ext;
       int status=-1; String image=httpGet(url,kMaxLogoBytes,status);
       if (status==HTTP_CODE_OK && storeLogoInRam(image,key,url.c_str(),generation)) return;
@@ -364,15 +416,18 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
   // an exact normalized name match with a declared PNG/JPEG favicon.
   const String station=expectedName(state);
   if (station.length()<3) { Serial.println("[LOGO] no usable RDS station name for Radio Browser fallback"); return; }
+  if (shouldStop(generation)) return;
   const String query=String("https://de1.api.radio-browser.info/json/stations/search?name=")+encodeQuery(station)+
     "&countrycode=DE&limit=12&hidebroken=true";
   int status=-1; String json=httpGet(query,kMaxSearchBytes,status);
+  if (shouldStop(generation)) return;
   if (status!=HTTP_CODE_OK || json.isEmpty()) {
     Serial.printf("[LOGO] Radio Browser search failed, HTTP/status=%d\n",status); return;
   }
   const String target=normalizeName(station);
   int cursor=0;
   while ((cursor=json.indexOf('{',cursor))>=0) {
+    if (shouldStop(generation)) return;
     int end=json.indexOf('}',cursor); if(end<0) break;
     const String item=json.substring(cursor,end+1); cursor=end+1;
     const String name=jsonString(item,"name");
@@ -381,6 +436,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
     if (normalizeName(name)!=target || country!="DE" || favicon.length()<8) continue;
     if (!(favicon.startsWith("https://") || favicon.startsWith("http://"))) continue;
     int imageStatus=-1; String image=httpGet(favicon,kMaxLogoBytes,imageStatus);
+    if (shouldStop(generation)) return;
     if (imageStatus==HTTP_CODE_OK && storeLogoInRam(image,key,favicon.c_str(),generation)) return;
   }
   Serial.printf("[LOGO] no exact PNG/JPEG favicon found for '%s' in Radio Browser\n",station.c_str());
