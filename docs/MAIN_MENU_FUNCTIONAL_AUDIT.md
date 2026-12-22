@@ -125,3 +125,39 @@ Die Matrix wird beim Audit mit konkreten Menüeinträgen gefüllt. Noch nicht ge
 - [ ] ATS Mini Dev bleibt Referenzquelle; Galaxy OS wird auf dem festgelegten Arbeitsbranch weiterentwickelt.
 
 **Verbindliche Sicherheitsregel:** Kein alter Decoder wird gelöscht, bevor sein ATS-Nachfolger vollständig portiert, geprüft und auf dem Gerät bestätigt wurde. „Sieht ähnlich aus“ genügt ausdrücklich nicht.
+
+
+## Zusätzlicher Auditbereich: ATS-Popups, Overlays und Quick-Menü
+
+Die vom Nutzer beschriebenen ATS-Mini-Dev-Interaktionen werden als eigener Prüfbereich aufgenommen. Der bisherige Hauptmenü-/Settings-Audit allein deckt diese UI-Verhaltensweisen nicht ausreichend ab.
+
+### Popup-/Overlay-Inventar
+
+| Funktion | ATS-Referenzverhalten | Galaxy-OS-Status | Nächster Schritt |
+|---|---|---|---|
+| Volume | Kleines „Volume“-Overlay über sichtbarem Radio-Layout; Drehung ändert Wert; Encoder-Klick schließt | Noch nicht verifiziert | ATS- und Galaxy-Code vergleichen |
+| Brightness | Overlay über sichtbarem Layout; Drehung ändert Helligkeit; Encoder-Klick schließt | Noch nicht verifiziert | ATS- und Galaxy-Code vergleichen |
+| WLAN-Verbindung | Statuspopup mit Verbindungsdaten, IP und `ats-mini.local` | Noch nicht verifiziert | ATS-Dialog und Datenquellen inventarisieren |
+| Weitere ATS-Popups | Sämtliche Status-, Bestätigungs- und Fehler-Overlays | Noch nicht inventarisiert | Vollständiges ATS-Inventar erstellen |
+
+### Long-Press-Quick-Menü – bekannter Fehler
+
+- [ ] ATS-Referenzverhalten und Menüinhalt vollständig erfassen.
+- [ ] Galaxy-OS-Portierung und aktuellen Renderpfad untersuchen.
+- [ ] Starkes Flackern reproduzieren und konkrete Ursache dokumentieren.
+- [ ] Prüfen: unnötiges Vollbild-Löschen/-Neuzeichnen, konkurrierende Hintergrund- und Overlay-Renderzyklen, Refresh-Frequenz, Dirty-Region-Handling und Encoder-Zustandswechsel.
+- [ ] Flackerfreie Darstellung bei unverändert guter Reaktionsfähigkeit erreichen.
+- [ ] Hardwareabnahme durch den Nutzer.
+
+### Technische Abnahmekriterien für Overlays
+
+- [ ] Das Hintergrundlayout bleibt sichtbar und wird nicht durch einen Seitenwechsel ersetzt.
+- [ ] Das Overlay wird ohne sichtbares Flackern aktualisiert.
+- [ ] Encoder-Drehung verändert ausschließlich den vorgesehenen Wert bzw. die Auswahl.
+- [ ] Encoder-Klick schließt das Overlay wie in ATS Mini Dev.
+- [ ] Nach dem Schließen ist das darunterliegende Layout vollständig und korrekt.
+- [ ] Keine Eingabe wird versehentlich gleichzeitig vom Popup und vom Hintergrund verarbeitet.
+- [ ] Statusmeldungen zeigen nur tatsächlich verfügbare und aktuelle Verbindungsdaten.
+- [ ] Farben, Schriften, Positionen, Abstände und Texte sind mit der ATS-Referenz abgeglichen.
+
+Die Anforderungen sind aufgenommen, aber noch nicht als implementiert oder getestet markiert. Der Quellcodevergleich erfolgt vor Änderungen; für jede Änderung werden die aktuellen Dateien und Blob-SHAs erneut abgerufen.
