@@ -569,7 +569,7 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 
 ### Noch offen / Abnahme
 
-- [ ] Vollständiger statischer Review der aktualisierten FT8-Aufrufstellen, insbesondere jedes Cancel-, Startfehler-, Restart- und Exit-Szenario.
+- [x] Statischer Review der aktualisierten FT8-Aufrufstellen abgeschlossen: direkter Presetstart, Decoder-Kategorien, Preview-Auswahlwechsel, PROGRAMME-/Engine-Start, Offline-Sync-Replace, Cancel, Startfehler und Exit geprüft.
 - [x] SYNC_ONLY-Randfall geprüft: Nach einem verbrauchten/abgelaufenen Einmalauftrag fordert ein pending FT8-Start bei weiterhin fehlender UTC-Synchronisation eine neue Runde im selben SYNC_ONLY-Modus an. Nach erfolgreicher Synchronisation darf SYNC_ONLY WLAN gemäß seinem bestehenden Vertrag wieder abschalten; der FT8-Start wird bei gültiger Systemzeit freigegeben. AP_CONNECT/CONNECT bleiben während FT8 aktiv, da FT8 selbst WLAN nicht suspendiert.
 - [ ] Nutzer prüft später auf dem Gerät: FT8 Original mit WLAN/NTP, FT8 Experimental mit UTC, Original Offline-Sync, Presetvorschau/Commit/Rollback, Cancel, Offline-Sync-Restart und Exit.
 - [ ] FT4 separat und unverändert gegen seinen bisherigen WLAN-Off-Ablauf gegenprüfen.
