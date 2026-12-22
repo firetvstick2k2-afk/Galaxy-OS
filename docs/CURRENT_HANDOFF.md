@@ -914,3 +914,20 @@ Die erste Einordnung „ATS Mini Dev ist loop-zentriert“ war zu grob und wird 
 - [ ] Framework-/Bibliotheks-Tasks und tatsächliche Laufzeit-Taskliste gesondert bewerten.
 - [ ] Stack-HWM-Messungen für alle eigenen Tasks erst am Gerät erfassen.
 
+
+
+### Nächster Umsetzungsschritt – UI-abgeleitete Demand-Leases
+
+Die Worker-Freigabe wird zentral aus dem tatsächlichen UI-Zustand abgeleitet und nicht in einzelnen Menü-Back-Handlern verteilt:
+
+- [x] Wetteransicht = Menüseite 18.
+- [x] Newsfeed = FM-Layout 3.
+- [x] Hauptloop kennt die aktiven Ansichts-/Modulationszustände.
+- [ ] Demand-Update zentral im Hauptloop ergänzen: Weather nur bei aktiver Wetteransicht; News nur bei sichtbarem FM-Newsfeed.
+- [ ] Beim Verlassen einer Ansicht Demand freigeben und Stop nur anfordern, nicht synchron abwarten.
+- [ ] Worker-Completion im Loop nicht-blockierend einsammeln; Neustart erst nach sauberem Idle-Zustand.
+- [ ] Reconnect startet nur aktuell aktive Demands neu.
+- [ ] Web-Konfigurationsspeichern darf keinen versteckten Hintergrunddienst starten.
+- [ ] Pro Loop höchstens einen neuen speicherintensiven Netzwerkworker starten.
+- [ ] Audio-/FTX-Echtzeitpfade bleiben unangetastet.
+
