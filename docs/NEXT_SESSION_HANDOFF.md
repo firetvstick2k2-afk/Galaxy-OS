@@ -390,3 +390,11 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [ ] Danach vollständiger statischer Gesamt-Review; keine Actions/Builds durch den Assistenten.
 
 **Wichtig:** `suspendAndWait()` ist bewusst noch als sichere Kompatibilitätsbrücke vorhanden. Der neue normale WifiClient-Moduswechsel und `suspend()` sind dagegen bereits non-blockierend. Kein Build, keine Action, kein Flash und kein Gerätetest.
+
+
+### Nachtrag – Coordinator-Polling zentralisiert (22.12.2026)
+
+- [x] Hauptsketch ruft die beiden Service-Pollfunktionen nicht mehr direkt auf; ausschließlich der Coordinator besitzt den Lifecycle-Poll.
+- [x] Workerstarts sind während WLAN-Moduswechsel **und** WLAN-Suspend gesperrt.
+- [x] StationLogo speichert die Remote-Berechtigung pro aktivem Job; bei Verbindungsverlust fordert der Coordinator den Remote-Lookup zum Stop auf.
+- [x] Aktueller Branch-HEAD zum Nachtrag: `0df6ec14264deb5a91d82de42d86305eed944069`.
