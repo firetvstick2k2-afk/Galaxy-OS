@@ -431,3 +431,144 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 - [ ] Vor der Umsetzung müssen die fehlenden ATS-Dateien bzw. ein vollständiger Quellbaumzugriff verfügbar sein. Danach werden Menübaum, Layoutliste und Eingabeaktionen vollständig in die vorhandenen Matrizen übernommen.
 
 **Verifikationsgrenze:** Statische Quellprüfung und Dokumentation. Kein Firmwarecode geändert, kein Build, keine Action, kein Flash und kein Hardwaretest.
+
+
+
+## 18. ATS-Quellbaum gefunden – Menüdefinition und Dispatch eindeutig lokalisiert
+
+**Wichtige Korrektur zu Abschnitt 17:** Der vollständige Verzeichniszugriff ist jetzt über die GitHub-Contents-API möglich. Die zuvor als fehlend bezeichneten Definitionen liegen nicht in separaten `Menu.cpp`-/`DrawMenu.cpp`-Dateien, sondern in `ats-mini/Menu_german.cpp.src` (deutsche Sprachvariante) bzw. `ats-mini/Menu_english.cpp.src`. Damit sind die Menülisten, der Dispatcher und der Fullscreen-Renderer nun direkt prüfbar.
+
+**Referenzdatei:** `ats-mini/Menu_german.cpp.src`, Branch `development`, Blob-SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`, 2745 Zeilen. Englische Variante ebenfalls geprüft: `ats-mini/Menu_english.cpp.src`, Blob-SHA `e45256e97c9182e5d2899d4842afa5e8e81ab2d3`.
+
+### ATS-Menübaum (deutsche Labels und tatsächliche Reihenfolge)
+
+**Hauptmenü – 23 Einträge (Index 0–22):**
+1. LAUTSTÄRKE
+2. KEYPAD
+3. BAND
+4. MODULATION
+5. BFO
+6. STEPS
+7. SUCHE
+8. SCANNEN
+9. SPEICHER
+10. RAUSCHSPERRE
+11. BANDBREITE
+12. FREQUENZ-LINE
+13. AGC/DÄMPFUNG
+14. AUTO-LAUTSTÄRKE
+15. SOFT-MUTE
+16. DUAL RX
+17. VFO A/B
+18. VHF SPEKTRUM
+19. ALL BAND SPEKTRUM
+20. UI LAYOUTS
+21. PROGRAMME
+22. EINSTELLUNGEN
+23. ZURÜCK
+
+**Programme – 9 Einträge:**
+1. DECODER
+2. RF-MONITOR
+3. CW TRAINER
+4. HF BANDMONITOR
+5. FM-DX
+6. EiBi ON AIR
+7. WETTERBERICHT
+8. MONDKALENDER
+9. ZURÜCK
+
+**Decoder – 7 Einträge:**
+1. ZURÜCK
+2. DECODER-FREQUENZEN
+3. CW-DECODER
+4. RTTY-DECODER
+5. FT8 ORIGINAL
+6. FT8 WATERFALL
+7. NAVTEX
+
+**RF-Monitor – 4 Einträge:**
+1. RF-WATERFALL
+2. SIGNALHISTORIE
+3. BANDMONITOR
+4. ZURÜCK
+
+**Spektrum – 2 Einträge:**
+1. VHF SPEKTRUM
+2. Gesamtes Bandspektrum
+
+**Decoder-Frequenzkategorien – 12 Einträge:**
+CW; FT8; FT4; RTTY; DWD / Pinneberg; NCDXF-Baken; Zeitzeichen; Kurzwellen-Rundfunk; SSB-QSO; Signal / Datenfunk; CB-Funk; NAVTEX.
+
+**Einstellungen – 22 Einträge, einschließlich dynamischem Diagnose-Label:**
+1. HELLIGKEIT
+2. DATUM-ZEIT
+3. UTC OFFSET
+4. SCHLAF
+5. SCHLAFMODUS
+6. THEMEN
+7. UI DESIGNS
+8. ZOOM-MENUE
+9. SCROLLRICHTUNG
+10. RDS-RADIO TEXT
+11. UKW STEREO
+12. UKW REGION
+13. KALIBRIEREN
+14. DSP Patches
+15. LADE EiBi
+16. Update Firnware (ATS-Originalschreibweise)
+17. USB PORT
+18. TCP PORT
+19. BLUETOOTH
+20. WLAN-VERBINDUNG
+21. ÜBER
+22. DIAGNOSE-LOG (Label wechselt zwischen EIN/AUS)
+
+### Gemeinsames Layout-Menü – verbindliche Referenz
+
+Die ATS-Quelle besitzt **eine gemeinsame UI-Layout-Auswahl** mit einem einzigen Index `uiLayoutIdx` und einer einzigen Liste `uiLayoutDesc`. Sie ist nicht in FM- und AM/KW/MW/LW-Menüs getrennt.
+
+Die elf Einträge in exakter Indexreihenfolge (0–10):
+0. Original
+1. S-Meter
+2. NewUI
+3. Waterfall
+4. Clean
+5. TEF6686
+6. TinyRadio
+7. HJB
+8. DAB
+9. Neon Bars
+10. phys1cs
+
+DAB (Index 8) wird beim Rendern bandabhängig behandelt: Bei FM wird DAB Style gezeichnet, bei Nicht-FM wird TinyRadio als Fallback dargestellt. Das erzeugt keine zweite Layoutliste. Der Standardwert im geprüften Quellstand ist `uiLayoutIdx = 10` (phys1cs).
+
+### Dispatcher und Bedienlogik – bestätigte Regeln
+
+- [x] Hauptmenü-Rotation: `doMenu(scrollDirection * enc)`; Auswahl läuft über `clickMenu(menuIdx, shortPress)`.
+- [x] Programme, RF-Monitor, Decoder und Spektrum besitzen jeweils eigene Auswahlindizes; Rotation läuft über `doSideBar()`.
+- [x] Programme-Auswahl öffnet Decoder/RF-Monitor-Untermenüs oder die jeweiligen Funktionen; Zurück führt zum Hauptmenü.
+- [x] Decoder-Auswahl: Zurück führt zu Programme; Decoder-Frequenzen öffnet die Kategorien; CW/RTTY/FT8 Original/FT8 Waterfall/NAVTEX öffnen die jeweiligen Decoder-UIs.
+- [x] RF-Monitor-Auswahl öffnet Waterfall, Signal History oder Band Monitor; Zurück führt zu Programme.
+- [x] Einstellungen: Index 0 ist Zurück zum Hauptmenü; andere Einträge werden über `clickSettings()` geroutet.
+- [x] Hauptmenü `VFO A/B` unterscheidet Short Press (aktuellen VFO in den anderen kopieren) und Long Press (VFO umschalten und gespeicherten Zustand wiederherstellen).
+- [x] Die übrigen in `clickMenu()` erkennbaren Aktionen sind anhand der Command-Routen zugeordnet: Lautstärke, Keypad, Band, Modulation, BFO, Steps, Suche, Scan, Speicher, Squelch, Bandbreite, Frequenz-Eingabe, AGC/ATT, AVC, Soft-Mute, Dual RX, Spectrum, Layouts, Programme, Settings und Zurück.
+- [ ] Die komplette Long-Press-Semantik aller Menüpunkte ist noch nicht separat als Matrix erfasst. Der Parameter `shortPress` wird im Menüdispatcher insbesondere an VFO A/B weitergereicht; für eine vollständige Aussage müssen die Button-/Long-Press-Verzweigungen im Hauptloop und die betroffenen Funktionshandler gemeinsam ausgewertet werden.
+- [ ] Decoder-Frequenzkategorien und Presetlisten benötigen noch einen eigenen vollständigen Rücksprung-/Short-/Long-Press-Abgleich.
+
+### Renderer-Verhalten
+
+- [x] Ein gemeinsamer `drawFullScreenMenu(cmd)` rendert Hauptmenü, Einstellungen, Spectrum, Decoder, Programme und RF-Monitor.
+- [x] Drei Menüzeilen sind gleichzeitig sichtbar; ausgewählte Zeile wird mit Rahmen hervorgehoben.
+- [x] Positionszähler und vertikale Scrollanzeige sind vorhanden.
+- [x] Footer zeigt Drehen zum Wählen und Klick zum Bestätigen.
+- [x] Status-Overlay wird nach dem gemeinsamen Menü-Renderer gezeichnet.
+
+### Nächste Schritte
+
+1. [ ] Short-/Long-Press-Verhalten im Hauptloop vollständig gegen `clickHandler()` und die Menühandler abgleichen.
+2. [ ] ATS-Layoutliste und Menübaum strukturell gegen Galaxy-OS-Matrizen vergleichen; dabei ATS-Originalfunktionen und spätere Erweiterungen klar trennen.
+3. [ ] Rücksprungverhalten für Decoder-Frequenzkategorien und Presetlisten vollständig nachweisen.
+4. [ ] Erst danach den zusammenhängenden Galaxy-Umsetzungsumfang festlegen.
+
+**Verifikationsgrenze:** ATS-Referenz und Galaxy-Dokumentation statisch gelesen. Noch keine Galaxy-Firmware geändert, kein Build, keine Action, kein Flash und kein Hardwaretest.
