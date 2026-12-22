@@ -142,3 +142,21 @@ Weitere statische Prüfung von `DisplayDriver.cpp` und den Short-Press-/Encoderp
 ### Zusätzlicher Beschriftungsabgleich
 
 - [ ] Die deklarative Decoderdefinition nennt den zweiten FT8-Eintrag `FT8 WATERFALL (AMBERWAVE)`; der aktive Renderer zeigt aktuell `FT8-FFT DEKODER`. Der Nutzer hat den bestehenden Amberwave-FT8-Waterfall als zu erhaltende Implementierung benannt. Vor einer reinen Labelkorrektur muss der tatsächliche Startpfad noch einmal geprüft werden, damit die Beschriftung nicht versehentlich eine andere Engine/Funktion suggeriert.
+
+
+## 9. Settings-Routing und Rücksprungpfade
+
+**Geprüfter Quellbereich:** `galaxy-os.ino`, Short-Press-Dispatcher, Zeilenbereich 1380–1455; Blob-SHA weiterhin `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`.
+
+- [x] Die Settings-Hauptliste auf Seite 49 verwendet stabile `Settings...`-Entry-IDs als Lookup in `MenuModelCatalog`.
+- [x] Nicht routbare Einträge (PortPending oder Conditional) werden bereits zentral abgefangen. Die Rückmeldung erfolgt in diesem Pfad jedoch nur über Serial, nicht sichtbar auf dem Display.
+- [x] Vorhandene Adapter sind für Helligkeit, Themen, UI-Layouts, UKW-Stereo, UKW-Region, DSP-Patches, EiBi-Download und WLAN vorhanden.
+- [x] Die fünf Galaxy-Erweiterungskategorien führen zu getrennten Seiten: Speicher (50), System/Leistung (51), Verbindung (52), Radioempfang (53), Diagnose (54).
+- [x] Speicher führt in den Dateimanager; System/Leistung führt zum CPU-Profil; Verbindung führt zu WLAN-Modi/NTP; Radioempfang führt zu RSSI/SNR-, Squelch- und Dämpfungsoptionen; Diagnose schaltet das Boot-Log.
+- [x] Die Rücksprünge aus den Kategorien auf Seite 49 sind über feste Auswahlpositionen abgebildet.
+- [ ] Die Rücksprünge aus den Unterseiten 2, 4, 10, 13, 17, 25 und dem Dateimanager gegen alle Abbruch-/Long-Press-Pfade vollständig prüfen.
+- [ ] NTP-Menüpunkt und WLAN-Modi sind derzeit beide an die WLAN-Seite 4 angebunden; Auswahl-/Statussemantik und Rückkehrposition müssen separat geprüft werden.
+- [ ] Bei allen Settings-PortPending-Einträgen eine sichtbare Nicht-implementiert-Rückmeldung vorsehen, ohne sie fälschlich als routbar zu behandeln.
+- [ ] Conditional `DIAGNOSE-LOG` auf der ATS-Settings-Hauptseite ist aktuell nicht routbar; die vorhandene Boot-Log-Funktion liegt stattdessen in der Diagnose-Unterkategorie. Prüfen, ob diese bewusste Trennung ist oder eine fehlende ATS-Aktion darstellt.
+
+**Zwischenstand:** Die Settings-Navigation besitzt bereits mehrere echte, typisierte Adapter und ist nicht pauschal funktionslos. Die verbleibenden Lücken liegen sowohl in noch nicht implementierten ATS-Funktionen als auch in der fehlenden sichtbaren Statusrückmeldung und noch nicht vollständig geprüften Rückwegen.
