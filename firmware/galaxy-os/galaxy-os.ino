@@ -414,17 +414,25 @@ void stopFtxDecoderSession() {
   restoreFtxAudioOutputState();
   restoreWifiAfterDecoder();
 }
+bool failDecoderPresetTune(const char* stage) {
+  const bool restored = restoreDecoderPresetRadioState();
+  BootDiagnostics::printf("[DECODER PREVIEW] apply failed at %s; rollback=%s",
+    stage, restored ? "ok" : "pending");
+  return false;
+}
+
 bool tuneDecoderPreset(uint8_t presetIndex) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   if (!captureDecoderPresetRadioState()) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
   // The ALL band spans the SI4735 AM/SSB range and lets these presets cross
   // amateur, maritime and CB allocations without inheriting an old band limit.
-  if (!radio.selectBand(1)) return false;
-  if (!radio.setModulation(preset.modulation)) return false;
-  if (!radio.setBfoOffsetHz(preset.bfoOffsetHz)) return false;
-  if (!radio.setBandwidthChoice(preset.bandwidthChoice)) return false;
-  if (!radio.tune(preset.frequencyKHz)) return false;
+  // Any failed stage rolls back instead of leaving a partially changed receiver.
+  if (!radio.selectBand(1)) return failDecoderPresetTune("ALL band");
+  if (!radio.setModulation(preset.modulation)) return failDecoderPresetTune("modulation");
+  if (!radio.setBfoOffsetHz(preset.bfoOffsetHz)) return failDecoderPresetTune("BFO");
+  if (!radio.setBandwidthChoice(preset.bandwidthChoice)) return failDecoderPresetTune("bandwidth");
+  if (!radio.tune(preset.frequencyKHz)) return failDecoderPresetTune("frequency");
   display.notifyTuning();
   Serial.printf("[DECODER FREQ] %s -> %lu kHz mode=%u\n",
     preset.label, static_cast<unsigned long>(preset.frequencyKHz),
