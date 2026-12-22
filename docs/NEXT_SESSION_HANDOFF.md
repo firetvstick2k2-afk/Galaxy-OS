@@ -298,3 +298,15 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [x] SYNC_ONLY-Kontrollfluss geprüft: Hauptloop startet bei `mode()==SYNC_ONLY && isOff()` erneut; Suspend lässt den Modus unverändert und setzt `started_=false`. Damit kann derselbe Sync-Auftrag im nächsten Loop erneut starten.
 - [ ] Pending-Decoder-Datensatz und UI-/Cancel-Verhalten implementieren, einschließlich Preview-Commit/Rollback.
 - [ ] SYNC_ONLY einmaligen Abschlusszustand spezifizieren und im WLAN-Koordinator berücksichtigen.
+
+
+### Paket B – Cross-Task-Lockvertrag und SYNC_ONLY (22.12.2026)
+
+- [x] Weather-Control-State wird über einen kurzen gemeinsamen Critical-Section-Lock geschützt; keine `volatile`-Flags als Thread-Synchronisierung.
+- [x] PLZ-Konfiguration wird als lokaler Snapshot plus Generation an den Worker übergeben; keine globale PLZ-Leseoperation während HTTP.
+- [x] NVS, String-Aufbau, Logging, Heap, HTTP und Snapshot-Publishing bleiben außerhalb des Control-Locks.
+- [x] `snapshotMux_` bleibt getrennt; Control- und Snapshot-Lock dürfen nie gleichzeitig gehalten werden.
+- [x] StationLogo nutzt seinen vorhandenen Mutex für kurze State-/Pointer-Updates; TaskHandle-Retire bleibt Koordinatorbesitz.
+- [x] SYNC_ONLY benötigt einen einmaligen Pending-Auftrag pro Boot bzw. expliziter Nutzerauswahl, damit nach Suspend nicht automatisch erneut gestartet wird.
+- [ ] Konkrete API-/Header-Schnittstellen für NetworkWorkerCoordinator und beide Services ausformulieren.
+- [ ] Danach Firmware-Patch auf frischen Blob-SHAs; ausschließlich Weather-/Logo-/WLAN-/Main-Sketch-Orchestrierung, keine Decoder-/Audio-/DSP-/FFT-Änderungen.
