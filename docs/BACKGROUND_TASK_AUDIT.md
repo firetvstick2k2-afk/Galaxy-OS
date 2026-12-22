@@ -391,3 +391,17 @@ Die erste Loop-zentrierte Arbeitshypothese wird nach Prüfung weiterer ATS-Quell
 
 **Neue Arbeitshypothese:** Stabilität könnte weniger von „Task oder Loop“ abhängen, sondern von begrenzter Netzwerklaufzeit, kontrollierter Aktivierung nur während der benötigten Ansicht, sauberer Stop-/Reconnect-Sequenz und niedrigerem gleichzeitigen Ressourcenpeak. Noch nicht bewiesen.
 
+## 21. UI-gebundene Dienst-Lebensdauer – konkreter Galaxy-Befund (22.12.2026)
+
+- [x] ATS Weather UI startet den Dienst beim Eintritt und stoppt ihn beim Verlassen (`WeatherUi.cpp`, begin/stop).
+- [x] Galaxy startet Weather beim Eintritt in Menüseite 18, hat im geprüften Hauptsketch aber keinen passenden Stop-/Release-Aufruf beim Verlassen.
+- [x] Galaxy `weatherRequested_` bleibt sticky; nach WLAN-Reconnect wird der Dienst erneut gestartet, auch wenn die Wetterseite inzwischen verlassen wurde.
+- [x] Galaxy `newsRequested_` ist ebenfalls sticky; ein Release beim Wechsel des FM-Layouts wurde in den geprüften Aufrufstellen nicht gefunden.
+- [ ] Alle Wege identifizieren, über die Wetterseite bzw. Newsfeed-Layout verlassen oder deaktiviert werden.
+- [ ] Zentrale Demand-Lease-API für UI-gebundene Dienste spezifizieren; keine verteilten Einzel-Flags ohne klare Freigabe.
+- [ ] Release nicht-blockierend gestalten; Loop darf nicht per `portMAX_DELAY` auf Netzwerkworker warten.
+- [ ] Reconnect nur für weiterhin aktive Leases erlauben.
+- [ ] UI-/Menüwechsel testen, einschließlich Zurück, Encoder, Schnellwechsel und Wi-Fi-Suspend.
+
+**Wichtig:** ATS hat ebenfalls einen WeatherWorker. Der relevante Vergleich ist hier sein ansichtsgebundener Lebenszyklus (Start beim Öffnen, Stop beim Verlassen), nicht das vollständige Vermeiden eigener Tasks.
+
