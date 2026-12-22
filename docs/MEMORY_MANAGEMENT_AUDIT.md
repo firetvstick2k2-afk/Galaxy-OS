@@ -815,3 +815,53 @@ Zusätzlich zum Aufrufpfad wurde der Zugriff auf WeatherService-Zustand aus Haup
 - [ ] Neue Workerstarts bis zur bestätigten Completion und einem sicheren Retire-/Retry-Fenster sperren.
 
 **Hinweis:** Dies sind statisch nachgewiesene gemeinsame Zugriffspfade und daraus abgeleitete Risiken; ein Runtime-Datenrennen wurde nicht gemessen.
+
+
+## 30. Gesamt-Audit-Checkpoint – aktueller Galaxy-OS-HEAD (22.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Geprüfter HEAD:** `98c529fd505de3abf7f49b5155722be6bf30b64e`
+
+### Aktuelle Quellstände erneut verifiziert
+
+| Datei | Blob-SHA |
+|---|---|
+| `src/system/MemoryManager.cpp` | `2cc6df45ed94ddd113f9a390b9a4b7544279d5b9` |
+| `src/system/MemoryManager.h` | `7a806a10020ff084f3cc2f445570c99c7e2671fa` |
+| `src/digital/ftx/FtxMemoryBridge.cpp` | `770da969109d03748023e4056072df93c9056ec4` |
+| `src/network/NetworkWorkerCoordinator.cpp` | `6948f9b4bd0183020138b632ba5b3477436084c2` |
+| `src/weather/WeatherService.cpp` | `33808d3508a51dbebe659c71d518f054decf4a8f` |
+| `src/logo/StationLogoClient.cpp` | `3628c99079548269402959bfadd6d5bac5ec7440` |
+
+### Bestätigte MemoryManager-Eigenschaften
+
+- [x] Heap-Snapshots lesen PSRAM und internes SRAM getrennt: total, free, largest free block und minimum free.
+- [x] Fragmentierung wird als Verhältnis `1 - largest_free/free` je Heap-Region ausgegeben.
+- [x] Wrapper-Allokationen werden getrennt nach internem RAM, PSRAM und sonstigen Capabilities bilanziert.
+- [x] Modul-/Allokationspeaks, Fehler, Tracker-Überlauf und nicht zugeordnete Freigaben werden protokolliert.
+- [x] FTX-Bridge leitet malloc/calloc/free über MemoryManager weiter und erhält die ursprüngliche Capability-Auswahl.
+- [x] Weather- und StationLogo-Worker protokollieren eigene Stack-HWM-Werte nach Lastphasen; die zentrale periodische HWM-Zahl misst weiterhin nur den aufrufenden Loop-Task.
+- [x] NetworkWorkerCoordinator lässt höchstens einen der beiden speicherintensiven App-Netzwerkworker gleichzeitig starten; Weather erhält bei sichtbarer Wetterseite Priorität.
+- [x] Weather-Control-State und PLZ-Konfiguration werden im aktuellen Quellstand über Critical-Section-Snapshots/Generationen geschützt. Die ältere volatile-/PLZ-Race-Notiz in Abschnitt 27 ist ein historischer Vorbefund.
+- [x] Worker-Completion wird veröffentlicht, der Worker suspendiert sich, und der Loop-Koordinator löscht den suspendierten Task extern.
+
+### Weiterhin relevante Grenzen und Risiken
+
+- [ ] `uxTaskGetStackHighWaterMark(nullptr)` im zentralen MemoryManager misst nur den aufrufenden Task, nicht alle Tasks.
+- [ ] Die 64 Tracker-Slots sind eine feste Obergrenze. Bei voller Tabelle wird eine neue Wrapper-Allokation zurückgewiesen und freigegeben. Die maximale Gleichzeitigkeit muss anhand aller aktiven Call-Sites bewertet werden.
+- [ ] `MemoryManager::deallocate()` zählt nicht registrierte Pointer als `untrackedFrees`, ruft danach aber trotzdem `heap_caps_free()` auf. Die API verlangt ausschließlich Wrapper-eigene Pointer; alle Call-Sites und doppelte Freigaben sind abschließend zu prüfen.
+- [ ] Arduino-String/Json, HTTP/TLS, Preferences, Framework-/lwIP-Tasks und FreeRTOS-Objekte erscheinen nicht vollständig im Modul-Tracker. System-Heap-Snapshots bleiben die maßgebliche Gesamtbilanz.
+- [ ] Angeforderte Task-Stackgrößen beweisen nicht den tatsächlichen Bedarf; Reserve ist nur über Runtime-HWM auf Zielhardware verifizierbar.
+- [ ] Globale/statische Objektgrößen, Display-Sprite-/Framebuffer-Reservierungen, temporäre Netzwerkspitzen und Heap-Fragmentierung unter realer Funktionslast sind noch nicht vollständig quellenübergreifend abgeschlossen.
+- [ ] Keine pauschale Verkleinerung von Task-Stacks oder Tracker-Kapazitäten ohne belastbare Laufzeitwerte.
+
+### Scope-Schutz
+
+- [x] FTX- und AudioCapture-Worker-/Decoder-Lifecycle bleibt gemäß Nutzerentscheidung eingefroren; keine Änderungen an Decoder-Algorithmen, Audio-Sampling, FFT oder Waterfall.
+- [x] Dual-Boot, Partitionen und App-Slot-Kapazität sind nicht Teil dieses RAM-/Heap-Audits. Nutzerbestätigung: 3,5 MB je App-Slot, Image unter 2 MB; Dual Boot Manager prüft Flash-Kompatibilität selbst vor dem Schreiben.
+- [ ] Nicht-Decoder-Worker, globale Ressourcen, FileManager-/Logo-Restpfade und alle Wrapper-Call-Sites weiter vollständig inventarisieren.
+- [ ] Konsolidierte Risiko-/Maßnahmenliste mit Priorität erstellen; nur konkrete, sichere Quellprobleme in zusammenhängenden Paketen ändern.
+- [ ] Gerätelog-Auswertung für Heap, largest block, min-free und Worker-HWM erfolgt erst nach Abschluss der statischen Vorarbeiten und Nutzerfreigabe.
+
+**Verifikationsgrenze:** Statische Quellcodeprüfung. Keine Firmwaredateien geändert, keine Actions/Builds gestartet und keine Hardwaretests ausgeführt.

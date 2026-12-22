@@ -1,9 +1,10 @@
 # Galaxy OS – Hauptmenü- und Settings-Funktionsaudit
 
-**Status:** Geplant – noch nicht begonnen  
+**Status:** In Arbeit – statische Quellprüfung läuft; Reparaturpaket noch nicht freigegeben  
 **Stand:** 22.12.2026  
 **Repository:** `firetvstick2k2-afk/Galaxy-OS`  
-**Arbeitsbranch:** `dev/first-build-preparation`
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**Aktueller geprüfter HEAD:** `98c529fd505de3abf7f49b5155722be6bf30b64e`
 
 ## Anlass und Nutzerbericht
 
@@ -188,3 +189,52 @@ Der Nutzer hat eine grundlegende Architektur-/UX-Abweichung festgestellt:
 Abnahmekriterium: Die Radio-Layouts verhalten sich möglichst einheitlich und bandübergreifend wie in ATS Mini Dev; jede technisch begründete Ausnahme ist dokumentiert und auf das notwendige Minimum beschränkt.
 
 Status: Anforderung dokumentiert; bewusst zurückgestellt.
+
+
+## Aktueller Quell-Audit-Checkpoint – 22.12.2026
+
+### Verifizierte aktuelle Quellstände
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `60793053ed7d2319f4ee9b4f4c591539a9ea22fd` |
+| `firmware/galaxy-os/src/menus/MenuModelIds.h` | `8f0e758d5a4bbb2fc6112d8a81d2ee307bf2f891` |
+| `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` | `e1bbcf9c597e1c5d7000c27bd9774f20d8b84ab5` |
+| `firmware/galaxy-os/src/menus/MenuModelCatalog.h` | `b1cf1d1c5f50f0ca0c3cdd441771a66d7cff11f9` |
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `43a6874ec4e2dcd0eb0dc5530e1c0604fa98072d` |
+| `firmware/galaxy-os/src/display/DisplayDriver.h` | `dbdc660d9f959f175cd0a65e71107429f1fe5879` |
+
+### Bestätigte Architektur
+
+- [x] Sichtbares ATS-Menü läuft weiterhin über Legacy-Seitenzahlen (`menuPage`) und direkte Encoder-Short-/Long-Press-Verzweigungen.
+- [x] Typisierte `MenuId`/`MenuEntryId`-Definitionen sind teilweise integriert; Settings-Seite 49 verwendet stabile IDs und Catalog-Routability.
+- [x] Der Menü-Katalog ist nicht alleiniger Laufzeit-Dispatcher. Für Hauptmenü, Programme, Decoder und Unterseiten bleiben separate Legacy-Adapter maßgeblich.
+- [x] PortPending-Einträge werden in mehreren Bereichen aktuell nur über Serial protokolliert. Eine einheitliche sichtbare UI-Statusmeldung ist nicht durchgängig nachgewiesen.
+- [x] Main-Menü-Routing über `targetPages[23]` enthält `255`-Ziele für noch nicht angebundene Funktionen. Diese Klicks ändern die Seite nicht; es erfolgt nur eine Serial-Meldung.
+- [x] Settings-Seite 49 enthält 27 Positionen: 22 ATS-Einträge und fünf Galaxy-Kategorien. PortPending-/Conditional-Einträge werden durch den Catalog-Check blockiert; routbare Einträge besitzen explizite Adapter.
+- [x] Programme-Seite 46 öffnet Decoder, RF-Monitor, Wetter und Mondkalender; weitere Einträge melden aktuell PortPending nur auf Serial.
+- [x] Decoder-Seite 47 erhält FT8 Original und FT8 Experimental. Andere Decoder bleiben gemäß Nutzerentscheidung unangetastet.
+- [x] RF-Monitor-Seite 48 enthält aktuell PortPending-Einträge; die Rücknavigation ist separat implementiert.
+- [ ] Vollständige Eintrag-für-Eintrag-Prüfung aller Radio-Seiten, Unterseiten, Rückwege und Settings-Unterseiten fortsetzen.
+- [ ] Auswahlgrenzen auf jeder Seite gegen die tatsächlich gerenderten Arrays abgleichen.
+- [ ] Long-Press-Verhalten und Rückkehrpositionen für alle Menübereiche gegen ATS Mini Dev abgleichen.
+- [ ] Sichtbare Rückmeldung für PortPending-Einträge als gemeinsames Status-Overlay planen; erst nach vollständiger Routenmatrix implementieren.
+- [ ] Popup-/Overlay-Verhalten, Quick-Menü-Flackern und Hintergrund-Redraw getrennt untersuchen.
+- [ ] Erst nach statischem Abschluss ein zusammenhängendes Reparaturpaket festlegen.
+
+### Konkrete Beobachtung – Auswahl- und Routingpfad
+
+Der Hauptmenü-Dispatcher greift bei `menuPage == 0` auf `targetPages[menuSelection]` zu. Die Auswahlanzahl wird im Rotationspfad auf 23 gesetzt. Für `targetPage == 255` wird nur `Serial.printf` ausgeführt. Solche Einträge öffnen keine Seite; das ist kein stiller Absturz, aber für den Nutzer derzeit ohne sichtbare Erklärung.
+
+Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag im Catalog und prüft `isMenuEntryRoutable()`. Der Katalog blockiert PortPending/Conditional-Einträge. Das ist ein anderer Dispatchmechanismus als im Hauptmenü.
+
+### Verbindliche nächste Prüfschritte
+
+1. [ ] Sichtbare Texte/Positionen aus `DisplayDriver.cpp` vollständig in eine geordnete Matrix übernehmen.
+2. [ ] Für jede Auswahl im `galaxy-os.ino` Short-Press-Zweig, Zielseite, Initialisierung und Rückweg zuordnen.
+3. [ ] Alle `menuPage`-Werte gegen Renderer-Branches und Rotations-ItemCounts abgleichen.
+4. [ ] Long-Press-, Abbruch- und Overlay-Verhalten für jeden Untermenütyp ergänzen.
+5. [ ] ATS-Referenzverhalten nur anhand ATS-Quellcode vergleichen; ATS bleibt read-only.
+6. [ ] Erst danach Fehlerursachen priorisieren und Code ändern.
+
+**Verifikationsgrenze:** Ausschließlich statische Quellprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
