@@ -670,3 +670,20 @@ Run #148: https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50906670989
 Interpretation: MEM SYSTEM liefert reale Heap-Capability-Messungen des Systems. MEM TRACKED bleibt eine Teilmenge und darf nicht als vollständiger RAM-Verbrauch gelesen werden. Stack-HWM-Werte sind nur dann aussagekräftig für einen Worker, wenn sie im Kontext dieses Workers gemessen wurden.
 
 Die offenen Messungen zu Stack-HWM, HTTP/TLS-Peaks, Worker-Stop-Latenz, FTX/Audio und tatsächlicher Framework-Taskliste bleiben offen. Decoder-/Audio-/DSP-/FFT-/Waterfall-Code bleibt unangetastet.
+
+
+## Stabilitätsfokus – News-/Weather-Worker und Stop-Latenz (22.12.2026)
+
+- [x] Bestehende explizite Startanforderungen für News und Weather im WifiClient erneut bestätigt.
+- [x] News-Snapshot wird bei Bedarf im internen RAM angelegt; HTTP-Feedantworten sind begrenzt.
+- [x] Weather-Snapshot bleibt bewusst eingebettet; JSON-Antworten sind auf 65.535 Byte begrenzt.
+- [x] Stack-HWM-Diagnostik für News und Weather ist vorhanden; reale Hardwarewerte fehlen weiterhin.
+- [x] Beide Worker besitzen kooperative Stop-Flags und Completion-Semaphoren.
+- [ ] Synchronen Stop aus `WifiClient::update()` vollständig bewerten: `stopDataWorkers()` wartet aktuell mit `portMAX_DELAY` auf beide Worker.
+- [ ] HTTP-/TLS-Operationen auf tatsächliche Abbruchlatenz bei gesetztem Stop-Flag prüfen.
+- [ ] Gleichzeitige News-/Weather-Anforderung und kombinierte SRAM-/Stack-Peaks vermessen bzw. statisch begrenzen.
+- [ ] Worker-Completion und sofortigen Neustart auf Semaphore-/TaskHandle-Races prüfen.
+- [ ] Keine Stackgrößen reduzieren, bevor repräsentative Worker-HWM-Werte aus dem Gerät vorliegen.
+
+**Bewertung:** Der MemoryManager liefert System- und Allokator-Diagnostik, verhindert aber nicht selbstständig, dass mehrere Tasks gleichzeitig starten oder dass der Hauptloop synchron auf einen Worker wartet. Für die Stabilitätsphase ist daher neben der Heap-Optimierung vor allem ein watchdog-tauglicher, nicht-blockierender Worker-Lifecycle zu prüfen.
+
