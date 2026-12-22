@@ -98,3 +98,18 @@ Commits:
 **Code-Commits:** `633ff67418b20faed9ee69fd4035bf757e2e11c2`, danach String-Terminator-Korrektur `220e258c6b4d5edcb851a9ca3863e5d09260a021`.
 
 **Verifikationsgrenze:** Nach dem Commit wurde der aktuelle Quelltext erneut abgerufen und statisch auf die Renderer-Aufrufe, String-Terminatoren, Fontzuweisungen und unveränderte Amberwave-Aufrufstelle geprüft. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest durch den Assistenten gestartet.
+
+
+## Amberwave-Log: LAND-Spaltenkopf ausgerichtet – 22.12.2026
+
+- [x] Ursache gefunden: drawHeader() hinterließ BR_DATUM; drawLog() zeichnete danach LAND ohne eigenes Textdatum. Dadurch wurde der Text rechts/unten am linken Startpunkt verankert und abgeschnitten (sichtbar blieb u. a. das D).
+- [x] Vor dem Zeichnen von LAND explizit TL_DATUM setzen. Die übrigen Spalten behalten ihre eigenen Anker (TC_DATUM für DECODED, TR_DATUM für Hz/KM).
+- [x] Nur die Header-Ausrichtung geändert. Keine Änderungen an Flaggen-/Piratenflaggenlogik, Länderauflösung, Nachrichtendaten, FFT oder Waterfall.
+- [ ] Nutzer-Build und Live-Panelprüfung bleiben offen.
+
+Code-Datei: firmware/galaxy-os/src/digital/ftx/AmberwaveFtxLayout.cpp
+Vorheriger Blob: 95106051e96ed3101590ae817427fdf601f26ea9
+Neuer Blob: 31f1f1f4836388fe7f30b23948eed74d7c4219ef
+Code-Commit: bd6c4fa064d6f29640c3645b717177bce472737e
+
+Verifikationsgrenze: Kein Build, keine Action, kein Flash und kein Hardwaretest durch den Assistenten gestartet.
