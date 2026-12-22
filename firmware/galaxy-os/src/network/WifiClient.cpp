@@ -134,7 +134,7 @@ void WifiClient::stopDataWorkers() {
 }
 
 void WifiClient::startDataWorkers() {
-  if (newsRequested_ && newsService_ && !newsWorkerStarted_)
+  if (newsRequested_ && newsService_ && !newsWorkerStarted_) {
     const NewsService::Configuration config = newsService_->configuration();
     bool hasFeed = false;
     for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i)
@@ -144,7 +144,7 @@ void WifiClient::startDataWorkers() {
       BootDiagnostics::printf("[NEWS] lazy worker start=%s", newsWorkerStarted_ ? "success" : "failed");
     }
   }
-  if (weatherRequested_ && weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_)
+  if (weatherRequested_ && weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_) {
     weatherWorkerStarted_ = weatherService_->begin();
     weatherConfigChecked_ = !weatherService_->hasConfiguredLocation();
     BootDiagnostics::printf("[WEATHER] lazy worker start=%s",
