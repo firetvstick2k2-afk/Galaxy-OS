@@ -198,3 +198,59 @@ Exakte Kernelbefunde:
 Ein Completion-Semaphor ist für diese konkrete Zustandsfolge nicht erforderlich; der geschützte Servicezustand plus der FreeRTOS-Taskzustand bilden die Zwei-Phasen-Übergabe. Falls die Implementierung später einen Semaphore-/Notification-Pfad benötigt, muss dessen zusätzlicher Besitz-/Cleanup-Vertrag separat begründet werden.
 
 **Noch zu prüfen vor Implementierung:** Alle Pfade, die einen Worker vor normalem Abschluss beenden könnten; die genaue State-Lock-Semantik; Task-Erstellungsfehler; Shutdown während aktiver HTTP-Phase; und die Vermeidung jeglicher Resume-/Delete-Aufrufe außerhalb des Koordinators.
+
+
+## 12. WifiClient – gewünschter Modus, aktiver Modus und Suspend-Pending
+
+Zusätzlicher Abgleich von `WifiClient::suspend()`, `setMode()`, `applyMode()`, `isOff()` und `update()`:
+
+- [x] `suspend()` stoppt heute Worker synchron, bevor Scanner, TCP-Remote, mDNS, WebServer und Funkhardware abgeschaltet werden.
+- [x] `setMode()` schreibt heute `mode_` und Preferences vor dem synchronen Worker-Stop; `applyMode()` führt anschließend den eigentlichen Funkmoduswechsel aus.
+- [x] `isOff()` prüft heute `!started_ || mode_ == OFF`. Weil `mode_` schon vor dem tatsächlichen Hardwarewechsel geändert wird, kann die Abfrage bei einem zukünftigen asynchronen Moduswechsel zu früh `true` melden.
+- [x] Der Hauptloop ruft `wifi.update()` vor Encoder-/Menüereignissen auf. Weather-Demand muss deshalb nach der Eingabeverarbeitung als gewünschter Zustand gespeichert und im nächsten Koordinator-Tick verarbeitet werden.
+- [x] `SYNC_ONLY` ruft `suspend()` aus dem WifiClient-Update selbst auf; auch dieser Pfad muss durch denselben Pending-Abschluss laufen.
+
+Erforderliche Trennung:
+- `requestedMode_`: zuletzt vom Nutzer gewünschter/gespeicherter Modus.
+- `activeMode_`: tatsächlich auf Hardware angewendeter Modus.
+- `suspendPending_`: Hardwareabschaltung angefordert, aber noch nicht abgeschlossen.
+- `isOff()`: ausschließlich tatsächlichen Hardware-/Startzustand melden; nie allein aus einem bereits gesetzten Wunschmodus ableiten.
+- `setMode()`: validiert und speichert die Anforderung, startet aber keinen Moduswechsel, solange ein Netzwerkworker noch nicht sicher retired ist.
+- `update()`: stoppt betroffene Worker kooperativ, pollt deren Retire-Zustand und führt erst nach vollständiger Freigabe `applyMode()`/Hardware-Off aus. Wiederholte Anforderungen überschreiben oder vereinigen den Pending-Wunsch deterministisch.
+- `dataServicesAllowed()`, `connected()`, Scanner und WebServer verwenden den tatsächlich aktiven Zustand, nicht einen noch ausstehenden Wunschmodus.
+
+## 13. CW-/FTX-Start – Pending-Start statt synchronem Decoderstart
+
+Die aktuellen Aufrufstellen wurden erneut gezählt:
+
+- `suspendWifiForDecoder()` → `wifi.suspend()`.
+- FTX wird über `enterFtxDecoderSession()` aus mehreren Menüpunkten, Direktstarts und dem Offline-Sync-Neustart gestartet.
+- CW wird sowohl direkt aus dem Menü als auch über `startDecoderPreset()` gestartet.
+- `startDecoderPreset()` wird an mindestens drei Menü-/Direktstartstellen verwendet; beim FTX-Preset wird aktuell nach erfolgreichem synchronem Start `commitFtxPresetPreview()` ausgeführt.
+- CW-/FTX-Exitpfade rufen `restoreWifiAfterDecoder()` auf.
+
+Daraus folgt:
+- [ ] `suspendWifiForDecoder()` darf nur einen Suspend anfordern und nicht mehr so tun, als wäre WLAN unmittelbar aus.
+- [ ] Jeder CW-/FTX-Start wird als Pending-Start gespeichert; Decoder `enter()` darf erst ausgeführt werden, wenn `wifi.isOff()` den tatsächlichen abgeschlossenen Hardwarezustand bestätigt.
+- [ ] Pending-Daten umfassen Decoderart, FTX-Modus, Engine, Offline-Sync-Option und ggf. Presetindex/-Preview-Transaktion.
+- [ ] Preset-Preview wird erst nach tatsächlichem Decoderstart committed; bei Abbruch/Startfehler wird der bisherige Rollback-Pfad ausgeführt.
+- [ ] Ein bereits aktiver FTX-Decoder, der bei Änderung von Offline-Sync neu gestartet wird, benötigt einen expliziten Replace-/Restart-Zustand; alte Session und Audio-Snapshot dürfen nicht versehentlich verloren gehen.
+- [ ] Decoder-Exit stellt den zuvor gewünschten WLAN-Modus erst nach Decoderende wieder her; zwischen Restore-Anforderung und echter WLAN-Verfügbarkeit darf kein Worker starten.
+- [ ] Audio-/Decoder-/DSP-/FFT-Implementierungen bleiben unangetastet; nur die Start-/Stop-Orchestrierung im Hauptsketch wird angepasst.
+
+## 14. StationLogo – zweiter kurzlebiger Task und gemeinsamer Netzwerk-Worker-Gate
+
+Der StationLogo-Worker wird über `StationLogoClient::update()` im Hauptloop angefordert. Er führt lokale LittleFS-Suche und ggf. mehrere Remote-HTTP-Anfragen aus. Der übergebene `wifiConnected`-Parameter wird derzeit verworfen; `runLookup()` prüft WLAN erst vor Remote-Requests.
+
+- [x] `busy_ = false` wird im TaskEntry vor `vTaskDelete(nullptr)` gesetzt. Ein neuer Lookup kann dadurch vor der tatsächlichen Idle-Task-Freigabe des alten Task-Stacks zugelassen werden.
+- [x] StationLogo besitzt aktuell kein TaskHandle und kein Completion-/Retire-Protokoll.
+- [x] Ein laufender Logo-Lookup kann beim Wechsel in Wetter oder beim WLAN-Suspend noch aktiv sein.
+- [ ] StationLogo auf denselben externen Retire-Grundsatz umstellen: Task beendet Arbeit, setzt CompletionPending, suspendiert sich; Loop-Koordinator löscht nur bei `eSuspended` extern.
+- [ ] Stop-Request zwischen lokalen/Remote-Phasen prüfen; ein bereits blockierendes HTTP-GET endet über die konfigurierten Timeouts, danach darf keine weitere Remote-Phase beginnen.
+- [ ] `busy_` erst nach erfolgreichem externem Delete zurücksetzen.
+- [ ] Weather und StationLogo teilen sich einen zentralen Netzwerk-Worker-Gate: höchstens ein speicherintensiver Anwendungstask zur gleichen Zeit; Gate bleibt bis nach externem Task-Delete belegt.
+- [ ] WLAN-Suspend/Modewechsel wartet auf Retire sowohl von Weather als auch StationLogo, bevor WebServer/Funkhardware abgeschaltet werden.
+- [ ] Lokale Logo-Lookups offline bleiben fachlich möglich, müssen aber denselben Task-/RAM-Gate respektieren.
+- [ ] Logo-Parsing, LittleFS-Cacheformat, Bilddaten, Renderer und UI bleiben unverändert.
+
+**Paket-B-Status:** FreeRTOS-Retire-Semantik ist geklärt. Der übergeordnete Coordinator für Weather + StationLogo + WifiClient-Pending-Operationen + Decoder-Pending-Starts ist noch zu spezifizieren. Kein Firmware-Patch, bis dieser Ablauf und alle Fehler-/Rollback-Pfade vollständig feststehen.
