@@ -217,3 +217,15 @@ Zusätzlich wurde `DisplayDriver::render()` / `drawMenu()` geprüft:
 - [ ] StationLogo muss WLAN-Verfügbarkeit respektieren und während Weather-Stop/Completion/Retire zurückgestellt werden.
 - [ ] Netzwerk-Worker-Startbudget zentral koordinieren; kein gleichzeitiger speicherintensiver Start aus Weather und StationLogo.
 - [ ] Logo-Decoder, Cache und Renderer bleiben unangetastet.
+
+
+### Übergang zu Paket B – Zustandsautomat
+
+- [x] Paket A (Weather-Aufrufpfade, Renderbedingung, Ein-/Ausstiege, WLAN-Suspend-/Modewechsel und Cross-Task-Zugriffe) ist statisch erfasst.
+- [x] Architekturentwurf angelegt: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md).
+- [ ] Completion-/Retire-Semantik final gegen FreeRTOS auflösen; insbesondere Task-Selbstlöschung, Completion-Signal und erneute Task-Erzeugung.
+- [ ] Pending-Decoder-Start und Pending-WLAN-Moduswechsel vollständig spezifizieren.
+- [ ] Danach Paket B abschließen und den zusammenhängenden Firmware-Patch vorbereiten.
+- [ ] Vor dem Patch alle betroffenen Dateien erneut vollständig abrufen und die frischen Blob-SHAs verwenden.
+
+**Aktueller Stand:** Es wurden ausschließlich Dokumentationsdateien geändert. WeatherService, WifiClient, Hauptsketch und StationLogo-Quellen sind unverändert. Kein Build, keine Action und kein Gerätetest.
