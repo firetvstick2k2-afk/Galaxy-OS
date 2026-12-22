@@ -658,6 +658,7 @@ Dieser Abschnitt ergänzt den Audit in Abschnitt 23.2. Er ersetzt nicht die dort
 - [x] Audio-Output-Snapshot bleibt über den Session-Austausch erhalten und wird bei Exit/Fehler kontrolliert wiederhergestellt.
 - [x] Preset-Preview wird erst nach erfolgreichem Decoderstart committed; Cancel/Fehler rollen den Radio-Snapshot zurück.
 - [x] Long-Press bricht pending Starts ab; Auswahlwechsel im Presetmenü beendet die alte Preview-Transaktion und plant die neue Vorschau erneut ein.
+- [x] SYNC_ONLY-Randfall: Wenn ein vorheriger One-shot abgelaufen ist und UTC weiter fehlt, fordert FT8 eine erneute Synchronisationsrunde im gleichen SYNC_ONLY-Modus an. Nach erfolgreichem NTP darf der Modus gemäß bestehendem Vertrag WLAN wieder abschalten; bei AP_CONNECT/CONNECT bleibt WLAN während FT8 aktiv.
 - [x] Gemeinsamer FT8-Exit räumt Decoder, Log und Audio-Ausgabe auf. WLAN-Restore erfolgt nur, wenn der Decoderpfad WLAN tatsächlich pausiert hatte.
 
 ### Bewusst unverändert
@@ -670,7 +671,7 @@ Dieser Abschnitt ergänzt den Audit in Abschnitt 23.2. Er ersetzt nicht die dort
 ### Noch offen
 
 - [ ] Vollständiger statischer Review aller Start-/Fehler-/Cancel-/Restart-/Exit-Aufrufstellen.
-- [ ] SYNC_ONLY-Randfall nach bereits verbrauchtem Einmalauftrag bei später fehlender UTC-Synchronisation prüfen.
+- [x] SYNC_ONLY-Randfall statisch geprüft und Retry im konfigurierten Modus implementiert.
 - [ ] Nutzer-Laufzeitabnahme FT8 Original/Experimental, WLAN/NTP, Offline-Sync, Preset-Preview, Cancel, Restart und Exit.
 - [ ] FT4-Regressionsprüfung mit seinem bisherigen WLAN-Off-Ablauf.
 - [ ] Nutzer-Build und Hardwaretest abwarten; keine Builds/Actions/Flash-Vorgänge durch den Assistenten.
