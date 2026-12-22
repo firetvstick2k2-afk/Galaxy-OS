@@ -3,6 +3,7 @@
 #include "../weather/WeatherService.h"
 #include "../logo/StationLogoClient.h"
 #include "../system/BootDiagnostics.h"
+#include <string.h>
 
 void NetworkWorkerCoordinator::attach(WeatherService* weather, StationLogoClient* stationLogo) {
   weather_ = weather;
