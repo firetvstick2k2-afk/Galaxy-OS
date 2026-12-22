@@ -962,3 +962,38 @@ Die vier vom Nutzer gewünschten HFGCS-USB-Frequenzen wurden anhand einer USAF-B
 Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-Labels, Preset-Startindizes, Auswahlgrößen, dynamische Seitenzuordnung und Renderer müssen gemeinsam geändert werden. FT4/FT8-Seiten 41–45 bleiben unangetastet.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung. Keine Firmwareänderung, kein Build, keine Action und kein Gerätetest.
+
+
+## 27. ATS-Preset-Erweiterung und Kategorienavigation – 22.12.2026
+
+### Umsetzung
+- [x] `DecoderFrequencyPreset` um individuellen BFO-Korrekturwert erweitert.
+- [x] Vier fehlende ATS-Signal-/Datenfunk-Einträge (Russia PIP und Squeaky, jeweils Day/Night) ergänzt.
+- [x] Vier HFGCS-USB-Presets ergänzt: 4724 Nacht-Backup, 8992/11175 Primärfrequenzen (24 h), 15016 Tages-Backup.
+- [x] 16 WEFAX-Empfänger-Dialwerte samt ATS-BFO-Korrekturen ergänzt.
+- [x] Drei NAVTEX-Empfänger-Dialwerte ergänzt; nominale Kanalbezeichnung und gerundeter SI4735-Dialwert bleiben unterscheidbar.
+- [x] 13 Kategorien mit Startindex, Anzahl und Page-ID zentral in `DecoderFrequencyList.h` definiert.
+- [x] CB Kanal 24 und 25 gemeinsam korrekt einsortiert; beide erreichbar.
+- [x] WEFAX/NAVTEX auf Page 55/56 gelegt; FT4/FT8-Seiten 41–45 bleiben unberührt.
+- [x] Kategorienavigation und Renderer auf die gemeinsame Definition umgestellt.
+- [x] Allgemeine Presetvorschau sichert/restauriert Band, Frequenz, Modulation, BFO, Bandbreite und Step; bei Restore-Fehler bleibt der Snapshot erhalten.
+- [x] WEFAX-BFO wird angewendet und auf der Presetseite angezeigt.
+- [x] RTTY-/WEFAX-/NAVTEX-Einträge bleiben Receiver-only; keine nicht vorhandenen Decoder werden als implementiert ausgegeben.
+- [x] Bestehende CW-Bandbreitenwahl 0 nicht überschrieben; Tuner-Mapping bleibt offen.
+
+### Statische Kontrolle
+- [x] 102 Preset-Einträge; 13 Kategorien; Summe der Kategoriegrößen ebenfalls 102.
+- [x] Bereiche geprüft: 0–8, 9–18, 19–26, 27–31, 32–40, 41–45, 46–51, 52–59, 60–66, 67–80, 81–82, 83–98, 99–101.
+- [x] Alte Kategorie-Symbole aus dem Hauptsketch entfernt; Navigation verwendet die zentrale Page-Zuordnung.
+- [x] Renderer berücksichtigt die nicht zusammenhängenden Seiten 30–40 und 55/56.
+- [x] Keine neuen DecoderKind-Varianten für RTTY/WEFAX/NAVTEX eingeführt.
+- [ ] Page 55/56 noch repository-weit gegen weitere Firmwaredateien und globale Page-Konventionen abgleichen.
+- [ ] Baudrate bleibt bis zur Implementierung eines passenden Decoders reine Referenzinformation und wird nicht als aktiver Decoderparameter modelliert.
+- [ ] CW-Bandbreitenwahl anhand der SI4735-/Galaxy-Tuner-Zuordnung prüfen.
+
+### Geänderte Dateien und Commits
+- `firmware/galaxy-os/src/radio/DecoderFrequencyList.h` – `40738ef1ae3ce023a61e5143e86dd6e450a2f891`
+- `firmware/galaxy-os/galaxy-os.ino` – `31a27ea99814a9939b9b7c047d88aba22ef6a961`
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp` – `80232348b2db6b2d228a051b70f3b72673b44302`
+
+**Verifikationsgrenze:** Branch, Dateiinhalt und Blob-SHA vor Änderungen frisch geprüft. Statische Quelltext-/Ankerprüfung und Kategorien-Summenprüfung durchgeführt. Keine GitHub Action, kein Build, kein Flash und kein Hardwaretest gestartet. Build und Gerätetest bleiben beim Nutzer.
