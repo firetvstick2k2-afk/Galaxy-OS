@@ -415,3 +415,20 @@ Commits:
 - [ ] Nutzer erstellt anschließend den eigenen Build und prüft Decoder-Menüschrift sowie EmberWave-Originaldarstellung auf Hardware.
 
 Hinweis: Der Repository-Name war nicht die Ursache des roten Builds. Die Compile-Fehlerstelle war eine Reihenfolge-/Scope-Ungenauigkeit in `drawMenu()`. Warnungen aus EmberWave (`snprintf`-Formattypen) und Encoder-IRAM-Attributen sind im Log vorhanden, waren aber nicht der build-stoppende Fehler dieses Runs und werden getrennt bewertet.
+
+
+### Menü-Typografie und Bedienhinweise nach Bandwahl-Foto (22.12.2026)
+
+- [x] Nutzerfoto geprüft: Bandname „ALL“ und Frequenzbereich sind nun gut lesbar; diese Darstellung bleibt unverändert.
+- [x] Kopfzeilen-Hierarchie in den ATS-Popup-Menüs angepasst: Abschnittsname „MENÜ“ bzw. „EINSTELLUNGEN“ bleibt groß (FreeSans Bold 9pt), der konkrete Seitentitel wie „BAND WÄHLEN“ wird kleiner (Font0), damit beide Begriffe nicht zusammenkleben.
+- [x] Bedienhinweise der Popup-Seiten vereinheitlicht: „DREHEN: ÄNDERN“ und „KLICK: OK“ verwenden nun beide Font0.
+- [x] Bedienhinweise in Listen-/Auswahlseiten ebenfalls auf dieselbe untere Grundlinie verschoben (y=160); links drehen, rechts klicken.
+- [x] Legacy-Menüfußzeilen auf die gleiche untere Position angepasst.
+- [x] Die Änderung gilt zentral für die gemeinsam genutzten Menü-Renderer und damit auch für weitere Menüseiten, nicht nur für die Bandauswahl.
+- [x] Große Bandnamen, Frequenzbereiche und Frequenzanzeige nicht verändert.
+- [ ] Hardwareprüfung: Abstand zwischen MENÜ und Seitentitel auf mehreren Menüseiten kontrollieren.
+- [ ] Hardwareprüfung: Fußzeilen auf dem 320×170-Panel auf vollständige Sichtbarkeit und gleiche optische Größe kontrollieren.
+- [ ] Compile-Run nach Commit prüfen; keine Actions manuell starten.
+
+Commit:
+- [x] `75d5152ae8a024686d69b5234396d0ab944047e8` – fix(ui): unify compact menu headers and footer alignment.
