@@ -187,3 +187,23 @@ Aktueller Referenzstand: Branch `dev/first-build-preparation`, Commit `1bd93ae06
 - [ ] Hardware-Framezeit und subjektive Flüssigkeit vergleichen.
 - [ ] Keine Heap-Allokation, Diagnose, zusätzliche Kopie oder Rechenarbeit im Pixel-Loop.
 - [ ] Keine Reduzierung von FFT-/Waterfall-Auflösung, Pixelzahl, Datenformat, Refresh-Frequenz oder Farbkurve.
+
+
+## Nutzer-Rückmeldung und letzte optische Korrekturen – 22.12.2026
+
+Der Nutzer hat den laufenden FT8-Original-Decoder und den FT8-FFT-/Amberwave-Decoder am Gerät bereits praktisch erprobt und berichtet, dass beide sehr gut laufen. Die früheren offenen Statuspunkte zur vollständigen Portierung dürfen deshalb nicht pauschal als noch ausstehende Grundportierung interpretiert werden. Der aktuelle Restumfang ist laut dieser Rückmeldung auf gezielte UI-Korrekturen begrenzt; die betroffenen Quellstellen müssen vor Änderungen noch konkret lokalisiert und statisch geprüft werden.
+
+### FT8 ORIGINAL
+
+- [ ] Callsign-/DXCC-Flaggen werden in der aktuellen Anzeige nicht mehr dargestellt; Ursache und Darstellung korrigieren.
+- [ ] Signalwert (z. B. `-6.0`) auf exakt dieselbe Schriftgröße wie die dekodierte CQ-Nachricht bringen.
+- [ ] KM-/Distanzwert auf exakt dieselbe Schriftgröße wie die dekodierte CQ-Nachricht bringen.
+
+### FT8-FFT / Amberwave
+
+- [ ] Länderkennung/-beschriftung ist falsch positioniert. Laut Nutzerfoto erscheint ein einzelnes `D` links unterhalb der Frequenzanzeige statt an der vorgesehenen Stelle in der Kopf-/Spaltenzeile. Layout-Zuordnung und Koordinaten gezielt prüfen.
+- [x] Nutzer bestätigt, dass der übrige Decoder und insbesondere der Waterfall sehr gut laufen. Keine Änderungen am Waterfall-Pixelpfad, an FFT-Auflösung, Farbkurve oder Refresh-Verhalten im Rahmen dieser optischen Korrektur.
+
+### Verifikationsgrenze
+
+Die obigen Beobachtungen stammen aus der Rückmeldung des Nutzers zum Gerätelauf. Die genannten optischen Korrekturen sind noch nicht umgesetzt oder erneut geprüft. Vor Codeänderungen aktuelle Quelltexte und Blob-SHAs abrufen. Keine Builds, Actions oder Flash-Vorgänge durch den Assistenten starten.
