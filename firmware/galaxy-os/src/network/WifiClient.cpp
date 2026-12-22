@@ -2,6 +2,7 @@
 #include "../system/BootDiagnostics.h"
 #include <ESPmDNS.h>
 #include "TcpRemoteService.h"
+#include "NetworkWorkerCoordinator.h"
 
 namespace {
 constexpr char SETTINGS_NAMESPACE[] = "network";
@@ -28,14 +29,12 @@ void registerWifiPowerEvents() {
 
 void WifiClient::setWeatherService(WeatherService* service) {
   weatherService_ = service;
-  BootDiagnostics::printf("[WEATHER] service attached=%s", weatherService_ ? "yes" : "no");
+  BootDiagnostics::printf("[WEATHER] settings service attached=%s", weatherService_ ? "yes" : "no");
 }
 
-void WifiClient::requestWeather() {
-  weatherRequested_ = true;
-  weatherConfigChecked_ = false;
-  BootDiagnostics::write("[WEATHER] explicit user request received");
-  if (connected() && dataServicesAllowed()) startDataWorkers();
+void WifiClient::setNetworkWorkerCoordinator(NetworkWorkerCoordinator* coordinator) {
+  networkWorkers_ = coordinator;
+  BootDiagnostics::printf("[WIFI] network worker coordinator attached=%s", networkWorkers_ ? "yes" : "no");
 }
 
 void WifiClient::setTcpRemoteService(TcpRemoteService* service) {
@@ -120,18 +119,13 @@ bool WifiClient::ensureStarted() {
 }
 
 void WifiClient::stopDataWorkers() {
-  if (weatherService_) weatherService_->requestStop();
-  if (weatherService_) weatherService_->waitForStop();
-  weatherWorkerStarted_ = false;
-}
-
-void WifiClient::startDataWorkers() {
-  if (weatherRequested_ && weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_) {
-    weatherWorkerStarted_ = weatherService_->begin();
-    weatherConfigChecked_ = !weatherService_->hasConfiguredLocation();
-    BootDiagnostics::printf("[WEATHER] lazy worker start=%s",
-      weatherWorkerStarted_ ? "success" :
-      weatherConfigChecked_ ? "skipped: no postal code" : "failed; retry scheduled");
+  if (!networkWorkers_) return;
+  networkWorkers_->requestStopAll();
+  // Transitional safety barrier: the async WifiClient state machine will
+  // replace this bounded-by-HTTP-timeout drain in the next integration step.
+  while (!networkWorkers_->allRetired()) {
+    networkWorkers_->update(false, false);
+    vTaskDelay(pdMS_TO_TICKS(1));
   }
 }
 
@@ -394,7 +388,7 @@ void WifiClient::handleWeatherSave() {
     server_.send(400, "text/plain; charset=utf-8", "Bitte eine gültige fünfstellige deutsche Postleitzahl eingeben oder Speichern prüfen.");
     return;
   }
-  requestWeather();
+  weatherService_->requestRefresh();
   server_.send(200, "text/html; charset=utf-8",
     "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>Wetter-Standort gespeichert. Die Wetterdaten werden neu geladen.</p>");
 }
@@ -561,21 +555,6 @@ void WifiClient::update(bool timeSynchronized) {
       !connectCycleActive_ && mode_ != Mode::SYNC_ONLY &&
       now - lastAttemptMs_ >= RECONNECT_DELAY_MS) {
     connectNextNetwork();
-  }
-
-  if (!connected() || !dataServicesAllowed()) {
-    stopDataWorkers();
-  } else {
-    if (weatherWorkerStarted_ && weatherService_ && !weatherService_->running())
-      weatherWorkerStarted_ = false;
-  }
-
-  // A connected WLAN may resume only services explicitly requested by the user.
-  if (status == WL_CONNECTED && dataServicesAllowed() &&
-      weatherRequested_ &&
-      (!lastWorkerStartAttemptMs_ || now - lastWorkerStartAttemptMs_ >= 5000)) {
-    lastWorkerStartAttemptMs_ = now ? now : 1;
-    startDataWorkers();
   }
 
   updateMdns();
