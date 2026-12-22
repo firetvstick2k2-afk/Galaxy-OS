@@ -560,3 +560,18 @@ Die folgenden Namen bilden den verbindlichen Schnittstellenentwurf für den erst
 - [x] WLAN-Moduswechsel und Suspend bleiben bis zum tatsächlichen externen Delete gesperrt; der aktive WLAN-Zustand wird vorher nicht als OFF gemeldet.
 
 **Offene Grenze bleibt unverändert:** Decoder-Aufrufer verwenden `suspendAndWait()` als synchrone Übergangsbrücke, bis Pending-CW-/FTX-Start umgesetzt ist.
+
+
+### Korrektur der Decoder-Scope-Entscheidung (22.12.2026)
+
+Die vorherige Formulierung „Pending-CW-/FTX-Start“ ist zu breit und wird durch diese Festlegung korrigiert:
+
+- [x] CW wird in diesem Arbeitspaket **nicht** angefasst. Der vorhandene CW-Decoder ist nicht verwendbar und soll später sauber portiert/ersetzt werden.
+- [x] RTTY und weitere noch nicht portierte bzw. nicht brauchbare Decoder bleiben ebenfalls unangetastet.
+- [x] Die beiden vorhandenen FT8-Engines (Original und Experimental) funktionieren und sind zu erhalten.
+- [ ] Die Pending-Start-Transaktion wird zunächst ausschließlich für die beiden FT8-Varianten geplant und umgesetzt.
+- [ ] Vor Codeänderungen alle FT8-Aufrufstellen, Session-Start/-Stop, Offline-Sync und Preset-Preview-Commit/Rollback prüfen.
+- [ ] Keine Änderungen an Decoder-DSP, Audio-Sampling oder den funktionierenden FT8-Algorithmen; nur Start-/Lifecycle-Orchestrierung.
+- [ ] FT4 bleibt außerhalb dieses eng begrenzten Arbeitspakets, bis sein Status und gewünschter Umfang separat geklärt sind.
+
+**Verbindliche Grenze:** Keine CW-/RTTY-Portierung in diesem Schritt. Bestehende FT8-Original- und Experimental-Implementierungen dürfen durch die Lifecycle-Änderung nicht regressieren.
