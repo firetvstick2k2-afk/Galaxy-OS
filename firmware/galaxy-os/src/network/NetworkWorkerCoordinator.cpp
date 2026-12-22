@@ -68,6 +68,8 @@ void NetworkWorkerCoordinator::update(bool dataServicesAvailable, bool allowStar
   }
 
   if (!dataServicesAvailable && weather_) weather_->requestStop();
+  if (!dataServicesAvailable && stationLogo_ && stationLogo_->remoteLookupActive())
+    stationLogo_->requestStop();
 
   // The visible Weather page has priority over a pending station-logo lookup.
   if (weatherDemand_ && dataServicesAvailable && weather_) {
