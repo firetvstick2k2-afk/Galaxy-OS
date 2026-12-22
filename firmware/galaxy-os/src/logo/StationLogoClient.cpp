@@ -294,7 +294,7 @@ bool StationLogoClient::shouldStop(uint32_t generation) const {
 
 void StationLogoClient::requestStop() {
   if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return;
-  if (taskHandle_) {
+  if (taskHandle_ && !stopRequested_) {
     stopRequested_=true;
     ++lookupGeneration_;
   }
@@ -334,6 +334,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
   // and the filesystem root so manually uploaded ATS Mini logo packs work.
   const char* logoDirectories[] = {"/logos", "/"};
   for (const char* directoryPath : logoDirectories) {
+    if (shouldStop(generation)) return;
     File directory = LittleFS.open(directoryPath);
     if (!directory || !directory.isDirectory()) {
       if (directory) directory.close();
@@ -341,6 +342,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
     }
     File entry = directory.openNextFile();
     while (entry) {
+      if (shouldStop(generation)) { entry.close(); directory.close(); return; }
       if (!entry.isDirectory()) {
         String path = entry.path();
         String filename = path;
@@ -353,6 +355,7 @@ void StationLogoClient::runLookup(const RadioSnapshot& state, uint32_t generatio
           image.reserve(entry.size());
           uint8_t chunk[256];
           while (entry.available()) {
+            if (shouldStop(generation)) { entry.close(); directory.close(); return; }
             size_t n = entry.read(chunk, sizeof(chunk));
             for (size_t i = 0; i < n; ++i) image += static_cast<char>(chunk[i]);
           }
