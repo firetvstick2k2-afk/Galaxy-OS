@@ -19,7 +19,7 @@ public:
   void unlockLogo();
 private:
   static void taskEntry(void* arg);
-  void runLookup(const RadioSnapshot& state, uint32_t generation);
+  void runLookup(const RadioSnapshot& state, uint32_t generation, bool remoteAllowed);
   bool shouldStop(uint32_t generation) const;
   bool storeLogoInRam(const String& logo, const char* key, const char* source, uint32_t generation);
   bool busy_ = false;
