@@ -362,3 +362,32 @@ Geprüfte Dateien auf `dev/first-build-preparation`: `WifiClient.cpp/.h`, `NewsS
 
 **Wichtig:** Die aktuelle Start-Gating-Änderung bleibt bestehen. Dieser Audit hebt sie nicht auf. Es werden keine Decoder-/Audio-/DSP-/FFT-Pfade angefasst. Noch keine Quellcodeänderung, kein Build und kein Hardwaretest in diesem Audit-Schritt.
 
+## 20. ATS Mini Dev – vertiefter Taskvergleich und Korrektur der ersten Hypothese (22.12.2026)
+
+Die erste Loop-zentrierte Arbeitshypothese wird nach Prüfung weiterer ATS-Quellen ausdrücklich präzisiert. ATS Mini Dev verwendet eigene FreeRTOS-Tasks; die Loop-Steuerung bedeutet nicht, dass die Firmware ohne Worker arbeitet.
+
+### Bestätigte ATS-Taskbefunde
+
+| Dienst | ATS-Befund | Vergleich / Status |
+|---|---|---|
+| Weather | `WeatherWorker`, Stackparameter 12288, Priorität 1, Core 0 | Galaxy nutzt dieselben Taskparameter. |
+| Weather HTTP | Client- und HTTP-Timeout jeweils 3000 ms | Galaxy aktuell jeweils 8000 ms. |
+| Band Opening | `BandOpenWorker`, Stackparameter 12288, Priorität 1, Core 0 | ATS besitzt ebenfalls einen separaten Netzwerkworker. |
+| Audio Capture | `audio-capture`, Stack 4096, Priorität 3, Core 0 | Gemeinsamer Capture-Ansatz; Echtzeitpfad bleibt geschützt. |
+| FTX Decoder | Stack 16384, Priorität 2, Core 1; Queue-Tiefe 160 | Nicht Teil des aktuellen Memory-Refactors. |
+| NAVTEX / WEFAX | Eigene Capture-Tasks vorhanden | Weitere Taskarchitektur muss gesondert verglichen werden. |
+| StationLogo | One-shot-Task, Stack 8192 | Galaxy hat ebenfalls eine One-shot-Logo-Task. |
+
+### Konsequenz für Galaxy OS
+
+- [x] Die Annahme „ATS ist stabil, weil es keine eigenen Tasks verwendet“ ist widerlegt.
+- [x] Galaxy Weather und ATS Weather haben dieselben dokumentierten Taskparameter (Stack/Priorität/Core).
+- [x] Ein konkreter Unterschied im Wetter-Netzwerkpfad wurde gefunden: ATS setzt 3-s-Timeouts, Galaxy 8-s-Timeouts.
+- [x] Beide Wetterimplementierungen verwenden beim Stop eine synchrone Completion-Warteoperation; die Stop-Aufrufkontexte und vollständigen Abbruchlatenzen müssen verglichen werden.
+- [ ] ATS-UI-Aufrufstellen für Weather/Band Opening verifizieren: wann wird begin() ausgelöst und wann stop() aufgerufen?
+- [ ] Requestanzahl und maximale Gesamtdauer eines Wetterabrufs in beiden Implementierungen vergleichen.
+- [ ] News gibt es im bisherigen ATS-Vergleich nicht als gleichwertig geprüften Dienst; Galaxy News muss separat bewertet werden.
+- [ ] Bibliotheksinterne Tasks, Async-Webserver und Framework-Tasklast weiter inventarisieren.
+
+**Neue Arbeitshypothese:** Stabilität könnte weniger von „Task oder Loop“ abhängen, sondern von begrenzter Netzwerklaufzeit, kontrollierter Aktivierung nur während der benötigten Ansicht, sauberer Stop-/Reconnect-Sequenz und niedrigerem gleichzeitigen Ressourcenpeak. Noch nicht bewiesen.
+
