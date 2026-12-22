@@ -30,6 +30,7 @@ public:
   void update(bool timeSynchronized = false);
   bool connected() const;
   bool setupAccessPointActive() const { return apActive_; }
+  bool syncOnlyStartPending() const { return syncOnlyStartPending_; }
 
 private:
   static constexpr uint8_t NETWORK_COUNT = 3;
@@ -66,6 +67,7 @@ private:
   NetworkWorkerCoordinator* networkWorkers_ = nullptr;
   bool apActive_ = false;
   bool started_ = false;
+  bool syncOnlyStartPending_ = false;
   Mode mode_ = Mode::AP_CONNECT;
 
   bool stationEnabled() const;
