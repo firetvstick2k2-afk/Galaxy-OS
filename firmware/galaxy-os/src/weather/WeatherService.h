@@ -60,6 +60,7 @@ private:
   mutable portMUX_TYPE snapshotMux_ = portMUX_INITIALIZER_UNLOCKED;
   Snapshot snapshot_{};
   TaskHandle_t taskHandle_ = nullptr;
+  mutable portMUX_TYPE lifecycleMux_ = portMUX_INITIALIZER_UNLOCKED;
   bool completionPending_ = false;
   volatile bool refreshRequested_ = false;
   volatile bool stopRequested_ = false;
