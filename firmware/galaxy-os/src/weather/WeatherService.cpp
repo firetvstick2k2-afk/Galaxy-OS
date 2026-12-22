@@ -8,6 +8,7 @@
 #include <time.h>
 #include <string.h>
 #include "../system/BootDiagnostics.h"
+#include <freertos/task.h>
 
 namespace {
 constexpr char kWeatherNamespace[] = "weather";
