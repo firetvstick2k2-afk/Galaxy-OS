@@ -719,3 +719,16 @@ Die offenen Messungen zu Stack-HWM, HTTP/TLS-Peaks, Worker-Stop-Latenz, FTX/Audi
 - [ ] Stack-HWM aller eigenen Tasks auf Hardware erfassen; Stackgrößen bis dahin nicht reduzieren.
 
 **Wichtig:** Audio- und FTX-Tasks sind zeitkritische Pfade und werden nicht pauschal in eine Netzwerk-Dienstewarteschlange aufgenommen.
+
+
+## 18. Abschlussfenster der Netzwerk-Worker – zusätzliche Race-Befunde (22.12.2026)
+
+- [x] News waitForStop() kehrt sofort zurück, wenn workerRunning bereits false ist; ein unmittelbar zuvor gesetztes Completion-Semaphore-Signal kann dadurch un-konsumiert bleiben.
+- [x] News begin() leert die Semaphore beim Start, statt den Abschlusszustand zentral zu konsumieren und zu bestätigen.
+- [x] Weather behält taskHandle_ bis zum erfolgreichen Completion-Take und besitzt damit eine klarere, aber weiterhin synchron blockierende Stop-Grenze.
+- [ ] Beide Services auf explizite Zustände Idle/Starting/Running/StopRequested/CompletionPending umstellen.
+- [ ] Completion non-blockierend pollen und Ressourcen erst nach erfolgreichem Take zurücksetzen.
+- [ ] Kein Neustart im selben Lifecycle-Tick, in dem Completion erstmals erkannt wird; dem FreeRTOS-Idle-Task Gelegenheit zur Freigabe des alten Task-Stacks geben.
+- [ ] Worker-Stack-HWM und Heap nach tatsächlicher Task-Freigabe messen, nicht unmittelbar vor dem Selbstlöschen als bereits freigegeben interpretieren.
+
+**Bewertung:** Der News-Abschluss ist nicht vollständig synchronisiert. Der Befund beweist keinen aktuellen Crash, zeigt aber, dass Stop/Restart heute keinen einheitlichen, race-sicheren Zustandsautomaten besitzt.
