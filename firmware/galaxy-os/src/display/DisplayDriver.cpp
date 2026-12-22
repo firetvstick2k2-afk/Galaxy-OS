@@ -560,7 +560,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     "Zurück", "Display-Helligkeit", "Layout", "Farbschema"
   };
   static const char* const layoutGroupItems[] = { "UKW / FM", "LW / MW / KW", "ZURÜCK" };
-  static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "TEF6686 - Newsfeed", "Decoder", "Live FFT Waterfall" };
+  static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "Decoder", "Live FFT Waterfall" };
   static const char* const amLayoutItems[] = { "Zurück", "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW" };
   static const char* const decoderCategoryItems[] = {
     "Zurück", "CW", "FT8", "FT4", "RTTY", "DWD / Pinneberg",
@@ -1402,9 +1402,10 @@ void DisplayDriver::setTheme(uint8_t index) {
 }
 
 void DisplayDriver::setFmLayout(uint8_t mode) {
-  fmLayout_ = mode <= 5 ? mode : 0;
+  // Retired layout value 3 falls back to DAB for existing settings.
+  fmLayout_ = mode == 3 || mode > 5 ? 0 : mode;
   lastGeneration_ = UINT32_MAX;
-  Serial.printf("[DISPLAY] FM layout: %s\\n", fmLayout_ == 5 ? "Live FFT Waterfall" : (fmLayout_ == 4 ? "Decoder" : (fmLayout_ == 1 ? "HJB" : (fmLayout_ == 3 ? "TEF6686 - Newsfeed" : (fmLayout_ == 2 ? "TEF6686 -FM Version" : "DAB Style")))));
+  Serial.printf("[DISPLAY] FM layout: %s\\n", fmLayout_ == 5 ? "Live FFT Waterfall" : (fmLayout_ == 4 ? "Decoder" : (fmLayout_ == 1 ? "HJB" : (fmLayout_ == 2 ? "TEF6686 -FM Version" : "DAB Style"))));
 }
 
 void DisplayDriver::setAmLayout(uint8_t mode) {
@@ -1416,7 +1417,7 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, const NewsService::Snapshot* newsSnapshot, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool bootLogEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection) {
   if(!ready_)return;
   const uint32_t now=millis();
   const bool returningToRadio = !menuOpen && lastMenuOpen_;
@@ -1514,7 +1515,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   const bool logoSearching = useFmStandard && !logoLocked && logoClient && logoClient->isLookupPending(logoKey);
   draw(s,radioReady,wifiConnected,lastInputEvent,inputEventCount,
        logoLocked ? logoData : nullptr,logoLocked ? logoLength : 0,logoIsJpg,logoSearching,
-       radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading, newsSnapshot);
+       radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading);
   // Paint after the normal layout so signal, decoder, audio and waterfall paths stay untouched.
   if (quickMenuActive && !menuOpen)
     drawQuickMenuOverlay(device_, themeIndex_, quickMenuSelection);
@@ -1763,72 +1764,7 @@ void drawTef6686FmVersion(Canvas& c, const RadioSnapshot& s, bool wifiConnected)
   }
 }
 
-template <typename Canvas>
-void drawTef6686FmNewsfeed(Canvas& c, const RadioSnapshot& s, bool wifiConnected, const NewsService::Snapshot* newsSnapshot) {
-  // Independent TEF6686 FM clone: only RT is replaced by the NT news ticker.
-  drawTef6686FmVersion(c, s, wifiConnected);
-  constexpr uint16_t BG=0x0000, BLUE=0x001F, GREEN_TEF=0xBFE0, CYAN=0x07FF;
-  constexpr int ntX=10, ntY=141, ntW=300, ntH=22;
-  c.fillRect(ntX+1,ntY+1,ntW-2,ntH-2,BG);
-  c.drawRect(ntX,ntY,ntW,ntH,BLUE);
-  c.setFont(&lgfx::fonts::FreeSans9pt7b);
-  c.setTextDatum(TL_DATUM);
-  c.setTextColor(CYAN,BG);
-  c.drawString("NT:",ntX+5,ntY+2);
-  // Present headlines in small batches of three. Each headline gets one
-  // complete ticker pass; after three passes the next batch is selected.
-  // Once the final batch is finished, the ticker starts again at headline 1.
-  constexpr uint8_t HEADLINES_PER_BATCH=3;
-  static uint8_t batchStart=0;
-  static uint8_t headlineInBatch=0;
-  static uint32_t headlineStartedMs=0;
-  const bool haveHeadlines=newsSnapshot && newsSnapshot->hasData && newsSnapshot->count;
-  if(haveHeadlines) {
-    const uint8_t count=newsSnapshot->count;
-    if(batchStart>=count) batchStart=0;
-    const uint8_t batchCount=min(HEADLINES_PER_BATCH,static_cast<uint8_t>(count-batchStart));
-    if(headlineInBatch>=batchCount) headlineInBatch=0;
-  } else {
-    batchStart=0;
-    headlineInBatch=0;
-  }
-  const uint8_t headlineIndex=haveHeadlines?static_cast<uint8_t>(batchStart+headlineInBatch):0;
-  const char* rawMessage=haveHeadlines?newsSnapshot->items[headlineIndex].title:
-    (wifiConnected?"NEWSFEED - WARTE AUF MELDUNGEN":"NEWSFEED - WLAN OFFLINE");
-  char displayMessage[NewsService::MAX_HEADLINE_BYTES*2+1];
-  germanAscii(rawMessage,displayMessage,sizeof(displayMessage));
-  const char* message=displayMessage;
-  const int textX=ntX+40;
-  const int clipX=textX, clipY=ntY+1, clipW=ntW-45, clipH=ntH-2;
-  c.setTextColor(GREEN_TEF,BG);
-  c.setClipRect(clipX,clipY,clipW,clipH);
-  const int width=c.textWidth(message);
-  // Slightly faster ticker: one pixel every 28 ms instead of 35 ms (~25% faster).
-  constexpr uint32_t TICKER_STEP_MS=28;
-  const uint32_t travelMs=static_cast<uint32_t>(width+clipW+24)*TICKER_STEP_MS+1200UL;
-  if(!headlineStartedMs) headlineStartedMs=millis();
-  uint32_t elapsed=millis()-headlineStartedMs;
-  if(elapsed>=travelMs) {
-    headlineStartedMs=millis();
-    if(haveHeadlines) {
-      const uint8_t count=newsSnapshot->count;
-      const uint8_t batchCount=min(HEADLINES_PER_BATCH,static_cast<uint8_t>(count-batchStart));
-      ++headlineInBatch;
-      if(headlineInBatch>=batchCount) {
-        headlineInBatch=0;
-        batchStart=static_cast<uint8_t>(batchStart+batchCount);
-        if(batchStart>=count) batchStart=0;
-      }
-    }
-    elapsed=0;
-  }
-  const int offset=static_cast<int>((elapsed/TICKER_STEP_MS)%static_cast<uint32_t>(width+clipW+24));
-  c.drawString(message,textX+clipW-offset,ntY+2);
-  c.clearClipRect();
-}
-
-
-void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,const NewsService::Snapshot* newsSnapshot) {
+void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading) {
   // FM and AM/SSB keep independent layout selections. The established
   // FM logo/RDS screen remains untouched as the DAB Style option.
   if (s.modulation == RadioModulation::FM) {
@@ -1842,11 +1778,6 @@ void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnect
       const bool fftAvailable = fmAudioFft_ && fmAudioFft_->available();
       if (useSprite_) { sprite_.fillSprite(BLACK); FmAudioFftLayout::draw(sprite_, s, fmFftBuffer_, fftAvailable); sprite_.pushSprite(0, 0); }
       else { device_.fillScreen(BLACK); FmAudioFftLayout::draw(device_, s, fmFftBuffer_, fftAvailable); }
-      return;
-    }
-    if (fmLayout_ == 3) {
-      if (useSprite_) { sprite_.fillSprite(BLACK); drawTef6686FmNewsfeed(sprite_, s, wifiConnected, newsSnapshot); sprite_.pushSprite(0, 0); }
-      else { device_.fillScreen(BLACK); drawTef6686FmNewsfeed(device_, s, wifiConnected, newsSnapshot); }
       return;
     }
     if (fmLayout_ == 2) {
