@@ -487,3 +487,48 @@ Die relevanten C++-Quellen unter firmware/galaxy-os/src wurden nach Task-Erzeugu
 - [ ] Framework-Tasklast und reale Task-Stack-HWM-Werte erst nach dem Nutzer-Build/Hardwaretest bewerten.
 
 **Abgrenzung:** Diese Inventur erfasst eigene Task-Erzeugungsstellen in den geprüften Projektquellen, nicht sämtliche Tasks des ESP32-/Arduino-Frameworks. Decoder-, Audio-, DSP- und FFT-Pfade bleiben unangetastet.
+
+
+## 24. Architekturentscheidung – Demand aus aktivem UI-Zustand ableiten (22.12.2026)
+
+Nach dem vollständigen Aufrufpfad-Review wird die Freigabe nicht über einzelne Menü-Klick-Handler verteilt. Das wäre bei Encoder-Zurück, Long-Press, Schnellmenü, Parent-Menüs und späteren Navigationserweiterungen fehleranfällig.
+
+### Vorgesehene Demand-Quelle
+
+- [x] Wetteransicht ist Menüseite 18; ihr Verlassen erfolgt unter anderem über den Encoder-Back-Pfad in PROGRAMME.
+- [x] Newsfeed ist FM-Layout 3; Layoutwechsel werden über die FM-Layoutauswahl gesetzt.
+- [x] Der Hauptloop kennt den tatsächlich aktiven Menü-/Radio-/Layoutzustand bereits zentral.
+- [ ] Zentrale Aktualisierung der Netzwerk-Demands aus dem effektiven UI-Zustand im Hauptloop ergänzen.
+- [ ] Weather-Demand nur aktiv, wenn Wetterseite 18 tatsächlich sichtbar/aktiv ist.
+- [ ] News-Demand nur aktiv, wenn kein Menü/Overlay die Radioansicht verdeckt, FM-Modulation aktiv ist und FM-Layout 3 dargestellt wird.
+- [ ] Demand-Wechsel idempotent behandeln; nur Flanken (inactive→active / active→inactive) lösen Start/Stop aus.
+
+### Nicht-blockierender Worker-Lifecycle
+
+- [x] Aktueller Stop wartet synchron mit portMAX_DELAY; das ist im WifiClient::update()-Pfad nicht zulässig.
+- [x] Beide Worker besitzen Completion-Semaphoren, die derzeit über waitForStop() konsumiert werden.
+- [ ] Service-API um pollStopCompletion()/stopPending()-Semantik erweitern; kein Warten im Hauptloop.
+- [ ] Stop-Anforderung darf mehrfach und idempotent erfolgen.
+- [ ] Ein Worker darf erst erneut gestartet werden, nachdem seine Completion konsumiert und sein Lifecycle-Zustand auf Idle zurückgesetzt wurde.
+- [ ] Task-Exit-Reihenfolge so festlegen, dass nach Completion-Signal keine gemeinsam genutzten Worker-Globals mehr verändert werden.
+- [ ] News-Worker-Completion/Start gegen die namespace-globalen Flags und den globalen workerInstance-Zeiger absichern.
+- [ ] Weather-TaskHandle und Semaphore erst im Polling-Pfad nach konsumierter Completion freigeben.
+- [ ] Suspend/Modewechsel fordern Stop an, bleiben aber nicht im Hauptloop auf Netzwerkoperationen stehen.
+
+### WLAN- und Konfigurationsereignisse
+
+- [x] WLAN-Reconnect startet derzeit sticky angeforderte Services erneut.
+- [x] Web-Konfigurationsspeichern kann derzeit Weather über requestWeather() unabhängig vom sichtbaren Wetterbildschirm anfordern.
+- [ ] Reconnect soll nur aktive UI-Demands fortsetzen.
+- [ ] Speichern einer News-/Weather-Konfiguration darf keine dauerhafte Hintergrundanforderung erzeugen; bei aktivem Demand darf ein Refresh markiert werden.
+- [ ] SYNC_ONLY bleibt ausschließlich für Zeit-Synchronisierung reserviert; News/Weather dürfen dort nicht anlaufen.
+- [ ] TCP Remote und SNTP bleiben von News-/Weather-Demand getrennt.
+
+### Begrenzung gleichzeitiger Starts
+
+- [ ] Netzwerkdienste über einen kleinen Coordinator starten: pro Loop maximal eine neue speicherintensive Worker-Erzeugung.
+- [ ] Bereits laufende Audio-/FTX-Echtzeit-Tasks nicht in diese Startwarteschlange einbeziehen und nicht verzögern.
+- [ ] Ein aktiver Weather-Worker und ein aktiver News-Worker dürfen weiter parallel laufen, sofern beide Demands bestehen; erst die Initialstarts werden entzerrt.
+- [ ] Startversuche bei fehlender Konfiguration/fehlendem Speicher mit Backoff behandeln, nicht jede Loop-Runde erneut versuchen.
+
+**Status:** Architektur festgelegt, Quellcodeänderung noch nicht begonnen. Vor dem Patch werden die Service-Completion- und globalen Zustandsvariablen nochmals gegen den neuen Zustandsautomaten geprüft.
