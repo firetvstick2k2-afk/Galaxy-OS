@@ -482,6 +482,7 @@ void WifiClient::handleNewsSave() {
     return;
   }
   if (newsService_) newsService_->setConfiguration(next);
+  if (newsRequested_ && connected() && dataServicesAllowed()) startDataWorkers();
   server_.send(200, "text/html; charset=utf-8",
     "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>News-Einstellungen gespeichert.</p>");
 }
@@ -678,6 +679,14 @@ void WifiClient::update(bool timeSynchronized) {
       newsWorkerStarted_ = false;
     if (weatherWorkerStarted_ && weatherService_ && !weatherService_->running())
       weatherWorkerStarted_ = false;
+  }
+
+  // A connected WLAN may resume only services explicitly requested by the user.
+  if (status == WL_CONNECTED && dataServicesAllowed() &&
+      (newsRequested_ || weatherRequested_) &&
+      (!lastWorkerStartAttemptMs_ || now - lastWorkerStartAttemptMs_ >= 5000)) {
+    lastWorkerStartAttemptMs_ = now ? now : 1;
+    startDataWorkers();
   }
 
   updateMdns();
