@@ -1,6 +1,6 @@
 # Memory Management Audit – Phase 1
 
-**Repository:** `firetvstick2k2-afk/Mini_OS`  
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
 **Branch:** `dev/first-build-preparation`  
 **Audit date:** 2026-12-21  
 **Scope:** RAM, PSRAM, heap, stack, dynamic allocations, task/queue lifetimes and memory instrumentation.  
@@ -779,3 +779,22 @@ Die verbindliche, konsolidierte Arbeitsübergabe liegt in `docs/NEXT_SESSION_HAN
 - [ ] Gerätetest erst nach statischer Abschlussprüfung und verifiziertem Compile-Stand freigeben.
 
 **Nächster Startpunkt:** Paket A aus `docs/NEXT_SESSION_HANDOFF.md` – vollständige Weather-Aufrufpfade und UI-Zustandsübergänge lesen. In diesem Übergabeschritt wurden keine Firmwaredateien geändert.
+
+
+## 26. Branch-HEAD-Abgleich und Korrektur des Weather-Aufrufpfads (22.12.2026)
+
+Der Audit wurde gegen `firetvstick2k2-afk/Galaxy-OS`, Branch `dev/first-build-preparation`, HEAD `e903c056e095c5621a565ba703c608874b0ad40c` abgeglichen. Der ältere Repository-Header `Mini_OS` war veraltet und wurde korrigiert.
+
+- [x] Aktiver Weather-Einstieg: PROGRAMME-Seite 46, Auswahl 6 → Seite 18; dort `wifi.ensureStarted()` und `wifi.requestWeather()`.
+- [x] Weather-Exit über ShortPress: Seite 18 → Seite 46; LongPress schließt das Menü und setzt Seite 0.
+- [x] Beide Exit-Pfade geben den sticky gesetzten `weatherRequested_`-Demand aktuell nicht frei.
+- [x] Der vermeintliche zweite Einstieg im Main-Menu-Adapter ist mit dem aktuellen `targetPages`-Array nicht erreichbar, da dieses keinen Wert 18 enthält.
+- [x] Web-Konfigurationsspeichern ruft nach erfolgreichem `setPostalCode()` zusätzlich `requestWeather()` auf; damit kann ein Worker unabhängig von der sichtbaren Wetterseite anlaufen.
+- [x] Im Hauptloop selbst wurde kein wiederholter `requestWeather()`-Aufruf gefunden. Die frühere gegenteilige Notiz in Abschnitt 22 ist korrigiert.
+- [x] WLAN-Disconnect-/Moduspfade können weiterhin synchron bis zum Worker-Ende warten; `portMAX_DELAY` bleibt ein bestätigter Befund.
+- [ ] Vollständige Navigation-/Overlay-/Suspend-Prüfung abschließen.
+- [ ] Weather-Demand-Lease und nicht-blockierenden Lifecycle implementieren, einschließlich sicherer WLAN-Suspend-/Modewechsel-Sequenz.
+- [ ] Task-Completion-/Restart-Fenster formal absichern.
+- [ ] Danach Gesamt-Audit und Build-Gate gemäß `docs/NEXT_SESSION_HANDOFF.md`.
+
+**Quellcode unverändert.** Dieser Eintrag dokumentiert ausschließlich den statischen Audit und die Korrektur einer veralteten Audit-Aussage.
