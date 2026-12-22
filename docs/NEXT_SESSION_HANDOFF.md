@@ -273,3 +273,17 @@ Die Retire-Semantik für einen einzelnen WeatherWorker ist geklärt; der Gesamtk
 **Aktuelle Architekturdatei:** [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitte 11–14.
 
 **Quellcode unverändert.** Nur Dokumentation wurde erweitert; kein Build, keine Actions, kein Flash und kein Gerätetest.
+
+
+### Paket B – gemeinsamer Koordinator festgelegt (22.12.2026)
+
+- [x] Eigenständiges Modul `NetworkWorkerCoordinator.h/.cpp` als Architekturentscheidung vorgesehen.
+- [x] Koordinator verwaltet Weather- und StationLogo-Retire, ein gemeinsames Worker-Gate, Weather-Priorität und den jeweils neuesten ausstehenden Logo-Auftrag.
+- [x] WifiClient bleibt Besitzer von WLAN-Hardware sowie requested-/active-Mode und Pending-Suspend-/Modewechsel.
+- [x] Hauptsketch meldet UI-Leases und aktuelle Logo-Anforderungen; er startet keine Netzwerkworker direkt.
+- [x] WLAN-Off/Modewechsel erst nach `allRetired()`; `isOff()` zeigt nur den real angewendeten Hardwarezustand.
+- [ ] Schnittstellen-/Lock-Vertrag und Service-Lifetime final prüfen.
+- [ ] Vollständige Decoder-Pending-Start- und FTX-Restart-/Preset-Transaktion spezifizieren.
+- [ ] Danach Paket B als Gesamtarchitektur abschließen und den zusammenhängenden Firmware-Patch planen.
+
+Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 15.
