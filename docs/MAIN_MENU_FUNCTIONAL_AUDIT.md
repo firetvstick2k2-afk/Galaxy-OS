@@ -252,3 +252,16 @@ Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag
 **Konkreter Prüfhinweis:** Die fünf Hauptmenüeinträge FREQUENZ-LINE, DUAL RX, VFO A/B, VHF SPEKTRUM und ALL BAND SPEKTRUM sind im aktuellen `MenuModelDefinitions.h` als `PortPending` definiert. Vor einer Kennzeichnung im Renderer muss für jeden Eintrag der tatsächliche Galaxy-Funktionsbestand und der ATS-Referenzumfang einzeln gegengeprüft werden. Insbesondere darf ein vorhandener Galaxy-Handler nicht fälschlich als vollständig fehlende Funktion eingestuft werden.
 
 **Verifikationsgrenze:** Dokumentationsupdate auf Basis statischer Quellprüfung. Keine Firmwaredatei geändert; kein Build, keine Action und kein Hardwaretest gestartet.
+
+
+## Nutzerentscheidung 22.12.2026 – Spektrum-Menüpunkte vorerst Port Pending
+
+- [x] **VHF-SPEKTRUM** bleibt bis zur späteren Funktionsprüfung als `Port Pending *` markiert.
+- [x] **ALL BAND SPEKTRUM** bleibt bis zur späteren Funktionsprüfung als `Port Pending *` markiert.
+- [x] Vorhandene Bausteine wie Spectrum Scan mit Messpunkten/Peak-Auswahl werden nicht verworfen oder doppelt implementiert.
+- [ ] Im späteren Funktionstest klären, ob der vorhandene Spectrum Scan bereits ganz oder teilweise den gewünschten VHF-/Allband-Umfang abdeckt.
+- [ ] Erst nach diesem Test entscheiden, ob nur Menüanbindung/Routing fehlt oder eine eigenständige Portierung/Erweiterung erforderlich ist.
+
+**Arbeitsreihenfolge:** Zunächst das Menü insgesamt bereinigen und die offenen Menüpunkte abarbeiten. Die fachliche Spektrumprüfung folgt danach. Bis dahin bleibt die Kennzeichnung ausdrücklich vorläufig und wird nicht als Beweis gewertet, dass keinerlei Spektrumfunktion vorhanden ist.
+
+**Verifikationsgrenze:** Nutzerentscheidung dokumentiert. Keine Firmwaredatei geändert; kein Build, keine Action und kein Hardwaretest gestartet.
