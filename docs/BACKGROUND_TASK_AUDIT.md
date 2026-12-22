@@ -1,6 +1,6 @@
 # Background Task Audit – Mini_OS
 
-**Repository:** `firetvstick2k2-afk/Mini_OS`  
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
 **Branch:** `dev/first-build-preparation`  
 **Audit date:** 2026-12-21  
 **Source baseline:** `b58eb1f5998bc9e5aa76654d87110b8745ab5a12`  
@@ -600,3 +600,21 @@ Der Nutzer hat ausdrücklich bestätigt, dass News in Galaxy OS vollständig ent
 - `2a8c0b6` / `e45b8b4` – `NewsService.cpp` und `NewsService.h` gelöscht.
 
 **Wichtige Einordnung:** News ist aus dem aktiven Code entfernt. Das beseitigt den News-Worker als möglichen Last-/WLAN-Auslöser, beweist aber nicht, dass der frühere Task-Watchdog-Reset ausschließlich durch News verursacht wurde. Weather-Lifecycle und der separate Brownout-Befund bleiben eigenständige Stabilitätsprüfpunkte.
+
+
+## Aktueller Branch-Abgleich – Weather UI-/Worker-Lifecycle (22.12.2026)
+
+Geprüft gegen `Galaxy-OS` / `dev/first-build-preparation`, HEAD `e903c056e095c5621a565ba703c608874b0ad40c`.
+
+- [x] Aktiver Einstieg über PROGRAMME-Seite 46, Auswahl 6.
+- [x] Weather-Seite 18 wird über ShortPress zurück zu Seite 46 verlassen; LongPress schließt das Menü.
+- [x] Kein Demand-Release in diesen Exit-Pfaden vorhanden.
+- [x] `weatherRequested_` bleibt sticky und kann nach Reconnect einen Workerstart auslösen.
+- [x] `handleWeatherSave()` startet durch `requestWeather()` einen Worker auch unabhängig von der UI-Sichtbarkeit.
+- [x] Kein wiederholter `requestWeather()`-Aufruf pro Hauptloop im geprüften HEAD gefunden; ältere Notiz im Memory Audit wurde korrigiert.
+- [x] `WifiClient::update()`, `suspend()` und `setMode()` erreichen aktuell einen synchronen Stop über `waitForStop()`; Weather wartet unbeschränkt mit `portMAX_DELAY`.
+- [ ] WLAN-Suspend-/Modewechsel als asynchronen Übergang modellieren, damit die Funkhardware nicht vor Workerabschluss abgeschaltet wird.
+- [ ] UI-Demand nach der vollständigen Eingabeverarbeitung zentral ableiten.
+- [ ] Completion-Signal/Task-Selbstlöschung und Ressourcenfreigabe gegen unmittelbaren Neustart absichern.
+
+**Hinweis:** Diese Dokumentation ist ein Quellcode-Audit, keine Runtime-Verifikation. Keine Firmwaredatei wurde geändert; kein Build, keine Action und kein Gerätetest wurde gestartet.
