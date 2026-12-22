@@ -455,3 +455,35 @@ Geprüft wurden zusätzlich die vollständigen relevanten Aufrufstellen in galax
 - [ ] Worker-Neustart bleibt gesperrt, bis Completion sicher konsumiert und der alte Task-Exit abgeschlossen ist.
 
 **Quellcode-Stand:** Weiterhin keine Quellcodeänderung in diesem Audit-Schritt. Keine Build-/Actions-Ausführung und kein Hardwaretest.
+
+
+## 23. Eigene FreeRTOS-Tasks – Quellbaum-Inventur (22.12.2026)
+
+Die relevanten C++-Quellen unter firmware/galaxy-os/src wurden nach Task-Erzeugung, Timer-Erzeugung, dynamischer Allokation und unbeschränkten Semaphore-Warteoperationen durchsucht. In den geprüften Projektquellen sind folgende eigene Task-Erzeugungen bestätigt:
+
+| Task | Erzeuger / Zweck | Stackparameter | Priorität | Core | Lebensdauer / Einordnung |
+|---|---|---:|---:|---:|---|
+| audio-capture | AudioCaptureService, periodische ADC-Samples für registrierte Consumer | 4096 | 3 | 0 | Start bei erstem Subscriber; beendet sich nach ausbleibenden Subscribern selbst |
+| ftx-decoder | FtxDecoderService, Decoder-/DSP-Verarbeitung | 16384 Bytes laut Service-Konstante | 2 | 1 | Explizite Decoder-Session; Exit wartet auf Workerabschluss |
+| NewsFeed | NewsService, RSS-/Atom-Abruf und Parsing | 8192 | 1 | 0 | Explizite News-Anforderung; kooperativer Stop |
+| WeatherWorker | WeatherService, Wetterabruf und JSON-Verarbeitung | 12288 | 1 | 0 | Explizite Wetteranforderung; kooperativer Stop |
+| stationLogo | StationLogoClient, einmalige Logo-Suche | 8192 | 1 | nicht explizit gepinnt | One-shot-Task; beendet sich nach Lookup |
+
+### Weitere geprüfte Dienste ohne eigene Task-Erzeugung im Projektcode
+
+- [x] WifiScanner: asynchroner Scan-/Zustandsablauf, aber keine eigene Task-Erzeugung in der geprüften Implementierung gefunden.
+- [x] TcpRemoteService: Listener-/Client-Verarbeitung im bestehenden Updatepfad; keine eigene Task-Erzeugung gefunden.
+- [x] EiBiService: Download wird über den expliziten Menüpfad gestartet; keine eigene Task-Erzeugung gefunden.
+- [x] ClockService: SNTP-/Zeitverwaltung; keine eigene Task-Erzeugung im Projektcode gefunden.
+- [x] ScanService, SeekService, CwDecoderService, RttyDecoder und FmAudioFftService: in den geprüften Quellen keine eigene Task-Erzeugung gefunden.
+- [x] Kein eigenes xTimerCreate-/std::thread-Muster in den geprüften Projektquellen gefunden.
+- [ ] Bibliotheks-/Framework-interne Tasks (Wi-Fi, TCP/IP, Async-/HTTP-Stack, Display-/Audio-Bibliotheken) sind damit ausdrücklich nicht inventarisiert.
+
+### Echtzeit- und Lifecycle-Grenzen
+
+- [x] AudioCapture beendet seinen Task selbst, wenn keine Consumer mehr registriert sind; die Subscriber-Lifecycle-Mutexoperationen verwenden portMAX_DELAY.
+- [x] FTX besitzt eigene Queue-/Mutex-/Worker-Ressourcen und wartet beim Exit auf den Decoder-Worker. Dieser Pfad bleibt im aktuellen News-/Weather-Refactor unverändert.
+- [x] StationLogo startet einen One-shot-Task nach aktivem Logo-Lookup; der Pfad ist vom News-/Weather-Start-Gating getrennt.
+- [ ] Framework-Tasklast und reale Task-Stack-HWM-Werte erst nach dem Nutzer-Build/Hardwaretest bewerten.
+
+**Abgrenzung:** Diese Inventur erfasst eigene Task-Erzeugungsstellen in den geprüften Projektquellen, nicht sämtliche Tasks des ESP32-/Arduino-Frameworks. Decoder-, Audio-, DSP- und FFT-Pfade bleiben unangetastet.
