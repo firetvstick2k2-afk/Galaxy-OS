@@ -870,8 +870,8 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [x] FT8-CSV-Export unter `/FTX/FTX_*.log` ist ausdrücklich gewollt und bleibt erhalten.
 - [x] Decoder-DSP, Sampling, Slot-Lifecycle und Audio-Capture bleiben unverändert.
 - [x] Die UI-Historie sammelt neue Meldungen jetzt unabhängig vom Auto-Scroll-Schalter weiter.
-- [x] Auto-Scroll steuert nur noch die sichtbare Position: EIN zeigt die neuesten Meldungen; AUS hält den bisherigen Ausschnitt beim Eintreffen neuer Meldungen möglichst stabil.
-- [x] Der vorhandene Scroll-Offset wird beim Zeichnen berücksichtigt.
+- [x] Auto-Scroll aus dem FTX-Actions-Menü entfernt; die Anzeige folgt dauerhaft den neuesten Einträgen.
+- [x] Manuelle Decoder-Viewport-Steuerung entfernt; die vier sichtbaren Zeilen zeigen stets die neuesten Meldungen.
 - [ ] Statische Abschlussprüfung der Historie, Ringpuffergrenzen und Menüaktionen.
 - [ ] Nutzer-Build und Gerätetest abwarten; durch den Assistenten wurden keine Actions, Builds oder Hardwaretests gestartet.
 
@@ -880,3 +880,16 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - `firmware/galaxy-os/src/display/DisplayDriver.cpp`
 
 **Review-Grenze:** Die Anzeige verwendet weiterhin den vorhandenen PSRAM-Sprite-Doppelpuffer, sofern dessen Allokation erfolgreich ist. Der Decoder selbst wird nicht zurückgesetzt oder verändert, um die Historie zu pflegen.
+
+
+### Ergänzung – Auto-Scroll aus Actions entfernt (23.12.2026)
+
+- [x] Nutzerentscheidung: Auto-Scroll soll kein eigener Actions-Menüpunkt mehr sein.
+- [x] Actions-Menü von 12 auf 11 Einträge reduziert; Clear Stations, Logging, Next View, Back und Exit FT8 korrekt nachgerückt.
+- [x] Die Decode-Anzeige folgt immer den neuesten Meldungen; manueller Scroll-Offset und Auto-Scroll-Zustand aus der UI-Struktur entfernt.
+- [x] FT8/FT4-Engine-Umschaltung über Actions/Quick-Menü bleibt unverändert.
+- [x] FT8-CSV-Export/Logging bleibt erhalten.
+- [ ] Statische Abschlussprüfung und Remote-Rückleseprüfung der geänderten Dateien.
+- [ ] Nutzer-Build und Gerätetest; keine Actions/Builds/Flash-Vorgänge durch den Assistenten.
+
+**Noch keine Änderungen an Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.**
