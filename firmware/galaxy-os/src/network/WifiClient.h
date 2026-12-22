@@ -25,6 +25,8 @@ public:
   String ipAddress() const;
   void setNewsService(NewsService* service);
   void setWeatherService(WeatherService* service);
+  void requestNews();
+  void requestWeather();
   void setTcpRemoteService(TcpRemoteService* service);
   void update(bool timeSynchronized = false);
   bool connected() const;
@@ -65,6 +67,8 @@ private:
   bool mdnsStarted_ = false;
   bool newsWorkerStarted_ = false;
   bool weatherWorkerStarted_ = false;
+  bool newsRequested_ = false;
+  bool weatherRequested_ = false;
   bool weatherConfigChecked_ = false;
   uint32_t lastWorkerStartAttemptMs_ = 0;
   bool apActive_ = false;
