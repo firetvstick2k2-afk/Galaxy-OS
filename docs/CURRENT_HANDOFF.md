@@ -641,3 +641,41 @@ Code-Commits:
 - [ ] Neue Nutzerideen als eigene offene Anforderungen dokumentieren.
 
 Details und Abnahmekriterien: `docs/MAIN_MENU_FUNCTIONAL_AUDIT.md`.
+
+
+## ATS Mini Dev – Popup- und Overlay-Parität / Encoder-Quick-Menü
+
+Neue verbindliche Nutzeranforderung (22.12.2026):
+
+Galaxy OS soll die bereits in ATS Mini Dev vorhandenen Popup- und Overlay-Bedienmuster vollständig übernehmen. Es geht ausdrücklich nicht nur um die Funktion, sondern um das Verhalten über dem bestehenden Layout.
+
+### Erwartetes Popup-Verhalten
+
+- [ ] **Volume-Popup:** kleines Overlay mit Titel „Volume“ über dem weiterhin sichtbaren Radio-UI. Encoder-Drehung verändert die Lautstärke; Encoder-Klick schließt das Popup.
+- [ ] **Brightness-Popup:** entsprechendes Overlay über dem bestehenden Layout; Encoder-Drehung verändert die Helligkeit; Encoder-Klick schließt es.
+- [ ] **WLAN-Status-/Verbindungspopup:** kompakte Statusmeldung nach erfolgreicher Verbindung mit Netzwerk-/Verbindungsinformationen, IP-Adresse und Hostadresse `ats-mini.local`, soweit die Daten verfügbar sind.
+- [ ] Alle weiteren in ATS Mini Dev vorhandenen Popups, Bestätigungsdialoge, Status- und Fehler-Overlays inventarisieren und einzeln portieren.
+- [ ] Das darunterliegende Layout bleibt während eines Overlays sichtbar und wird nicht unnötig vollständig neu aufgebaut.
+- [ ] Popup öffnen, Encoder-Bedienung, Bestätigung/Schließen, Timeout (falls ATS dies nutzt), Rückkehr und Aktualisierung des Hintergrundlayouts vergleichen.
+- [ ] Popup-Farben, Rahmen, Typografie, Abstände, Positionierung und Texte anhand der ATS-Referenz übernehmen.
+
+### Long-Press-Quick-Menü
+
+- [ ] Long-Press des Encoders im Radio-UI öffnet das kompakte Quick-Menü mit den zentralen Radiofunktionen.
+- [ ] Vorhandene Galaxy-OS-Portierung gegen ATS Mini Dev vergleichen: Inhalt, Reihenfolge, Darstellung, Auswahl, Encoder-Drehung, Klick, Long-Press und Schließen.
+- [ ] Bekannten starken Flackerfehler reproduzieren und Ursache im Render-/Refresh-Pfad ermitteln.
+- [ ] Prüfen, ob das gesamte Radio-Layout bei jedem Loop neu gezeichnet wird, ob Overlay und Hintergrund gegeneinander löschen, ob Dirty-Region-/Partial-Redraw fehlt oder ob Zustandswechsel unnötige Vollbild-Refreshes auslösen.
+- [ ] Quick-Menü so stabilisieren, dass nur erforderliche Bereiche aktualisiert werden und kein sichtbares Flackern entsteht.
+- [ ] Keine bloße Verzögerung/Verlangsamung als Flicker-Fix akzeptieren, wenn dadurch Encoder-Bedienung oder Reaktionszeit schlechter wird.
+- [ ] Nach Compile-Prüfung Hardwaretest durch den Nutzer durchführen lassen.
+
+### Portierungs- und Abnahmeregeln
+
+- [ ] ATS-Mini-Dev-Referenzcode und Galaxy-OS-Code für jedes Popup/Overlay gegenüberstellen.
+- [ ] Event- und Zustandslogik einschließlich Encoder-Short-/Long-Press nachvollziehen.
+- [ ] Hintergrund-Rendering, Overlay-Layer, Refresh-Intervalle und Screen-Clear-Aufrufe prüfen.
+- [ ] Erst nach Funktions-, Darstellungs- und Bedienparität als übernommen markieren.
+- [ ] Neue Funktionen und noch nicht übernommene Overlays im Funktionsinventar mit `*` kennzeichnen.
+- [ ] Vorhandene Implementierungen nicht vorschnell löschen oder vereinfachen.
+
+Status: Anforderungen dokumentiert; systematischer Quellcodevergleich und Portierung stehen noch aus.
