@@ -564,11 +564,12 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - `60c7488d487dfcbfb70266bca1268cf66ebb74ae` – Service-Gate für FT8 bei aktivem WLAN.
 - `09abacf84a8da7765dcb2388421a77ac52c3e136` – Presetvorschau nach Auswahlwechsel sauber neu einplanen.
 - `54a800464c903404af5c6e7c78baeda2a85acc8f` – Fehlerpfad beim Ersetzen einer pending Preview absichern und den bisherigen FT4-Engine-Parameter ausdrücklich erhalten.
+- `5ce572394caf794f0acf4e0936e8b271a7c2c52e` – Bei einem bereits verbrauchten SYNC_ONLY-Einmalauftrag eine erneute NTP-Runde im konfigurierten SYNC_ONLY-Modus anfordern.
 
 ### Noch offen / Abnahme
 
 - [ ] Vollständiger statischer Review der aktualisierten FT8-Aufrufstellen, insbesondere jedes Cancel-, Startfehler-, Restart- und Exit-Szenario.
-- [ ] Prüfen, wie sich ein bereits abgeschlossener SYNC_ONLY-Einmalbetrieb bei später verloren gegangener UTC-Synchronisation verhält; pending darf dann nicht als erfolgreiche Synchronisation ausgegeben werden.
+- [x] SYNC_ONLY-Randfall geprüft: Nach einem verbrauchten/abgelaufenen Einmalauftrag fordert ein pending FT8-Start bei weiterhin fehlender UTC-Synchronisation eine neue Runde im selben SYNC_ONLY-Modus an. Nach erfolgreicher Synchronisation darf SYNC_ONLY WLAN gemäß seinem bestehenden Vertrag wieder abschalten; der FT8-Start wird bei gültiger Systemzeit freigegeben. AP_CONNECT/CONNECT bleiben während FT8 aktiv, da FT8 selbst WLAN nicht suspendiert.
 - [ ] Nutzer prüft später auf dem Gerät: FT8 Original mit WLAN/NTP, FT8 Experimental mit UTC, Original Offline-Sync, Presetvorschau/Commit/Rollback, Cancel, Offline-Sync-Restart und Exit.
 - [ ] FT4 separat und unverändert gegen seinen bisherigen WLAN-Off-Ablauf gegenprüfen.
 - [ ] Nutzer-Build abwarten. Der Assistent startet keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests.
