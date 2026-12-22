@@ -85,3 +85,43 @@ Die Matrix wird beim Audit mit konkreten Menüeinträgen gefüllt. Noch nicht ge
 - [ ] Nutzer-Hardwaretest abgeschlossen.
 
 **Wichtig:** Dieses Dokument ist ein vorgemerkter Auditplan. Es behauptet nicht, dass die Hauptmenüprüfung bereits durchgeführt wurde.
+
+
+## ATS Mini Dev – vollständige Funktionsparität und Sternchen-Markierung
+
+### Grundprinzip: erst portieren, dann ersetzen
+
+- [ ] Galaxy OS und ATS Mini Dev vollständig inventarisieren und Menüeinträge/Funktionen einander zuordnen.
+- [ ] Alle Decoder und Menüfunktionen aus Galaxy OS, die mit einem kleinen Sternchen (`*`) markiert sind, als noch nicht final bzw. als Portierungs-/Ersatzkandidaten erfassen. Die genaue Bedeutung jedes vorhandenen Sternchens wird beim Inventar anhand des Quellcodes geprüft.
+- [ ] Alle in Galaxy OS noch fehlenden, aber in ATS Mini Dev vorhandenen Funktionen ebenfalls in der Funktionsmatrix erfassen und im Galaxy-OS-Menü mit einem kleinen `*` als „noch zu portieren“ markieren.
+- [ ] Das Sternchen ist ein transparenter Arbeitsstatus und darf nicht fälschlich als „funktioniert“ oder „fertig“ verstanden werden.
+- [ ] Für jeden Decoder die ATS-Mini-Dev-Referenz vollständig erfassen: Decoderkern/Anbindung, UI, Farben, Schriftarten, Layouts, Untermenüs, Bedienlogik, Encoder-/Tastenaktionen, Statusanzeigen und Rücknavigation.
+- [ ] Decoder möglichst originalgetreu und vollständig eins zu eins aus ATS Mini Dev nach Galaxy OS portieren. Keine bloße optische Nachbildung und keine eigenmächtigen Funktionsvereinfachungen.
+- [ ] Den vorhandenen Galaxy-OS-Altdecoder während der Portierung zunächst behalten. Er wird bis zum vollständigen Abschluss nicht gelöscht und nicht vorzeitig durch einen halbfertigen Port ersetzt.
+- [ ] Den neuen ATS-Port zunächst parallel bzw. isoliert integrieren, soweit die Architektur dies erlaubt, und ihn vollständig gegen die ATS-Referenz prüfen.
+- [ ] Erst nach bestätigter Funktions- und UI-Parität, erfolgreichem Compile und Hardwaretest den überholten Galaxy-OS-Altdecoder entfernen.
+- [ ] Vor dem Löschen sicherstellen, dass keine anderen Menüs, Anwendungen oder gemeinsamen Bibliotheken den Altdecoder noch verwenden.
+- [ ] Löschung und Umschaltung separat dokumentieren und in einem eigenen Commit durchführen; keine Altimplementierung vorzeitig entfernen.
+- [ ] Nach erfolgreicher Übernahme das Sternchen am betreffenden Menüeintrag entfernen und den Portierungsstatus in der Matrix auf erledigt setzen.
+
+### Portierungs-Abnahmekriterien je Decoder
+
+| Prüffeld | Muss vor Entfernung des Altdecoders erfüllt sein |
+|---|---|
+| Funktionsumfang | Alle ATS-Funktionen und Decoderzustände portiert |
+| Darstellung | Farben, Schriften, Abstände, Symbole und Layouts abgeglichen |
+| Untermenüs | Alle Seiten, Optionen und Aktionen vorhanden |
+| Bedienung | Encoder, Tasten, Bestätigung und Zurück funktionieren |
+| Daten | Empfang, Dekodierung, Metadaten und Status korrekt |
+| Stabilität | Compile erfolgreich; keine Regressionen |
+| Hardware | Nutzer bestätigt den Test am echten Gerät |
+| Abhängigkeiten | Keine verbleibenden Aufrufer des Altdecoders |
+
+### Funktionsabgleich Hauptmenü
+
+- [ ] Nicht vorhandene ATS-Funktionen im Galaxy OS werden nicht vergessen: Jede erhält einen Eintrag in der Portierungsmatrix und bis zur Umsetzung eine sichtbare `*`-Markierung.
+- [ ] Vorhandene Sternchen werden nicht pauschal entfernt. Erst nach vollständigem Port und Abnahme wird das jeweilige Sternchen entfernt.
+- [ ] Neue Ideen des Nutzers werden ebenfalls als offene Anforderungen dokumentiert und eindeutig von ATS-Paritätsaufgaben getrennt.
+- [ ] ATS Mini Dev bleibt Referenzquelle; Galaxy OS wird auf dem festgelegten Arbeitsbranch weiterentwickelt.
+
+**Verbindliche Sicherheitsregel:** Kein alter Decoder wird gelöscht, bevor sein ATS-Nachfolger vollständig portiert, geprüft und auf dem Gerät bestätigt wurde. „Sieht ähnlich aus“ genügt ausdrücklich nicht.
