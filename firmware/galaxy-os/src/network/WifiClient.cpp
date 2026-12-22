@@ -76,6 +76,7 @@ void WifiClient::begin() {
   // Keep the radio offline at boot. The saved operating mode is applied
   // only when a layout or an online feature explicitly requests networking.
   started_ = false;
+  syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
   apActive_ = false;
   BootDiagnostics::printf("[WIFI][BOOT] deferred; configured_mode=%u free_heap=%u",
     static_cast<unsigned>(mode_), static_cast<unsigned>(ESP.getFreeHeap()));
@@ -83,6 +84,7 @@ void WifiClient::begin() {
 
 void WifiClient::suspend() {
   stopDataWorkers();
+  if (mode_ == Mode::SYNC_ONLY) syncOnlyStartPending_ = false;
   if (!started_) return;
   scanner_.stop();
   connectCycleActive_ = false;
@@ -106,6 +108,7 @@ void WifiClient::suspend() {
 
 bool WifiClient::ensureStarted() {
   if (started_) return true;
+  if (mode_ == Mode::SYNC_ONLY && !syncOnlyStartPending_) return false;
   // OFF is a runtime state, not a permanent veto: a feature that genuinely
   // requires networking may activate the saved/default network mode.
   if (mode_ == Mode::OFF) mode_ = Mode::AP_CONNECT;
@@ -114,6 +117,7 @@ bool WifiClient::ensureStarted() {
   BootDiagnostics::write("[WIFI] on-demand activation requested");
   applyMode();
   started_ = true;
+  if (mode_ == Mode::SYNC_ONLY) syncOnlyStartPending_ = false;
   if (mode_ != Mode::SYNC_ONLY) startWebServer();
   return true;
 }
@@ -199,6 +203,7 @@ bool WifiClient::setMode(Mode mode) {
   if (preferencesReady_ &&
       preferences_.putUChar("wmode", static_cast<uint8_t>(mode)) != sizeof(uint8_t)) return false;
   mode_ = mode;
+  syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
   if (mode_ != Mode::AP_CONNECT && mode_ != Mode::CONNECT) stopDataWorkers();
   syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
   syncOnlyConnectedAtMs_ = 0;
@@ -214,6 +219,7 @@ bool WifiClient::setMode(Mode mode) {
   if (!started_) return ensureStarted();
   applyMode();
   if (mode_ == Mode::SYNC_ONLY) {
+    syncOnlyStartPending_ = false;
     if (serverStarted_) {
       server_.stop();
       serverStarted_ = false;
