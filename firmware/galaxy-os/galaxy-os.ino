@@ -1461,7 +1461,7 @@ void loop() {
                 wifi.ensureStarted(); setAtsSettingsReturn(49, 15); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode())+1; break;
               case MiniOsMenu::MenuEntryId::SettingsUsbLogging: {
                 const bool nextEnabled = !BootDiagnostics::enabled();
-                if (settingsStore.saveUsbLoggingEnabled(nextEnabled)) { BootDiagnostics::setEnabled(nextEnabled); Serial.printf("[SETTINGS] USB-LOGGING %s\\n", nextEnabled ? "EIN" : "AUS"); }
+                if (settingsStore.saveUsbLoggingEnabled(nextEnabled)) { BootDiagnostics::setEnabled(nextEnabled); Serial.printf("[SETTINGS] USB-LOGGING %s\n", nextEnabled ? "EIN" : "AUS"); }
                 else Serial.println("[SETTINGS] USB-LOGGING konnte nicht gespeichert werden");
                 break;
               }
