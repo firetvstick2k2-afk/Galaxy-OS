@@ -100,7 +100,7 @@ Ziel ist eine Weather-Anforderung, die ausschließlich aus dem tatsächlich akti
 
 ## 6. Nächste konkrete Arbeitspakete
 
-- [ ] **Paket A – Weather-Aufrufpfade:** alle Aufrufer, Menü-/Overlay-Übergänge, WLAN-Modi, Konfigurations- und Reconnectpfade vollständig erfassen.
+- [x] **Paket A – Weather-Aufrufpfade:** aktive Aufrufer, Wetterseiten-Renderbedingung, Encoder-Exitpfade, WLAN-Suspend-/Modewechsel- und Reconnectpfade statisch erfasst; offene Race-/Lifecycle-Entscheidungen gehen in Paket B.
 - [ ] **Paket B – Zustandsautomat:** Start/Running/StopRequested/CompletionPending/Idle und Besitz von TaskHandle/Semaphore formal festlegen.
 - [ ] **Paket C – Implementierung:** Weather-Demand zentral und Stop/Completion nicht-blockierend umsetzen; nur nach frischem SHA-Abruf.
 - [ ] **Paket D – Review:** Race-/Fehlerpfade und alle Call-Sites gegenprüfen; Dokumentation aktualisieren.
@@ -191,3 +191,19 @@ Die Aufrufstellen von `wifi.suspend()`, `wifi.setMode()` und `suspendWifiForDeco
 - [ ] SYNC_ONLY-Abschluss und wiederholte Suspend-Anforderungen müssen idempotent durch denselben Koordinator laufen.
 
 **Architekturgrenze:** Audio-/Decoder-/DSP-/FFT-Implementierungen bleiben unangetastet. Erforderliche Änderungen betreffen ausschließlich die Orchestrierung im Hauptsketch und den WLAN-/Weather-Lifecycle. Kein Firmware-Patch in diesem Schritt.
+
+
+### Abschluss Paket A – Renderbedingung und Cross-Task-Konfiguration
+
+Zusätzlich wurde `DisplayDriver::render()` / `drawMenu()` geprüft:
+
+- [x] Weather wird nur im Menü-Renderpfad gezeichnet (`menuOpen == true`); Seite 18 ruft `drawWeatherScreen()` auf.
+- [x] Die belastbare UI-Lease-Bedingung ist damit `menuOpen && menuPage == 18`. Ein bloßer Seitenwert ohne geöffnetes Menü reicht nicht.
+- [x] Das Schnellmenü ist kein Weather-Overlay-Pfad: Es wird im Hauptsketch nur geöffnet, wenn das normale Menü nicht geöffnet ist.
+- [x] Weather-Einstieg, ShortPress-Exit und LongPress-Exit sind im Hauptsketch vollständig lokalisiert.
+- [x] Alle direkten `suspendWifiForDecoder()`-/`wifi.suspend()`- und `wifi.setMode()`-Aufrufpfade sind lokalisiert; asynchrone Umsetzung benötigt Pending-Decoder-/Pending-Mode-Orchestrierung.
+- [x] Weather-Cross-Task-Zustand geprüft: `stopRequested_`, `wifiConnected_` und `refreshRequested_` werden taskübergreifend als `volatile bool` verwendet; `refreshRequested_` wird von Hauptloop/Webhandler und Worker geschrieben. `volatile` ist kein Synchronisationsmechanismus.
+- [x] `postalCode_` wird durch `setPostalCode()` im Webserver-Kontext beschrieben und vom Worker während des Abrufs gelesen. Bei laufendem Worker besteht ohne Snapshot/Lock eine mögliche Datenrennen-/Inkonsistenzstelle.
+- [x] Der Snapshot selbst ist bereits durch `snapshotMux_` geschützt; diese Sicherung deckt die übrigen Felder nicht ab.
+
+**Paket A abgeschlossen.** Der Weather-Aufruf- und UI-Pfad ist statisch erfasst. Paket B muss vor jedem Firmware-Patch den Zustandsautomaten, die Synchronisation der gemeinsam genutzten Konfiguration/Flags und die asynchronen Suspend-/Modewechsel festlegen.
