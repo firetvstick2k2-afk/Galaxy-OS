@@ -1,5 +1,6 @@
 #include "DisplayDriver.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
+#include "../digital/ftx/AmberwaveFtxFlags.h"
 #include "../digital/ftx/DecoderMenuUi.h"
 #include <esp_attr.h>
 #include "ThemeManager.h"
@@ -16,6 +17,8 @@
 #include "../cw/CwDecoderService.h"
 #include <LittleFS.h>
 #include <math.h>
+#include <ctype.h>
+#include <string.h>
 #include <time.h>
 
 namespace {
@@ -1097,98 +1100,163 @@ void drawLegacyCWPage(Canvas& c,const RadioSnapshot& state,bool blocked,const ch
 }
 
 
+// ATS-compatible locator/country metadata for the ORIGINAL FT8 rows.
+bool ftxIsLocator(const char* token) {
+  const size_t len=strlen(token);
+  if(len!=4 && len!=6) return false;
+  if(token[0]<'A'||token[0]>'R'||token[1]<'A'||token[1]>'R'||
+     !isdigit(static_cast<unsigned char>(token[2]))||!isdigit(static_cast<unsigned char>(token[3]))) return false;
+  return len!=6 || (token[4]>='A'&&token[4]<='X'&&token[5]>='A'&&token[5]<='X');
+}
+bool ftxLocatorCenter(const char* locator,double& lat,double& lon) {
+  if(!ftxIsLocator(locator)) return false;
+  lon=-180.0+(toupper(static_cast<unsigned char>(locator[0]))-'A')*20.0+(locator[2]-'0')*2.0+1.0;
+  lat=-90.0+(toupper(static_cast<unsigned char>(locator[1]))-'A')*10.0+(locator[3]-'0')*1.0+0.5;
+  if(strlen(locator)==6){lon+=(toupper(static_cast<unsigned char>(locator[4]))-'A')*(2.0/24.0)+(1.0/24.0);lat+=(toupper(static_cast<unsigned char>(locator[5]))-'A')*(1.0/24.0)+(1.0/48.0);}
+  return true;
+}
+bool ftxDistanceBetweenKm(double lat1,double lon1,double lat2,double lon2,int& km) {
+  constexpr double rad=0.017453292519943295;
+  const double dLat=(lat1-lat2)*rad,dLon=(lon1-lon2)*rad;
+  const double a=sin(dLat/2)*sin(dLat/2)+cos(lat2*rad)*cos(lat1*rad)*sin(dLon/2)*sin(dLon/2);
+  const double bounded=a<0.0?0.0:(a>1.0?1.0:a);
+  km=static_cast<int>(6371.0*2.0*atan2(sqrt(bounded),sqrt(1.0-bounded))+0.5);
+  return true;
+}
+bool ftxDistanceFromLocator(const char* locator,int& km) {
+  double qLat,qLon,sLat,sLon;
+  return ftxLocatorCenter("JO31TV",qLat,qLon)&&ftxLocatorCenter(locator,sLat,sLon)&&ftxDistanceBetweenKm(sLat,sLon,qLat,qLon,km);
+}
+bool countryCenter(const char* country, double& lat, double& lon)
+{
+  struct CountryCenter { const char* code; double lat; double lon; };
+  static const CountryCenter centers[] = {
+    {"DE",51.2,10.4},{"PL",52.0,19.0},{"RU",55.75,37.6},{"UA",49.0,32.0},
+    {"BG",42.7,25.5},{"FR",46.2,2.2},{"GB",54.0,-2.0},{"IT",42.8,12.8},
+    {"ES",40.2,-3.7},{"PT",39.5,-8.0},{"NL",52.2,5.3},{"BE",50.8,4.5},
+    {"CH",46.8,8.2},{"AT",47.6,14.1},{"CZ",49.8,15.5},{"SK",48.7,19.5},
+    {"SE",62.0,15.0},{"NO",62.0,10.0},{"DK",56.0,10.0},{"FI",64.0,26.0},
+    {"IE",53.2,-8.0},{"IS",65.0,-18.0},{"GR",39.0,22.0},{"RO",45.8,24.9},
+    {"HU",47.2,19.5},{"RS",44.0,21.0},{"HR",45.2,15.5},{"SI",46.1,14.9},
+    {"ME",42.7,19.3},{"MD",47.0,28.5},{"EE",58.7,25.5},{"LV",56.9,24.6},
+    {"LT",55.2,23.9},{"BY",53.7,27.9},{"IL",31.5,34.8},{"TR",39.0,35.0},
+    {"CY",35.1,33.4},{"MT",35.9,14.4},{"US",39.8,-98.6},{"CA",56.0,-106.0},
+    {"MX",23.6,-102.5},{"BR",-10.0,-55.0},{"AR",-38.4,-63.6},{"CL",-30.0,-71.0},
+    {"CO",4.5,-74.0},{"VE",8.0,-66.0},{"PE",-9.2,-75.0},{"AU",-25.0,134.0},
+    {"NZ",-41.0,174.0},{"JP",36.2,138.3},{"CN",35.0,103.0},{"KR",36.5,127.8},
+    {"IN",22.0,79.0},{"ID",-2.0,118.0},{"TH",15.0,101.0},{"MY",4.2,102.0},
+    {"PH",12.9,122.0},{"TW",23.7,121.0},{"SG",1.35,103.8},{"LK",7.9,80.7},
+    {"PK",30.4,69.3},{"IR",32.0,53.0},{"IL",31.5,34.8},{"SA",24.0,45.0},
+    {"AE",24.0,54.0},{"OM",21.0,57.0},{"QA",25.3,51.2},{"BH",26.0,50.5},
+    {"JO",31.2,36.0},{"EG",26.8,30.8},{"ZA",-29.0,24.0},{"MA",31.8,-7.1},
+    {"KE",0.2,37.9},{"GH",7.9,-1.0},{"NG",9.1,8.7},{"TN",34.0,9.0},
+    {"DZ",28.0,1.7},{"LY",26.3,17.2},{"ET",9.1,40.5},{"TZ",-6.3,35.0},
+    {"UG",1.4,32.3},{"ZM",-13.1,27.8},{"NA",-22.0,17.0},{"BW",-22.0,24.0},
+    {"MG",-19.0,46.7},{"NZ",-41.0,174.0},{"EC",-1.5,-78.4},{"UY",-32.8,-56.0},
+    {"BO",-17.0,-65.0},{"CR",10.0,-84.0},{"PA",8.5,-80.0},{"GT",15.5,-90.2},
+    {"SV",13.8,-88.9},{"HN",15.0,-86.5},{"NI",13.0,-85.0},{"PY",-23.4,-58.4},
+    {"CU",21.5,-78.0},{"DO",19.0,-70.7},{"JM",18.1,-77.3},{"TT",10.7,-61.2},
+    {"IS",65.0,-18.0},{"NZ",-41.0,174.0},{"FJ",-17.8,178.1},{"PG",-6.3,145.0},
+    {"VU",-16.0,167.0},{"WS",-13.8,-172.0},{"TO",-21.2,-175.1},{"CV",15.1,-23.6},
+    {"MW",-13.3,34.3},{"RW",-1.9,29.9},{"BI",-3.4,29.9},{"SL",8.5,-11.8},
+    {"LR",6.4,-9.4},{"GA",-0.6,11.6},{"CI",7.5,-5.5},{"BJ",9.5,2.3},
+    {"ML",17.0,-4.0},{"BF",12.3,-1.5},{"GN",10.4,-10.8},{"NE",17.6,8.1},
+    {"TG",8.6,0.8},{"TD",15.0,19.0},{"SD",15.0,30.0},{"AO",-12.5,18.5},
+    {"MZ",-18.7,35.5},{"KM",-11.7,43.3},{"CD",-3.0,23.0},{"CG",-1.0,15.0},
+    {"CF",6.6,20.9},{"ST",0.2,6.6},{"GW",12.0,-15.0},{"DJ",11.8,42.6},
+    {"AG",17.1,-61.8},{"BB",13.2,-59.5},{"BS",24.3,-76.0},{"BZ",17.2,-88.7},
+    {"BM",32.3,-64.7},{"KY",19.3,-81.2},{"AW",12.5,-69.9},{"CW",12.2,-69.0},
+    {"BQ",12.2,-68.3},{"SX",18.0,-63.0},{"TC",21.8,-71.8},{"GP",16.2,-61.6},
+    {"MQ",14.6,-61.0},{"GF",4.0,-53.0},{"GI",36.1,-5.4},{"SH",-15.9,-5.7},
+    {"NC",-21.3,165.5},{"PF",-17.7,-149.4},{"FM",7.4,151.8},{"PW",7.5,134.5},
+    {"CK",-21.2,-159.8},{"BN",4.5,114.7},{"BT",27.5,90.4},{"BD",24.0,90.0},
+    {"NP",28.3,84.0},{"KH",12.6,105.0},{"LA",19.0,103.0},{"IQ",33.0,44.0},
+    {"KH",12.6,105.0},{"LS",-29.6,28.2},{"PY",-23.4,-58.4},{"SR",4.0,-56.0},
+    {"EC",-1.5,-78.4},{"PE",-9.2,-75.0},{"JO",31.2,36.0},{"SY",35.0,38.0},
+    {"KW",29.3,47.5},{"MR",20.3,-10.5},{"NE",17.6,8.1},{"BF",12.3,-1.5},
+    {"GN",10.4,-10.8},{"BI",-3.4,29.9},{"RW",-1.9,29.9},{"UG",1.4,32.3},
+    {"TT",10.7,-61.2},{"AG",17.1,-61.8},{"GD",12.1,-61.7},{"LC",13.9,-60.9},
+    {"DM",15.4,-61.4},{"VC",13.3,-61.2},{"MU",-20.2,57.5},{"GI",36.1,-5.4}
+  };
+  for(const CountryCenter& center : centers) {
+    if(!strcmp(country, center.code)) {
+      lat = center.lat;
+      lon = center.lon;
+      return true;
+    }
+  }
+  return false;
+}
+bool ftxDistanceFromCountry(const char* country,int& km) {
+  double qLat,qLon,sLat,sLon;
+  return ftxLocatorCenter("JO31TV",qLat,qLon)&&countryCenter(country,sLat,sLon)&&ftxDistanceBetweenKm(sLat,sLon,qLat,qLon,km);
+}
+void ftxExtractMetadata(const char* message,char* country,size_t countrySize,int& distanceKm,bool& estimated) {
+  country[0]='\\0'; distanceKm=-1; estimated=false;
+  char copy[FTX_MAX_MESSAGE_LENGTH+1]={};
+  strncpy(copy,message,sizeof(copy)-1);
+  char* save=nullptr;
+  for(char* token=strtok_r(copy," ",&save);token;token=strtok_r(nullptr," ",&save)) {
+    if(distanceKm<0 && ftxIsLocator(token)) ftxDistanceFromLocator(token,distanceKm);
+    if(!country[0]) {
+      bool hasDigit=false;
+      for(const char* p=token;*p;++p) if(isdigit(static_cast<unsigned char>(*p))) {hasDigit=true;break;}
+      if(hasDigit) { const char* found=amberwaveCountryForCall(token); if(found&&*found) strncpy(country,found,countrySize-1); }
+    }
+  }
+  if(distanceKm<0&&country[0]) estimated=ftxDistanceFromCountry(country,distanceKm);
+}
+
 template <typename Canvas>
 void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection,
                         FtxDecoderService* service, bool wifiOff, bool utcSynced,
                         const FtxUiState* uiState) {
-  (void)selection;
-  (void)wifiOff;
-  (void)utcSynced;
+  (void)selection; (void)wifiOff; (void)utcSynced;
   constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF, white=0xFFFF, muted=0x7BEF;
   c.fillScreen(bg);
-
-  // Match ATS Mini Dev's original FT8/FT4 page: frequency + unit, speaker
-  // state and decode counter on one compact header line.
   char frequencyText[24];
-  snprintf(frequencyText,sizeof(frequencyText),"%u.%03u",
-    static_cast<unsigned>(state.frequencyKHz/1000),
-    static_cast<unsigned>(state.frequencyKHz%1000));
-  c.setFont(&lgfx::fonts::Orbitron_Light_24);
-  c.setTextColor(white,bg);
-  c.setTextDatum(TL_DATUM);
-  const int frequencyWidth=c.textWidth(frequencyText);
-  c.drawString(frequencyText,8,5);
-  c.setFont(&lgfx::fonts::Font2);
-  c.setTextColor(cyan,bg);
-  c.setTextDatum(ML_DATUM);
-  c.drawString("kHz",8+frequencyWidth+7,19);
-  c.setTextDatum(MC_DATUM);
-  c.drawString("SPK ON",205,19);
+  snprintf(frequencyText,sizeof(frequencyText),"%u.%03u",static_cast<unsigned>(state.frequencyKHz/1000),static_cast<unsigned>(state.frequencyKHz%1000));
+  c.setFont(&lgfx::fonts::Orbitron_Light_24); c.setTextColor(white,bg); c.setTextDatum(TL_DATUM);
+  const int frequencyWidth=c.textWidth(frequencyText); c.drawString(frequencyText,8,5);
+  c.setFont(&lgfx::fonts::Font2); c.setTextColor(cyan,bg); c.setTextDatum(ML_DATUM); c.drawString("kHz",8+frequencyWidth+7,19);
+  c.setTextDatum(MC_DATUM); c.drawString("SPK ON",205,19);
   char counters[16];
-  const uint32_t decodedCount=uiState ? uiState->decodedMessageCount :
-    (service ? service->decodedSlots() : 0);
+  const uint32_t decodedCount=uiState?uiState->decodedMessageCount:(service?service->decodedSlots():0);
   snprintf(counters,sizeof(counters),"OK %03lu",static_cast<unsigned long>(decodedCount));
-  c.setTextDatum(TR_DATUM);
-  c.drawString(counters,311,10);
-
-  // ATS reference receive-progress meter: 37 separated segments.
-  const uint32_t maxBlocks=service ? service->decoderMaxBlocks() : 0;
-  const uint32_t blocks=service ? service->decoderBlocks() : 0;
-  constexpr int meterSegments=37, yellowStart=25, redStart=32;
-  const int activeSegments=maxBlocks
-    ? static_cast<int>((blocks>maxBlocks?maxBlocks:blocks)*meterSegments/maxBlocks) : 0;
-  c.drawRect(8,34,304,12,blue);
-  c.fillRect(10,36,300,8,bg);
-  for(int segment=0;segment<meterSegments;++segment) {
-    const int x=10+segment*8;
-    const uint16_t zoneColor=segment<yellowStart?0x07E0:
-      (segment<redStart?0xFFE0:0xF800);
-    c.fillRect(x,36,6,8,segment<activeSegments?zoneColor:0x2104);
-  }
-
-  static FtxDecodedMessage fallbackMessages[FtxDecoderService::kResultCapacity] = {};
-  const size_t fallbackCount=(!uiState && service)
-    ? service->copyResults(fallbackMessages,FtxDecoderService::kResultCapacity) : 0;
-  const size_t count=uiState ? uiState->recentCount : fallbackCount;
-  for(size_t row=0;row<4;++row) {
+  c.setTextDatum(TR_DATUM); c.drawString(counters,311,10);
+  const uint32_t maxBlocks=service?service->decoderMaxBlocks():0,blocks=service?service->decoderBlocks():0;
+  constexpr int meterSegments=37,yellowStart=25,redStart=32;
+  const int activeSegments=maxBlocks?static_cast<int>((blocks>maxBlocks?maxBlocks:blocks)*meterSegments/maxBlocks):0;
+  c.drawRect(8,34,304,12,blue); c.fillRect(10,36,300,8,bg);
+  for(int segment=0;segment<meterSegments;++segment){const int x=10+segment*8;const uint16_t zone=segment<yellowStart?0x07E0:(segment<redStart?0xFFE0:0xF800);c.fillRect(x,36,6,8,segment<activeSegments?zone:0x2104);}
+  static FtxDecodedMessage fallbackMessages[FtxDecoderService::kResultCapacity]={};
+  const size_t fallbackCount=(!uiState&&service)?service->copyResults(fallbackMessages,FtxDecoderService::kResultCapacity):0;
+  const size_t count=uiState?uiState->recentCount:fallbackCount;
+  for(size_t row=0;row<4;++row){
     const int y=51+static_cast<int>(row)*28;
     const FtxDecodedMessage* message=nullptr;
-    if(uiState && row<count) {
-      const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-row)
-        % FtxUiState::kRecentCapacity;
-      message=&uiState->recentMessages[index];
-    } else if(!uiState && row<fallbackCount) {
-      message=&fallbackMessages[row];
-    }
+    if(uiState&&row<count){const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-row)%FtxUiState::kRecentCapacity;message=&uiState->recentMessages[index];}
+    else if(!uiState&&row<fallbackCount) message=&fallbackMessages[row];
+    if(!message||!message->text[0]){if(row==0&&count==0){c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(ML_DATUM);c.setTextColor(cyan,bg);c.drawString("Waiting for FT8/FT4 decodes...",14,y+8);}continue;}
 
-    if(!message || !message->text[0]) {
-      if(row==0 && count==0) {
-        c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-        c.setTextDatum(ML_DATUM);
-        c.setTextColor(cyan,bg);
-        c.drawString("Waiting for FT8/FT4 decodes...",14,y+8);
-      }
-      continue;
-    }
+    char country[4]={}; int distanceKm=-1; bool distanceEstimated=false;
+    ftxExtractMetadata(message->text,country,sizeof(country),distanceKm,distanceEstimated);
+    // Same flag renderer/fallback as the proven AmberWave implementation:
+    // unresolved callsigns deliberately receive the Jolly Roger.
+    amberwaveDrawFlag(c,country,12,y+5);
 
-    char line[FTX_MAX_MESSAGE_LENGTH+1]={};
-    strncpy(line,message->text,sizeof(line)-1);
+    char rowText[FTX_MAX_MESSAGE_LENGTH+12]={};
+    snprintf(rowText,sizeof(rowText),"%s %+.1f",message->text,static_cast<double>(message->snrDb));
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    while(line[0] && c.textWidth(line)>222) line[strlen(line)-1]=0;
-    c.setTextDatum(ML_DATUM);
-    c.setTextColor(white,bg);
-    c.drawString(line,14,y+7);
+    while(rowText[0]&&c.textWidth(rowText)>194) rowText[strlen(rowText)-1]='\\0';
+    c.setTextDatum(ML_DATUM); c.setTextColor(white,bg); c.drawString(rowText,40,y+7);
 
-    char metadata[24];
-    snprintf(metadata,sizeof(metadata),"%+.1f %uHz",message->snrDb,
-      static_cast<unsigned>(message->audioFrequencyHz));
-    c.setTextDatum(MR_DATUM);
-    c.setTextColor(muted,bg);
-    c.setFont(&lgfx::fonts::Font0);
-    c.drawString(metadata,306,y+6);
+    char distanceText[16];
+    if(distanceKm>=0){if(distanceKm>=10000)snprintf(distanceText,sizeof(distanceText),">9999 km");else snprintf(distanceText,sizeof(distanceText),"%s%d km",distanceEstimated?"~":"",distanceKm);}
+    else snprintf(distanceText,sizeof(distanceText),"---");
+    c.setFont(&lgfx::fonts::FreeSansBold9pt7b); c.setTextDatum(TR_DATUM);
+    c.setTextColor(distanceKm>=0?cyan:muted,bg); c.drawString(distanceText,306,y+7);
   }
-
-
   c.setTextDatum(TL_DATUM);
 }
 
