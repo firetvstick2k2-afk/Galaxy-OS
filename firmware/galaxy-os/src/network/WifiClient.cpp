@@ -1,5 +1,4 @@
 #include "WifiClient.h"
-#include "../news/NewsService.h"
 #include "../system/BootDiagnostics.h"
 #include <ESPmDNS.h>
 #include "TcpRemoteService.h"
@@ -27,20 +26,9 @@ void registerWifiPowerEvents() {
 }
 }
 
-void WifiClient::setNewsService(NewsService* service) {
-  newsService_ = service;
-  if (newsService_ && preferencesReady_) loadNewsConfig();
-}
-
 void WifiClient::setWeatherService(WeatherService* service) {
   weatherService_ = service;
   BootDiagnostics::printf("[WEATHER] service attached=%s", weatherService_ ? "yes" : "no");
-}
-
-void WifiClient::requestNews() {
-  newsRequested_ = true;
-  BootDiagnostics::write("[NEWS] explicit user request received");
-  if (connected() && dataServicesAllowed()) startDataWorkers();
 }
 
 void WifiClient::requestWeather() {
@@ -76,7 +64,16 @@ void WifiClient::begin() {
     mode_ = savedMode <= static_cast<uint8_t>(Mode::SYNC_ONLY)
       ? static_cast<Mode>(savedMode) : Mode::AP_CONNECT;
   }
-  loadNewsConfig();
+  if (preferencesReady_) {
+    // Remove obsolete RSS/News settings left by older firmware versions.
+    preferences_.remove("newson");
+    preferences_.remove("nmin");
+    for (uint8_t i = 1; i <= 4; ++i) {
+      char key[8];
+      snprintf(key, sizeof(key), "nurl%u", static_cast<unsigned>(i));
+      preferences_.remove(key);
+    }
+  }
   // Keep the radio offline at boot. The saved operating mode is applied
   // only when a layout or an online feature explicitly requests networking.
   started_ = false;
@@ -123,27 +120,12 @@ bool WifiClient::ensureStarted() {
 }
 
 void WifiClient::stopDataWorkers() {
-  // Request both workers to stop before waiting so their in-flight network
-  // operations wind down concurrently rather than one after the other.
-  if (newsService_) newsService_->requestStop();
   if (weatherService_) weatherService_->requestStop();
-  if (newsService_) newsService_->waitForStop();
   if (weatherService_) weatherService_->waitForStop();
-  newsWorkerStarted_ = false;
   weatherWorkerStarted_ = false;
 }
 
 void WifiClient::startDataWorkers() {
-  if (newsRequested_ && newsService_ && !newsWorkerStarted_) {
-    const NewsService::Configuration config = newsService_->configuration();
-    bool hasFeed = false;
-    for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i)
-      hasFeed = hasFeed || config.urls[i][0] != '\0';
-    if (config.enabled && hasFeed) {
-      newsWorkerStarted_ = newsService_->begin();
-      BootDiagnostics::printf("[NEWS] lazy worker start=%s", newsWorkerStarted_ ? "success" : "failed");
-    }
-  }
   if (weatherRequested_ && weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_) {
     weatherWorkerStarted_ = weatherService_->begin();
     weatherConfigChecked_ = !weatherService_->hasConfiguredLocation();
@@ -286,27 +268,6 @@ bool WifiClient::saveNetworks() {
 }
 
 
-void WifiClient::loadNewsConfig() {
-  NewsService::Configuration config{};
-  if (preferencesReady_) {
-    config.enabled = preferences_.getBool("newson", true);
-    config.refreshMinutes = preferences_.getUShort("nmin", 1);
-    if (config.refreshMinutes < 1 || config.refreshMinutes > 1440)
-      config.refreshMinutes = 1;
-    for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
-      char key[8];
-      snprintf(key, sizeof(key), "nurl%u", static_cast<unsigned>(i + 1));
-      String url = preferences_.getString(key, "");
-      url.toCharArray(config.urls[i], sizeof(config.urls[i]));
-      if (!NewsService::validFeedUrl(config.urls[i]))
-        config.urls[i][0] = '\0';
-    }
-    if (!config.urls[0][0])
-      strlcpy(config.urls[0], "https://www.n-tv.de/rss", sizeof(config.urls[0]));
-  }
-  if (newsService_) newsService_->setConfiguration(config);
-}
-
 void WifiClient::startWebServer() {
   if (serverStarted_) return;
   BootDiagnostics::printf("[WIFI][WEB] preparing routes free_heap=%u", static_cast<unsigned>(ESP.getFreeHeap()));
@@ -314,7 +275,6 @@ void WifiClient::startWebServer() {
     server_.on("/", HTTP_GET, [this]() { handleRoot(); });
     server_.on("/wifi/save", HTTP_POST, [this]() { handleSave(); });
     server_.on("/wifi/status", HTTP_GET, [this]() { handleStatus(); });
-    server_.on("/news/save", HTTP_POST, [this]() { handleNewsSave(); });
     server_.on("/weather/save", HTTP_POST, [this]() { handleWeatherSave(); });
     server_.onNotFound([this]() { server_.send(404, "text/plain", "Not found"); });
     routesRegistered_ = true;
@@ -340,8 +300,6 @@ String WifiClient::htmlEscape(const String& value) {
 }
 
 void WifiClient::handleRoot() {
-  const NewsService::Configuration newsConfig = newsService_
-    ? newsService_->configuration() : NewsService::Configuration{};
   String page;
   page.reserve(6500);
   page += F("<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -366,23 +324,6 @@ void WifiClient::handleRoot() {
     page += F("' form='wifi' maxlength='63' placeholder='Leer lassen, um das gespeicherte Passwort zu behalten'>");
     page += F("</section>");
   }
-  page += F("<section><h2>News-Ticker</h2><p>Eigene RSS- oder Atom-Feeds eintragen. Aktualisierung nur bei aktiver WLAN-Internetverbindung.</p>");
-  page += F("<form id='news' method='post' action='/news/save'><label><input style='width:auto' type='checkbox' name='newson' value='1'");
-  if (newsConfig.enabled) page += F(" checked");
-  page += F("> News-Ticker aktivieren</label>");
-  page += F("<label>Aktualisierungsintervall (1–1440 Minuten)</label><input type='number' name='nmin' min='1' max='1440' step='1' required value='");
-  page += String(newsConfig.refreshMinutes);
-  page += F("'>");
-  for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
-    page += F("<label>RSS-/Atom-Feed ");
-    page += String(i + 1);
-    page += F("</label><input type='url' name='nurl");
-    page += String(i + 1);
-    page += F("' maxlength='191' placeholder='https://example.org/feed.xml' value='");
-    page += htmlEscape(String(newsConfig.urls[i]));
-    page += F("'>");
-  }
-  page += F("<button type='submit'>News-Einstellungen speichern</button></form></section>");
   page += F("<section><h2>Wetterbericht</h2><p>Standort über deutsche Postleitzahl einstellen. Wetterdaten werden automatisch alle 15 Minuten aktualisiert.</p>");
   page += F("<form method='post' action='/weather/save'><label>Postleitzahl</label><input name='postal' inputmode='numeric' pattern='[0-9]{5}' minlength='5' maxlength='5' required value='");
   page += weatherService_ ? htmlEscape(weatherService_->postalCode()) : String("");
@@ -436,56 +377,6 @@ void WifiClient::handleSave() {
   if (stationEnabled()) connectNextNetwork();
 }
 
-
-void WifiClient::handleNewsSave() {
-  if (!preferencesReady_) {
-    server_.send(500, "text/plain; charset=utf-8", "Speichern fehlgeschlagen: NVS nicht verfügbar");
-    return;
-  }
-  const String intervalArg = server_.arg("nmin");
-  if (!intervalArg.length()) {
-    server_.send(400, "text/plain; charset=utf-8", "Bitte ein Aktualisierungsintervall von 1 bis 1440 Minuten eingeben.");
-    return;
-  }
-  char* end = nullptr;
-  const long interval = strtol(intervalArg.c_str(), &end, 10);
-  if (!end || *end != '\0' || interval < 1 || interval > 1440) {
-    server_.send(400, "text/plain; charset=utf-8", "Ungültiges Intervall. Erlaubt sind 1 bis 1440 Minuten.");
-    return;
-  }
-  NewsService::Configuration next;
-  next.enabled = server_.hasArg("newson");
-  next.refreshMinutes = static_cast<uint16_t>(interval);
-  for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
-    const String argName = String("nurl") + String(i + 1);
-    String value = server_.arg(argName);
-    value.trim();
-    if (value.length() >= NewsService::MAX_URL_BYTES) {
-      server_.send(400, "text/plain; charset=utf-8", "Eine Feed-Adresse ist zu lang (maximal 191 Zeichen).");
-      return;
-    }
-    value.toCharArray(next.urls[i], sizeof(next.urls[i]));
-    if (value.length() && !NewsService::validFeedUrl(next.urls[i])) {
-      server_.send(400, "text/plain; charset=utf-8", "Feed-Adressen müssen mit https:// beginnen und dürfen keine Leerzeichen enthalten.");
-      return;
-    }
-  }
-  bool ok = preferences_.putBool("newson", next.enabled) == sizeof(bool);
-  ok &= preferences_.putUShort("nmin", next.refreshMinutes) == sizeof(uint16_t);
-  for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i) {
-    char key[8];
-    snprintf(key, sizeof(key), "nurl%u", static_cast<unsigned>(i + 1));
-    ok &= preferences_.putString(key, next.urls[i]) > 0 || next.urls[i][0] == '\0';
-  }
-  if (!ok) {
-    server_.send(500, "text/plain; charset=utf-8", "News-Einstellungen konnten nicht vollständig gespeichert werden.");
-    return;
-  }
-  if (newsService_) newsService_->setConfiguration(next);
-  if (newsRequested_ && connected() && dataServicesAllowed()) startDataWorkers();
-  server_.send(200, "text/html; charset=utf-8",
-    "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>News-Einstellungen gespeichert.</p>");
-}
 
 void WifiClient::handleWeatherSave() {
   BootDiagnostics::write("[WEATHER] POST /weather/save received");
@@ -675,15 +566,13 @@ void WifiClient::update(bool timeSynchronized) {
   if (!connected() || !dataServicesAllowed()) {
     stopDataWorkers();
   } else {
-    if (newsWorkerStarted_ && newsService_ && !newsService_->running())
-      newsWorkerStarted_ = false;
     if (weatherWorkerStarted_ && weatherService_ && !weatherService_->running())
       weatherWorkerStarted_ = false;
   }
 
   // A connected WLAN may resume only services explicitly requested by the user.
   if (status == WL_CONNECTED && dataServicesAllowed() &&
-      (newsRequested_ || weatherRequested_) &&
+      weatherRequested_ &&
       (!lastWorkerStartAttemptMs_ || now - lastWorkerStartAttemptMs_ >= 5000)) {
     lastWorkerStartAttemptMs_ = now ? now : 1;
     startDataWorkers();
