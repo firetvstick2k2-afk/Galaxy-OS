@@ -304,11 +304,20 @@ void quickMenuSelect() {
     static_cast<unsigned>(quickMenuSelection), static_cast<unsigned>(menuPage),
     static_cast<unsigned>(menuSelection));
 }
-void suspendWifiForDecoder() {
+bool cancelPendingFtxStart(const char* reason);
+
+bool suspendWifiForDecoder(const char* reason) {
+  // A different decoder owns the next action. Never leave an older FT8
+  // request queued to start later after this decoder has taken the audio path.
+  if (pendingFtxStart.active && !cancelPendingFtxStart(reason)) {
+    BootDiagnostics::write("[FTX][PENDING] decoder switch blocked; pending preview rollback failed");
+    return false;
+  }
   if (!wifiPausedForDecoder && !wifi.isOff()) {
     wifiPausedForDecoder = true;
     wifi.suspendAndWait();
   }
+  return true;
 }
 void restoreWifiAfterDecoder() {
   if (!wifiPausedForDecoder) return;
@@ -329,7 +338,7 @@ void restoreFtxAudioOutputState() {
 bool enterFtxDecoderSession(FtxMode mode, bool offlineSignalSync, FtxEngine engine) {
   // FT8 keeps WLAN alive for NTP. Other existing FTX modes retain their
   // established Wi-Fi-off admission requirement.
-  if (mode != FtxMode::FT8) suspendWifiForDecoder();
+  if (mode != FtxMode::FT8 && !suspendWifiForDecoder("superseded by FT4")) return false;
   const bool entered = ftxDecoder.enter(mode, wifi.isOff(),
     systemClock.synchronized(), offlineSignalSync, audioCapture, engine);
   if (!entered) {
@@ -697,7 +706,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
   if (lastDecoderPreviewSelection != static_cast<int16_t>(presetIndex + 1) && !tuneDecoderPreset(presetIndex)) return false;
   if (preset.decoder == DecoderKind::CW) {
-    suspendWifiForDecoder();
+    if (!suspendWifiForDecoder("superseded by CW preset")) return false;
     const bool entered = cwDecoder.enter(audioCapture, wifi.isOff());
     if (!entered) restoreWifiAfterDecoder();
     menuOpen = true; menuPage = 21; menuSelection = 0; lastDecoderPreviewSelection = -1;
@@ -1502,11 +1511,12 @@ void loop() {
               if (menuPage == 18) { wifi.ensureStarted(); }
               if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
               else if (menuPage == 21) {
-                suspendWifiForDecoder();
-                const bool entered = cwDecoder.enter(audioCapture, wifi.isOff());
-                if (!entered) restoreWifiAfterDecoder();
-                if (!entered && !cwDecoder.wifiBlocked()) Serial.println("[CW] audio sampler unavailable");
-                else Serial.printf("[CW] decoder %s; Wi-Fi mode=%u\n", entered ? "active" : "blocked (turn Wi-Fi OFF)", static_cast<unsigned>(wifi.mode()));
+                if (suspendWifiForDecoder("superseded by CW menu start")) {
+                  const bool entered = cwDecoder.enter(audioCapture, wifi.isOff());
+                  if (!entered) restoreWifiAfterDecoder();
+                  if (!entered && !cwDecoder.wifiBlocked()) Serial.println("[CW] audio sampler unavailable");
+                  else Serial.printf("[CW] decoder %s; Wi-Fi mode=%u\n", entered ? "active" : "blocked (turn Wi-Fi OFF)", static_cast<unsigned>(wifi.mode()));
+                }
               }
               else if (menuPage == 8) menuSelection = static_cast<uint8_t>(radio.currentBandIndex() + 1);
               else if (menuPage == 7) menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
