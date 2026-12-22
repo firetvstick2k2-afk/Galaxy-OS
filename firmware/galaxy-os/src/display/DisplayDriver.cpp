@@ -1232,8 +1232,13 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   for(size_t row=0;row<4;++row){
     const int y=51+static_cast<int>(row)*28;
     const FtxDecodedMessage* message=nullptr;
-    if(uiState&&row<count){const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-row)%FtxUiState::kRecentCapacity;message=&uiState->recentMessages[index];}
-    else if(!uiState&&row<fallbackCount) message=&fallbackMessages[row];
+    if(uiState&&row<count){
+      const size_t age=static_cast<size_t>(uiState->messageScrollOffset)+row;
+      if(age<count){
+        const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-age)%FtxUiState::kRecentCapacity;
+        message=&uiState->recentMessages[index];
+      }
+    } else if(!uiState&&row<fallbackCount) message=&fallbackMessages[row];
     if(!message||!message->text[0]){if(row==0&&count==0){c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(ML_DATUM);c.setTextColor(cyan,bg);c.drawString("Waiting for FT8/FT4 decodes...",14,y+8);}continue;}
 
     char country[4]={}; int distanceKm=-1; bool distanceEstimated=false;
