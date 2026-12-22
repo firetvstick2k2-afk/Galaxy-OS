@@ -1755,16 +1755,17 @@ void loop() {
             Serial.printf("[SETTINGS] Soft Mute=%u dB %s\n",
               static_cast<unsigned>(attenuation), saved ? "saved" : "save failed");
             closeMenuToRadio("Soft Mute selected");          }
-        } /* AVC selection temporarily disabled; retained for future reactivation.
-else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
-          static const uint8_t avcGains[] = {12, 30, 60, 90};
-          const uint8_t gain = avcGains[menuSelection - 10];
-          if (radio.setAvcGain(gain)) {
-            const bool saved = settingsStore.saveAvcGain(gain);
-            Serial.printf("[SETTINGS] AVC=%u %s\n",
-              static_cast<unsigned>(gain), saved ? "saved" : "save failed");
-          }
-        */ else if (menuPage == 16 && menuSelection == 0) {
+        } // AVC selection temporarily disabled; retained for future reactivation.
+        // else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
+        //   static const uint8_t avcGains[] = {12, 30, 60, 90};
+        //   const uint8_t gain = avcGains[menuSelection - 10];
+        //   if (radio.setAvcGain(gain)) {
+        //     const bool saved = settingsStore.saveAvcGain(gain);
+        //     Serial.printf("[SETTINGS] AVC=%u %s\\n",
+        //       static_cast<unsigned>(gain), saved ? "saved" : "save failed");
+        //   }
+        // }
+        else if (menuPage == 16 && menuSelection == 0) {
           menuPage = 0; menuSelection = 3;
         } else if (menuPage == 16 && menuSelection > 0) {
           const bool fmBand = radio.snapshot().bandMinimumKHz >= 64000;
