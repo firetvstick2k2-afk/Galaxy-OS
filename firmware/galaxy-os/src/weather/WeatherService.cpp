@@ -146,8 +146,10 @@ void WeatherService::loadSettings() {
   String saved = preferences.getString("postal", "");
   saved.trim();
   if (saved.length() == 5) {
+    char savedCode[POSTAL_CODE_BYTES] = {};
+    saved.toCharArray(savedCode, sizeof(savedCode));
     portENTER_CRITICAL(&controlMux_);
-    saved.toCharArray(postalCode_, sizeof(postalCode_));
+    memcpy(postalCode_, savedCode, sizeof(postalCode_));
     ++configGeneration_;
     portEXIT_CRITICAL(&controlMux_);
   }
@@ -184,9 +186,11 @@ bool WeatherService::setPostalCode(const char* value) {
     BootDiagnostics::write("[WEATHER] ERROR: postal persistence verification failed");
     return false;
   }
+  char codeBuffer[POSTAL_CODE_BYTES] = {};
+  code.toCharArray(codeBuffer, sizeof(codeBuffer));
   bool wifiConnected = false;
   portENTER_CRITICAL(&controlMux_);
-  code.toCharArray(postalCode_, sizeof(postalCode_));
+  memcpy(postalCode_, codeBuffer, sizeof(postalCode_));
   ++configGeneration_;
   ++refreshGeneration_;
   wifiConnected = wifiConnected_;
