@@ -305,3 +305,30 @@ Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag
 - Diese Befunde stammen aus statischer Quellprüfung der am 22.12.2026 erneut abgerufenen Dateien. Es wurden noch keine Firmwaredateien geändert.
 
 **Verifikationsgrenze:** Dokumentationsfortschreibung und statische Quellprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+
+## Nutzerentscheidung 22.12.2026 – Reihenfolge der Menüarbeiten korrigiert
+
+Die Reihenfolge der Umsetzung wird gegenüber der vorherigen EXIT-Planung ausdrücklich geändert:
+
+1. **Zuerst vorhandene Funktionen anbinden:** Alle Menüpunkte, deren Funktion bereits existiert oder teilweise existiert, müssen über Encoder-Klick zuverlässig den passenden Handler bzw. die passende Anwendung erreichen. PortPending-Einträge bleiben davon getrennt und werden nicht künstlich als vorhandene Funktion verdrahtet.
+2. **Danach EXIT ergänzen:** Erst wenn die vorhandenen Funktionen erreichbar sind, erhalten alle Menüebenen ihren eigenen sichtbaren EXIT-Menüpunkt. Die normale Zurück-Navigation bleibt bestehen.
+3. **Danach übrige offene Dokumentationspunkte:** Die noch offenen Punkte der Gesamtdokumentation werden systematisch abgearbeitet.
+4. **Zum Schluss Hardwaretest:** Erst nach Abschluss der offenen Arbeiten erfolgt der umfassende Gerätetest durch den Nutzer.
+
+### Erste Befunde für Phase 1 – Encoder-Klick / Funktionsanbindung
+
+- [x] Hauptmenü-Zielseiten und aktuelle Auswahlroute erneut geprüft: `targetPages[23]` enthält mehrere `255`-Einträge. Für die betroffenen Einträge ist vor einer Änderung zu unterscheiden, ob die Funktion bereits existiert, teilweise existiert oder tatsächlich fehlt.
+- [x] PROGRAMME (Seite 46): DECODER und RF-MONITOR öffnen ihre Untermenüs; WETTERBERICHT und MONDKALENDER besitzen direkte Auswahlpfade. Die als PortPending markierten Einträge bleiben blockiert.
+- [x] DECODER (Seite 47): Frequenzkategorien sowie FT8 ORIGINAL und FT8-FFT DEKODER besitzen Auswahlpfade; CW, RTTY und NAVTEX sind derzeit als PortPending blockiert.
+- [x] RF-MONITOR (Seite 48): Die sichtbaren Funktionszeilen sind PortPending; der Zurück-Eintrag führt zurück zu PROGRAMME.
+- [x] EINSTELLUNGEN (Seite 49): Es existiert bereits ein typed-ID-Dispatcher für 27 Auswahlpositionen. Für jeden Eintrag muss geprüft werden, ob die Modellverfügbarkeit und der tatsächliche Handler zusammenpassen; ein vorhandener Dispatcher allein beweist noch keine funktionsfähige Aktion.
+- [ ] Vollständige Zuordnungstabelle erstellen: Menüseite/Index → sichtbare Beschriftung → Modell-ID/Availability → vorhandener Dienst/Handler → Encoder-Klick-Ergebnis → Status (funktioniert / Adapter fehlt / tatsächlich PortPending).
+- [ ] Hauptmenü-Einträge mit `255` gegen vorhandene Services und bestehende Seiten prüfen, bevor sie als fehlend klassifiziert oder neu implementiert werden.
+- [ ] Alle Einstellungen- und Einstellungs-Unterseiten mit den Renderer-Arrays, Auswahl-Counts und tatsächlichen Click-Handlern abgleichen.
+- [ ] Dynamische und ältere Menüseiten außerhalb der ATS-Hauptstruktur auf dieselbe Weise prüfen.
+- [ ] Erst nach Abschluss dieser Bestandsaufnahme die vorhandenen Funktionen in einem zusammenhängenden, risikoarmen Firmware-Paket anbinden.
+
+**Wichtige Abgrenzung:** Diese Reihenfolge setzt die vorherige EXIT-Planung für die aktuelle Arbeitsphase aus. Es werden jetzt noch keine EXIT-Zeilen ergänzt. Die EXIT-Regel bleibt verbindlich und wird in Phase 2 umgesetzt.
+
+**Verifikationsgrenze:** Erneute statische Quellprüfung am 22.12.2026. Keine Firmwaredatei geändert; kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
