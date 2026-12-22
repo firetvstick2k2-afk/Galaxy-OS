@@ -121,11 +121,7 @@ bool WeatherService::begin() {
     BootDiagnostics::write("[WEATHER] worker not started: no postal code configured");
     return false;
   }
-  workerStopped_ = xSemaphoreCreateBinary();
-  if (!workerStopped_) {
-    BootDiagnostics::write("[WEATHER] worker start failed: completion semaphore allocation failed");
-    return false;
-  }
+  completionPending_ = false;
   Snapshot initial;
   publish(initial);
   const BaseType_t created = xTaskCreatePinnedToCore(taskEntry, "WeatherWorker", 12288, this, 1, &taskHandle_, 0);
@@ -133,8 +129,6 @@ bool WeatherService::begin() {
     created == pdPASS ? "created" : "creation failed", postalCode_);
   if (created != pdPASS) {
     taskHandle_ = nullptr;
-    vSemaphoreDelete(workerStopped_);
-    workerStopped_ = nullptr;
     return false;
   }
   return true;
@@ -204,22 +198,32 @@ void WeatherService::requestStop() {
   stopRequested_ = true;
   BootDiagnostics::write("[WEATHER][TASK] cooperative stop requested");
 }
-void WeatherService::waitForStop() {
-  if (!taskHandle_) return;
-  BootDiagnostics::write("[WEATHER][TASK] waiting for worker completion");
-  if (!workerStopped_ || xSemaphoreTake(workerStopped_, portMAX_DELAY) != pdTRUE) {
-    BootDiagnostics::write("[WEATHER][TASK] completion wait failed; keeping worker state intact");
-    return;
-  }
+bool WeatherService::pollLifecycle() {
+  if (!taskHandle_) return true;
+  if (!completionPending_ || eTaskGetState(taskHandle_) != eSuspended) return false;
+
+  // The worker has suspended itself after its final service access. Deleting a
+  // non-running task from the loop context releases its TCB and stack here.
+  TaskHandle_t retired = taskHandle_;
+  vTaskDelete(retired);
   taskHandle_ = nullptr;
-  vSemaphoreDelete(workerStopped_);
-  workerStopped_ = nullptr;
+  completionPending_ = false;
   stopRequested_ = false;
+
   Snapshot current = snapshot();
   current.fetching = false;
   current.stale = true;
   publish(current);
-  BootDiagnostics::write("[WEATHER][TASK] worker completion confirmed");
+  BootDiagnostics::write("[WEATHER][TASK] worker externally retired; task memory released");
+  return true;
+}
+void WeatherService::waitForStop() {
+  if (!taskHandle_) return;
+  BootDiagnostics::write("[WEATHER][TASK] legacy blocking wait; polling external retire state");
+  while (taskHandle_) {
+    if (pollLifecycle()) break;
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
 }
 void WeatherService::stop() {
   requestStop();
@@ -240,8 +244,13 @@ void WeatherService::update(bool wifiConnected) {
 void WeatherService::taskEntry(void* context) {
   WeatherService* self = static_cast<WeatherService*>(context);
   self->taskLoop();
-  if (self->workerStopped_) xSemaphoreGive(self->workerStopped_);
-  vTaskDelete(nullptr);
+
+  // Publish completion before suspending. The loop owns task deletion and
+  // therefore the only point at which the task stack is considered retired.
+  self->completionPending_ = true;
+  vTaskSuspend(nullptr);
+  // A suspended worker must never resume; its owner deletes it externally.
+  for (;;) vTaskSuspend(nullptr);
 }
 void WeatherService::taskLoop() {
   BootDiagnostics::write("[WEATHER] worker task entered");
