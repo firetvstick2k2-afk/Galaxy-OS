@@ -1266,8 +1266,8 @@ template <typename Canvas>
 void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* service,
                           bool wifiOff, bool utcSynced, const FtxUiState* uiState) {
   static const char* const labels[] = {
-    "FT8 - ORIGINAL ENGINE",
-    "FT8 - EXPERIMENTAL",
+    "FT8 ORIGINAL",
+    "FT8 FFT",
     "FT4 - ORIGINAL ENGINE"
   };
   static const char* const values[] = {"FT8", "FT8", "FT4"};
