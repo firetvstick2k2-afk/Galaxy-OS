@@ -7,6 +7,8 @@
 #include <Preferences.h>
 #include "../weather/WeatherService.h"
 
+class NetworkWorkerCoordinator;
+
 class TcpRemoteService;
 
 class WifiClient {
@@ -23,7 +25,7 @@ public:
   String networkName() const;
   String ipAddress() const;
   void setWeatherService(WeatherService* service);
-  void requestWeather();
+  void setNetworkWorkerCoordinator(NetworkWorkerCoordinator* coordinator);
   void setTcpRemoteService(TcpRemoteService* service);
   void update(bool timeSynchronized = false);
   bool connected() const;
@@ -61,10 +63,7 @@ private:
   bool serverStarted_ = false;
   bool routesRegistered_ = false;
   bool mdnsStarted_ = false;
-  bool weatherWorkerStarted_ = false;
-  bool weatherRequested_ = false;
-  bool weatherConfigChecked_ = false;
-  uint32_t lastWorkerStartAttemptMs_ = 0;
+  NetworkWorkerCoordinator* networkWorkers_ = nullptr;
   bool apActive_ = false;
   bool started_ = false;
   Mode mode_ = Mode::AP_CONNECT;
@@ -72,7 +71,6 @@ private:
   bool stationEnabled() const;
   bool accessPointEnabled() const;
   void applyMode();
-  void startDataWorkers();
   void stopDataWorkers();
   void updateMdns();
   void stopMdns();
