@@ -74,9 +74,13 @@ void draw(Canvas& canvas,
     canvas.setTextDatum(TL_DATUM);
     canvas.setTextColor(active ? kCyan : kMuted, kBg);
     canvas.drawString(numbered, x + 14, rowY);
+    // Match ATS Mini Dev's FONT_SMALL row typography instead of Font0.
+    // Keep counters and footer compact, but make actionable entries readable.
+    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     canvas.setTextColor(active ? kWhite : kMuted, kBg);
     if (labels && labels[index]) canvas.drawString(labels[index], x + 36, rowY);
     if (values && values[index] && values[index][0]) {
+      canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
       canvas.setTextDatum(TR_DATUM);
       canvas.setTextColor(active ? kCyan : kMuted, kBg);
       canvas.drawString(values[index], x + w - 25, rowY);
