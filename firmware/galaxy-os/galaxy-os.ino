@@ -1415,7 +1415,7 @@ void loop() {
         } else if (menuPage == 4 && menuSelection > 0) {
           const WifiClient::Mode selectedMode = static_cast<WifiClient::Mode>(menuSelection - 1);
           if (wifi.setMode(selectedMode)) {
-            Serial.printf("[WIFI] operating mode changed to %u\n", static_cast<unsigned>(wifi.mode()));
+            Serial.printf("[WIFI] operating mode change requested: %u (active=%u)\n", static_cast<unsigned>(selectedMode), static_cast<unsigned>(wifi.mode()));
           } else {
             Serial.println("[WIFI] operating mode could not be saved");
           }
