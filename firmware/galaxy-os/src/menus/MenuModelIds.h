@@ -97,7 +97,6 @@ enum class MenuEntryId : uint16_t {
   UiLayoutsBack = 0x0603,
   UiLayoutsFmDabStyle = 0x0610,
   UiLayoutsFmTefVersion = 0x0611,
-  UiLayoutsFmNewsfeed = 0x0612,
   UiLayoutsFmDecoder = 0x0613,
   UiLayoutsFmLiveFft = 0x0614,
   UiLayoutsFmBack = 0x061F,
