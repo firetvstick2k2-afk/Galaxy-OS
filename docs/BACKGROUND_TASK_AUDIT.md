@@ -325,3 +325,40 @@ ATS Mini Dev könnte einen Teil seiner Stabilität dadurch erreichen, dass mehr 
 - [ ] Erst danach Dienstekoordination bzw. gezielte Task-Reduktion entwerfen.
 
 **Abgrenzung:** MemoryManager in Galaxy OS ist derzeit Diagnose/Tracking und kein Ressourcen-Scheduler. ATS-Vergleich ist rein lesend; Referenzrepo nicht verändert. Kein Build/Actions-/Hardwaretest ausgeführt.
+
+
+## 19. Vertiefter News-/Weather-Lifecycle-Audit – erster Befund (22.12.2026)
+
+Geprüfte Dateien auf `dev/first-build-preparation`: `WifiClient.cpp/.h`, `NewsService.cpp/.h`, `WeatherService.cpp/.h`. Die Start-Gating-Änderung ist vorhanden; der Lifecycle ist damit aber noch nicht abschließend freigegeben.
+
+### Bestätigte Implementierung
+
+- [x] `WifiClient::requestNews()` und `requestWeather()` setzen getrennte explizite Nutzeranforderungen.
+- [x] `startDataWorkers()` prüft die jeweilige Anforderung; News benötigt zusätzlich aktivierte Konfiguration und mindestens einen Feed.
+- [x] Weather benötigt eine gültige PLZ; ohne PLZ wird kein Weather-Task angelegt.
+- [x] Reconnect darf nur zuvor angeforderte Dienste erneut starten.
+- [x] News verwendet einen Worker mit 8192 Stack-Einheiten, Priorität 1, Core 0.
+- [x] Weather verwendet einen Worker mit Stackparameter 12288, Priorität 1, Core 0.
+- [x] Beide Worker prüfen kooperative Stop-Flags und besitzen Completion-Semaphoren.
+- [x] Weather begrenzt HTTP-Antwortkörper auf 65.535 Byte; News begrenzt Feed-Antworten auf 98.304 Byte.
+
+### Neu erkannte Risikostellen – noch keine Fehlerursache abschließend bewiesen
+
+1. **Synchroner Stop im WLAN-Updatepfad:** `WifiClient::update()` ruft bei fehlender Verbindung oder nicht erlaubten Datendiensten `stopDataWorkers()` auf. Diese Funktion fordert beide Worker zum Stop auf und ruft anschließend `waitForStop()` für News und Weather synchron auf. Die Warteoperation verwendet `portMAX_DELAY`. Damit kann der WLAN-/Hauptloop auf das Ende von Netzwerkoperationen warten.
+2. **Nicht sofort abbrechbare HTTP-/TLS-Operationen:** Weather verwendet HTTP-Timeouts von 8 Sekunden und führt mehrere Requests nacheinander aus. News verwendet Connect-/Read-Timeouts von 5 Sekunden und kann mehrere Feeds nacheinander abrufen. Stop-Flags werden zwischen Phasen geprüft, können einen bereits blockierenden Netzwerkaufruf aber nicht zwingend sofort unterbrechen.
+3. **Watchdog-Relevanz:** Die Kombination aus synchronem Warten im Loop und noch laufenden HTTP-/TLS-Aufrufen ist ein konkreter Kandidat für zu lange Blockierzeiten. Das ist eine statische Risikobewertung, keine bestätigte Erklärung des früheren Watchdog-Logs.
+4. **Completion-/Restart-Grenze:** Beide Worker signalisieren ihre Completion unmittelbar vor dem Task-Ende. Die genaue Reihenfolge von Semaphore-Signal, Statusflag/TaskHandle-Rücksetzung und möglichem Neustart muss auf Race Conditions geprüft werden.
+5. **News-Zustand global:** News nutzt mehrere namespace-globale Worker-/Semaphore-/Stop-Variablen. Sicherstellen, dass nur eine Instanz existiert und dass Start/Stop nicht aus konkurrierenden Kontexten ausgelöst werden.
+
+### Nächste Audit-Schritte
+
+- [ ] Alle Aufrufstellen von `stopDataWorkers()`, `requestStop()`, `waitForStop()`, `begin()` und `requestRefresh()` einschließlich Event- und UI-Kontext erfassen.
+- [ ] Exakte HTTP-/TLS-Timeouts, Retry-Schleifen, Stream-Leseverhalten und Stop-Latenz beider Services vollständig nachverfolgen.
+- [ ] Prüfen, ob ein Worker-Stop im Hauptloop überhaupt synchron warten darf; bevorzugt nicht-blockierende Zustandsmaschine/Completion-Polling entwerfen.
+- [ ] Completion-Semaphoren und Worker-Zustandsflags gegen gleichzeitigen Stop, Disconnect, Reconnect und erneute Nutzeranforderung prüfen.
+- [ ] Prüfen, ob News und Weather bei gleichzeitiger expliziter Anforderung gleichzeitig starten können und ob ihre Speicherpeaks kollidieren.
+- [ ] Task-Stackgrößen nur anhand echter HWM-Messungen bewerten; keine vorschnelle Verkleinerung.
+- [ ] Danach erst Korrekturen implementieren und die Änderungen hier abhaken.
+
+**Wichtig:** Die aktuelle Start-Gating-Änderung bleibt bestehen. Dieser Audit hebt sie nicht auf. Es werden keine Decoder-/Audio-/DSP-/FFT-Pfade angefasst. Noch keine Quellcodeänderung, kein Build und kein Hardwaretest in diesem Audit-Schritt.
+
