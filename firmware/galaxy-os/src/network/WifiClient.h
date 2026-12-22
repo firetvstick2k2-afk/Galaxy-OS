@@ -5,7 +5,6 @@
 #include "WifiScanner.h"
 #include <WebServer.h>
 #include <Preferences.h>
-#include "../news/NewsService.h"
 #include "../weather/WeatherService.h"
 
 class TcpRemoteService;
@@ -23,9 +22,7 @@ public:
   bool dataServicesAllowed() const { return started_ && (mode_ == Mode::AP_CONNECT || mode_ == Mode::CONNECT); }
   String networkName() const;
   String ipAddress() const;
-  void setNewsService(NewsService* service);
   void setWeatherService(WeatherService* service);
-  void requestNews();
   void requestWeather();
   void setTcpRemoteService(TcpRemoteService* service);
   void update(bool timeSynchronized = false);
@@ -44,7 +41,6 @@ private:
   WifiScanner scanner_;
   char ssid_[NETWORK_COUNT][33] = {};
   char password_[NETWORK_COUNT][65] = {};
-  NewsService* newsService_ = nullptr;
   WeatherService* weatherService_ = nullptr;
   TcpRemoteService* tcpRemoteService_ = nullptr;
   uint8_t activeNetwork_ = 0;
@@ -65,9 +61,7 @@ private:
   bool serverStarted_ = false;
   bool routesRegistered_ = false;
   bool mdnsStarted_ = false;
-  bool newsWorkerStarted_ = false;
   bool weatherWorkerStarted_ = false;
-  bool newsRequested_ = false;
   bool weatherRequested_ = false;
   bool weatherConfigChecked_ = false;
   uint32_t lastWorkerStartAttemptMs_ = 0;
@@ -92,8 +86,6 @@ private:
   void handleRoot();
   void handleSave();
   void handleStatus();
-  void handleNewsSave();
   void handleWeatherSave();
-  void loadNewsConfig();
   static String htmlEscape(const String& value);
 };
