@@ -863,3 +863,20 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 
 Änderungen wurden über die GitHub Contents API auf dem vereinbarten Entwicklungsbranch gespeichert. Die Dateiänderungen sind noch nicht vollständig remote zurückgelesen und statisch gegengeprüft. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest wurden gestartet.
 
+
+
+## 23. FT8/FT4-Decoder – fortlaufende Decode-Historie (23.12.2026)
+
+- [x] FT8-CSV-Export unter `/FTX/FTX_*.log` ist ausdrücklich gewollt und bleibt erhalten.
+- [x] Decoder-DSP, Sampling, Slot-Lifecycle und Audio-Capture bleiben unverändert.
+- [x] Die UI-Historie sammelt neue Meldungen jetzt unabhängig vom Auto-Scroll-Schalter weiter.
+- [x] Auto-Scroll steuert nur noch die sichtbare Position: EIN zeigt die neuesten Meldungen; AUS hält den bisherigen Ausschnitt beim Eintreffen neuer Meldungen möglichst stabil.
+- [x] Der vorhandene Scroll-Offset wird beim Zeichnen berücksichtigt.
+- [ ] Statische Abschlussprüfung der Historie, Ringpuffergrenzen und Menüaktionen.
+- [ ] Nutzer-Build und Gerätetest abwarten; durch den Assistenten wurden keine Actions, Builds oder Hardwaretests gestartet.
+
+**Geänderte Dateien in diesem Paket:**
+- `firmware/galaxy-os/galaxy-os.ino`
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp`
+
+**Review-Grenze:** Die Anzeige verwendet weiterhin den vorhandenen PSRAM-Sprite-Doppelpuffer, sofern dessen Allokation erfolgreich ist. Der Decoder selbst wird nicht zurückgesetzt oder verändert, um die Historie zu pflegen.
