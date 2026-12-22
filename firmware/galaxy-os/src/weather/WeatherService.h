@@ -45,7 +45,7 @@ public:
   bool setPostalCode(const char* postalCode);
   void requestRefresh();
   String postalCode() const;
-  bool hasConfiguredLocation() const { return postalCode_[0] != '\0'; }
+  bool hasConfiguredLocation() const;
   Snapshot snapshot() const;
 
 private:
@@ -55,16 +55,20 @@ private:
   bool fetchJson(const String& url, String& body);
   void publish(const Snapshot& value);
   void loadSettings();
+  bool stopRequested() const;
+  bool isConfigGenerationCurrent(uint32_t generation) const;
 
   char postalCode_[POSTAL_CODE_BYTES] = {};
+  mutable portMUX_TYPE controlMux_ = portMUX_INITIALIZER_UNLOCKED;
+  uint32_t configGeneration_ = 0;
+  uint32_t refreshGeneration_ = 0;
+  bool stopRequested_ = false;
+  bool wifiConnected_ = false;
   mutable portMUX_TYPE snapshotMux_ = portMUX_INITIALIZER_UNLOCKED;
   Snapshot snapshot_{};
   TaskHandle_t taskHandle_ = nullptr;
   mutable portMUX_TYPE lifecycleMux_ = portMUX_INITIALIZER_UNLOCKED;
   bool completionPending_ = false;
-  volatile bool refreshRequested_ = false;
-  volatile bool stopRequested_ = false;
-  volatile bool wifiConnected_ = false;
   uint32_t lastAttemptMs_ = 0;
   bool settingsLoaded_ = false;
 };
