@@ -267,3 +267,32 @@ Die vorherigen Abschnitte 7, 9 und 15 beschrieben die News-/Weather-Worker als v
 - [x] Online-Logos dürfen nur geladen werden, wenn WLAN bereits durch den Nutzer bzw. eine andere ausdrücklich gewählte Funktion eingeschaltet wurde.
 - [ ] Auf dem Gerät prüfen: FM/DAB-Logo-Layout mit fehlendem lokalem Logo bei ausgeschaltetem WLAN öffnen; WLAN muss aus bleiben.
 - [ ] Bei bereits eingeschaltetem WLAN prüfen, dass Online-Logo-Lookup weiterhin funktioniert.
+
+
+## 17. Nutzerentscheidung: EiBi explizit, Uhrzeit automatisch; Dienstewarteschlange als Architekturziel (22.12.2026)
+
+### EiBi – genauer Startpfad
+
+- [x] Menüaktion `menuPage == 5 && menuSelection == 8` ist die einzige im geprüften Hauptsketch gefundene Stelle, die `eibiDownloadPending` setzt bzw. `eibi.beginDownload(true)` direkt aufruft.
+- [x] Bei fehlender WLAN-Verbindung wartet nur diese zuvor ausdrücklich angeforderte Aktion auf den Router; der Pending-Request läuft über den vorhandenen 60-Sekunden-Zeitrahmen aus.
+- [x] `EiBiService::update()` führt bei vorhandener lokaler Schedule-Datei nur den lokalen Frequenz-/Zeit-Lookup aus. Es startet keinen Netzwerkdownload.
+- [x] Nutzerentscheidung: kein automatischer EiBi-Download allein durch WLAN-Verbindung. Eine bereits bewusst ausgelöste, noch wartende Anforderung darf nach Verbindung fortgesetzt werden.
+
+### ClockService / Zeitzone
+
+- [x] Nutzerentscheidung: SNTP darf bei WLAN-Verbindung automatisch synchronisieren; nicht auf manuelle Auswahl beschränken.
+- [x] Quellcode setzt `TZ=CET-1CEST,M3.5.0/2,M10.5.0/3`, hält Epoch-Zeit in UTC und konvertiert lokale Zeit mit Europe/Berlin-Regeln. Das entspricht Münster: Winter UTC+1, Sommer UTC+2.
+- [x] SNTP startet bei `wifi.connected()`, stoppt bei Verbindungsverlust und ist auf fünf Minuten Synchronisationsintervall eingestellt.
+- [ ] UI-Audit: Zeit-/Datumsfelder in Settings auffinden und nachvollziehen, warum die Anzeige laut Nutzer nicht automatisch aktualisiert wird. Backend-Zeitzonenregel und UI-Anzeige getrennt prüfen.
+
+### Dienstewarteschlange – noch nicht implementiert
+
+- [ ] Vollständige Klassifizierung vorhandener Worker und größerer Vorgänge nach Echtzeitkritikalität, Ressourcenbedarf und Abhängigkeiten.
+- [ ] Startkoordinator für geeignete optionale Hintergrunddienste spezifizieren (nicht für Audio-/Decoder-Echtzeitpfade).
+- [ ] Zustandsautomat, Prioritäten, kooperativen Abbruch, Timeouts und begrenzte Retry-Regeln definieren.
+- [ ] Nur ressourcenintensive Startphasen serialisieren; unabhängige, leichte Systemdienste wie Uhrzeit-/Netzwerkpflege nicht unnötig verzögern.
+- [ ] Status-/Bitte-warten-Meldung nicht blockierend in die UI integrieren.
+- [ ] Heap-/Largest-block-/Stack-High-Water-Daten aus dem vorhandenen MemoryManager als Diagnosebasis verwenden; Grenzwerte erst nach realen Messungen festlegen.
+- [ ] Watchdog und Brownout als separate Fehlerklassen behandeln; Warteschlange nicht als garantierte Fehlerbehebung darstellen.
+
+**Quellcode-Stand:** MemoryManager erfasst bereits freien/größten Speicherblock, Fragmentierungsindikatoren, Allokationsfehler, Modulstatistiken und Stack-High-Water des aufrufenden Tasks. Er ist derzeit ein Diagnose-/Tracking-System, kein Scheduler und keine automatische Speicherreservierungs- oder Task-Startverwaltung.
