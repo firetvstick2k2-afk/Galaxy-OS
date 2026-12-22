@@ -148,6 +148,7 @@ struct PendingFtxStartRequest {
   bool showDecoderUi = true;
   int16_t presetIndex = -1;
   bool replacingActiveSession = false;
+  bool networkActivationRequested = false;
   uint32_t generation = 0;
   uint32_t requestedAtMs = 0;
 };
@@ -609,12 +610,13 @@ FtxStartRequestResult requestFtxDecoderSession(
     pendingFtxStart.showDecoderUi = showDecoderUi;
     pendingFtxStart.presetIndex = presetIndex;
     pendingFtxStart.replacingActiveSession = ftxDecoder.active();
+    pendingFtxStart.networkActivationRequested = false;
     pendingFtxStart.generation = ++ftxStartRequestGeneration;
     pendingFtxStart.requestedAtMs = millis();
 
     // A pending FT8 request may need NTP. Retry a completed SYNC_ONLY
     // one-shot in the same configured mode, or activate the configured mode.
-    requestFtxTimeSyncNetwork();
+    pendingFtxStart.networkActivationRequested = requestFtxTimeSyncNetwork();
     BootDiagnostics::printf(
       "[FTX][PENDING] waiting for synchronized UTC generation=%lu engine=%u replace=%u preset=%d",
       static_cast<unsigned long>(pendingFtxStart.generation),
@@ -635,7 +637,8 @@ void updatePendingFtxStart() {
   if (!pendingFtxStart.active) return;
   if (pendingFtxStart.mode == FtxMode::FT8 &&
       !pendingFtxStart.offlineSignalSync && !systemClock.synchronized()) {
-    requestFtxTimeSyncNetwork();
+    if (!pendingFtxStart.networkActivationRequested)
+      pendingFtxStart.networkActivationRequested = requestFtxTimeSyncNetwork();
     return;
   }
 
