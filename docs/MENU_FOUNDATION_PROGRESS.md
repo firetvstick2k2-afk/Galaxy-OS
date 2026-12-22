@@ -248,3 +248,20 @@ Die eigentliche offene Aufgabe ist nun klarer: **keine neue Listenansicht bauen*
 - [x] Die Listenansicht der Seiten 46–54 ist bestätigt; keine Sonderbehandlung für 47/48 erforderlich.
 
 **Zwischenstand:** Die Kernnavigation der ATS-Menüs und UI-Layout-Gruppen ist bereits vorhanden. Offene Arbeit konzentriert sich auf Statuskennzeichnung, sichtbare Rückmeldung bei normalen PortPending-Einträgen, den abschließenden Rückweg-Audit und die noch nicht gleichwertigen ATS-Funktionen. Die Decoder-Ersatzarbeit bleibt außerhalb dieses Arbeitspakets.
+
+
+## 12. Prüfung möglicher sichtbarer Statusmeldungen
+
+**Geprüfte Dateien:**
+- `DisplayDriver.h`, Blob `bd8ccbe37715c3b2440a15894a0c80aead4b1fd0`
+- `DisplayDriver.cpp`, Blob `a778693c7ad602fe1a0fc8da589367aa90d5e51d`
+
+- [x] Die Display-Schnittstelle besitzt aktuell keine allgemeine `notifyMessage()`-/Toast-/Banner-API.
+- [x] `notifyTuning()` ist eine eng begrenzte Frequenz-/Tuning-Rückmeldung und kein generischer Statuskanal.
+- [x] Die sichtbare `fileMessage`-Ausgabe gehört ausschließlich zum Dateimanager-Renderer.
+- [x] WLAN-Statusmeldungen und FT8-Nachrichten sind an ihre jeweiligen Spezialseiten gebunden; sie sind kein wiederverwendbarer Menü-Status.
+- [ ] Für normale PortPending-Menüeinträge muss eine kleine, klar begrenzte Statusanzeige konzipiert werden. Sie soll den aktuellen Menübaum nicht verlassen, keine Funk-/WLAN-/Decoderzustände verändern und nach kurzer, definierter Zeit wieder verschwinden.
+- [ ] Vor Implementierung prüfen, ob die Meldung direkt im Menü-Footer/unterhalb der Liste angezeigt werden kann, ohne die drei sichtbaren Zeilen, Auswahlmarkierung oder ATS-Listenoptik zu beschädigen.
+- [ ] Der Statuskanal darf nicht für Decoder-Sternchen als „nicht implementiert“ verwendet werden, solange die Decoder-Austauschentscheidung nur als separate Roadmap-Kennzeichnung geführt wird.
+
+**Architekturhinweis:** Da es keine vorhandene generische Displaymeldung gibt, sollte die spätere Lösung klein und zentral bleiben. Keine verteilten Spezialmeldungen in jedem einzelnen Menühandler erzeugen.
