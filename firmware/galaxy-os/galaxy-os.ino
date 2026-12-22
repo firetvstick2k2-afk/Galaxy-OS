@@ -829,6 +829,7 @@ void loop() {
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] wifi.update done");
   weatherService.update(wifi.connected() && wifi.dataServicesAllowed());
+  weatherService.pollLifecycle();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] weatherService.update done");
   systemClock.update(wifi.connected());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] systemClock.update done");
@@ -1804,6 +1805,7 @@ void loop() {
       currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
     stationLogoClient.update(currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
   }
+  stationLogoClient.pollLifecycle();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
   static String currentWifiName;
