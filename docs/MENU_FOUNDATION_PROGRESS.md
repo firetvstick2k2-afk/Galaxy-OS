@@ -322,3 +322,44 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 - [x] Galaxy-Quellbefund und bestehende Dokumentationsmatrix wurden geprüft; keine Änderung an Firmware, Menüdefinitionen oder ATS-Referenz vorgenommen.
 
 **Verifikationsgrenze:** Statische Quellprüfung des Galaxy-Dispatchers. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest.
+
+
+
+## 15. Ergänzender Audit: Galaxy-eigene Settings-Kategorien und Sonderpfade
+
+**Geprüfter Quellstand:** `firmware/galaxy-os/galaxy-os.ino`, Blob-SHA `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`. Geprüft wurden die Settings-Dispatcher-Zweige, Rückkehr-Helfer und Long-Press-Behandlung. Diese Seiten sind Galaxy/Mini-OS-Erweiterungen und dürfen die spätere ATS-1:1-Menüstruktur nicht verändern.
+
+### Settings-Hauptseite und Kategorien (Seite 49)
+
+- [x] Short-Press auf eine routbare ATS-Settings-Funktion verwendet einen expliziten Adapter und setzt bei Unterseiten den Rückkehrkontext auf Seite 49 plus Auswahlposition.
+- [x] Die Kategorien Storage (50), System (51), Connection (52), Radio Reception (53) und Diagnostics (54) öffnen ihre jeweiligen Unterseiten.
+- [x] Short-Press auf Zurück der Seite 49 führt zum Hauptmenü und setzt die ATS-Settings-Rückkehrsperre zurück.
+- [x] Long-Press auf Seite 49 führt ebenfalls zum Hauptmenü und setzt die Rückkehrsperre zurück.
+- [x] Nicht routbare/Conditional-Einträge auf Seite 49 werden durch den Modell-Gate blockiert; aktuell erfolgt nur Serial-Feedback, keine sichtbare Displaymeldung.
+- [ ] Die vollständige Eintragsklassifikation und sichtbare Kennzeichnung normaler PortPending-Einträge bleibt Teil des geplanten Menü-Implementierungspakets.
+
+### Galaxy-Unterkategorien
+
+- [x] Storage (50): Dateimanager wird mit Rückkehrkontext geöffnet; der zweite Eintrag kehrt zu Settings/Storage zurück.
+- [x] System (51): CPU-Profil öffnet Seite 17 mit Rückkehrkontext; Systeminfo ist aktuell PortPending und zeigt nur Serial-Feedback; Zurück führt zurück zur Kategorie.
+- [x] Connection (52): WLAN-Modus und NTP/WLAN-Zeitpfad öffnen beide Seite 4, setzen aber unterschiedliche Rückkehr-Auswahlpositionen; der dritte Eintrag führt zurück zur Kategorie.
+- [x] Radio Reception (53): Drei Optionen führen mit gespeicherter Auswahlposition zu Seite 25; der vierte Eintrag führt zurück zur Kategorie.
+- [x] Diagnostics (54): Boot-Log wird direkt umgeschaltet/gespeichert; der zweite Eintrag führt zurück zur Kategorie.
+- [x] Der Rückkehr-Helfer löscht den aktiven Rückkehrkontext erst, wenn die Rückkehr Seite 0 (Main) oder Seite 49 (Settings) erreicht. Dadurch können mehrstufige Wege wie Kategorie → Unterseite → Kategorie → Settings korrekt fortgesetzt werden.
+
+### Short-/Long-Press-Abweichungen und offene Fragen
+
+- [x] Long-Press auf den Kategorien 50–54 fällt – sofern kein eigener Spezialzweig greift – in den allgemeinen Menü-Schließpfad und schließt zum Radio. Er führt nicht zurück zur Seite 49.
+- [x] Dateimanager (Seite 6) ist eine Ausnahme: Im Browser-Grundmodus führt Long-Press mit aktivem Rückkehrkontext zurück zur gespeicherten Kategorie; ohne Kontext wird das Menü geschlossen. In Bearbeitungs-/Aktionsmodi wird zunächst der Modus beendet bzw. eine Editieraktion abgeschlossen.
+- [x] Die vorhandene Rückkehrlogik unterscheidet damit bewusst zwischen Short-Press (stufenweiser Rückweg) und Long-Press (meist Menü schließen), aber diese Semantik ist noch nicht mit ATS Mini Dev verglichen.
+- [ ] Die Galaxy-eigenen Kategorien und Zusatzseiten später separat halten bzw. außerhalb des ATS-Menübaums anbieten. Die ATS-Menüstruktur selbst muss exakt bleiben.
+- [ ] Short-/Long-Press-Verhalten der ATS-Menüeinträge und Layoutauswahl erst nach vollständiger Referenzaufnahme angleichen. Galaxy-spezifische Zusatzseiten nicht als Beleg für ATS-Verhalten verwenden.
+
+### Auditabschluss / nächste Prüfschritte
+
+- [x] Settings-Unterseiten, Rückkehrkontext und Long-Press-Sonderfälle statisch geprüft.
+- [x] Bestehende Menüprogress-Dokumentation aktualisiert; keine neue konkurrierende Matrix angelegt.
+- [ ] Als nächstes verbleiben die systematische Zuordnung aller Menüeinträge zu Modell-ID, Laufzeitseite, Short-Press-Ziel, Long-Press-Wirkung und sichtbarer Rückmeldung sowie der vollständige ATS-Referenzabgleich.
+- [ ] Vor jeder Codeänderung alle betroffenen Quelldateien erneut abrufen und ihre aktuellen Blob-SHAs dokumentieren.
+
+**Verifikationsgrenze:** Statische Quellprüfung. Kein Build, keine Action, kein Flash und kein Hardwaretest.
