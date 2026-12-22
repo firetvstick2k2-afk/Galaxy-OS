@@ -126,3 +126,50 @@ Weiterführende Dokumente:
 - `docs/CURRENT_HANDOFF.md`
 - `docs/MEMORY_MANAGEMENT_AUDIT.md`
 - `docs/BACKGROUND_TASK_AUDIT.md`
+
+
+## 9. Paket A – zusätzlicher UI-/Weather-Aufrufpfad-Audit (22.12.2026)
+
+Direkt gegen den aktuellen Branch-HEAD `e903c056e095c5621a565ba703c608874b0ad40c` geprüft. Die folgenden Quell-SHAs sind Audit-Referenzen; vor jedem Firmware-Patch erneut abrufen.
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `ad535253006a4826378733e228f84c636b0fd281` |
+| `firmware/galaxy-os/src/network/WifiClient.cpp` | `dba0e6631e66f969b10f8f80f53e15819736db79` |
+| `firmware/galaxy-os/src/network/WifiClient.h` | `b4c0064086ef6a7a3eddea6bbf6d0138c4523697` |
+| `firmware/galaxy-os/src/weather/WeatherService.cpp` | `c5b98b9e656edb3034bad274390d9cbef81bd386` |
+| `firmware/galaxy-os/src/weather/WeatherService.h` | `95c7acbf13ed213e84d1ee1ec97ea29f02415535` |
+
+### Korrigierte Aufrufpfade
+
+- [x] Aktiver Einstieg: PROGRAMME-Seite 46, Auswahl 6 setzt `menuPage = 18`, ruft `wifi.ensureStarted()` und `wifi.requestWeather()` auf.
+- [x] Wetterseite 18 wird beim Encoder-ShortPress zurück zu PROGRAMME (Seite 46, Auswahl 6) verlassen.
+- [x] Beim LongPress greift der allgemeine Menü-Schließpfad und setzt `menuOpen = false`, `menuPage = 0`.
+- [x] Für beide Exit-Pfade fehlt eine Freigabe des Weather-Demands.
+- [x] Der Hauptloop ruft `wifi.update()` vor der Verarbeitung der Encoder-Ereignisse auf; ein zentraler Demand-Abgleich muss deshalb nach der Eingabeverarbeitung erfolgen und darf den bereits gelaufenen WLAN-Update-Tick nicht rückwirkend voraussetzen.
+- [x] Die zusätzliche Bedingung `if (menuPage == 18)` im Adapter für `menuPage == 0` ist nach dem aktuell definierten `targetPages[23]`-Array nicht über diesen Einstieg erreichbar: Das Array enthält keinen Zielwert 18. Als mutmaßlichen Alt-/Dead-Code-Pfad behandeln und vor Entfernung separat verifizieren.
+- [x] Die frühere Audit-Aussage, `requestWeather()` werde in jeder Loop-Runde wiederholt, ist **nicht korrekt für den geprüften HEAD**. Im Hauptsketch liegen zwei syntaktische Aufrufstellen: der aktive Programme-Einstieg und die oben genannte, nach aktuellem Mapping unerreichbare Adapter-Bedingung. Zusätzlich ruft `WifiClient::handleWeatherSave()` die Methode nach erfolgreichem Web-Konfigurationsspeichern auf. Im Hauptloop selbst wurde kein wiederholter Request gefunden.
+
+### WLAN-/Worker-Lifecycle – präzisiert
+
+- [x] `weatherRequested_` bleibt nach dem Request sticky und wird in den geprüften Pfaden nicht beim Verlassen der Wetterseite zurückgesetzt.
+- [x] `WifiClient::update()` startet bei bestehender Verbindung einen angeforderten Weather-Worker erneut; damit kann ein späterer Reconnect einen nicht mehr sichtbaren Wetter-Demand reaktivieren.
+- [x] Bei fehlender Verbindung oder nicht erlaubtem Datenmodus ruft `WifiClient::update()` `stopDataWorkers()` auf.
+- [x] `stopDataWorkers()` ruft `requestStop()` und unmittelbar danach `waitForStop()`; derselbe synchrone Stop-Pfad wird aus `suspend()` und aus `setMode()` für Modi außerhalb AP_CONNECT/CONNECT verwendet.
+- [x] `WeatherService::waitForStop()` wartet mit `xSemaphoreTake(workerStopped_, portMAX_DELAY)`.
+- [x] Weather-HTTP verwendet 8.000-ms-Timeouts für `WiFiClientSecure` und `HTTPClient`; Stop-Flags können einen bereits blockierenden `GET()`-Aufruf nicht unmittelbar unterbrechen.
+- [x] `taskEntry()` gibt die Completion-Semaphore unmittelbar vor `vTaskDelete(nullptr)` frei. Der Koordinator kann dadurch geweckt werden, bevor der Worker den Selbstlöschpfad vollständig durchlaufen hat. Das genaue Restart-/Ressourcenfenster muss im neuen Lifecycle ausdrücklich behandelt werden; dies ist ein zu prüfendes Race-Fenster, kein bereits gemessener Fehler.
+- [x] `setPostalCode()` setzt `refreshRequested_`; `handleWeatherSave()` ruft zusätzlich `requestWeather()` auf und kann damit auch ohne sichtbare Wetterseite einen Worker starten.
+
+### Nächste Schritte – Paket A bleibt offen
+
+- [ ] Alle übrigen UI- und Overlay-Übergänge sowie WLAN-Suspend-/Modewechsel vollständig gegen den finalen UI-Zustand prüfen.
+- [ ] Entscheidung treffen, wie `suspend()` und `setMode()` asynchron auf den Worker-Abschluss warten, ohne WLAN-Ressourcen vorzeitig abzuschalten.
+- [ ] Danach Paket B: expliziten Zustandsautomaten samt Handle-/Semaphore-Besitz und Restart-Gate entwerfen.
+- [ ] Keine Firmwareänderung, kein Build, keine Action und kein Gerätetest in diesem Audit-Schritt.
+
+### Zusätzliche UI-Aufgaben aus der vorherigen Sitzung
+
+- [ ] FFT-Seite 3: vollständiges Wort „Land“ zwischen horizontalen Linien und auf Höhe von Distanz/Details ausrichten.
+- [ ] Original FT8: Signalwert (z. B. −6,0) und Kilometerdistanz auf CQ-Textgröße vergrößern.
+- [ ] Danach die bereits vorgemerkten Menükorrekturen bearbeiten; Decoder-/Audio-/FFT-Echtzeitpfade bleiben bis zur Freigabe geschützt.
