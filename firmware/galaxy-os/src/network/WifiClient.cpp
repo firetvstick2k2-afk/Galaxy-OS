@@ -62,6 +62,7 @@ void WifiClient::begin() {
     const uint8_t savedMode = preferences_.getUChar("wmode", static_cast<uint8_t>(Mode::AP_CONNECT));
     mode_ = savedMode <= static_cast<uint8_t>(Mode::SYNC_ONLY)
       ? static_cast<Mode>(savedMode) : Mode::AP_CONNECT;
+    requestedMode_ = mode_;
   }
   if (preferencesReady_) {
     // Remove obsolete RSS/News settings left by older firmware versions.
@@ -77,6 +78,7 @@ void WifiClient::begin() {
   // only when a layout or an online feature explicitly requests networking.
   started_ = false;
   syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
+  modeChangePending_ = false;
   apActive_ = false;
   BootDiagnostics::printf("[WIFI][BOOT] deferred; configured_mode=%u free_heap=%u",
     static_cast<unsigned>(mode_), static_cast<unsigned>(ESP.getFreeHeap()));
@@ -107,6 +109,7 @@ void WifiClient::suspend() {
 }
 
 bool WifiClient::ensureStarted() {
+  if (modeChangePending_) return false;
   if (started_) return true;
   if (mode_ == Mode::SYNC_ONLY && !syncOnlyStartPending_) return false;
   // OFF is a runtime state, not a permanent veto: a feature that genuinely
@@ -202,34 +205,15 @@ bool WifiClient::setMode(Mode mode) {
   if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(Mode::SYNC_ONLY)) return false;
   if (preferencesReady_ &&
       preferences_.putUChar("wmode", static_cast<uint8_t>(mode)) != sizeof(uint8_t)) return false;
-  // Keep mode_ as the actually applied hardware mode until all workers
-  // have retired. isOff()/dataServicesAllowed() must never report a requested
-  // mode as if the radio transition had already completed.
-  if (mode != Mode::AP_CONNECT && mode != Mode::CONNECT) stopDataWorkers();
-  mode_ = mode;
-  syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
-  syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
-  syncOnlyConnectedAtMs_ = 0;
-  if (mode_ == Mode::OFF) {
-    if (serverStarted_) {
-      server_.stop();
-      serverStarted_ = false;
-    }
-    applyMode();
-    started_ = false;
-    return true;
-  }
-  if (!started_) return ensureStarted();
-  applyMode();
-  if (mode_ == Mode::SYNC_ONLY) {
-    syncOnlyStartPending_ = false;
-    if (serverStarted_) {
-      server_.stop();
-      serverStarted_ = false;
-    }
-  } else {
-    startWebServer();
-  }
+
+  // Persist the request, but keep mode_ as the active hardware mode until
+  // every network worker has been externally retired by the loop coordinator.
+  requestedMode_ = mode;
+  modeChangePending_ = true;
+  syncOnlyStartPending_ = mode == Mode::SYNC_ONLY;
+  if (networkWorkers_) networkWorkers_->requestStopAll();
+  BootDiagnostics::printf("[WIFI] mode transition requested=%u active=%u",
+    static_cast<unsigned>(requestedMode_), static_cast<unsigned>(mode_));
   return true;
 }
 
@@ -508,6 +492,34 @@ void WifiClient::tryNextScannedNetwork() {
 }
 
 void WifiClient::update(bool timeSynchronized) {
+  if (modeChangePending_) {
+    if (networkWorkers_) networkWorkers_->update(false, false);
+    if (!networkWorkers_ || networkWorkers_->allRetired()) {
+      mode_ = requestedMode_;
+      modeChangePending_ = false;
+      syncOnlyConnectedAtMs_ = 0;
+      syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
+      if (mode_ == Mode::OFF && serverStarted_) {
+        server_.stop();
+        serverStarted_ = false;
+      }
+      applyMode();
+      started_ = mode_ != Mode::OFF;
+      if (mode_ == Mode::SYNC_ONLY) {
+        syncOnlyStartPending_ = false;
+        if (serverStarted_) {
+          server_.stop();
+          serverStarted_ = false;
+        }
+      } else if (started_) {
+        syncOnlyStartPending_ = false;
+        startWebServer();
+      }
+      BootDiagnostics::printf("[WIFI] mode transition applied=%u", static_cast<unsigned>(mode_));
+    } else {
+      return;
+    }
+  }
   if (!started_) return;
   if (serverStarted_ && mode_ != Mode::SYNC_ONLY) server_.handleClient();
 
