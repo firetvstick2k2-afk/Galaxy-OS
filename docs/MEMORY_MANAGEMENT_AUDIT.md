@@ -763,3 +763,19 @@ Der Nutzer hat ausdrücklich bestätigt, dass News in Galaxy OS vollständig ent
 - `2a8c0b6` / `e45b8b4` – `NewsService.cpp` und `NewsService.h` gelöscht.
 
 **Wichtige Einordnung:** News ist aus dem aktiven Code entfernt. Das beseitigt den News-Worker als möglichen Last-/WLAN-Auslöser, beweist aber nicht, dass der frühere Task-Watchdog-Reset ausschließlich durch News verursacht wurde. Weather-Lifecycle und der separate Brownout-Befund bleiben eigenständige Stabilitätsprüfpunkte.
+
+
+## Übergabe für die nächste Sitzung – Stabilität vor Gerätetest (22.12.2026)
+
+Die verbindliche, konsolidierte Arbeitsübergabe liegt in `docs/NEXT_SESSION_HANDOFF.md`. Sie beschreibt den bestätigten Weather-Lifecycle-Befund, den noch nicht implementierten Zustandsautomaten, die offenen Memory-/Task-Audits, Reset-/Brownout-Abgrenzung und die Testfreigaberegel.
+
+- [x] Nutzerentscheidung dokumentiert: keine halben Sachen und kein vorschneller Gerätetest.
+- [x] Logs werden erst angefordert, wenn nach statischer Prüfung eine konkrete Runtime-Frage verbleibt.
+- [x] News-Entfernung als abgeschlossen und Weather-Lifecycle als weiterhin offen festgehalten.
+- [ ] Weather-Aufrufpfade und UI-Übergänge vollständig prüfen.
+- [ ] Weather-Worker-Zustandsautomat entwerfen und race-sicher implementieren.
+- [ ] Weitere Nicht-Decoder-Memory-/Task-Prüfung abschließen.
+- [ ] Buildstatus vom Nutzer abwarten; keine Actions/Builds durch den Assistenten.
+- [ ] Gerätetest erst nach statischer Abschlussprüfung und verifiziertem Compile-Stand freigeben.
+
+**Nächster Startpunkt:** Paket A aus `docs/NEXT_SESSION_HANDOFF.md` – vollständige Weather-Aufrufpfade und UI-Zustandsübergänge lesen. In diesem Übergabeschritt wurden keine Firmwaredateien geändert.
