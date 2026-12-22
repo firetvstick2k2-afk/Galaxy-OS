@@ -398,3 +398,19 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [x] Workerstarts sind während WLAN-Moduswechsel **und** WLAN-Suspend gesperrt.
 - [x] StationLogo speichert die Remote-Berechtigung pro aktivem Job; bei Verbindungsverlust fordert der Coordinator den Remote-Lookup zum Stop auf.
 - [x] Aktueller Branch-HEAD zum Nachtrag: `0df6ec14264deb5a91d82de42d86305eed944069`.
+
+
+### 13. Verbindliche Decoder-Abgrenzung – FT8 zuerst (22.12.2026)
+
+Korrektur der vorherigen offenen Punkte: **CW-/FTX-Pending-Start** war als Beschreibung zu breit.
+
+- [x] Nutzer bestätigt: Beide vorhandenen FT8-Versionen laufen gut und müssen erhalten bleiben.
+- [x] Der aktuelle CW-Decoder ist nicht brauchbar; CW-Portierung/Ersatz ist ein späteres eigenes Arbeitspaket.
+- [x] RTTY und weitere nicht brauchbare/nicht portierte Decoder werden jetzt nicht angefasst.
+- [ ] Nächster Decoder-Lifecycle-Schritt: Pending-Start ausschließlich für FT8 Original und FT8 Experimental.
+- [ ] Nur die Orchestrierung rund um WLAN-Off, Startbestätigung, Abbruch, Session-Ende und Preset-Preview betrachten.
+- [ ] FT8 DSP-/Decoderkern, Audioverarbeitung und beide funktionierenden Engines unverändert lassen.
+- [ ] FT4 nicht in diesen Schritt hineinziehen, bevor es separat geklärt ist.
+- [ ] Vor Umsetzung alle tatsächlichen FT8-Aufrufstellen und gemeinsamen FTX-Hilfsfunktionen statisch prüfen.
+
+**Arbeitsregel:** CW und RTTY nicht portieren, nicht refaktorieren und nicht als Anlass für Decoderänderungen verwenden. main bleibt unangetastet; keine Actions/Builds durch den Assistenten.
