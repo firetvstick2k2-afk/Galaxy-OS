@@ -211,3 +211,40 @@ Abgleich zwischen `MenuModelDefinitions.h` (deklarativer Status), `DisplayDriver
 ### Nächster Arbeitsschritt
 
 Die eigentliche offene Aufgabe ist nun klarer: **keine neue Listenansicht bauen**, sondern die vorhandenen Menüeinträge konsistent mit ihrem Modellstatus beschriften und für normale PortPending-Funktionen eine sichtbare Statusrückmeldung bereitstellen. Vorher wird die verbleibende Menü-/Unterseiten-Matrix vervollständigt. Decoder-Austauschmarker bleiben ausgenommen.
+
+
+## 11. UI-Layout- und Decoder-Frequenznavigation
+
+**Geprüfter Quellstand:** `galaxy-os.ino` Blob `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`; `DisplayDriver.cpp` Blob `a778693c7ad602fe1a0fc8da589367aa90d5e51d`; `MenuModelDefinitions.h` Blob `e1bbcf9c597e1c5d7000c27bd9774f20d8b84ab5`.
+
+### UI-Layouts (Seiten 13–15)
+
+- [x] Hauptmenü → UI LAYOUTS öffnet Seite 13.
+- [x] Seite 13 enthält UKW/FM, LW/MW/KW und Zurück.
+- [x] UKW/FM öffnet Seite 14; vorhandene vier Optionen werden anhand der gespeicherten FM-Layout-ID ausgewählt.
+- [x] LW/MW/KW öffnet Seite 15; vorhandene vier Optionen werden anhand der gespeicherten AM-Layout-ID ausgewählt.
+- [x] Auswahl speichert die jeweilige Layout-ID und kehrt zum Radio zurück.
+- [x] Zurück aus Seite 14/15 führt auf Seite 13 und stellt die passende Auswahlposition wieder her.
+- [ ] Die Modelltabellen `kUiLayoutsFmEntries` und `kUiLayoutsAmKwMwLwEntries` enthalten jeweils vier Layoutoptionen plus Zurück. Die aktive Renderer-Liste verwendet dieselben vier Optionen, aber ihre Reihenfolge/IDs müssen noch gegen die ATS-Referenz und die tatsächlichen Renderlayouts geprüft werden.
+- [ ] Der ATS-Referenzkatalog der elf Original-Layouts ist nicht identisch mit der vorhandenen Mini_OS-Auswahl von vier FM- und vier AM/KW/MW/LW-Layouts. Keine zusätzliche Layoutoption allein aufgrund ähnlicher Namen als ATS-Port deklarieren.
+- [ ] Seiten 13–15 sind Legacy-Seiten und werden nicht ohne einen expliziten Adapter mit den neuen MenuIds gleichgesetzt.
+
+### Decoder-Frequenzkategorien (nur Menü-/Presetnavigation)
+
+- [x] Seite 26 zeigt Zurück plus die vorhandenen Frequenzkategorien.
+- [x] Auswahl einer Kategorie öffnet die zugehörige dynamische Presetliste; Short-Press startet das Preset, nicht den Decoder-Menüeintrag.
+- [x] Long-Press aus einer Presetliste kehrt zu den Decoder-Kategorien zurück.
+- [x] Decoder-Presetvorschau wird verzögert angewendet; der Decoder bleibt dabei geschlossen.
+- [ ] Die sichtbare Kategorie-Liste enthält aktuell CW, FT8, FT4, RTTY, DWD/Pinneberg, NCDXF, Zeitzeichen, Kurzwellen-Rundfunk, SSB QSO, Signal-/Datenfunk und CB-Funk; die ATS-Referenz enthält zusätzlich NAVTEX.
+- [ ] Die NAVTEX-Kategorie-Differenz bleibt ein reiner Menü-/Frequenzlisten-Abgleich. Sie ist keine Freigabe, den NAVTEX-Decoder zu portieren oder den Decoder-Austauschmarker zu verändern.
+- [ ] Rücksprung per Short-Press und Long-Press aus allen Presetlisten noch einmal als durchgängigen Weg prüfen.
+
+### Menüebene – bestätigte Rückwege
+
+- [x] PROGRAMME → DECODER; DECODER Zurück führt zu PROGRAMME, Auswahlposition 0.
+- [x] PROGRAMME → RF-MONITOR; RF-MONITOR Zurück führt zu PROGRAMME, Auswahlposition 1.
+- [x] PROGRAMME Zurück führt zum Hauptmenü, Auswahlposition PROGRAMME.
+- [x] PROGRAMME → Wetterbericht/Mondkalender; Short-Press auf der jeweiligen Spezialseite führt zurück zur passenden PROGRAMME-Auswahlposition.
+- [x] Die Listenansicht der Seiten 46–54 ist bestätigt; keine Sonderbehandlung für 47/48 erforderlich.
+
+**Zwischenstand:** Die Kernnavigation der ATS-Menüs und UI-Layout-Gruppen ist bereits vorhanden. Offene Arbeit konzentriert sich auf Statuskennzeichnung, sichtbare Rückmeldung bei normalen PortPending-Einträgen, den abschließenden Rückweg-Audit und die noch nicht gleichwertigen ATS-Funktionen. Die Decoder-Ersatzarbeit bleibt außerhalb dieses Arbeitspakets.
