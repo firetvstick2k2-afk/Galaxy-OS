@@ -426,3 +426,55 @@ Regeln:
 - [ ] Nach erfolgreicher Synchronisierung oder definiertem Timeout wird der Auftrag als abgeschlossen markiert, bevor WLAN abgeschaltet wird.
 - [ ] Der Hauptloop darf nicht allein aus `mode()==SYNC_ONLY && isOff()` immer wieder starten; er muss zusätzlich `syncOnlyStartPending_` prüfen.
 - [ ] Decoder-Suspend/Restore darf einen bereits abgeschlossenen SYNC_ONLY-Auftrag nicht unbeabsichtigt erneut auslösen.
+
+
+## 20. Implementierungsvertrag – öffentliche Service-APIs
+
+Die folgenden Namen bilden den verbindlichen Schnittstellenentwurf für den ersten zusammenhängenden Patch. Anpassungen sind nur zulässig, wenn sie in diesem Dokument und den Übergaben begründet werden.
+
+### WeatherService
+
+- `bool startWorker()`: nur aus `Idle`, mit gültiger PLZ und vom Koordinator erteilter Startfreigabe.
+- `void requestStop()`: idempotent, setzt nur den geschützten Stop-Request.
+- `void pollLifecycle()`: non-blockierend; führt den externen Delete nur bei `CompletionPending` plus `eSuspended` aus.
+- `bool isIdle() const` und `bool isActiveOrRetiring() const`: lesen den geschützten Zustand.
+- `void requestRefresh()`, `bool setPostalCode(...)`, `String postalCode() const`, `bool hasConfiguredLocation() const`, `Snapshot snapshot() const`.
+- Kein öffentliches `waitForStop()`; keine Service-API darf den Loop auf HTTP/TLS-Ende warten lassen.
+
+### StationLogoClient
+
+- `bool startLookup(const RadioSnapshot&, bool remoteAllowed)`: ausschließlich vom Koordinator nach Gate-Freigabe.
+- `void requestStop()`: kooperativ, ohne HTTP-Aufruf von außen zu unterbrechen.
+- `void pollLifecycle()`: non-blockierender externer Retire-Pfad.
+- `bool isIdle() const` und `bool isActiveOrRetiring() const`.
+- `bool setLayoutActive(bool)`, `bool hasLocalLogo(...)`, `lockLogo()/unlockLogo()` bleiben für UI/Renderer erhalten.
+- Der bisherige autonome `update(...)`-Startpfad wird entfernt; Hauptsketch fordert nur noch einen Lookup beim Koordinator an.
+
+### NetworkWorkerCoordinator
+
+- `void attach(WeatherService&, StationLogoClient&)`.
+- `void setWeatherDemand(bool)`.
+- `void requestStationLogo(const RadioSnapshot&, bool remoteAllowed)`: speichert höchstens den neuesten Auftrag.
+- `void update(bool dataServicesAvailable, bool allowStarts)`: pollt beide Services, stoppt bei Bedarf und startet maximal einen Worker.
+- `bool allRetired() const`: true nur, wenn beide Services Idle und ohne TaskHandle sind.
+- `bool anyWorkerActiveOrRetiring() const`.
+- `void clearPendingLogoRequest()`.
+
+### WifiClient
+
+- `void setNetworkWorkerCoordinator(NetworkWorkerCoordinator*)`.
+- `suspend()` wird zum nicht-blockierenden Request und verändert Hardwarezustand erst nach `allRetired()`.
+- `setMode()` speichert den letzten gewünschten Modus als Pending; `activeMode` bleibt bis zum sicheren Apply unverändert.
+- `update()` pollt den Koordinator und führt Suspend/Modewechsel erst bei `allRetired()` aus.
+- `isOff()` meldet nur den tatsächlichen abgeschlossenen Funk-Off-Zustand.
+- `requestWeather()`, `startDataWorkers()`, `stopDataWorkers()` und die redundanten Weather-Worker-Flags entfallen zugunsten der UI-Lease und des Koordinators.
+
+### Hauptsketch
+
+- Globale Instanz `NetworkWorkerCoordinator networkWorkers`; Services werden in `setup()` verdrahtet.
+- Nach vollständiger Encoder-/Menüverarbeitung wird `networkWorkers.setWeatherDemand(menuOpen && menuPage == 18)` gesetzt.
+- Der StationLogo-Pfad meldet nur den aktuellen Snapshot/Remote-Erlaubnisstatus an `requestStationLogo()`; er startet keinen Task selbst.
+- `weatherService.update()` entfällt, da Lifecycle-Polling zentral über WifiClient/Coordinator erfolgt.
+- Pending-Decoder-Start wird unmittelbar nach `wifi.update()` geprüft, damit WLAN-Off im selben Loop-Durchlauf als abgeschlossener Zustand genutzt werden kann.
+
+**Implementierungsreihenfolge:** 1) WeatherService + StationLogo Retire, 2) NetworkWorkerCoordinator, 3) WifiClient Pending-Suspend/Mode, 4) Hauptsketch Demand-/Logo-Wiring, 5) Decoder-Pending-Start und SYNC_ONLY-Gate, 6) statischer Gesamt-Review. Kein Build/Action/Gerätetest durch den Assistenten.
