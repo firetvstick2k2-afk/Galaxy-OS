@@ -1,3 +1,5 @@
+> **Aktualitätshinweis (22.12.2026):** Dieses Dokument enthält historische Mini_OS-/Actions-/Commit-Angaben und ist nicht mehr die maßgebliche Einstiegshilfe. Für den aktuellen Repository- und Arbeitsstand gilt ausschließlich [NEXT_SESSION_HANDOFF.md](NEXT_SESSION_HANDOFF.md). Der verifizierte Arbeitsbranch ist `dev/first-build-preparation` im Repository `firetvstick2k2-afk/Galaxy-OS`; vor jeder Änderung HEAD und Datei-SHAs erneut abrufen. Historische Abschnitte darunter bleiben als Verlauf erhalten und dürfen nicht als aktueller Build- oder Branchstatus interpretiert werden.
+
 # Aktuelle Übergabe – Mini_OS Memorymanagement & Startup-Audit
 
 **Stand:** 22.12.2026 (aktualisiert nach Run #168)  
