@@ -70,7 +70,9 @@ bool FtxDecoderService::enter(FtxMode mode, bool wifiOff, bool utcSynchronized, 
   (void)mode; (void)wifiOff; (void)utcSynchronized; (void)offlineSignalSync; (void)engine;
   return false; // This board profile uses GPIO11 for SPI and has no ATS Mini audio input.
 #else
-  if (!wifiOff || (!utcSynchronized && !offlineSignalSync) || (offlineSignalSync && mode != FtxMode::FT8) ||
+  const bool wifiRequirementFailed = mode != FtxMode::FT8 && !wifiOff;
+  if (wifiRequirementFailed || (!utcSynchronized && !offlineSignalSync) ||
+      (offlineSignalSync && mode != FtxMode::FT8) ||
       (engine == FtxEngine::Experimental && (mode != FtxMode::FT8 || offlineSignalSync))) {
     BootDiagnostics::printf("[FTX][START_BLOCKED] wifi_off=%u utc_synced=%u offline_sync=%u mode=%u engine=%u",
       wifiOff ? 1U : 0U, utcSynchronized ? 1U : 0U, offlineSignalSync ? 1U : 0U,
