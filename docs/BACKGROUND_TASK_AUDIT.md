@@ -900,3 +900,38 @@ Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert
 - [ ] Globale/statische Konstruktoren, Setup-Fehlerpfade und vollständige erste Loop-Reihenfolge weiter erfassen.
 
 **Verifikationsgrenze:** Ausschließlich statische Quellcodeprüfung. Keine Firmwarequelle geändert. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet. ATS Mini Dev blieb read-only.
+
+
+## 31. Nutzerentscheidung – WLAN bleibt nutzergesteuert, Workerstarts zentral gestaffelt (22.12.2026)
+
+### Verbindliche Zielarchitektur
+
+Der Nutzer schaltet WLAN bewusst manuell ein, bevor er eine Funktion startet, die Netzwerkzugriff benötigt. Er schaltet WLAN nach seiner Nutzung selbst wieder aus. Dass WLAN nach einem Download oder einer Netzwerkanfrage eingeschaltet bleibt, ist daher **kein Fehler und kein Änderungsziel**.
+
+Das eigentliche Stabilitätsproblem waren Resets/Watchdog-Auslösungen nach dem WLAN-Start, weil mehrere Worker offenbar gleichzeitig oder eigenständig auf die neu verfügbare Verbindung reagierten und starteten.
+
+**Leitprinzip:** WLAN-Verfügbarkeit ist ausschließlich eine Voraussetzung, niemals ein Startsignal für beliebige Worker. Der Nutzer entscheidet, wann WLAN eingeschaltet wird. Die Firmware entscheidet anhand expliziter Feature-Demands und einer zentralen Koordination, welcher einzelne Worker wann starten darf. Worker dürfen nicht nach dem Muster „WLAN ist da, also starte ich“ selbstständig loslaufen.
+
+### Neubewertung der vorherigen offenen Punkte
+
+- [x] FT8/NTP-Start bei WLAN-Modus OFF / möglicher `AP_CONNECT`-Fallback: Für den beschriebenen normalen Nutzerablauf kein Änderungsbedarf, da WLAN vorher bewusst eingeschaltet wird. Der Befund bleibt dokumentiert, ist aber kein aktueller Fehlerauftrag. Decoder-/FTX-Code bleibt eingefroren.
+- [x] EiBi-WLAN bleibt nach Download/Timeout eingeschaltet: ausdrücklich akzeptiertes Verhalten; der Nutzer schaltet WLAN selbst aus. Kein Demand-/Lease-Umbau erforderlich.
+- [x] WLAN-Einstellungsseiten dürfen im Rahmen der bewussten Nutzeraktion WLAN aktivieren; kein Änderungsauftrag allein wegen des OFF-Fallbacks.
+- [ ] Weather bei `SYNC_ONLY`: nur weiter prüfen, falls es für die zentrale Workerstart-Koordination oder einen reproduzierbaren Fehler relevant wird.
+- [ ] Legacy-Aufrufstelle Seite 18: bleibt Teil der späteren Menü-Routing-Bereinigung, nicht Teil der WLAN-Stabilitätskorrektur.
+
+### Konkrete Stabilitätsanforderungen
+
+- [ ] Alle netzwerkabhängigen Worker und asynchronen Dienste inventarisieren, einschließlich Startauslöser, Queue/Demand, Task-Erzeugung, Priorität und Stop-/Completion-Verhalten.
+- [ ] Für jeden Worker nachweisen, dass WLAN-Connect-/Reconnect-Callbacks keinen eigenständigen Start auslösen.
+- [ ] Startberechtigung ausschließlich aus explizitem Feature-Demand ableiten; WLAN-Verfügbarkeit nur als notwendige Bedingung behandeln.
+- [ ] Zentrale Koordination muss konkurrierende speicher-/CPU-intensive Workerstarts serialisieren bzw. staffeln; nicht mehrere Starts im selben WLAN-Connect-Ereignis auslösen.
+- [ ] Reconnect darf nur aktuell angeforderte Dienste wieder aufnehmen, nicht alle jemals registrierten oder zuvor verwendeten Worker.
+- [ ] Worker-Lifecycle (Stop-Anforderung, Completion-Publikation, Task-Retirement und Handle-Freigabe) race-frei prüfen.
+- [ ] Logs so auswerten, dass Ursache und Reihenfolge jedes Workerstarts eindeutig erkennbar sind.
+
+### Nächster Fokus
+
+Nicht WLAN-Verweildauer oder AP-/Webserver-Fallback „aufräumen“, sondern den vollständigen Startpfad nach manuellem WLAN-Einschalten untersuchen: Connect-Event → Demand-Auswertung → Coordinator → einzelner Workerstart → Abschluss/Retirement → nächster zulässiger Worker. Insbesondere prüfen, ob außerhalb von Weather/StationLogo weitere Worker auf WLAN-Verfügbarkeit reagieren und dadurch Watchdog-/Reset-Spitzen verursachen.
+
+**Scope:** Stabilitäts- und Lifecycle-Prüfung. Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Builds, Actions, Flash-Vorgänge oder Hardwaretests durch den Assistenten.
