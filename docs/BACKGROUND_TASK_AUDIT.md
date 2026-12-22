@@ -779,3 +779,59 @@ Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert
 **Paket START-02:** Netzwerk- und Funkaktivierung nach dem Setup untersuchen – nicht verändern. Zuerst ATS `netInit`/BLE und Galaxy `WifiClient::begin()`/`ensureStarted()`/erste Loop-Ticks direkt nebeneinander lesen. Ziel ist zu klären, welche Tasks/Callbacks durch Netzwerkstart entstehen und welche Dienste nur auf expliziten Bedarf reagieren.
 
 **Abgrenzung:** Dies ist ein statischer Quellvergleich. Keine Firmwaredatei wurde geändert; kein Build, keine GitHub Action, kein Flash und kein Hardwaretest wurden gestartet.
+
+
+## 29. Netzwerkstart nach Setup – ATS `netInit` gegenüber Galaxy WifiClient (22.12.2026)
+
+**Prüfumfang:** ATS Netzwerkstart/Verbindungsauftrag und Galaxy WLAN-Client/Worker-Koordinator. Beide Repositories wurden ausschließlich gelesen.
+
+### Verifizierte Quellstände
+
+| Repository / Datei | Branch | Blob-SHA |
+|---|---|---|
+| ATS `ats-mini/Network.cpp` | `development` | `90a305d8dba225ab33745bb99184b76273b97fb0` |
+| ATS `ats-mini/ats-mini.ino` | `development` | `7e6080223c60184c54b2e540e22a1ad5b9d3bd80` |
+| Galaxy `firmware/galaxy-os/src/network/WifiClient.cpp` | `dev/first-build-preparation` | `66ece9d6011b946c429b2f851a37da38077c9795` |
+| Galaxy `firmware/galaxy-os/src/network/NetworkWorkerCoordinator.cpp` | `dev/first-build-preparation` | `6948f9b4bd0183020138b632ba5b3477436084c2` |
+| Galaxy `firmware/galaxy-os/galaxy-os.ino` | `dev/first-build-preparation` | `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7` |
+
+### ATS Mini Dev – Netzwerkstart
+
+- [x] `netRequestConnect()` setzt einen Zeitstempel und ein Request-Flag; der eigentliche Start wird verzögert.
+- [x] `netTickTime()` wird aus dem Hauptloop aufgerufen und startet nach `CONNECT_TIME = 3000` ms `netInit(wifiModeIdx)`.
+- [x] `netInit()` beendet zuerst den bisherigen Netzwerkzustand über `netStop()`, registriert den WLAN-Power-Callback und setzt danach den Modus.
+- [x] `wifiConnect()` liest gespeicherte Zugangsdaten und verwendet `WiFiMulti`; die Schleife ist auf insgesamt 30.000 ms begrenzt.
+- [x] Bei erfolgreicher Verbindung versucht `netInit()` bis zu zehnmal die NTP-Synchronisierung, mit jeweils 500 ms Verzögerung zwischen erfolglosen Versuchen.
+- [x] Im Anschluss startet ATS Webserver und mDNS; im NET_SYNC-Modus wird WLAN nach dem Synchronisierungsversuch wieder abgeschaltet.
+- [x] Der im geprüften Sketch sichtbare Aufruf von `netRequestConnect()` liegt im Web-Konfigurationspfad, wenn Zugangsdaten gespeichert wurden und eine Infrastrukturverbindung angefordert ist.
+- [ ] Weitere Aufrufstellen, insbesondere Menü-/Moduswechsel und BLE-Interaktion, abschließend repo-weit prüfen.
+
+**Wichtige Einordnung:** ATS verwendet hier einen verzögerten, aber im anschließenden `netInit()`-Pfad teilweise synchronen Verbindungs-/NTP-Ablauf. Der Quelltext enthält damit selbst längere Warteabschnitte. Dass das Gerät in der Nutzerpraxis stabil läuft, beweist nicht, dass diese Wartezeiten allgemein watchdog-sicher oder auf Galaxy übertragbar wären.
+
+### Galaxy OS – Netzwerkstart
+
+- [x] `WifiClient::begin()` liest nur Konfiguration, deaktiviert Auto-Reconnect zunächst und setzt `started_ = false`; WLAN-Hardware/AP/Webserver werden dabei nicht aktiviert.
+- [x] `ensureStarted()` ist der explizite Aktivierungspunkt. Es wendet den Modus an, setzt den gestarteten Zustand und startet den Webserver – ohne auf die Routerverbindung synchron zu warten.
+- [x] `connectNextNetwork()` startet einen asynchronen Scan; Kandidaten werden im späteren `update()`-Ablauf einzeln versucht.
+- [x] Verbindungsversuche, Timeout und Reconnect werden über Zeitstempel und Loop-Polling verwaltet.
+- [x] `WifiClient::update()` pollt Status, Scan-/Verbindungszustand, mDNS und TCP Remote; SYNC_ONLY endet nach erfolgreicher Zeitsynchronisierung oder Timeout über den Suspend-Pfad.
+- [x] `NetworkWorkerCoordinator::update()` pollt Worker-Lifecycle zuerst, respektiert Startfreigaben und erlaubt höchstens einen speicherintensiven App-Netzwerkworker zur selben Zeit.
+- [x] Weather-Demand wird im Hauptsketch nach der Eingabe-/Menüverarbeitung aus `menuOpen && menuPage == 18` abgeleitet und an den Coordinator übergeben.
+- [x] StationLogo ist nachrangig; ein fehlender lokaler Treffer aktiviert WLAN nicht selbstständig. Remote-Lookup ist nur bei bereits verfügbarer Datenverbindung erlaubt.
+
+### Vergleich und Bewertung
+
+- [x] Beide Systeme trennen Konfigurations-/Verbindungsanforderung von der laufenden Hauptschleife.
+- [x] ATS führt den Verbindungsaufbau und NTP-Versuch im `netInit()`-Aufruf synchron aus; Galaxy pollt Scan und Verbindungsversuche inkrementell.
+- [x] Galaxy besitzt eine explizite zentrale Worker-Koordination für Weather und StationLogo; ATS-Netzwerkcode verwendet im geprüften Pfad keine entsprechende projektweite Worker-Warteschlange.
+- [x] Galaxy hält WLAN-Verbindung und optionalen Weather-/Logo-Demand getrennt. Eine Verbindung ist kein eigenständiger Weather-Auftrag.
+- [ ] ATS vollständige WiFi-/NTP-/Webserver-Start- und Stop-Übergänge sowie die zugehörigen Callbacks weiter prüfen.
+- [ ] Galaxy alle `ensureStarted()`-Aufrufer nach Grund und UI-/Feature-Demand klassifizieren; insbesondere Wetter, EiBi, FT8/NTP und WLAN-Einstellungsseiten getrennt betrachten.
+- [ ] Prüfen, ob ein Aufrufer WLAN startet, ohne dass anschließend ein aktiver Dienstbedarf besteht, und ob der WLAN-Grundbetrieb danach bewusst resident bleiben soll.
+- [ ] Framework-/Bibliothekstasks und Callback-Kontexte beider Systeme bleiben ein eigener Inventurpunkt.
+
+### Nächster Schritt
+
+**Paket START-03:** Alle Galaxy-`ensureStarted()`-Aufrufstellen klassifizieren und den ATS-Netzwerkstart-/Stop-Aufrufpfaden gegenüberstellen. Danach globale Konstruktoren, Setup-Fehlerpfade und die erste vollständige Loop-Reihenfolge erfassen.
+
+**Abgrenzung:** Statische Quellprüfung und Dokumentation בלבד. Keine Firmwarequelle geändert; kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
