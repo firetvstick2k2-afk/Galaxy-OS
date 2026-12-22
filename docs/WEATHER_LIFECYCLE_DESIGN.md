@@ -143,3 +143,23 @@ Deshalb muss der Hauptsketch eine Pending-Decoder-Anforderung halten:
 - [ ] Alle neuen Zustände, Fehlerpfade und Entscheidungen sind in den Audit-Dokumenten abgehakt bzw. offen dokumentiert.
 
 **Freigabe:** Erst nach abgeschlossenem statischem Review und erfolgreicher Nutzer-Build-Verifikation. Bis dahin kein Gerätetest.
+
+
+## 10. StationLogo als weiterer Netzwerk-Worker
+
+Zusätzlicher Quellbefund aus `firmware/galaxy-os/src/logo/StationLogoClient.cpp` (Blob-SHA `f5e2b7839c1f8d305629d450a65e4edf27a900d1`):
+
+- `StationLogoClient::update(state, wifiConnected)` verwirft den Parameter `wifiConnected` aktuell ausdrücklich und prüft ihn nicht.
+- Bei aktivem Layout und passendem PI kann die Methode einen One-shot-Task `stationLogo` mit Stackparameter 8192 und Priorität 1 erzeugen.
+- Der Lookup führt mehrere HTTP-Requests mit 5.000-ms-Connect- und 7.000-ms-Timeouts aus.
+- Der Hauptloop ruft `wifi.update()` vor Eingabeverarbeitung und `stationLogoClient.update()` später im Loop auf. Beim Verlassen der Wetterseite kann daher ein Logo-Lookup starten, bevor der nächste WLAN-Update-Tick den Weather-Stop anfordert.
+- Der Weather-Worker und der StationLogo-Worker können dadurch zeitlich überlappen. Das ist ein relevanter Ressourcen-/Netzwerk-Lifecycle-Punkt, auch wenn sie nicht im selben UI-Zustand gestartet werden.
+
+Erforderliche Behandlung:
+- [ ] StationLogo darf keinen Netzwerk-Task starten, wenn `wifiConnected == false`.
+- [ ] StationLogo-Start muss während Weather `Running`, `StopRequested`, `CompletionPending` oder `Retiring` zurückgestellt werden.
+- [ ] Die Freigabe für einen neuen speicherintensiven Netzwerk-Worker erfolgt zentral oder über einen eindeutigen Coordinator-Status.
+- [ ] Ein zurückgestellter Logo-Lookup muss ohne Retry-Sturm zu einem späteren Loop-Tick erneut geprüft werden; der 60-s-Fehler-/Attempt-Backoff bleibt erhalten.
+- [ ] Keine Änderungen an der Logo-Decodierung, dem Logo-RAM-Cache oder Display-Renderer im Weather-Lifecycle-Patch.
+
+**Status:** zusätzlicher statischer Befund; noch keine Quellcodeänderung.
