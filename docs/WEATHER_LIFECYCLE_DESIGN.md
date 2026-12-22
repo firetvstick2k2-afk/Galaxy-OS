@@ -378,3 +378,51 @@ Zusätzlicher Befund im aktuellen Hauptloop:
 - [ ] Bei Timeout und bei Erfolg muss die gewünschte Folge (aus bleiben oder definierter Retry) getrennt und dokumentiert werden.
 
 **Wichtig:** Das ist ein statisch aus dem Loop-/Suspend-Pfad abgeleiteter Kontrollflussbefund; kein Runtime-Test wurde durchgeführt.
+
+
+## 18. Cross-Task-Lockvertrag und Konfigurationsgeneration
+
+### WeatherService
+
+Ein einzelner kurzer `controlMux_` schützt ausschließlich kleine POD-/Flag-/Arrayzustände:
+
+- WorkerState.
+- Stop-Request.
+- Refresh-Pending.
+- Konfigurationsgeneration.
+- PLZ-Puffer (12 Bytes).
+- ggf. Netzwerkverfügbarkeits-Snapshot, falls nach dem Koordinatorvertrag noch erforderlich.
+
+Regeln:
+- [ ] `volatile`-Flags entfernen; jeder taskübergreifende Lese-/Schreibzugriff läuft über atomare Operation oder denselben Lock.
+- [ ] Kein `String`-Bauen, NVS-/Preferences-Zugriff, HTTP, JSON, Logging, Heap-Allokation oder Semaphore-Aufruf innerhalb des Critical Sections.
+- [ ] `setPostalCode()`: validieren und NVS schreiben außerhalb des Locks; danach PLZ-Puffer kopieren, Generation erhöhen und Refresh vormerken innerhalb eines kurzen Locks.
+- [ ] `postalCode()`/ `hasConfiguredLocation()`: unter Lock in lokalen Stackpuffer kopieren; erst danach String-/Validierungsarbeit.
+- [ ] Worker nimmt zu Beginn jeder Fetch-Phase einen konsistenten lokalen PLZ-Snapshot plus Generation. Während des gesamten Requests wird der globale PLZ-Puffer nicht gelesen.
+- [ ] Nach Fetch prüft der Worker die Generation erneut. Bei Änderung wird das Ergebnis verworfen und ein Refresh bleibt pending; veraltete Ortsdaten dürfen nicht publiziert werden.
+- [ ] `refreshPending` wird unter demselben Lock gelesen/gelöscht/gesetzt, damit ein zeitgleiches Web-Update nicht verloren geht.
+- [ ] `stopRequested` wird über eine kurze Helper-Abfrage unter demselben Lock gelesen; Netzwerk- und JSON-Arbeit bleibt außerhalb des Locks.
+- [ ] `snapshotMux_` bleibt getrennt. Nie `controlMux_` und `snapshotMux_` gleichzeitig halten.
+
+### StationLogoClient
+
+- [ ] `logoMutex_` schützt Layout-/Generation-/Stop-/State-/Logo-Pointer-Zustand; TaskHandle wird ausschließlich durch den Loop-Koordinator verwaltet.
+- [ ] Kein `volatile busy_` als Synchronisationsersatz.
+- [ ] Kein Mutex-Lock über HTTP-/LittleFS-Gesamtoperationen; nur kurze Pointer-/State-Updates.
+- [ ] Generation und Stop-Flag werden zwischen HTTP-Phasen geprüft; ein bereits laufendes GET wird nicht von außen abgebrochen.
+- [ ] `busy_` bleibt bis nach erfolgreichem externem Delete gesetzt.
+
+### Lock-Reihenfolge
+
+1. `controlMux_` bzw. `logoMutex_` nur für kurze Zustands-/Snapshotkopien halten.
+2. Locks freigeben, bevor Service-/Snapshot-Locks, NVS, HTTP, LittleFS, Heap oder Logging betreten werden.
+3. Nie einen Service-Lock halten, während auf Worker-Completion oder Taskzustand gewartet wird.
+4. Nur der Hauptloop-Koordinator darf TaskHandle löschen und Worker-Gate freigeben.
+
+## 19. SYNC_ONLY – einmaliger Auftrag pro expliziter Anforderung
+
+- [ ] `syncOnlyStartPending_` wird beim Boot genau dann gesetzt, wenn der gespeicherte Modus SYNC_ONLY ist.
+- [ ] Eine explizite Nutzerauswahl von SYNC_ONLY setzt den Pending-Start erneut.
+- [ ] Nach erfolgreicher Synchronisierung oder definiertem Timeout wird der Auftrag als abgeschlossen markiert, bevor WLAN abgeschaltet wird.
+- [ ] Der Hauptloop darf nicht allein aus `mode()==SYNC_ONLY && isOff()` immer wieder starten; er muss zusätzlich `syncOnlyStartPending_` prüfen.
+- [ ] Decoder-Suspend/Restore darf einen bereits abgeschlossenen SYNC_ONLY-Auftrag nicht unbeabsichtigt erneut auslösen.
