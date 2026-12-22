@@ -941,3 +941,15 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Gerätetest; nicht durch den Assistenten starten.
 
 **Verifikationsgrenze:** Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+### Abschlussprüfung (23.12.2026)
+
+- [x] Geänderte Dateien remote erneut gelesen und Blob-SHAs kontrolliert.
+- [x] AUTO-LAUTSTÄRKE ist weder im Hauptmenü-Array noch in der Menüdefinition vorhanden.
+- [x] SOFT-MUTE bleibt im Hauptmenü und im gemeinsamen AGC/SOFT-MUTE-Untermenü erreichbar; Auswahlindex wurde angepasst.
+- [x] AVC-Menüoptionen sind nicht mehr sichtbar.
+- [x] AVC-Auswahlhandler ist zeilenweise mit `//` auskommentiert; die Startup-Wiederherstellung ist ebenfalls auskommentiert. Die Radio-API und gespeicherten Werte bleiben erhalten.
+- [x] AGC und Soft-Mute bleiben aktiv.
+- [ ] Build und Hardwaretest durch den Nutzer; nicht durch den Assistenten gestartet.
+
+**Remote Blob-SHA nach Abschluss:** `DisplayDriver.cpp` `d4ae75e7b5f659699b5103bdf388df486bcf7be8`; `MenuModelDefinitions.h` `5f2915698e9b6bacbf72ccf40cd669dc20458d5a`; `galaxy-os.ino` `223643e3e75e71b1473440c45d8cba7caf143458`.
