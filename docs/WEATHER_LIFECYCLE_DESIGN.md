@@ -575,3 +575,18 @@ Die vorherige Formulierung „Pending-CW-/FTX-Start“ ist zu breit und wird dur
 - [ ] FT4 bleibt außerhalb dieses eng begrenzten Arbeitspakets, bis sein Status und gewünschter Umfang separat geklärt sind.
 
 **Verbindliche Grenze:** Keine CW-/RTTY-Portierung in diesem Schritt. Bestehende FT8-Original- und Experimental-Implementierungen dürfen durch die Lifecycle-Änderung nicht regressieren.
+
+
+### Korrektur der FT8-WLAN-Annahme (22.12.2026)
+
+Die vorherige Pending-Decoder-Planung enthielt eine falsche pauschale Annahme: FT8 darf nicht auf WLAN-Off warten. Beide vorhandenen FT8-Varianten funktionieren und benötigen die WLAN-Verbindung für die Zeitsynchronisation (NTP).
+
+Verbindliche Architekturkorrektur:
+- [x] FT8 Original und FT8 Experimental bleiben unverändert und werden nicht wegen des Decoderstarts vom WLAN getrennt.
+- [x] WLAN bleibt für NTP-Zeitsynchronisation verfügbar; ein bereits synchronisierter Zeitstatus ist zusätzlich sauber zu erhalten.
+- [ ] FT8-Start darf nicht von `wifi.isOff()` abhängen.
+- [ ] Pending-Start muss die aktuelle WLAN-/NTP-Verfügbarkeit berücksichtigen und darf die Netzwerkverbindung nicht selbst abschalten.
+- [ ] WLAN-Suspend/Off bleibt ausschließlich für Decoder-/Betriebsfälle vorgesehen, die es tatsächlich benötigen; CW/RTTY sind derzeit nicht Teil dieser FT8-Arbeit.
+- [ ] Vor Änderungen an FT8-Aufrufstellen tatsächliche Zeit-Sync-Aufrufe und beide Engine-Pfade im Code prüfen.
+
+**Korrektur:** Die vorherige Formulierung „Decoder erst nach bestätigtem WLAN-Off starten“ gilt ausdrücklich nicht für FT8 und wird für die FT8-Integration verworfen.
