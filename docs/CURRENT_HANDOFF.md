@@ -859,3 +859,17 @@ Nutzerentscheidung: Optische Menükorrekturen und sonstige UI-Politur werden bis
 
 **Freigaberegel:** Ein erfolgreicher Compile allein ist keine Stabilitätsfreigabe. Vor dem nächsten Gerätetest müssen die ungefragten News-/Weather-Starts ausgeschlossen, Worker-Ende/Neustart race-sicher, Stop-Pfade watchdog-tauglich und die relevanten Speicher-/Stack-Risiken statisch bewertet sein. Laufzeitstabilität kann anschließend nur der Gerätetest bestätigen; sie wird vorher nicht garantiert.
 
+
+### Korrektur nach vertieftem ATS-Quellcodevergleich (22.12.2026)
+
+Die erste Einordnung „ATS Mini Dev ist loop-zentriert“ war zu grob und wird hier präzisiert: Der Hauptsketch steuert die Ansichten und Service-Updates über den Loop, ATS Mini Dev verwendet aber sehr wohl eigene FreeRTOS-Worker.
+
+- [x] ATS `WeatherService.cpp` geprüft: eigener `WeatherWorker`, Stackparameter 12288, Priorität 1, Core 0.
+- [x] ATS Wetter-HTTP-Timeouts: 3 Sekunden für WiFiClientSecure und HTTPClient.
+- [x] ATS `BandOpeningService.cpp` geprüft: eigener `BandOpenWorker`, Stackparameter 12288, Priorität 1, Core 0.
+- [x] ATS AudioCaptureService und FTX-Decoder-Service geprüft: eigene Tasks für zeitkritische Audio-/Decoderpfade.
+- [x] ATS Navtex- und Wefax-Dienste enthalten ebenfalls eigene Capture-Tasks.
+- [ ] Noch zu prüfen: exakte UI-Start-/Stop-Aufrufstellen der ATS-Wetter- und Band-Opening-Worker sowie weitere Bibliotheks-/Framework-Tasks.
+
+**Wichtige Vergleichskorrektur:** Die bloße Existenz eines Workers ist offenbar nicht der entscheidende Stabilitätsunterschied. Galaxy Weather verwendet ebenfalls Stackparameter 12288, Priorität 1 und Core 0, hat aber HTTP-/Client-Timeouts von 8 Sekunden statt 3 Sekunden im ATS-Wetterpfad. Beide Implementierungen warten beim Stop synchron auf eine Completion-Semaphore. Der Vergleich muss daher insbesondere Startzeitpunkt, Stop-Aufrufkontext, HTTP-Abbruchlatenz, Zahl der Requests pro Aktualisierung, Speicherpeaks und tatsächliche Laufzeitlast gegenüberstellen.
+
