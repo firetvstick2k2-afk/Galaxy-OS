@@ -652,3 +652,29 @@ Die Decoder-/Audio-/DSP-/FFT-Implementierungen bleiben außerhalb des Refactors.
 - [ ] Kein Firmware-Patch, bis der Lifecycle-Koordinator auch diese Cross-Task-Zugriffe abdeckt.
 
 Statische Risikoidentifikation; kein Runtime-Race nachgewiesen.
+
+
+## 26. Galaxy-OS – verifizierter FreeRTOS-Worker-Retire-Pfad (2026-12-22)
+
+Dieser Abschnitt ist der aktuelle Plattformabgleich für das aktive Repository `firetvstick2k2-afk/Galaxy-OS`, Branch `dev/first-build-preparation`. Frühere Mini_OS-Abschnitte bleiben historische Auditnotizen; die nachfolgende Entscheidung gilt für den aktuellen Weather-Refactor.
+
+### Quellbelege
+
+- [x] Firmware-Manifest `firmware/galaxy-os/sketch.yaml` pinnt Arduino-ESP32 3.3.12.
+- [x] Arduino-ESP32 3.3.12 verwendet das ESP-IDF-5.5-Paket aus der offiziellen Paketmanifest-Referenz.
+- [x] ESP-IDF 5.5 `FreeRTOSConfig.h` definiert `INCLUDE_vTaskDelete=1`, `INCLUDE_vTaskSuspend=1`, `INCLUDE_eTaskGetState=1`.
+- [x] ESP-IDF 5.5 `tasks.c`: Self-Delete und Delete eines auf einem Core noch laufenden Tasks werden in die Termination-Liste gelegt; die Idle-Task gibt den Task-Speicher später frei.
+- [x] ESP-IDF 5.5 `tasks.c`: Ein nicht laufender Zieltask wird im externen `vTaskDelete()`-Aufruf direkt durch `prvDeleteTCB()` freigegeben.
+- [x] Ein bloßer Loop-Tick nach einem Self-Delete-Signal ist kein garantierter Speicherfreigabenachweis.
+
+### Neue Abschlussentscheidung für Weather
+
+- [x] Kein `vTaskDelete(nullptr)` im normalen Weather-Worker-Abschluss.
+- [x] Worker beendet zuerst alle Netzwerk-/JSON-/Snapshotzugriffe, setzt dann den geschützten Zustand `CompletionPending` und suspendiert sich mit `vTaskSuspend(nullptr)`.
+- [x] Der Koordinator prüft non-blockierend `eTaskGetState(taskHandle_)`.
+- [x] Nur wenn der Task `eSuspended` meldet, löscht der Koordinator ihn extern mit `vTaskDelete(taskHandle_)`.
+- [x] Weil der Task dann auf keinem Core läuft, wird TCB/Stack im externen Delete-Aufruf synchron freigegeben.
+- [x] Erst danach setzt der Koordinator den Handle zurück; ein optionaler Ein-Update-Retire-Gate dient nur der Ablaufklarheit, nicht der Speicherfreigabe.
+- [ ] Vor Implementierung alle fremden Resume-/Delete-Zugriffe auf den Weather-Handle ausschließen und die Zustands-Lock-Reihenfolge festlegen.
+
+**Keine Firmwarequelle geändert.** Kein Build, keine Actions, kein Flash und kein Gerätetest.
