@@ -1816,10 +1816,8 @@ void loop() {
         currentLogoIsLocal ? "stays off" : "may be enabled");
     }
   }
-  if (stationLogoLayoutActive && !menuOpen && currentSnapshot.modulation == RadioModulation::FM &&
-      display.fmLayout() == 0 && currentLogoKey[0] && !currentLogoIsLocal) {
-    wifi.ensureStarted();
-  }
+  // Online station logos may use Wi-Fi only when the user has already enabled it.
+  // A missing local logo must never activate the network by itself.
   if (stationLogoLayoutActive && !menuOpen &&
       currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
     stationLogoClient.update(currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
