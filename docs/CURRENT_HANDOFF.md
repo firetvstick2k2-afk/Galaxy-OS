@@ -931,3 +931,14 @@ Die Worker-Freigabe wird zentral aus dem tatsächlichen UI-Zustand abgeleitet un
 - [ ] Pro Loop höchstens einen neuen speicherintensiven Netzwerkworker starten.
 - [ ] Audio-/FTX-Echtzeitpfade bleiben unangetastet.
 
+
+
+### Ergänzung – Completion-Races und Reihenfolge im Hauptloop
+
+- [x] News kann workerRunning=false setzen, bevor waitForStop() ausgeführt wird; dadurch kann die Completion-Semaphore un-konsumiert bleiben.
+- [x] Weather hält taskHandle_ bis zum Completion-Take; die neue Poll-API muss Handle und Semaphore gemeinsam verwalten.
+- [x] wifi.update() läuft vor newsService.update()/weatherService.update(); Encoder-Eingaben und Menüwechsel werden erst danach verarbeitet.
+- [ ] Demand-Zustand deshalb nach den Eingabeereignissen zentral synchronisieren und vor dem Rendern/Loop-Ende an WifiClient übergeben.
+- [ ] WifiClient verwaltet Completion-Polling, Disconnect-Stop und Startfreigabe; pro Loop höchstens einen neuen Netzwerkworker starten.
+- [ ] Konfigurationsspeichern darf keinen Hintergrund-Demand erzeugen.
+- [ ] Erst nach Umsetzung und Review des Zustandsautomaten Quellcodekorrekturen abschließen.
