@@ -121,7 +121,9 @@ bool WeatherService::begin() {
     BootDiagnostics::write("[WEATHER] worker not started: no postal code configured");
     return false;
   }
+  portENTER_CRITICAL(&lifecycleMux_);
   completionPending_ = false;
+  portEXIT_CRITICAL(&lifecycleMux_);
   Snapshot initial;
   publish(initial);
   const BaseType_t created = xTaskCreatePinnedToCore(taskEntry, "WeatherWorker", 12288, this, 1, &taskHandle_, 0);
@@ -200,14 +202,19 @@ void WeatherService::requestStop() {
 }
 bool WeatherService::pollLifecycle() {
   if (!taskHandle_) return true;
-  if (!completionPending_ || eTaskGetState(taskHandle_) != eSuspended) return false;
+  portENTER_CRITICAL(&lifecycleMux_);
+  const bool completed = completionPending_;
+  portEXIT_CRITICAL(&lifecycleMux_);
+  if (!completed || eTaskGetState(taskHandle_) != eSuspended) return false;
 
   // The worker has suspended itself after its final service access. Deleting a
   // non-running task from the loop context releases its TCB and stack here.
   TaskHandle_t retired = taskHandle_;
   vTaskDelete(retired);
   taskHandle_ = nullptr;
+  portENTER_CRITICAL(&lifecycleMux_);
   completionPending_ = false;
+  portEXIT_CRITICAL(&lifecycleMux_);
   stopRequested_ = false;
 
   Snapshot current = snapshot();
@@ -247,7 +254,9 @@ void WeatherService::taskEntry(void* context) {
 
   // Publish completion before suspending. The loop owns task deletion and
   // therefore the only point at which the task stack is considered retired.
+  portENTER_CRITICAL(&self->lifecycleMux_);
   self->completionPending_ = true;
+  portEXIT_CRITICAL(&self->lifecycleMux_);
   vTaskSuspend(nullptr);
   // A suspended worker must never resume; its owner deletes it externally.
   for (;;) vTaskSuspend(nullptr);
