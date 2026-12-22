@@ -807,3 +807,104 @@ Quellabgleich:
 
 ### Einstieg für die nächste Sitzung
 Zuerst die beiden Presetdateien erneut mit den oben dokumentierten Blob-SHAs abrufen und den feldweisen Vergleich vervollständigen. Dabei die ATS-Referenz nicht verändern. Erst wenn die komplette Zuordnung samt Kategoriegrenzen nachvollziehbar ist, das gebündelte Firmware-Änderungspaket vorbereiten.
+
+
+## 24. Feldweiser Decoder-Preset-Audit und Navigation – 22.12.2026
+
+**Erneut frisch abgerufene Quellen (statische Prüfung):**
+
+| Repository / Datei | Branch | Blob-SHA |
+|---|---|---|
+| Galaxy `firmware/galaxy-os/src/radio/DecoderFrequencyList.h` | `dev/first-build-preparation` | `998250aeedb90f0b7ef219bbcd57b0318ce1ff6c` |
+| ATS `ats-mini/src/radio/DecoderFrequencyList.h` | `development` | `cecaa1ef00b16944f0abae0171d5a5a881c86f11` |
+| Galaxy `firmware/galaxy-os/galaxy-os.ino` | `dev/first-build-preparation` | `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7` |
+| Galaxy `firmware/galaxy-os/src/radio/BandManager.h` | `dev/first-build-preparation` | `ef827d8c8545727a45cf893c757dfee3f55bef55` |
+| Galaxy `firmware/galaxy-os/src/radio/BandManager.cpp` | `dev/first-build-preparation` | `52edc2d13dc94ce1829595a43fed1479721574f7` |
+| Galaxy `firmware/galaxy-os/src/radio/RadioCore.cpp` | `dev/first-build-preparation` | `bc8f5c9ccbd97979573ca034f7e8b189cf02ed76` |
+| ATS `ats-mini/Common.h` | `development` | `7c423524ead8839fcb361a19ad4a46a0f8056d33` |
+| ATS `ats-mini/Menu_german.cpp.src` | `development` | `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb` |
+
+### 24.1 Vollständige Array- und Kategorienstruktur
+
+- [x] ATS-Array enthält 98 Presets und 13 Kategorien.
+- [x] Galaxy-Array enthält 75 Presets.
+- [x] Die ATS-Kategorien beginnen bei den Indizes 0, 9, 19, 27, 32, 41, 46, 52, 60, 67, 77 und 79; NAVTEX beginnt bei 95.
+- [x] ATS Signal / Datenfunk umfasst 10 Presets (Index 67–76), CB umfasst 2 (77–78), WEFAX 16 (79–94), NAVTEX 3 (95–97).
+- [x] Galaxy besitzt derzeit sechs Signal-/Datenfunk-Einträge (Index 67–72) und zwei CB-Einträge (73–74). Es fehlen daher vier ATS-Signal-/Datenfunk-Presets: Russia PIP Day 5448 kHz, Russia PIP Night 3756 kHz, Russia Squeaky Day 5367 kHz und Russia Squeaky Night 3364 kHz.
+- [x] WEFAX (16) und NAVTEX (3) fehlen im Galaxy-Array vollständig.
+
+### 24.2 Korrigierter Befund: Galaxy-Kategoriengrenzen sind falsch
+
+Der aktuelle Galaxy-Sketch enthält:
+
+`kDecoderCategoryCount = 11`
+
+`kDecoderCategoryStart = {0, 9, 19, 27, 32, 41, 46, 52, 60, 67, 72}`
+
+`kDecoderCategorySize = {9, 10, 8, 5, 9, 5, 6, 8, 7, 5, 2}`
+
+Die Größen summieren sich auf 74, obwohl das Array 75 Einträge enthält. Die Grenzen passen außerdem nicht zur tatsächlichen Array-Reihenfolge:
+
+- Die Signal-/Datenfunkgruppe beginnt bei 67 und enthält sechs Einträge (67–72), nicht fünf.
+- Die konfigurierte CB-Gruppe beginnt fälschlich bei Index 72. Dadurch wird `HF DATA HUNT 21.070` als erstes CB-Preset behandelt.
+- Der konfigurierte CB-Bereich umfasst Index 72 und 73. Dadurch ist `CB KANAL 25` an Index 74 weiterhin unerreichbar.
+- [ ] Beim späteren Umbau müssen Kategorienamen, Startindizes und Größen gemeinsam aus einer einzigen konsistenten Definition abgeleitet werden. Keine isolierte Korrektur nur der letzten Arraygröße.
+
+### 24.3 Feldvergleich der bestehenden Einträge
+
+- [x] Frequenz und Modulation der bisherigen 75 Galaxy-Presets entsprechen für die vorhandenen Positionen der ATS-Referenz, soweit die ATS-Reihenfolge bis einschließlich CB-Kanal 25 reicht.
+- [x] Die neun CW-Presets haben in beiden Projekten dieselben Frequenzen und USB-Modulation. Abweichung: Galaxy setzt Bandbreitenwahl 0, ATS setzt 4. Die Bedeutung der beiden Werte muss anhand der jeweiligen Tuner-/Bandwidth-Tabellen verifiziert werden; nicht ungeprüft überschreiben.
+- [x] FT8 und FT4 stimmen bei Frequenz, Modulation und Bandbreitenwahl mit ATS überein. Die bestehenden FT8-Original- und Amberwave-Pfade bleiben geschützt.
+- [x] Die fünf RTTY-Presets sowie die fünf Pinneberg-RTTY-Frequenzen sind in Galaxy als reine Empfangs-/Tuning-Presets (`DecoderKind::None`) angelegt; ATS weist den entsprechenden Einträgen RTTY samt Baudraten zu. Diese ATS-Decoderkennung darf nicht blind kopiert werden, da Galaxy dadurch einen nicht vorhandenen Decoderstart suggerieren könnte.
+- [x] Das Pinneberg-Preset 147 kHz AM ist in ATS ausdrücklich ein reines Receiver-Preset, weil es unterhalb des unterstützten RTTY-Tuningbereichs liegt.
+- [x] Die drei DWD-FAX-Frequenzen sind in beiden Projekten reine Receiver-Presets. Bei 3855 kHz unterscheidet sich die Beschriftung: Galaxy `DWD RTTY 3.855`, ATS `GERMANY DWD FAX 3.855`. Vor einer Labelkorrektur den tatsächlichen Zweck nicht durch den Galaxy-Text verfälschen.
+- [x] Einige Länder-/Stationspräfixe unterscheiden sich nur in der Beschriftung (u. a. V32 und UVB-76); Frequenz und Modulation bleiben gleich.
+- [ ] Die vier zusätzlichen Signal-/Datenfunk-Presets, WEFAX und NAVTEX müssen in Galaxy ergänzt werden; dabei Decoderkennung bewusst auf einen sicheren, vorhandenen Pfad begrenzen.
+- [ ] Die vier vom Nutzer gewünschten HFGCS-Frequenzen (4724 / 8992 / 11175 / 15016 kHz USB) sind zusätzliche Nutzerwünsche und keine ATS-Array-Einträge. Frequenzen und Tag-/Nachtzuordnung vor Aufnahme extern verifizieren.
+
+### 24.4 WEFAX-/NAVTEX-Daten sind mehr als Frequenzwerte
+
+ATS-Presets führen zusätzliche Felder:
+- `recommendedBaud` (bei WEFAX 45.45 Baud),
+- `recommendedBfoHz` (WEFAX je nach Station z. B. -400, -150, +100 oder +350 Hz).
+
+Galaxy-`DecoderFrequencyPreset` besitzt diese Felder derzeit nicht. Die aktuelle Funktion `tuneDecoderPreset()` setzt Band, Modulation, Bandbreite und Frequenz, aber keinen BFO-Korrekturwert. Eine unveränderte Übernahme der ATS-WEFAX-Frequenzwerte würde daher nicht dieselbe Abstimmung ergeben.
+
+- [x] NAVTEX-Frequenzen im ATS-Array sind als Receiver-Dialwerte 517, 489 und 4209 kHz hinterlegt (Beschriftungen 518, 490 und 4208.5 kHz). Diese Differenz zwischen Anzeige-/Stationsfrequenz und gerundetem Empfänger-Dialwert muss erhalten und verständlich dokumentiert werden.
+- [ ] Für die reine Preset-/Tuning-Unterstützung ist zu entscheiden, wie BFO-Korrekturen gespeichert und angewendet werden, ohne einen WEFAX-Decoder als implementiert auszugeben.
+- [ ] Baudrate und BFO sind getrennt von der Decoderimplementierung zu behandeln. Die ATS-Werte dürfen nicht ungeprüft als aktive Galaxy-Decoderparameter verwendet werden.
+
+### 24.5 Kritische Abweichung: Galaxy-Preview stellt den vorherigen Funkzustand nicht wieder her
+
+ATS:
+- [x] Sichert vor der ersten Vorschau den aktuellen VFO-Zustand und den BFO.
+- [x] Stimmt nach 2 Sekunden das ausgewählte Preset ab.
+- [x] Stellt beim Zurückgehen aus der Presetliste den ursprünglichen Funkzustand wieder her; das gilt auch beim Verlassen der Kategorienansicht.
+
+Galaxy:
+- [x] Verwendet ebenfalls eine Vorschauverzögerung von 2000 ms.
+- [x] `tuneDecoderPreset()` wechselt auf das ALL-Band, setzt Modulation, Bandbreite und Frequenz.
+- [x] Der geprüfte allgemeine Decoder-Presetpfad sichert vor dieser Vorschau keinen vollständigen Radio-Snapshot.
+- [x] Der Long-Press-Rückweg aus einer Preset-Unterseite springt zur Kategorienseite, ohne den vorherigen Band-/Frequenz-/Modulations-/BFO-/Bandbreiten-/Step-Zustand wiederherzustellen.
+- [x] Der vorhandene `FtxPresetRadioSnapshot` gehört zum separaten FTX-Preset-/FT8-UI-Pfad und ersetzt keine Zustandswiederherstellung für die allgemeine ATS-Decoder-Frequenzliste.
+- [ ] Vor Übernahme weiterer Kategorien muss die allgemeine Vorschau mit Snapshot/Restore abgesichert werden. Die Wiederherstellung muss mindestens Bandindex, Frequenz, Modulation, BFO, Bandbreite und Step umfassen und auch bei Abbruch/Long-Press greifen.
+
+### 24.6 Sichere Decodergrenze
+
+- [x] Galaxy-`startDecoderPreset()` besitzt konkrete Startpfade für CW, FT8 und FT4.
+- [x] Andere Presets ohne unterstützten Decoderpfad werden als reine Frequenzauswahl behandelt und schließen das Menü; dadurch wird ein fehlender RTTY-/WEFAX-/NAVTEX-Decoder nicht automatisch gestartet.
+- [ ] Beim Hinzufügen der neuen ATS-Daten darf `DecoderKind::RTTY`, `WEFAX` oder `NAVTEX` nicht blind in Galaxy aktiviert werden. Neue WEFAX-/NAVTEX-Einträge müssen zunächst sichere reine Receiver-Presets bleiben.
+- [x] FT8 Original und FT8 Waterfall (Amberwave) werden durch diesen Audit nicht verändert.
+
+### Ergebnis und nächster Arbeitsschritt
+
+Der reine Array-Abgleich ist abgeschlossen. Die wesentlichen offenen Punkte sind jetzt konkret:
+
+1. [ ] Galaxy-Kategorien auf 13 ATS-kompatible Gruppen erweitern und alle Start-/Größengrenzen konsistent korrigieren.
+2. [ ] Die vier fehlenden Signal-/Datenfunk-Presets ergänzen.
+3. [ ] WEFAX (16) und NAVTEX (3) als sichere Receiver-Presets ergänzen; BFO-Korrekturwerte für WEFAX separat modellieren und anwenden.
+4. [ ] Die vier HFGCS-Presets nach unabhängiger Frequenzprüfung ergänzen.
+5. [ ] Allgemeine Decoder-Presetvorschau mit vollständigem Snapshot/Restore reparieren.
+6. [ ] Erst danach das gebündelte Firmwarepaket festlegen. Bestehende FT8-Pfade nicht umbauen; keine Nicht-FT8-Decoderimplementierung in diesem Paket vortäuschen.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung und feldweiser Vergleich der abgerufenen Arrays/Handler. In diesem Schritt wurden keine Firmwaredateien geändert, kein Build und keine GitHub Action gestartet und kein Gerät getestet.
