@@ -15,6 +15,15 @@ void NetworkWorkerCoordinator::setWeatherDemand(bool active) {
 
 void NetworkWorkerCoordinator::requestStationLogo(const RadioSnapshot& snapshot, bool remoteAllowed) {
   if (!snapshot.piCode || !snapshot.frequencyKHz) return;
+  char key[40];
+  snprintf(key, sizeof(key), "%04X_%lu",
+    static_cast<unsigned>(snapshot.piCode),
+    static_cast<unsigned long>(snapshot.frequencyKHz));
+  const uint32_t now = millis();
+  if (strcmp(lastLogoRequestKey_, key) == 0 &&
+      lastLogoRequestMs_ && now - lastLogoRequestMs_ < 60000) return;
+  strlcpy(lastLogoRequestKey_, key, sizeof(lastLogoRequestKey_));
+  lastLogoRequestMs_ = now ? now : 1;
   pendingLogoSnapshot_ = snapshot;
   pendingLogoRemoteAllowed_ = remoteAllowed;
   pendingLogo_ = true;
