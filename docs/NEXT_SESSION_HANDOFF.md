@@ -910,3 +910,34 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - Vorheriger Blob-SHA: `e5f0a2f3658d212db2e4a71e953f02493970084c`
 
 **Verifikationsgrenze:** Nur die Menülabel-Änderung wurde vorgenommen. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+## 25. AUTO-LAUTSTÄRKE / AVC vorläufig deaktiviert (23.12.2026)
+
+### Nutzerentscheidung
+
+- [x] AUTO-LAUTSTÄRKE wird vollständig aus dem Hauptmenü entfernt.
+- [x] AVC-Bedienoptionen werden aus dem AGC/SOFT-MUTE-Untermenü ausgeblendet.
+- [x] Die AVC-Auswahl- und Aktivierungslogik bleibt als auskommentierter Code erhalten, damit sie später bei Bedarf reaktiviert werden kann.
+- [x] Soft-Mute bleibt vollständig verfügbar.
+- [x] AGC/DÄMPFUNG bleibt vollständig verfügbar.
+
+### Umsetzung
+
+- [x] Hauptmenüeintrag AUTO-LAUTSTÄRKE entfernt.
+- [x] Hauptmenü-Auswahlindex für SOFT-MUTE angepasst, damit weiterhin direkt die Soft-Mute-Auswahl geöffnet wird.
+- [x] AVC-Optionen aus der sichtbaren Liste entfernt; Untermenütitel lautet jetzt `AGC / SOFT-MUTE`.
+- [x] AVC-Startup-Anwendung auskommentiert; die Radio-API und NVS-Speicherfunktionen bleiben unangetastet.
+- [x] Keine Änderung an Soft-Mute, AGC oder Empfangs-DSP.
+
+### Geänderte Dateien
+
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp` – vorheriger Blob-SHA: `115c85a8423b38261f6c2a05dd534373782b63a5`
+- `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` – vorheriger Blob-SHA: `ba2662a8bea1d3ffd49aed3dee3608f9b47ae475`
+- `firmware/galaxy-os/galaxy-os.ino` – vorheriger Blob-SHA: `596fd0789562d02f3de782bf6f09e4d210741cf0`
+
+### Offen
+
+- [ ] Statische Prüfung der Menüindizes und Remote-Rückleseprüfung.
+- [ ] Nutzer-Build und Gerätetest; nicht durch den Assistenten starten.
+
+**Verifikationsgrenze:** Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
