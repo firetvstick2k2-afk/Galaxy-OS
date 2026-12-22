@@ -568,3 +568,27 @@ Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47` – fix(ftx-ui): enlarge
 4. Danach den automatisch ausgelösten Compile-Run prüfen; anschließend Hardwaretest durch den Nutzer.
 
 **Wichtig für den neuen Chat:** Nicht wieder beim Memorymanagement oder bei den allgemeinen Settings anfangen. Der Nutzer hat ausdrücklich festgelegt: zuerst die FT8-Decoder fertigstellen. Einstellungen und Encoder-Verhalten bleiben bis dahin zurückgestellt.
+
+
+---
+
+## Aktualisierung – FT8/FT8-FFT Layout-Parität mit ATS Mini Dev (22.12.2026)
+
+- [x] Nutzer hat vier Hardwarefotos als verbindliche visuelle Referenz bereitgestellt: GALAXY-OS Original, ATS Original, GALAXY-OS AmberWave und ATS AmberWave.
+- [x] Quellrenderer der ATS-Referenz und GALAXY OS verglichen.
+- [x] Ursache der abweichenden AmberWave-Ansicht eingegrenzt: GALAXY OS zeigte bei `viewSelection == 0` noch den alten gemeinsamen FTX-Hauptbildschirm; die ATS-AmberWave-Ansicht beginnt dagegen mit SPLIT.
+- [x] Engine-Routing korrigiert: Original-Engine verwendet den ATS-nahen Originalrenderer; Experimental-Engine startet direkt in AmberWave SPLIT.
+- [x] Originalrenderer auf ATS-Kopfzeile, segmentierten Fortschrittsbalken und rahmenlose Nachrichtenzeilen umgestellt.
+- [x] AmberWave-Navigation auf vier Referenzansichten SPLIT/WATERFALL/LOG/MAP angepasst.
+- [x] Font0-Textbreitenmessung in AmberWave korrigiert.
+- [x] Details und offene Hardware-/Compile-Prüfungen in `docs/FTX_LAYOUT_PARITY.md` dokumentiert.
+- [ ] Automatische Compile-Runs prüfen; keine Actions manuell starten.
+- [ ] Nutzer-Hardwaretest nach erfolgreichem Compile.
+
+Code-Commits:
+- `955dc857a2eec34d163ddf329d0d266e9e92de6e`
+- `4b63fa1090fa1ff3b22015cafde71127cf68f605`
+- `df96e38df3ddffbf93dd04550950e7dff3d6d592`
+- `15bdb1498bb654ab1a90e8296ab684d24a6a1035`
+
+**Hinweis:** Die Quellcode-Parität ist ein erster gezielter Portierungsschritt, noch keine bestätigte 100-%-Hardware-Parität. Insbesondere die Flaggen-/DX-Distanzdetails der Original-Nachrichtenzeilen und die Untermenüs benötigen noch den ATS-Vergleich.
