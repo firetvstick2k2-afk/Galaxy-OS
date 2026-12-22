@@ -12,6 +12,7 @@ public:
   bool pollLifecycle();
   bool isIdle() const { return taskHandle_ == nullptr; }
   bool isActiveOrRetiring() const { return taskHandle_ != nullptr; }
+  bool remoteLookupActive() const;
   bool setLayoutActive(bool active);
   bool hasLocalLogo(const RadioSnapshot& state);
   bool lockLogo(const char* cacheKey, const uint8_t*& data, size_t& length, bool& isJpg);
@@ -25,6 +26,7 @@ private:
   bool busy_ = false;
   bool stopRequested_ = false;
   bool completionPending_ = false;
+  bool activeRemoteAllowed_ = false;
   TaskHandle_t taskHandle_ = nullptr;
   bool layoutActive_ = false;
   uint32_t lookupGeneration_ = 0;
