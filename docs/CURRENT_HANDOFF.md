@@ -72,7 +72,7 @@ https://github.com/firetvstick2k2-afk/Mini_OS/actions?query=branch%3Adev%2Ffirst
   - Nachricht: `fix(build): include BootDiagnostics in StationLogo worker`
   - Status: **completed / success** (am 21.12.2026 verifiziert).
   - Job `Compile-only / esp32s3-ospi`: **success**.
-  - Schritte `Compile ATS Mini OS scaffold`, App-Slot-Limitprüfung, Firmware-Binary-Vorbereitung und Artifact-Upload: **success**.
+  - Schritte `Compile Galaxy OS scaffold`, App-Slot-Limitprüfung, Firmware-Binary-Vorbereitung und Artifact-Upload: **success**.
   - Es wurde kein Flashvorgang ausgeführt.
 - **Run #147** – https://github.com/firetvstick2k2-afk/Mini_OS/actions/runs/50904159749
   - Commit: `26c4e8d07a07069aca3f9a091e15c80fd7a5c99d`
@@ -232,7 +232,7 @@ Der Nutzer möchte in kleinen, nachvollziehbaren Schritten gemeinsam entwickeln.
 ### Statischer Abschlussblock vor dem ersten Gerätetest
 
 - [x] Aktuellen Branch und die maßgeblichen Audit-Dokumente erneut von GitHub gelesen.
-- [x] Hauptsketch ats-mini-os.ino auf oberster Ebene inventarisiert (globale Service-Objekte, feste Zustände und Puffer); Setup-/Loop-Einstieg geprüft.
+- [x] Hauptsketch galaxy-os.ino auf oberster Ebene inventarisiert (globale Service-Objekte, feste Zustände und Puffer); Setup-/Loop-Einstieg geprüft.
 - [x] Setup-Reihenfolge geprüft: Storage/Settings, BootDiagnostics, MemoryManager, EiBi/FileManager, Display, Radio, danach verdrahtete und zunächst deaktivierte WLAN-Dienste.
 - [x] WLAN-Bootpfad geprüft: WifiClient::begin() lädt Konfiguration und registriert Events, hält started_ = false; WLAN/AP/Webserver/mDNS werden erst bei Bedarf aktiviert.
 - [x] Clock/SNTP bleibt bis zur verfügbaren WLAN-Verbindung aus; EiBi-Download wird nur explizit angefordert.
@@ -273,8 +273,8 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [x] Claim festgelegt: **Born from Zero. Built for the Future.**
 - [x] Visuelle Richtung festgelegt: Deep Space, Satellitenschüsseln, Electric Royal Blue/Neonblau, keine Cyan-/Türkis-Akzente.
 - [x] Bootgrafik für das ATS-Mini-Panel auf 320 × 170 Pixel vorbereitet; PNG-Original und RGB565 Little Endian Export lokal bereitgestellt.
-- [x] Zielverzeichnis in korrekter Kleinschreibung angelegt: `firmware/ats-mini-os/assets/` (über `.gitkeep`, da Git leere Verzeichnisse nicht versioniert).
-- [x] Nutzer-Upload geprüft: `firmware/ats-mini-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
+- [x] Zielverzeichnis in korrekter Kleinschreibung angelegt: `firmware/galaxy-os/assets/` (über `.gitkeep`, da Git leere Verzeichnisse nicht versioniert).
+- [x] Nutzer-Upload geprüft: `firmware/galaxy-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
 - [x] Upload-Pfad und Dateigröße geprüft.
 - [x] RGB565-Bild in `src/display/GalaxyOsBootImage.h` als konstante Firmware-Ressource eingebettet (320 × 170, 54.400 RGB565-Pixel, 108.800 Byte); keine Laufzeitdatei aus LittleFS und keine Heap-Kopie.
 - [x] `DisplayDriver::showBootSplash()` ergänzt: Bild wird direkt auf das 320 × 170 Panel gezeichnet, `CLICK TO START` erscheint mittig am unteren Rand.
@@ -286,9 +286,9 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [ ] Auf Hardware prüfen: Bildausrichtung/Farben, Lesbarkeit und Position von `CLICK TO START`, ShortPress-Erkennung und Übergang zur Hauptoberfläche.
 - [ ] Sicherstellen, dass der Dual-Boot-Manager weiterhin `GALAXY OS` / `1.0` anzeigt.
 
-**Sicherheits-/Scope-Hinweis:** Die Originaldatei bleibt unter `assets/` erhalten; die Firmware verwendet die konstante Header-Ressource. Die bestehende Verzeichnisstruktur `firmware/ats-mini-os/Assets/` (Großschreibung) wurde nicht verändert. Bootloader, Partitionen, Slot-Offsets und Flash-Konfiguration bleiben unangetastet. Der Code ist committed, aber noch nicht build- oder hardwareverifiziert.
+**Sicherheits-/Scope-Hinweis:** Die Originaldatei bleibt unter `assets/` erhalten; die Firmware verwendet die konstante Header-Ressource. Die bestehende Verzeichnisstruktur `firmware/galaxy-os/Assets/` (Großschreibung) wurde nicht verändert. Bootloader, Partitionen, Slot-Offsets und Flash-Konfiguration bleiben unangetastet. Der Code ist committed, aber noch nicht build- oder hardwareverifiziert.
 
-- [x] Nutzer-Upload geprüft: `firmware/ats-mini-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
+- [x] Nutzer-Upload geprüft: `firmware/galaxy-os/assets/galaxy_os_boot_320x170_rgb565_le.bin` liegt auf `dev/first-build-preparation`; Dateigröße exakt 108.800 Bytes (320 × 170 RGB565, 2 Bytes/Pixel). Blob-SHA: `5a227b9c5457f2454b1a4d4892f7ff69ad749c49`.
 
 
 ### Dual-Boot-Kennung – GALAXY OS 1.0 (21.12.2026)
@@ -296,7 +296,7 @@ Jeder Testlauf erhält Datum/Uhrzeit, Build-/Commit-SHA, Board-/Hardwarevariante
 - [x] ATS-Referenzprojekt `firetvstick2k2-afk/ats-mini-dev`, Branch `development`, lesend geprüft.
 - [x] Referenzmechanismus identifiziert: Der GNBD ATS Mini Dual-Boot-Manager liest `project_name` und `version` aus dem ESP-IDF-App-Deskriptor `esp_app_desc_t`; die interne Radio-Firmware-Konstante `VER_APP` ist dafür nicht maßgeblich.
 - [x] Referenzdatei `ats-mini/mini_os_app_desc.cpp` geprüft. Sie definiert ein starkes Symbol `esp_app_desc` im Abschnitt `.rodata_desc`, das den schwachen Arduino-ESP32-Standarddeskriptor überschreibt.
-- [x] Entsprechende Datei für GALAXY OS erstellt: `firmware/ats-mini-os/galaxy_os_app_desc.cpp`.
+- [x] Entsprechende Datei für GALAXY OS erstellt: `firmware/galaxy-os/galaxy_os_app_desc.cpp`.
 - [x] Deskriptorwerte festgelegt: `project_name = "GALAXY OS"`, `version = "1.0"`.
 - [x] ESP-IDF-Kompatibilitätsfelder (Magic Word, IDF-Version, eFuse-Revisionsgrenzen und MMU-Page-Size) nach Referenz beibehalten.
 - [x] Commit: `a851fda4292678621d6dec517f3acfcf35cd3a64` – `feat(boot): identify GALAXY OS 1.0 in dual-boot manager`.
@@ -470,7 +470,7 @@ Commits:
 
 **Schutzumfang:** Keine Änderungen an FFT-/DSP-Berechnung, Decoder-Worker, Audio-Capture, MemoryManager, Task-Stacks oder Encoder-Reaktionslogik. Das bestätigte resetfreie Hardwareverhalten bleibt eine wichtige Regression-Schutzbedingung.
 
-- [x] Erster gezielter Typografie-Fix committed: `firmware/ats-mini-os/src/digital/ftx/DecoderMenuUi.h` zeichnet jetzt Menüeinträge und Werte in FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben kompakt.
+- [x] Erster gezielter Typografie-Fix committed: `firmware/galaxy-os/src/digital/ftx/DecoderMenuUi.h` zeichnet jetzt Menüeinträge und Werte in FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben kompakt.
 - [ ] Hardwareprüfung: FT8-FFT-Action-Menü und Frequenz-Untermenüs gegen ATS Mini Dev vergleichen; bei Überbreite/Zeilenkollision Font oder Spaltenbreite feinjustieren.
 
 Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47` – fix(ftx-ui): enlarge decoder action menu typography.
@@ -509,7 +509,7 @@ Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47` – fix(ftx-ui): enlarge
 
 - [x] FT8-Decoder-Menüeinträge auf die gewünschte Bezeichnung gebracht: `FT8 ORIGINAL` und `FT8-FFT DEKODER`.
 - [x] Startdiagnostik für blockierte oder fehlgeschlagene Decoderstarts ergänzt. Relevante Logmarker: `[FTX][START_BLOCKED]` und `[FTX][START_FAIL]`.
-- [x] Decoder-Aktionsmenü in `firmware/ats-mini-os/src/digital/ftx/DecoderMenuUi.h` angepasst: Menüeinträge und Werte verwenden nun FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben bewusst kompakter.
+- [x] Decoder-Aktionsmenü in `firmware/galaxy-os/src/digital/ftx/DecoderMenuUi.h` angepasst: Menüeinträge und Werte verwenden nun FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben bewusst kompakter.
 - [x] Dokumentationsstand und Run #168 geprüft.
 - [x] Nutzer hat bereits gemeldet, dass der Decoder-Log grundsätzlich Stationen dekodiert (u. a. DEC-Anzeige, SNR und Callsigns). Der Decoderkern ist daher nicht Gegenstand der nächsten UI-Korrekturen.
 
@@ -713,7 +713,7 @@ Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückges
 ## Projektumbenennung zu Galaxy OS und Firmware-Dateiname (22.12.2026)
 
 - [x] Projektbranding in Root-README und Firmware-Dokumentation auf **Galaxy OS** vereinheitlicht.
-- [x] Firmware-Verzeichnis von `firmware/ats-mini-os/` auf `firmware/galaxy-os/` umgestellt.
+- [x] Firmware-Verzeichnis von `firmware/galaxy-os/` auf `firmware/galaxy-os/` umgestellt.
 - [x] Arduino-Sketch passend zum Verzeichnis in `galaxy-os.ino` umbenannt.
 - [x] Compile-Workflow und seine Pfadfilter auf `.github/workflows/galaxy-os-first-compile.yml` umgestellt.
 - [x] Build-Ausgabe auf eine einzelne Firmwaredatei `Galaxy-OS_#<BUILDNUMBER>.bin` festgelegt.

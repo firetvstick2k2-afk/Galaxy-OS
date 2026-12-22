@@ -100,7 +100,7 @@ Dieser Freigabepunkt bezieht sich ausschließlich auf einen **Compile-Test des a
 
 ## Ergebnis des ersten Compile-Versuchs (Run 41263944157, 2026-11-01)
 
-Der Nutzer hat den manuellen Compile-Workflow gestartet. Beide Matrix-Jobs `esp32s3-ospi` und `esp32s3-qspi` endeten mit `failure`. In beiden Logs wurden ESP32-3.3.12-Paketbestandteile heruntergeladen, anschließend meldete der Compile-Schritt: `Error during build: Platform 'arduino:avr' not found: platform not installed`. Damit ist noch kein belastbarer Compilerfehler aus dem ATS-Mini-OS-Quellcode nachgewiesen; der Lauf scheiterte in der Plattform-/Build-Umgebung. Nächster Schritt: Workflow-/Arduino-CLI-Plattforminstallation und Profilübergabe korrigieren, danach einen neuen Compile-only-Lauf autorisieren. Keine Firmware wurde geflasht.
+Der Nutzer hat den manuellen Compile-Workflow gestartet. Beide Matrix-Jobs `esp32s3-ospi` und `esp32s3-qspi` endeten mit `failure`. In beiden Logs wurden ESP32-3.3.12-Paketbestandteile heruntergeladen, anschließend meldete der Compile-Schritt: `Error during build: Platform 'arduino:avr' not found: platform not installed`. Damit ist noch kein belastbarer Compilerfehler aus dem Galaxy-OS-Quellcode nachgewiesen; der Lauf scheiterte in der Plattform-/Build-Umgebung. Nächster Schritt: Workflow-/Arduino-CLI-Plattforminstallation und Profilübergabe korrigieren, danach einen neuen Compile-only-Lauf autorisieren. Keine Firmware wurde geflasht.
 
 
 ## Workflow-Korrektur nach erstem Lauf
