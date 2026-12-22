@@ -194,7 +194,7 @@ void WeatherService::publish(const Snapshot& value) {
 }
 void WeatherService::requestRefresh() { refreshRequested_ = true; }
 void WeatherService::requestStop() {
-  if (!taskHandle_) return;
+  if (!taskHandle_ || stopRequested_) return;
   wifiConnected_ = false;
   refreshRequested_ = false;
   stopRequested_ = true;
