@@ -703,3 +703,14 @@ Dieser Abschnitt ist der aktuelle Plattformabgleich für das aktive Repository `
 ### Reviewhinweis
 
 Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert. Der WifiClient kann während eines pending Moduswechsels Starts blockieren und pollt den Retire-Status vor dem Hardwarewechsel. Der Decoder-Kompatibilitätspfad wartet dagegen bewusst synchron, damit bestehende CW-/FTX-Aufrufer nicht mit noch aktivem WLAN starten.
+
+
+## Decoder-Scope – Korrektur vom 22.12.2026
+
+- [x] FT8 Original und FT8 Experimental sind die beiden funktionierenden Varianten; beide sind zu schützen.
+- [x] CW-Bestand ist nicht brauchbar und wird später separat portiert/ersetzt.
+- [x] RTTY und weitere nicht brauchbare/nicht portierte Decoder sind nicht Teil dieses Arbeitspakets.
+- [ ] Pending-Start zunächst nur für FT8 Original/Experimental.
+- [ ] Keine Änderungen an FT8-DSP, Audio-Sampling oder Decoderalgorithmen.
+- [ ] FT4 bleibt bis zur separaten Klärung außerhalb dieses eng definierten Schritts.
+- [ ] CW-/RTTY-Änderungen sind ausdrücklich ausgeschlossen.
