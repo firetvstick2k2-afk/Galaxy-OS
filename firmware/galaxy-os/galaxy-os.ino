@@ -814,7 +814,7 @@ void setup() {
 void loop() {
   static bool firstLoopDiagnostics = true;
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] entered first loop");
-  if (wifi.mode() == WifiClient::Mode::SYNC_ONLY && wifi.isOff()) {
+  if (wifi.syncOnlyStartPending() && wifi.mode() == WifiClient::Mode::SYNC_ONLY && wifi.isOff()) {
     BootDiagnostics::write("[LOOP][TRACE] explicit SYNC_ONLY mode requests Wi-Fi");
     wifi.ensureStarted();
   }
