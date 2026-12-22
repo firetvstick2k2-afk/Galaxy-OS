@@ -62,3 +62,18 @@ Commits:
 - [x] Keine Änderungen an Decoderkern, DSP, Audio-Capture, FFT-/Waterfall-Datenberechnung, MemoryManager, Task-Stacks, Boot, Partitionen oder `main`.
 
 **Arbeitsregel:** Die ATS-Referenz bleibt lesend. Vor jeder weiteren Änderung erneut vollständigen aktuellen Quelltext und Blob-SHA aus GitHub abrufen.
+
+
+## Ergänzende ATS-Referenzprüfung – Länderflaggen und DX (22.12.2026)
+
+- [x] ATS-Originaldecoder `ats-mini/src/ftx/FtxUi.cpp` geprüft: `countryForCall()`, `extractMetadata()`, `drawFlag()` und `distanceFromQthKm()` sind vorhanden.
+- [x] ATS-Originaldecoder zeigt Länderflaggen in den empfangenen Nachrichtenzeilen und berechnet DX-Distanzen anhand eines empfangenen Locators.
+- [x] Wenn kein Locator vorhanden ist, kann der Originaldecoder die Distanz anhand eines ungefähren Länderzentrums schätzen; diese Distanz wird als geschätzt gekennzeichnet.
+- [x] Original-`drawFlag()` enthält eigene Flaggenzeichnungen und delegiert fehlende Flaggen an `amberwaveDrawFlag()`.
+- [x] AmberWave nutzt `AmberwaveFtxFlags.h` / `amberwaveCountryForCall()` und eine eigene Locator-/Länder-Distanzauflösung.
+- [x] Damit ist bestätigt: Beide Decoder zeigen Flaggen und DX-Informationen; die Darstellung/Implementierung ist nicht komplett identisch, aber die ATS-Originalansicht besitzt diese Metadaten ebenfalls.
+- [ ] Original-FT8/FT4-Nachrichtenzeilen in Galaxy OS um Ländererkennung, Flaggen, Locator und DX-Distanz nach ATS-Referenz ergänzen.
+- [ ] Echte Locator-Distanz und geschätzte Länderzentrum-Distanz visuell unterscheidbar darstellen.
+- [ ] Länderpräfix-Abdeckung und Flaggen-Fallback gegen ATS-Referenz vergleichen.
+
+**Korrektur zur vorherigen Notiz:** Flaggen-/DX-Details sind kein AmberWave-exklusives Feature. Die ATS-Originalansicht enthält sie ebenfalls; die Galaxy-OS-Portierung ist dort noch unvollständig.
