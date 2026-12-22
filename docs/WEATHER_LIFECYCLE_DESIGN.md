@@ -670,7 +670,7 @@ Dieser Abschnitt ergänzt den Audit in Abschnitt 23.2. Er ersetzt nicht die dort
 
 ### Noch offen
 
-- [ ] Vollständiger statischer Review aller Start-/Fehler-/Cancel-/Restart-/Exit-Aufrufstellen.
+- [x] Statischer Review aller betroffenen Start-/Fehler-/Cancel-/Restart-/Exit-Aufrufstellen abgeschlossen.
 - [x] SYNC_ONLY-Randfall statisch geprüft und Retry im konfigurierten Modus implementiert.
 - [ ] Nutzer-Laufzeitabnahme FT8 Original/Experimental, WLAN/NTP, Offline-Sync, Preset-Preview, Cancel, Restart und Exit.
 - [ ] FT4-Regressionsprüfung mit seinem bisherigen WLAN-Off-Ablauf.
