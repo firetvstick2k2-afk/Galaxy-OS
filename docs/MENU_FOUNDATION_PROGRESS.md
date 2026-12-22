@@ -1224,3 +1224,13 @@ Der Nutzer hat klargestellt, dass FT8 ORIGINAL und FT8-FFT/Amberwave bereits wei
 - [ ] Danach Memory-Management- und Menü-Abschluss gemäß vereinbarter Reihenfolge fortsetzen; gemeinsamer Live-Gerätetest mit Diagnose-Log erst nach Abschluss dieser Vorarbeiten.
 
 **Verifikationsgrenze:** Die FT8-ORIGINAL-Codekorrektur ist committed und statisch nachgeprüft. Nutzer-Build und Live-Panelprüfung bleiben offen. Keine Builds, GitHub Actions, Flash- oder Hardwaretests durch den Assistenten gestartet.
+
+
+### Amberwave-FFT: LAND-Spaltenkopf – 22.12.2026
+
+- [x] Ursache lokalisiert: geerbtes BR_DATUM aus der Frequenz-Kopfzeile wurde beim Zeichnen von LAND nicht überschrieben; der Text wurde dadurch am linken Startpunkt abgeschnitten.
+- [x] TL_DATUM unmittelbar vor LAND gesetzt. DECODED sowie Hz/KM behalten ihre eigenen Ausrichtungen.
+- [x] Ausschließlich Layout-Anker geändert; Flaggenzuordnung, Piratenflagge, FFT und Waterfall unangetastet.
+- [ ] Nutzer-Build und Live-Prüfung.
+
+Code-Commit: bd6c4fa064d6f29640c3645b717177bce472737e. Kein Build/Action/Flash/Hardwaretest durch den Assistenten.
