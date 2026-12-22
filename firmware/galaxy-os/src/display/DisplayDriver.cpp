@@ -1445,14 +1445,22 @@ bool DisplayDriver::begin(uint8_t initialBrightness) {
   return true;
 }
 
-void DisplayDriver::showBootSplash(const uint16_t* image) {
-  if (!ready_ || !image) return;
-  device_.pushImage(0, 0, 320, 170, image);
-  device_.setTextDatum(MC_DATUM);
-  device_.setFont(&lgfx::fonts::Font0);
-  device_.setTextColor(0x249F, 0x0000);
-  device_.drawCenterString("CLICK TO START", device_.width() / 2, device_.height() - 9);
-  device_.setTextDatum(TL_DATUM);
+void DisplayDriver::showBootSplash(const uint8_t* pngData, size_t pngLength) {
+  if (!ready_ || !pngData || pngLength == 0) return;
+
+  // The PNG bytes are compiled into Galaxy OS firmware flash. This path
+  // deliberately does not mount or read LittleFS.
+  device_.fillScreen(BLACK);
+  if (!device_.drawPng(pngData, pngLength, 0, 0)) {
+    Serial.println("[DISPLAY] embedded Galaxy OS boot PNG could not be decoded");
+    device_.fillScreen(BLACK);
+    device_.setTextDatum(MC_DATUM);
+    device_.setFont(&lgfx::fonts::Font2);
+    device_.setTextColor(0xFFFF, BLACK);
+    device_.drawCenterString("GALAXY OS", device_.width() / 2, device_.height() / 2 - 8);
+    device_.setTextDatum(TL_DATUM);
+    return;
+  }
 }
 
 void DisplayDriver::setBrightness(uint8_t value) {

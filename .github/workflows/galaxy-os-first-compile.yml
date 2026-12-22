@@ -172,6 +172,9 @@ jobs:
           test -s firmware/galaxy-os/src/vendor/SI4735Library.cpp
           echo "Staged LovyanGFX and SI4735 implementations into sketch src tree."
 
+      - name: Embed Galaxy OS boot splash into firmware source
+        run: python3 tools/embed_boot_splash.py
+
       - name: Compile Galaxy OS scaffold
         run: |
           set -euo pipefail

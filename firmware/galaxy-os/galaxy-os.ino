@@ -1021,7 +1021,7 @@ void setup() {
   BootDiagnostics::printf("[BOOT][STAGE] setup complete free_heap=%u max_block=%u min_free=%u loop_stack_high_water=%u", static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
   Serial.printf("CPU profile: %s\n",performance.profileName());
   if (display.isReady()) {
-    display.showBootSplash(GALAXY_OS_BOOT_IMAGE);
+    display.showBootSplash(GALAXY_OS_BOOT_PNG, GALAXY_OS_BOOT_PNG_LEN);
     bootSplashActive = true;
     BootDiagnostics::write("[BOOT] GALAXY OS splash shown; waiting for encoder short press");
   } else {
