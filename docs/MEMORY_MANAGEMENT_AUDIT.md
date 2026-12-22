@@ -687,3 +687,20 @@ Die offenen Messungen zu Stack-HWM, HTTP/TLS-Peaks, Worker-Stop-Latenz, FTX/Audi
 
 **Bewertung:** Der MemoryManager liefert System- und Allokator-Diagnostik, verhindert aber nicht selbstständig, dass mehrere Tasks gleichzeitig starten oder dass der Hauptloop synchron auf einen Worker wartet. Für die Stabilitätsphase ist daher neben der Heap-Optimierung vor allem ein watchdog-tauglicher, nicht-blockierender Worker-Lifecycle zu prüfen.
 
+
+
+## 16. Netzwerk-Worker – Stop-Latenz und kombinierte Ressourcenlast (22.12.2026)
+
+- [x] WLAN-Updatepfad vollständig bis stopDataWorkers() nachverfolgt: Disconnect oder nicht erlaubte Datendienste führen im Loop zu synchronen Stop-Aufrufen.
+- [x] WifiClient::suspend() und bestimmte setMode()-Wechsel verwenden denselben synchronen Stop-Pfad.
+- [x] News: Worker-Stackparameter 8192, Priorität 1, Core 0; bis zu vier Feeds nacheinander; Antwortlimit 98.304 Byte; Connect-/Read-Timeout je 5 Sekunden.
+- [x] Weather: Worker-Stackparameter 12288, Priorität 1, Core 0; bis zu vier serielle HTTP-Phasen; Antwortlimit 65.535 Byte; Client-/HTTP-Timeout je 8 Sekunden.
+- [x] News-Snapshot wird bei Bedarf über MemoryManager::allocate() im internen RAM angelegt und bleibt nach Worker-Ende resident.
+- [x] Weather-Snapshot ist Bestandteil der Service-Instanz; pro HTTP-Phase werden Antwort-String und JSON-Dokument lokal gehalten und vor der nächsten Phase freigegeben.
+- [ ] Kombinierten Peak aus News-Feedverarbeitung und Weather-HTTP/JSON auf dem Zielgerät messen; keine Schätzung als Messwert ausgeben.
+- [ ] Stop-Anforderung vom tatsächlichen Task-Ende entkoppeln; kein portMAX_DELAY im WLAN-/Hauptloop.
+- [ ] Completion-Semaphore und Worker-Exit gegen unmittelbaren Restart absichern.
+- [ ] Heap-Minimum, Largest Block und Task-Stack-HWM während gleichzeitiger Requests auf Hardware erfassen.
+- [ ] Keine Reduktion der bestehenden Worker-Stacks ohne reale HWM-Daten.
+
+**Risikobewertung:** Der synchron blockierende Stop ist ein konkreter Kandidat für lange Loop-Latenzen. Weather kann mehrere Netzwerkphasen seriell durchlaufen; News mehrere Feeds. Ein Stop-Flag beendet einen bereits blockierenden HTTP-Aufruf nicht zwingend sofort. Dies ist ein statisch belegtes Risiko, aber noch kein Beweis für die Ursache des früheren Watchdog-Resets.
