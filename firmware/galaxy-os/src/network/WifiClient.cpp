@@ -94,6 +94,12 @@ void WifiClient::suspend() {
 }
 
 void WifiClient::suspendAndWait() {
+  // Decoder entry is still a synchronous compatibility boundary until the
+  // main-sketch pending-decoder transaction is implemented.
+  while (modeChangePending_) {
+    update(false);
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
   suspend();
   while (suspendPending_) {
     update(false);
