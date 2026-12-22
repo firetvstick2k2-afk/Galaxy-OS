@@ -713,3 +713,20 @@ Ein Wechsel auf einen anderen Decoder ist ein expliziter Supersede des wartenden
 - [ ] Statischer Gesamt-Review der verbleibenden Menü-/Sessionwechsel abschließen.
 - [ ] FT8 Original/Experimental und FT4 später am Gerät prüfen; insbesondere pending NTP, Decoderwechsel, Cancel und Audio-Restore.
 - [ ] Kein Build, Flash oder Gerätetest durch den Assistenten.
+
+
+## 26. Begrenzung der HTTP-Antworten im Station-Logo-Worker
+
+Der HTTP-Helper für Station-Logo- und Radio-Browser-Abfragen darf die Antwortgröße nicht erst nach dem vollständigen Einlesen prüfen.
+
+- [x] Bekannte Content-Length oberhalb des jeweiligen Limits wird vor dem Einlesen abgelehnt.
+- [x] Antworten ohne bekannte Content-Length werden mit BoundedStringStream und HTTPClient::writeToStream() auf dasselbe harte Limit begrenzt.
+- [x] Fehlerhafte/unvollständige Antworten werden verworfen.
+- [x] Die bestehenden Grenzwerte (220.000 Byte für Logos, 45.000 Byte für Suchantworten) bleiben unverändert.
+- [x] Keine Änderung an Task-Lifecycle, Suchreihenfolge, Decoder oder Audio.
+
+**Code-Commit:** 0535c87be34aa0902b9f64192f551fe735625efa  
+**Datei:** firmware/galaxy-os/src/logo/StationLogoClient.cpp  
+**Blob-SHA:** 3628c99079548269402959bfadd6d5bac5ec7440
+
+**Abnahme:** Statische Änderung dokumentiert. Kompatibilität mit der konkreten ESP32-Core-Version, Build und Gerätetest bleiben offen.
