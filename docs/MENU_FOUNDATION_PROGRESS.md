@@ -137,3 +137,8 @@ Weitere statische Prüfung von `DisplayDriver.cpp` und den Short-Press-/Encoderp
 3. [ ] Erst nach Abschluss dieser Tabelle das erste zusammenhängende Implementierungspaket festlegen. Vorher keine Menü-Routing- oder Decoderänderungen.
 
 **Verifikationsgrenze:** Nur statische Quellprüfung. Die festgestellten Inkonsistenzen sind noch nicht geändert. Kein Build, keine Action, kein Flash und kein Hardwaretest.
+
+
+### Zusätzlicher Beschriftungsabgleich
+
+- [ ] Die deklarative Decoderdefinition nennt den zweiten FT8-Eintrag `FT8 WATERFALL (AMBERWAVE)`; der aktive Renderer zeigt aktuell `FT8-FFT DEKODER`. Der Nutzer hat den bestehenden Amberwave-FT8-Waterfall als zu erhaltende Implementierung benannt. Vor einer reinen Labelkorrektur muss der tatsächliche Startpfad noch einmal geprüft werden, damit die Beschriftung nicht versehentlich eine andere Engine/Funktion suggeriert.
