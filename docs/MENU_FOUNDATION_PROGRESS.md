@@ -1065,3 +1065,36 @@ Statische Prüfung der UI-Reihenfolge, der Galaxy-Tuner-Zuordnung und der dokume
 - [ ] FT4-/FT8-Vorschau separat auf Gerät prüfen.
 
 Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+
+
+## 31. Übergänge reguläre Decoder-Vorschau ↔ FT4/FT8 – 22.12.2026
+
+### Audit der Snapshot-Grenzen
+
+- [x] Aktuellen Stand auf `dev/first-build-preparation` geprüft; die reguläre Vorschau und die FT4-/FT8-Vorschau besitzen getrennte Snapshot-Strukturen und Gültigkeitsflags.
+- [x] Reguläre Decoder-Vorschau verfolgt: Der Originalzustand wird einmalig erfasst. Weitere Presetwechsel bleiben in derselben Vorschau-Transaktion. Zurück aus einer Presetliste stellt den Zustand wieder her; ein erfolgreich gestarteter Decoder übernimmt die Vorschau durch `commitDecoderPresetRadioState()`.
+- [x] FT4-/FT8-Presetvorschau verfolgt: `beginFtxPresetPreview()` erfasst einen eigenen Ausgangszustand. Presetwechsel stellen zunächst den vorherigen FT4-/FT8-Vorschauzustand wieder her. Abbruch stellt den eigenen Snapshot wieder her und gibt ihn erst nach erfolgreicher Wiederherstellung frei.
+- [x] FT8 mit ausstehender UTC-/NTP-Synchronisierung geprüft: Die FT4-/FT8-Vorschau bleibt bis zum tatsächlichen Sitzungsstart offen. Erst nach erfolgreichem Eintritt wird sie übernommen. Ein fehlgeschlagener Start bzw. ein Abbruch führt über `cancelFtxPresetPreview()` zurück.
+- [x] Wechsel zu einem anderen Decoder während eines ausstehenden FT8-Starts geprüft: `suspendWifiForDecoder()` lässt den Wechsel nur zu, wenn die ausstehende FT8-Vorschau vorher erfolgreich abgebrochen und zurückgesetzt werden konnte.
+- [x] FT4-Startpfad geprüft: Nach erfolgreichem Eintritt wird die reguläre Decoder-Vorschau übernommen; bei fehlgeschlagenem Eintritt bleibt der reguläre Snapshot für den Rückweg verfügbar.
+- [x] FT8-Startpfad geprüft: Bei sofortigem Start wird die reguläre Vorschau nach erfolgreicher Anforderung übernommen. Bei ausstehendem Start wird sie freigegeben, während der separate FT4-/FT8-Snapshot bis zum tatsächlichen Start bestehen bleibt.
+- [x] FT4-/FT8-Seiten 41–45 sowie der FTX-Service-Ein-/Austritt geprüft: Der Service verwaltet Audioaufnahme, Worker, DSP-Engine und Ressourcen; die Radioabstimmung wird über die separaten Vorschau-Snapshot-Funktionen des Hauptsketches verwaltet.
+- [x] Short-Press- und Long-Press-Rückwege für reguläre Presetlisten sowie FT4-/FT8-Presetvorschau abgeglichen. Die reguläre Rückkehr aus einer Presetliste stellt vor dem Verlassen den regulären Snapshot wieder her; die FT4-/FT8-Presetseite bricht ihre eigene Vorschau beim Long-Press ab.
+
+### Ergebnis
+
+- [x] Im geprüften Ablauf ist keine gleichzeitige Übernahme oder gegenseitige Überschreibung der beiden gültigen Vorschau-Snapshots erkennbar.
+- [x] Keine Codeänderung vorgenommen: Die vorhandenen Commit-, Restore- und Pending-Start-Grenzen sind für die geprüften Übergänge konsistent. Eine zusätzliche pauschale Snapshot-Sperre wäre ohne reproduzierbaren Fehler ein unnötiger Eingriff.
+- [ ] Gerätetest: reguläre Vorschau → FT8-Start, reguläre Vorschau → FT4-Start, FT8-Presetvorschau → Abbruch, FT8-Presetvorschau → NTP-Wartephase → Abbruch sowie Wechsel aus einer ausstehenden FT8-Anforderung zu einem anderen Decoder.
+- [ ] Bei den Gerätetests insbesondere prüfen, ob Frequenz, Band, Modulation, BFO, Bandbreite und Schrittweite jeweils zum erwarteten Ausgangszustand zurückkehren.
+
+### Geprüfte Dateien
+
+| Datei | aktueller Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `9129262700a34ade1cefa141fc993c94032c5dfe` |
+| `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.cpp` | `4199ca50e2bd077fab928181f00b58baa919a818` |
+| `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.h` | `bfe1fd43e0c147112c9e996a7d92a8604953161e` |
+
+**Verifikationsgrenze:** Statische Ablauf- und Quelltextprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet. Die genannten Gerätetests bleiben offen.
