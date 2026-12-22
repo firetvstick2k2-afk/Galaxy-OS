@@ -380,12 +380,13 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 | `ats-mini/Draw.cpp` | `972dc08124caee23dd410f42ea3486fde97ddbde` | Renderer-Einstieg, Layout-Renderer und Status-Overlay |
 | `ats-mini/Draw.h` | `9fb90ac4a7ad2974a957e9bb0de1fba42212fcf3` | Display-/Menü-Rendering-Schnittstellen |
 | `ats-mini/Common.h` | `7c423524ead8839fcb361a19ad4a46a0f8056d33` | Gemeinsame Firmwaredefinitionen |
+| `ats-mini/Utils.h` | `8db00c740121d7f69580329b8459689b7aff529f` | Generische Statusanzeige-Schnittstelle (`statusShow`, `statusTick`) |
 
 ### Gesicherte erste Referenzbefunde
 
 - [x] Der ATS-Quellpfad wurde gefunden; die vorherige Annahme eines `firmware/ats-mini/`-Unterbaums war falsch.
 - [x] ATS besitzt dedizierte Command-IDs für Hauptmenü, Settings, Decoder-Menü, Programme und RF-Monitor.
-- [x] `Draw.cpp` leitet Hauptmenü, Settings, Spektrum-Menü, Decoder-Menü, Programme und RF-Monitor-Menü an denselben `drawFullScreenMenu(currentCmd))-Renderer weiter.
+- [x] `Draw.cpp` leitet Hauptmenü, Settings, Spektrum-Menü, Decoder-Menü, Programme und RF-Monitor-Menü an denselben `drawFullScreenMenu(currentCmd)`-Renderer weiter.
 - [x] Der ATS-Renderer hat ein eigenes Status-Overlay; `Utils.h` definiert dafür `statusShow()` und `statusTick()`.
 - [x] Die ATS-Layout-IDs sind nicht auf FM und AM/KW/MW/LW als getrennte Menügruppen festgelegt; die Rendering-Auswahl erfolgt über einen gemeinsamen `uiLayoutIdx`. DAB Style (Index 8) ist FM-spezifisch; außerhalb FM wird TinyRadio als Alternative gezeichnet.
 - [ ] Die tatsächliche Menüeintragsliste und die vollständige Short-/Long-Press-Dispatchlogik müssen noch aus den zugehörigen ATS-Quelldateien gelesen werden.
