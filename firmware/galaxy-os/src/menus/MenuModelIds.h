@@ -48,7 +48,7 @@ enum class MenuEntryId : uint16_t {
   MainBandwidth = 0x010B,
   MainFrequencyLine = 0x010C,
   MainAgcAttenuation = 0x010D,
-  MainAutoVolume = 0x010E,
+  MainAutoVolume = 0x010E, // Retired/reserved: AUTO-LAUTSTÄRKE/AVC is not in the visible menu.
   MainSoftMute = 0x010F,
   MainDualRx = 0x0110,
   MainVfoAB = 0x0111,

@@ -953,3 +953,56 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Build und Hardwaretest durch den Nutzer; nicht durch den Assistenten gestartet.
 
 **Remote Blob-SHA nach Abschluss:** `DisplayDriver.cpp` `d4ae75e7b5f659699b5103bdf388df486bcf7be8`; `MenuModelDefinitions.h` `5f2915698e9b6bacbf72ccf40cd669dc20458d5a`; `galaxy-os.ino` `223643e3e75e71b1473440c45d8cba7caf143458`.
+
+
+## 26. Menü-Routing-Korrektur nach AVC-Entfernung (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Basis-HEAD vor Änderung:** `48e4a355d2e412a655cff1ed1faef82a6e06f480`  
+**Arbeitsumfang:** ausschließlich Menüanzeige, Auswahlzähler, Legacy-Menü-Routing, Menümodell-Katalog und Dokumentation.
+
+### Erledigt
+
+- [x] Hauptmenü auf 22 sichtbare Einträge und 22 Auswahlpositionen vereinheitlicht.
+- [x] Zielseiten-Tabelle auf 22 Einträge korrigiert; DUAL RX, VFO A/B und Spektrum-Platzhalter bleiben nicht routbar.
+- [x] Hauptmenü-ZURÜCK auf Auswahlindex 21 gelegt und an den typisierten Back-Eintrag gebunden.
+- [x] PROGRAMME-ZURÜCK auf den Hauptmenüeintrag PROGRAMME (Index 19) korrigiert.
+- [x] UI-LAYOUTS-Rückweg auf Hauptmenüindex 18 korrigiert.
+- [x] Rücksprungpositionen aus THEMEN, UI DESIGNS, UKW STEREO, UKW REGION und DSP PATCHES auf die tatsächlichen Einstellungspositionen 3, 4, 6, 7 und 9 gesetzt.
+- [x] AGC/SOFT-MUTE-Auswahlzähler von 14 auf 10 reduziert; die vier AVC-Platzhalter bleiben auskommentiert.
+- [x] UKW/FM-Layout-Auswahlzähler von 6 auf 5 korrigiert.
+- [x] FT8-Untermenübeschriftung in Anzeige und Modelldefinition auf `FT8 ORIGINAL` und `FT8 FFT` vereinheitlicht; Engine-IDs und Decoderlogik unverändert.
+- [x] Verwaisten `SettingsDiagnostics`-Katalogeintrag entfernt, da weder Menü-ID noch Menüdefinition existiert.
+- [x] Veraltete Compile-Time-Erwartung des Hauptmenüs von 23 auf 22 angepasst.
+- [x] Ehemalige `MainAutoVolume`-ID als reserviert markiert; stabile ID nicht neu vergeben.
+
+### Statische Gegenprüfung
+
+- [x] Sichtbares Hauptmenü und Modelldefinition enthalten jeweils 22 Einträge.
+- [x] Zielseiten-Tabelle enthält 22 Werte und stimmt positionsweise mit der sichtbaren Menüfolge überein.
+- [x] Hauptmenü-ZURÜCK liegt auf Index 21; PROGRAMME-ZURÜCK führt auf Index 19 zurück.
+- [x] AGC/SOFT-MUTE-Zähler entspricht den 10 sichtbaren Einträgen.
+- [x] UKW/FM-Layout-Zähler entspricht den 5 sichtbaren Einträgen.
+- [x] Einstellungs-Rücksprünge stimmen mit den tatsächlichen Positionen der 22 Einträge überein.
+- [x] Katalog enthält keine Referenz mehr auf die nicht definierte Diagnostics-Menüdefinition.
+- [x] FT8-Anzeigenamen sind in Display und Modelldefinition konsistent.
+
+### Geänderte Dateien und Blob-SHAs
+
+| Datei | Vorheriger Blob-SHA | Neuer Blob-SHA |
+|---|---|---|
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `d4ae75e7b5f659699b5103bdf388df486bcf7be8` | `cd77c0a62e52972b57aa9a4857274ff57b2d2c4a` |
+| `firmware/galaxy-os/galaxy-os.ino` | `223643e3e75e71b1473440c45d8cba7caf143458` | `24e457e5143a8d08aa89317be58675781679d487` |
+| `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` | `5f2915698e9b6bacbf72ccf40cd669dc20458d5a` | `cc86d9cd8af114bf0096b49440224908c414b540` |
+| `firmware/galaxy-os/src/menus/MenuModelIds.h` | `54dabb0781f7c0b32a5730562536ee6f246714e3` | `b86763e4efc12c2dd44a03d06a0b2a4de76623ab` |
+| `firmware/galaxy-os/src/menus/MenuModelCatalog.h` | `b1cf1d1c5f50f0ca0c3cdd441771a66d7cff11f9` | `894d2f8bc14c72687ad075d369fe07c611793eb6` |
+
+### Schutz- und Testgrenzen
+
+- [x] Keine Änderung an Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.
+- [x] Keine Änderung an AGC-/Soft-Mute-Audioverarbeitung; nur Menüauswahlgrenze geprüft.
+- [x] Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+- [ ] Nutzer-Build und Gerätetest nach eigener Freigabe.
+
+**Verifikationsstatus:** Statische Quelltextprüfung und Git-Objekt-/Remote-Rückleseprüfung. Ein erfolgreicher Build oder Hardwaretest wird ausdrücklich nicht behauptet.

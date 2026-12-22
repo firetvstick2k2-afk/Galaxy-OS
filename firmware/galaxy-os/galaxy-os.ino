@@ -1178,10 +1178,10 @@ void loop() {
               Serial.printf("[MENU] volume=%u/63\n", static_cast<unsigned>(radio.volume()));
             }
           } else {
-            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 49 ? 22 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+            const int16_t itemCount = menuPage == 0 ? 22 : menuPage == 49 ? 22 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 10 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
-              ((menuPage == 14) ? 6 : (menuPage == 15) ? 5 :
-              menuPage == 10 ? 4 : menuPage == 11 ? 14 :
+              ((menuPage == 14) ? 5 : (menuPage == 15) ? 5 :
+              menuPage == 10 ? 4 : menuPage == 11 ? 10 :
               menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 4 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
@@ -1435,15 +1435,15 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
                 setAtsSettingsReturn(49, 0); menuPage = 2; menuSelection = 1; break;
               case MiniOsMenu::MenuEntryId::SettingsThemes:
-                setAtsSettingsReturn(49, 5); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
+                setAtsSettingsReturn(49, 3); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
               case MiniOsMenu::MenuEntryId::SettingsUiDesigns:
-                setAtsSettingsReturn(49, 6); menuPage = 13; menuSelection = 0; break;
+                setAtsSettingsReturn(49, 4); menuPage = 13; menuSelection = 0; break;
               case MiniOsMenu::MenuEntryId::SettingsFmStereo:
-                setAtsSettingsReturn(49, 10); menuPage = 25; menuSelection = 16; break;
+                setAtsSettingsReturn(49, 6); menuPage = 25; menuSelection = 16; break;
               case MiniOsMenu::MenuEntryId::SettingsFmRegion:
-                setAtsSettingsReturn(49, 11); menuPage = 25; menuSelection = 13; break;
+                setAtsSettingsReturn(49, 7); menuPage = 25; menuSelection = 13; break;
               case MiniOsMenu::MenuEntryId::SettingsDspPatches:
-                setAtsSettingsReturn(49, 13); menuPage = 27; menuSelection = static_cast<uint8_t>(radio.patchProfile()+1); break;
+                setAtsSettingsReturn(49, 9); menuPage = 27; menuSelection = static_cast<uint8_t>(radio.patchProfile()+1); break;
               case MiniOsMenu::MenuEntryId::SettingsLoadEibi:
                 menuPage = 5; menuSelection = 8; break;
               case MiniOsMenu::MenuEntryId::SettingsWifi:
@@ -1483,7 +1483,7 @@ void loop() {
           else if (menuSelection == 1) { menuPage = 48; menuSelection = 0; }
           else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); }
           else if (menuSelection == 7) { menuPage = 20; menuSelection = 0; }
-          else if (menuSelection == 8) { menuPage = 0; menuSelection = 20; }
+          else if (menuSelection == 8) { menuPage = 0; menuSelection = 19; }
           else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 47) {
           // Existing decoder services are reused; CW/RTTY/NAVTEX remain blocked until ported.
@@ -1507,13 +1507,13 @@ void loop() {
           else Serial.printf("[MENU] RF-MONITOR entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 0) {
             // ATS Mini Dev main-menu order; targets are explicit legacy page adapters.
-            static const uint8_t targetPages[23] = {
+            static const uint8_t targetPages[22] = {
               1, 19, 8, 16, 12, 9, 24, 23, 22, 25, 7, 255,
-              11, 11, 11, 255, 255, 255, 255, 13, 46, 49, 255
+              11, 11, 255, 255, 255, 255, 13, 46, 49, 255
             };
             const uint8_t selectedMainItem = menuSelection;
             const uint8_t targetPage = targetPages[selectedMainItem];
-            if (selectedMainItem == 22) {
+            if (selectedMainItem == 21) {
               const MiniOsMenu::MenuEntryDefinition* backEntry =
                 MiniOsMenu::findMenuEntry(
                   MiniOsMenu::MenuId::Main,
@@ -1549,7 +1549,7 @@ void loop() {
               else if (menuPage == 7) menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
               else if (menuPage == 9) menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
               else if (menuPage == 13) {
-                setAtsSettingsReturn(0, 19);
+                setAtsSettingsReturn(0, 18);
                 menuSelection = 0;
               } else if (menuPage == 16) {
                 const RadioModulation currentModulation = radio.snapshot().modulation;
@@ -1569,7 +1569,7 @@ void loop() {
           menuSelection = 7;
           Serial.println("[MOON] calendar closed");
         } else if (menuPage == 13 && menuSelection == 2) {
-          returnFromAtsSettingsChild(0, 19);
+          returnFromAtsSettingsChild(0, 18);
         } else if (menuPage == 13 && menuSelection == 0) {
           menuPage = 14;
           menuSelection = display.fmLayout() == 5 ? 4 : (display.fmLayout() == 4 ? 3 : (display.fmLayout() == 2 ? 2 : 1));

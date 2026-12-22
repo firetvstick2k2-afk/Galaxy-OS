@@ -77,8 +77,8 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
   // TODO(PORT): RTTY-Decoder nach ATS portieren.
   {MenuId::Decoder, MenuEntryId::DecoderRtty, CommandId::OpenRttyDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "RTTY-DECODER *"},
   {MenuId::Decoder, MenuEntryId::DecoderFt8Original, CommandId::OpenFt8Original, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 ORIGINAL"},
-  // FT8 WATERFALL (Amberwave) ist bereits in Mini_OS integriert und gilt als portiert.
-  {MenuId::Decoder, MenuEntryId::DecoderFt8Amberwave, CommandId::OpenFt8Amberwave, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 WATERFALL (AMBERWAVE)"},
+  // FT8 FFT ist die kurze sichtbare Bezeichnung der zweiten FT8-Engine; Engine-ID bleibt stabil.
+  {MenuId::Decoder, MenuEntryId::DecoderFt8Amberwave, CommandId::OpenFt8Amberwave, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 FFT"},
   // TODO(PORT): NAVTEX/SITOR-B-Decoder nach ATS portieren.
   {MenuId::Decoder, MenuEntryId::DecoderNavtex, CommandId::OpenNavtexDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "NAVTEX *"}
 };
@@ -195,7 +195,7 @@ static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
 };
 
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
-static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 23, "ATS main menu must retain 23 entries");
+static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS main menu must retain 22 entries");
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
 static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");

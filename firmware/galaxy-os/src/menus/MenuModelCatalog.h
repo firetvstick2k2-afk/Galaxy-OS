@@ -27,7 +27,6 @@ static const MenuDefinition kMenuCatalog[] = {
   {MenuId::SettingsSystem, kSettingsSystemEntries, menuEntryCount(kSettingsSystemEntries)},
   {MenuId::SettingsConnection, kSettingsConnectionEntries, menuEntryCount(kSettingsConnectionEntries)},
   {MenuId::SettingsRadioReception, kSettingsRadioReceptionEntries, menuEntryCount(kSettingsRadioReceptionEntries)},
-  {MenuId::SettingsDiagnostics, kSettingsDiagnosticsEntries, menuEntryCount(kSettingsDiagnosticsEntries)}
 };
 
 inline const MenuDefinition *findMenuDefinition(MenuId id) {
