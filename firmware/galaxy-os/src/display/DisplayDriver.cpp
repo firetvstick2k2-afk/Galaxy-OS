@@ -544,18 +544,16 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
   };
   static const char* const settingsItems[] = {
-    "HELLIGKEIT", "DATUM-ZEIT", "UTC OFFSET", "SCHLAF", "SCHLAFMODUS",
-    "THEMEN", "UI DESIGNS", "ZOOM-MENÜ", "SCROLLRICHTUNG", "RDS-RADIO TEXT",
-    "UKW STEREO", "UKW REGION", "KALIBRIEREN", "DSP PATCHES", "LADE EiBi",
-    "UPDATE FIRMWARE", "USB PORT", "TCP PORT", "BLUETOOTH", "WLAN-VERBINDUNG",
-    "ÜBER", "DIAGNOSE-LOG", "SPEICHER", "SYSTEM/LEISTUNG", "VERBINDUNG",
-    "RADIOEMPFANG", "DIAGNOSE"
+    "HELLIGKEIT", "DATUM-ZEIT", "UTC OFFSET", "THEMEN", "UI DESIGNS",
+    "RDS-RADIO TEXT", "UKW STEREO", "UKW REGION", "KALIBRIEREN", "DSP PATCHES",
+    "LADE EiBi", "UPDATE FIRMWARE", "USB PORT", "TCP PORT", "BLUETOOTH",
+    "WLAN-VERBINDUNG", "ÜBER", "USB-LOGGING", "SPEICHER", "SYSTEM/LEISTUNG",
+    "VERBINDUNG", "RADIOEMPFANG"
   };
   static const char* const settingsStorageItems[] = { "DATEIMANAGER", "ZURÜCK" };
   static const char* const settingsSystemItems[] = { "CPU-PROFIL", "SYSTEMINFO", "ZURÜCK" };
   static const char* const settingsConnectionItems[] = { "WLAN-MODI", "ZEITSYNCHRONISATION (NTP)", "ZURÜCK" };
   static const char* const settingsRadioItems[] = { "RSSI/SNR", "RAUSCHSPERREN-OPTIONEN", "DÄMPFUNG", "ZURÜCK" };
-  static const char* const settingsDiagnosticsItems[] = { "BOOT-LOG", "ZURÜCK" };
   static const char* const volumeItems[] = {
     "Zurück", "Lautstärke", "Stumm (später)"
   };
@@ -597,7 +595,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const systemItems[] = {
     "Zurück", "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
     "UTC+01:00 * (Sommer +02:00)", "UKW / FM Layouts", "KW / MW / LW Layouts",
-    "EiBi Fahrplan laden", "WLAN", "Boot-Log: EIN"
+    "EiBi Fahrplan laden", "WLAN"
   };
   const char* const* items = mainItems;
   uint8_t count = sizeof(mainItems) / sizeof(mainItems[0]);
@@ -608,7 +606,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     case 51: items=settingsSystemItems; count=sizeof(settingsSystemItems)/sizeof(settingsSystemItems[0]); title="SYSTEM / LEISTUNG"; break;
     case 52: items=settingsConnectionItems; count=sizeof(settingsConnectionItems)/sizeof(settingsConnectionItems[0]); title="VERBINDUNG"; break;
     case 53: items=settingsRadioItems; count=sizeof(settingsRadioItems)/sizeof(settingsRadioItems[0]); title="RADIOEMPFANG"; break;
-    case 54: items=settingsDiagnosticsItems; count=sizeof(settingsDiagnosticsItems)/sizeof(settingsDiagnosticsItems[0]); title="DIAGNOSE"; break;
     case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title="PROGRAMME"; break;
     case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title="DECODER"; break;
     case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title="RF-MONITOR"; break;
@@ -844,8 +841,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     if (displayLabel[i] >= 'a' && displayLabel[i] <= 'z')
       displayLabel[i] = static_cast<char>(displayLabel[i] - ('a' - 'A'));
   }
-  if (page == 5 && selection == 10) {
-    snprintf(displayLabel, sizeof(displayLabel), "BOOT-LOG: %s", bootLogEnabled ? "EIN" : "AUS");
+  if (page == 49 && selection == 17) {
+    snprintf(displayLabel, sizeof(displayLabel), "USB-LOGGING: %s", bootLogEnabled ? "EIN" : "AUS");
   }
   if (page == 8 && selection > 0) {
     const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection-1));
