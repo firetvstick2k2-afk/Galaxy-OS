@@ -287,3 +287,38 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 - [ ] 1:1-Abgleich und Umsetzung in einem zusammenhängenden Arbeitspaket; keine vorgezogene Änderung während der laufenden Menüinventur.
 
 **Status:** Anforderung dokumentiert; noch keine Firmware- oder Menüdefinitionsdatei geändert. Nur eine statische Dokumentationsänderung.
+
+
+
+## 14. Short-/Long-Press-Audit der Settings-Unterseiten und Decoder-Presetlisten
+
+**Geprüfter Quellstand:** `firmware/galaxy-os/galaxy-os.ino`, Blob-SHA `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`. Geprüft wurden die Short-Press- und Long-Press-Zweige im Encoder-Dispatcher; keine Firmwaredatei wurde geändert.
+
+### Short-Press – Rückwege und Aktionen
+
+- [x] Seite 2 (Anzeige/Helligkeit): Zurück führt bei aktivem ATS-Settings-Rückkehrkontext über `returnFromAtsSettingsChild()` zurück in den aufrufenden Kontext; ohne Kontext wird das Menü geschlossen.
+- [x] Seite 4 (WLAN): Zurück führt über den gespeicherten ATS-Settings-Rückkehrkontext zurück. Die WLAN-Modusauswahl bleibt eine eigene Aktion.
+- [x] Seite 10 (Themen): Zurück führt über den ATS-Settings-Rückkehrkontext zurück; eine Theme-Auswahl wird gespeichert bzw. beim Verlassen übernommen.
+- [x] Seite 17 (CPU-Profil): Zurück führt über den ATS-Settings-Rückkehrkontext zurück; eine gültige Profilwahl wird angewendet und gespeichert.
+- [x] Seite 25 (Radioempfang): Zurück führt über den ATS-Settings-Rückkehrkontext zurück; die Unteroptionen bedienen Squelch, RSSI/SNR und weitere Empfangsparameter.
+- [x] Seite 27 (DSP-Patches): Zurück führt über den ATS-Settings-Rückkehrkontext zurück; eine gültige Patch-Auswahl wird angewendet und gespeichert.
+- [x] Seiten 13–15 (UI-Layouts): Short-Press auf Zurück führt aus der Layoutgruppe zurück zur ATS-Settings-/Hauptmenü-Einstiegsposition oder aus den getrennten FM-/AM-KW-MW-LW-Listen zur Layoutgruppe. Layoutauswahl speichert aktuell getrennte FM- bzw. AM-Layoutwerte und schließt zum Radio.
+- [x] Seite 26 (Decoder-Frequenzkategorien): Zurück führt zur Decoder-Menüseite; eine Kategorie öffnet die zugehörige Presetliste.
+- [x] Decoder-Presetlisten (dynamische Seiten 30–40): Zurück führt zu Seite 26 und stellt die vorherige Kategorieauswahl wieder her. Presetwahl startet das Preset.
+- [x] Dateimanager (Seite 6): Long-Press im normalen Browsermodus nutzt bei aktivem Settings-Rückkehrkontext den gespeicherten Rückweg; ohne diesen Kontext wird das Menü geschlossen. Long-Press in Bearbeitungs-/Aktionsmodi bricht zunächst den jeweiligen Modus ab bzw. bestätigt den dort vorgesehenen Editierabschluss.
+
+### Long-Press – festgestelltes Verhalten
+
+- [x] Long-Press aus den Settings-Unterseiten 2, 4, 10, 17, 25 und 27 fällt derzeit in den allgemeinen Menü-Schließpfad und schließt das Menü zum Radio. Er verwendet nicht den Short-Press-Rückkehrkontext.
+- [x] Long-Press aus den UI-Layoutseiten 13, 14 und 15 schließt derzeit ebenfalls das Menü zum Radio; er führt nicht stufenweise zur übergeordneten Layoutgruppe bzw. zum Aufrufer zurück.
+- [x] Long-Press direkt auf Seite 26 schließt das Menü. Aus einer Decoder-Presetliste (Seiten 30–40) führt Long-Press dagegen zurück zu den Decoder-Kategorien auf Seite 26.
+- [x] Diese unterschiedlichen Long-Press-Wege sind aktueller Legacy-Iststand, nicht automatisch ein Fehler. Ob sie exakt dem ATS Mini Dev entsprechen, bleibt bis zum direkten Referenzabgleich offen.
+- [ ] Short- und Long-Press-Verhalten der Settings-Unterseiten und UI-Layouts mit der ATS-Referenz vergleichen. Keine Vereinheitlichung oder Änderung vor diesem Abgleich.
+- [ ] Insbesondere die gemischte gemeinsame Allround-Layoutliste muss später ihre tatsächliche ATS-Short-/Long-Press-Semantik übernehmen; die jetzigen Seiten 13–15 sind nur der Galaxy-Iststand.
+
+### Referenzzugriff / offene Verifikation
+
+- [ ] Die direkte ATS-Quelldatei konnte in diesem Prüfschritt nicht anhand der angenommenen Pfade abgerufen werden (GitHub meldete für die getesteten Pfade `NOT_FOUND`; die Code-Suche lieferte für die abgefragten Bezeichner keine Treffer). Vor dem Paritätsarbeitspaket Repository-Dateibaum bzw. korrekte Quellpfade der read-only Referenz ermitteln und die tatsächlichen Dateien samt Blob-SHAs abrufen.
+- [x] Galaxy-Quellbefund und bestehende Dokumentationsmatrix wurden geprüft; keine Änderung an Firmware, Menüdefinitionen oder ATS-Referenz vorgenommen.
+
+**Verifikationsgrenze:** Statische Quellprüfung des Galaxy-Dispatchers. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest.
