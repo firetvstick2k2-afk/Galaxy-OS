@@ -1192,7 +1192,7 @@ bool ftxDistanceFromCountry(const char* country,int& km) {
   return ftxLocatorCenter("JO31TV",qLat,qLon)&&countryCenter(country,sLat,sLon)&&ftxDistanceBetweenKm(sLat,sLon,qLat,qLon,km);
 }
 void ftxExtractMetadata(const char* message,char* country,size_t countrySize,int& distanceKm,bool& estimated) {
-  country[0]='\\0'; distanceKm=-1; estimated=false;
+  country[0]='\0'; distanceKm=-1; estimated=false;
   char copy[FTX_MAX_MESSAGE_LENGTH+1]={};
   strncpy(copy,message,sizeof(copy)-1);
   char* save=nullptr;
@@ -1248,7 +1248,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     char rowText[FTX_MAX_MESSAGE_LENGTH+12]={};
     snprintf(rowText,sizeof(rowText),"%s %+.1f",message->text,static_cast<double>(message->snrDb));
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    while(rowText[0]&&c.textWidth(rowText)>194) rowText[strlen(rowText)-1]='\\0';
+    while(rowText[0]&&c.textWidth(rowText)>194) rowText[strlen(rowText)-1]='\0';
     c.setTextDatum(ML_DATUM); c.setTextColor(white,bg); c.drawString(rowText,40,y+7);
 
     char distanceText[16];
