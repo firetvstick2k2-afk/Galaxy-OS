@@ -647,3 +647,47 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - [ ] Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten starten.
 
 **Verifikationsgrenze:** Änderung wurde per GitHub Contents API gespeichert. Noch keine erneute Remote-Rückleseprüfung in diesem Abschnitt; kein Build und kein Hardwaretest ausgeführt.
+
+
+## 19. Weather/WLAN-Verbindungsaufbau und Stabilitätsaudit (22.12.2026)
+
+### Nutzerbeobachtung und Priorisierung
+
+- Nutzer meldet, dass Station Logo bisher nicht als Reset-Ursache aufgefallen ist.
+- Etwa 99 % der beobachteten Neustarts werden vom Nutzer dem Weather-/WLAN-Bereich zugeordnet.
+- Das News-Programm wurde vollständig aus Galaxy OS entfernt und gehört nicht mehr zum aktiven Fehler-Suchumfang.
+- Ab sofort höchste Priorität: Weather, WLAN, HTTPS/TLS, Worker-Lifecycle sowie Heap-/Stack-Verhalten. Station Logo bleibt nachrangig; ATS Mini Dev bleibt unangetastete Referenz.
+
+### Statisch festgestellter Punkt und Umsetzung
+
+- [x] Weather-HTTP-Client erhielt einen expliziten Connect-Timeout von 5.000 ms.
+- [x] Der bestehende Read-/Socket-Timeout von 8.000 ms bleibt unverändert.
+- [x] HTTP-Verbindungen bleiben weiterhin nicht persistent (setReuse(false)).
+- [x] Kein Umbau an TLS-Zertifikatsbundle, JSON-Verarbeitung, Task-Stack oder Worker-Lifecycle.
+- [x] Der Timeout folgt dem bereits im Station-Logo-HTTP-Client verwendeten 5-Sekunden-Connect-Timeout.
+
+### Codeänderung
+
+- Datei: `firmware/galaxy-os/src/weather/WeatherService.cpp`
+- Vorheriger Blob-SHA: `246eed1f9d0bc1272704322e08b9b14b3b0bef9d`
+- Neuer Blob-SHA: `33808d3508a51dbebe659c71d518f054decf4a8f`
+- Code-Commit: `4d40a3e073e57042ddbc0220427c355843697bfd`
+
+### Weitere statische Beobachtungen – noch keine Änderungen
+
+- Weather-Worker wird mit Stack-Tiefe 12.288 auf Core 0 angelegt und führt HTTPS/TLS-Aufrufe aus. Stack-High-Water wird bereits an Workerstart und nach Fetch protokolliert; konkrete Gerätelogwerte müssen ausgewertet werden.
+- JSON-Antworten sind auf 65.535 Byte begrenzt. Während des Parsens existieren Antwort-String und ArduinoJson-Dokument gleichzeitig. Der tatsächliche Spitzenbedarf hängt von Providerantwort und ArduinoJson-Allokation ab und muss mit Heap-/Max-Block-Logs bewertet werden.
+- Weather führt die Abfragen nacheinander aus: OpenPLZ, Open-Meteo-Geocoding, Bright Sky Current und Bright Sky Forecast. Nach jeder Phase werden nicht mehr benötigte Antwort-Strings aus dem Scope entfernt bzw. zurückgesetzt.
+- Coordinator erlaubt nur einen speicherintensiven App-Netzwerkworker gleichzeitig und räumt Worker über den Main-Loop auf.
+- Bei WLAN-Verlust wird Weather kooperativ gestoppt; ein bereits laufender synchroner HTTP-/TLS-Aufruf kann erst nach dessen Timeout oder Rückkehr abbrechen.
+- Der Nutzer hat bisher keine konkreten Reset-Logs oder Stack-/Heap-Messwerte zugeordnet. Deshalb sind Stack-/Heap-Spitzen Verdachtsbereiche, keine bestätigten Ursachen.
+
+### Offen / nächste Schritte
+
+- [ ] Weather-HTTP-/TLS-Pfad anhand echter Reset-Logs prüfen; insbesondere Status, Dauer, Heap, Max-Block und Stack-High-Water vor/nach jeder Anfrage.
+- [ ] Prüfen, ob 12.288 Byte Weather-Task-Stack unter TLS/JSON real ausreichend Reserve lassen; nicht blind vergrößern, erst Messwerte auswerten.
+- [ ] Spitzenbedarf von Response-String plus JsonDocument/Filter dokumentieren und mit realen Payloadgrößen abgleichen.
+- [ ] WLAN-Verlust während DNS, TCP-Connect, TLS-Handshake, GET und Body-Read getrennt betrachten.
+- [ ] Nutzer-Build und gestufte Gerätetests bleiben Nutzeraufgabe. Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten.
+
+**Verifikationsgrenze:** Code und Dokumentation wurden über GitHub gespeichert. Keine Builds, Actions oder Gerätetests ausgeführt.
