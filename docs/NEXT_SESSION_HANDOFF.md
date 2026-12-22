@@ -563,6 +563,7 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - `c797a3d954e991baff9928b1078174063e63d9b3` – FT8-Pending-Start und WLAN-Orchestrierung.
 - `60c7488d487dfcbfb70266bca1268cf66ebb74ae` – Service-Gate für FT8 bei aktivem WLAN.
 - `09abacf84a8da7765dcb2388421a77ac52c3e136` – Presetvorschau nach Auswahlwechsel sauber neu einplanen.
+- `54a800464c903404af5c6e7c78baeda2a85acc8f` – Fehlerpfad beim Ersetzen einer pending Preview absichern und den bisherigen FT4-Engine-Parameter ausdrücklich erhalten.
 
 ### Noch offen / Abnahme
 
