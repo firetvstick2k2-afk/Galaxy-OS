@@ -27,7 +27,6 @@ enum class MenuId : uint8_t {
   SettingsSystem = 0x09,
   SettingsConnection = 0x0A,
   SettingsRadioReception = 0x0B,
-  SettingsDiagnostics = 0x0C,
   UiLayoutsFm = 0x0D,
   UiLayoutsAmKwMwLw = 0x0E
 };
