@@ -70,7 +70,7 @@ Ziel ist eine Weather-Anforderung, die ausschließlich aus dem tatsächlich akti
 1. Demand-Quelle zentral im Hauptloop nach Verarbeitung aller Eingabe-/Menüereignisse bestimmen.
 2. Weather nur anfordern, solange die Wetteransicht tatsächlich aktiv und sichtbar ist.
 3. Beim Verlassen nur kooperativ Stop anfordern; der Hauptloop darf nicht auf den HTTP-Worker warten.
-4. Completion non-blockierend pollen und Semaphore/TaskHandle eindeutig verwalten.
+4. Worker-Ende non-blockierend über geschützten Zustand und TaskHandle verwalten; kein Completion-Semaphor ist für den festgelegten Suspend-/External-Delete-Pfad nötig.
 5. Keinen Neustart zulassen, bevor die vorherige Completion sicher konsumiert und der alte Task-Lifecycle abgeschlossen ist.
 6. Reconnect darf nur einen aktuell aktiven Demand wieder aufnehmen.
 7. Web-Konfigurationsspeichern darf keinen dauerhaften Hintergrund-Demand erzeugen; bei aktiver Wetteransicht darf ein Refresh vorgemerkt werden.
@@ -101,7 +101,7 @@ Ziel ist eine Weather-Anforderung, die ausschließlich aus dem tatsächlich akti
 ## 6. Nächste konkrete Arbeitspakete
 
 - [x] **Paket A – Weather-Aufrufpfade:** aktive Aufrufer, Wetterseiten-Renderbedingung, Encoder-Exitpfade, WLAN-Suspend-/Modewechsel- und Reconnectpfade statisch erfasst; offene Race-/Lifecycle-Entscheidungen gehen in Paket B.
-- [ ] **Paket B – Zustandsautomat:** Start/Running/StopRequested/CompletionPending/Idle und Besitz von TaskHandle/Semaphore formal festlegen.
+- [x] **Paket B – Completion-/Retire-Semantik:** ESP-IDF-5.5-Tasklöschung geprüft; Weather-Worker suspendiert sich am Ende und wird vom Koordinator extern gelöscht. Der vollständige Demand-/WLAN-/Decoder-Zustandsautomat bleibt noch zu finalisieren.
 - [ ] **Paket C – Implementierung:** Weather-Demand zentral und Stop/Completion nicht-blockierend umsetzen; nur nach frischem SHA-Abruf.
 - [ ] **Paket D – Review:** Race-/Fehlerpfade und alle Call-Sites gegenprüfen; Dokumentation aktualisieren.
 - [ ] **Paket E – Gesamtprüfung:** News-Restreferenzen repo-weit prüfen, Nicht-Decoder-Taskinventur vervollständigen und Speicher-/Stack-Risiken bewerten.
@@ -158,7 +158,7 @@ Direkt gegen den aktuellen Branch-HEAD `e903c056e095c5621a565ba703c608874b0ad40c
 - [x] `stopDataWorkers()` ruft `requestStop()` und unmittelbar danach `waitForStop()`; derselbe synchrone Stop-Pfad wird aus `suspend()` und aus `setMode()` für Modi außerhalb AP_CONNECT/CONNECT verwendet.
 - [x] `WeatherService::waitForStop()` wartet mit `xSemaphoreTake(workerStopped_, portMAX_DELAY)`.
 - [x] Weather-HTTP verwendet 8.000-ms-Timeouts für `WiFiClientSecure` und `HTTPClient`; Stop-Flags können einen bereits blockierenden `GET()`-Aufruf nicht unmittelbar unterbrechen.
-- [x] `taskEntry()` gibt die Completion-Semaphore unmittelbar vor `vTaskDelete(nullptr)` frei. Der Koordinator kann dadurch geweckt werden, bevor der Worker den Selbstlöschpfad vollständig durchlaufen hat. Das genaue Restart-/Ressourcenfenster muss im neuen Lifecycle ausdrücklich behandelt werden; dies ist ein zu prüfendes Race-Fenster, kein bereits gemessener Fehler.
+- [x] Historischer Befund: `taskEntry()` signalisierte Completion unmittelbar vor `vTaskDelete(nullptr)`; der Koordinator konnte vor der tatsächlichen Idle-Task-Freigabe geweckt werden. Dieser alte Self-Delete-Pfad wird im neuen Entwurf ersetzt.
 - [x] `setPostalCode()` setzt `refreshRequested_`; `handleWeatherSave()` ruft zusätzlich `requestWeather()` auf und kann damit auch ohne sichtbare Wetterseite einen Worker starten.
 
 ### Nächste Schritte – Paket A bleibt offen
@@ -223,9 +223,25 @@ Zusätzlich wurde `DisplayDriver::render()` / `drawMenu()` geprüft:
 
 - [x] Paket A (Weather-Aufrufpfade, Renderbedingung, Ein-/Ausstiege, WLAN-Suspend-/Modewechsel und Cross-Task-Zugriffe) ist statisch erfasst.
 - [x] Architekturentwurf angelegt: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md).
-- [ ] Completion-/Retire-Semantik final gegen FreeRTOS auflösen; insbesondere Task-Selbstlöschung, Completion-Signal und erneute Task-Erzeugung.
+- [x] Completion-/Retire-Semantik gegen ESP-IDF 5.5 aufgelöst: `CompletionPending` → `vTaskSuspend(nullptr)` → Koordinator prüft `eTaskGetState()==eSuspended` → externer `vTaskDelete(handle)` → synchroner TCB-/Stack-Freigabepfad.
+- [ ] Prüfen, dass kein fremder Code den privaten Weather-TaskHandle resumed oder löscht; danach Lock-/State-Vertrag vor dem Firmware-Patch finalisieren.
 - [ ] Pending-Decoder-Start und Pending-WLAN-Moduswechsel vollständig spezifizieren.
 - [ ] Danach Paket B abschließen und den zusammenhängenden Firmware-Patch vorbereiten.
 - [ ] Vor dem Patch alle betroffenen Dateien erneut vollständig abrufen und die frischen Blob-SHAs verwenden.
 
 **Aktueller Stand:** Es wurden ausschließlich Dokumentationsdateien geändert. WeatherService, WifiClient, Hauptsketch und StationLogo-Quellen sind unverändert. Kein Build, keine Action und kein Gerätetest.
+
+
+## 9. Paket B – Plattformverifizierter Weather-Worker-Retire-Mechanismus (22.12.2026)
+
+- [x] Arduino-ESP32 3.3.12 und ESP-IDF-5.5-Basis anhand des aktiven `firmware/galaxy-os/sketch.yaml` abgeglichen.
+- [x] `INCLUDE_vTaskDelete`, `INCLUDE_vTaskSuspend` und `INCLUDE_eTaskGetState` in ESP-IDF-5.5-FreeRTOSConfig bestätigt.
+- [x] Kernelverhalten verifiziert: Self-Delete/noch laufender Task → Termination-Liste und spätere Idle-Task-Freigabe; nicht laufender Task → direkter TCB-/Stack-Freigabepfad in externem `vTaskDelete()`.
+- [x] Für Weather festgelegt: Worker beendet sämtliche Servicezugriffe, setzt `CompletionPending`, suspendiert sich selbst; Koordinator pollt `eTaskGetState()` und löscht ausschließlich bei `eSuspended` extern.
+- [x] Der externe Delete ist der Freigabepunkt; kein unbeschränktes Warten und keine Completion-Semaphore erforderlich.
+- [ ] Cross-Task-State-/Konfigurations-Lockvertrag und Konfigurationsgeneration vollständig festlegen.
+- [ ] WLAN-Suspend-/Modewechsel und CW-/FTX-Pending-Start als vollständigen übergeordneten Zustandsautomaten modellieren.
+- [ ] StationLogo in die Netzwerk-Worker-Arbitrierung integrieren, ohne Logo-Decoder/Cache/Renderer anzufassen.
+- [ ] Danach Paket B als Gesamtarchitektur abschließen; Firmware-Patch erst nach erneutem SHA-Abruf und vollständigem Call-Site-Review.
+
+Quellcode unverändert. Kein Build, keine Actions, kein Flash und kein Gerätetest.
