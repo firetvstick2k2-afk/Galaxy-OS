@@ -161,3 +161,30 @@ Die vom Nutzer beschriebenen ATS-Mini-Dev-Interaktionen werden als eigener Prüf
 - [ ] Farben, Schriften, Positionen, Abstände und Texte sind mit der ATS-Referenz abgeglichen.
 
 Die Anforderungen sind aufgenommen, aber noch nicht als implementiert oder getestet markiert. Der Quellcodevergleich erfolgt vor Änderungen; für jede Änderung werden die aktuellen Dateien und Blob-SHAs erneut abgerufen.
+
+
+## Letzte große UI-Phase: Radio-Layouts über alle Bänder vereinheitlichen
+
+Der Nutzer hat eine grundlegende Architektur-/UX-Abweichung festgestellt:
+
+- Galaxy OS trennt derzeit bestimmte Layouts nach FM und MW/LW/KW.
+- ATS Mini Dev bietet nach Nutzerbeobachtung eine deutlich einheitlichere, bandübergreifende Layout-Nutzung.
+- Diese Unterschiede sollen nicht während der laufenden Portierungsarbeiten vermischt oder voreilig umgebaut werden.
+
+### Geplante Abschlussaufgabe
+
+- [ ] Layout-Inventar für Galaxy OS erstellen: Welche Layouts sind FM-only, MW/LW/KW-only oder bereits bandübergreifend?
+- [ ] ATS-Mini-Dev-Layout- und Bandlogik vollständig als Referenz erfassen.
+- [ ] Für jedes Layout prüfen, welche Daten/Bedienelemente bandabhängig sind und welche universell funktionieren können.
+- [ ] Einheitliche Layout-Auswahl und Bedienung über FM, MW, LW und KW herstellen, soweit technisch sinnvoll.
+- [ ] Bandabhängige Anzeigen gezielt adaptieren, statt unnötig ganze Layouts zu sperren.
+- [ ] Alle Layouts auf allen relevanten Bändern testen; Umschalten zwischen Bändern und Layouts darf keine falschen Zustände oder Anzeigeelemente hinterlassen.
+- [ ] Farben, Schriften, Statusanzeigen, Frequenzdarstellung, Encoder-Bedienung und Übergänge gegen ATS Mini Dev abgleichen.
+
+### Verbindliche Priorität
+
+**Diese Aufgabe kommt ganz zum Schluss.** Vorher werden die ATS-Funktionen und Decoder, Popups/Overlays, Quick-Menü, Hauptmenü/Settings und die Stabilitätsprobleme abgearbeitet. Die Layout-Vereinheitlichung ist eine abschließende Gesamtintegration, keine kurzfristige Zwischenänderung.
+
+Abnahmekriterium: Die Radio-Layouts verhalten sich möglichst einheitlich und bandübergreifend wie in ATS Mini Dev; jede technisch begründete Ausnahme ist dokumentiert und auf das notwendige Minimum beschränkt.
+
+Status: Anforderung dokumentiert; bewusst zurückgestellt.
