@@ -521,3 +521,55 @@ Korrektur der vorherigen offenen Punkte: **CW-/FTX-Pending-Start** war als Besch
 Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace vertraut. Sie läuft nicht beim bloßen Öffnen der GitHub-Webseite und nicht innerhalb einer ChatGPT-Connector-Sitzung. Für diese Fälle bleibt die explizite Remote-Prüfung vor dem Lesen und Schreiben verbindlich. ATS Mini Dev wurde in diesem Sicherheitsarbeitspaket nicht verändert.
 
 **Keine Firmwaredateien geändert. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.**
+
+
+## 16. FT8-WLAN/NTP-Pending-Start – erster Implementierungsschnitt (22.12.2026)
+
+### Repository- und SHA-Prüfung
+
+- Zielrepository vor Arbeitsbeginn erneut verifiziert: `firetvstick2k2-afk/Galaxy-OS`.
+- Arbeitsbranch erneut verifiziert: `dev/first-build-preparation`; `main` blieb unangetastet.
+- ATS Mini Dev blieb vollständig unangetastet.
+- Vor den Firmwareänderungen aktuelle Inhalte und Blob-SHAs abgerufen:
+  - `firmware/galaxy-os/galaxy-os.ino`: vorher `0d77bee3abcacce321d14a3c6752444620aaa06b`.
+  - `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.cpp`: vorher `7717905834e01f64a300f43a176a662cc0ea2728`.
+
+### Umgesetzt
+
+- [x] FT8 ruft beim Eintritt nicht mehr `suspendWifiForDecoder()` auf. WLAN bleibt während FT8 für NTP verfügbar.
+- [x] Das Service-Start-Gate akzeptiert aktives WLAN ausschließlich für FT8. Für FT4 bleibt die bisherige WLAN-Off-Anforderung bestehen.
+- [x] FT8-Startanforderung enthält Modus, Engine Original/Experimental, Offline-Sync-Option, optionalen Presetindex, Preview-Commit-Flag, UI-Ziel, Request-Generation und Information über eine zu ersetzende Session.
+- [x] Wenn FT8 UTC benötigt und die Systemuhr noch nicht synchronisiert ist, wird der Auftrag pending gehalten. Falls WLAN tatsächlich aus ist, wird die konfigurierte Netzwerkaktivierung angefordert; WLAN wird nicht für FT8 abgeschaltet.
+- [x] Pending-Aufträge werden nach `systemClock.update(...)` im Hauptloop geprüft. Erst bei erfüllter Zeitbedingung wird der Decoderstart ausgeführt.
+- [x] Original darf weiterhin ohne UTC nur mit der bestehenden Offline-Sync-Option starten. Experimental bleibt an synchronisierte UTC gebunden; die Service-Sperre für Experimental/Offline-Sync bleibt erhalten.
+- [x] Ein laufender FT8-Decoder bleibt während eines wartenden Offline-Sync-Neustarts aktiv. Beim späteren Austausch ruft der Service seinen bestehenden geordneten Exit/Start-Pfad auf.
+- [x] Der Audio-Output-Snapshot bleibt über den Austausch hinweg gültig; beim erfolgreichen Restart wird er nicht doppelt aufgenommen oder wiederhergestellt.
+- [x] FT8-Preset-Preview wird bei pending Start erst nach echtem Start-Erfolg committed. Startfehler oder Abbruch rollen den Radio-Snapshot zurück.
+- [x] Wenn während eines pending Presetstarts die Auswahl geändert wird, wird die alte Transaktion abgebrochen/rollbackt und die Vorschau für die neue Auswahl erneut eingeplant.
+- [x] Encoder-Long-Press bricht einen pending Auftrag ab. Bei Preview-Aufträgen wird der ursprüngliche Radiozustand wiederhergestellt.
+- [x] FT8-Exit verwendet den gemeinsamen Session-Stop, der Decoder, Log und Audio-Ausgabe aufräumt. WLAN wird nur wieder gestartet, wenn es zuvor tatsächlich durch einen anderen Decoderpfad pausiert wurde.
+- [x] Aufrufstellen geprüft und umgestellt: direkter Frequenz-Presetstart, Decoder-Kategorien, FTX-Presetvorschau, PROGRAMME > DECODER, Engine-Auswahl sowie Restart nach Offline-Sync-Änderung.
+- [x] FT4 bleibt beim bisherigen synchronen Eintrittspfad. CW-/RTTY-Code, FT8-DSP, Decoderalgorithmen und Audio-Sampling wurden nicht geändert.
+
+### Geänderte Firmwaredateien
+
+| Datei | Zweck |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | FT8-Pending-Request, NTP-Polling, Preset-Commit/Rollback, Cancel/Restart/Exit |
+| `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.cpp` | FT8-Service-Gate erlaubt WLAN aktiv; FT4 verlangt weiterhin WLAN-Off |
+
+### Zugehörige Commits
+
+- `c797a3d954e991baff9928b1078174063e63d9b3` – FT8-Pending-Start und WLAN-Orchestrierung.
+- `60c7488d487dfcbfb70266bca1268cf66ebb74ae` – Service-Gate für FT8 bei aktivem WLAN.
+- `09abacf84a8da7765dcb2388421a77ac52c3e136` – Presetvorschau nach Auswahlwechsel sauber neu einplanen.
+
+### Noch offen / Abnahme
+
+- [ ] Vollständiger statischer Review der aktualisierten FT8-Aufrufstellen, insbesondere jedes Cancel-, Startfehler-, Restart- und Exit-Szenario.
+- [ ] Prüfen, wie sich ein bereits abgeschlossener SYNC_ONLY-Einmalbetrieb bei später verloren gegangener UTC-Synchronisation verhält; pending darf dann nicht als erfolgreiche Synchronisation ausgegeben werden.
+- [ ] Nutzer prüft später auf dem Gerät: FT8 Original mit WLAN/NTP, FT8 Experimental mit UTC, Original Offline-Sync, Presetvorschau/Commit/Rollback, Cancel, Offline-Sync-Restart und Exit.
+- [ ] FT4 separat und unverändert gegen seinen bisherigen WLAN-Off-Ablauf gegenprüfen.
+- [ ] Nutzer-Build abwarten. Der Assistent startet keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests.
+
+**Verifikationsgrenze:** Die Änderungen wurden in GitHub geschrieben und anschließend statisch aus den aktualisierten Dateien geprüft. Es wurde kein Build ausgeführt; die Implementierung ist daher nicht als kompiliert oder hardwaregetestet bestätigt.
