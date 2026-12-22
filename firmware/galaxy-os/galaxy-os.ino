@@ -574,7 +574,11 @@ FtxStartRequestResult requestFtxDecoderSession(
   // the original radio state before dropping that transaction.
   if (pendingFtxStart.active && pendingFtxStart.commitPresetPreview &&
       !commitPreviewOnSuccess) {
-    cancelFtxPresetPreview();
+    pendingFtxStart.active = false;
+    if (!cancelFtxPresetPreview()) {
+      BootDiagnostics::write("[FTX][PENDING] superseding request blocked; preview rollback failed");
+      return FtxStartRequestResult::Failed;
+    }
   }
 
   const bool waitingForUtc = mode == FtxMode::FT8 &&
@@ -712,7 +716,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
   }
   if (preset.decoder == DecoderKind::FT4) {
     const bool entered = enterFtxDecoderSession(
-      FtxMode::FT4, false, FtxEngine::Original);
+      FtxMode::FT4, false, engine);
     if (!entered) {
       lastDecoderPreviewSelection = -1;
       BootDiagnostics::printf("[DECODER] preset=%s kind=FT4 start failed; state rolled back",
