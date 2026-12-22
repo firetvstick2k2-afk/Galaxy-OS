@@ -677,3 +677,39 @@ Dieser Abschnitt ergänzt den Audit in Abschnitt 23.2. Er ersetzt nicht die dort
 - [ ] Nutzer-Build und Hardwaretest abwarten; keine Builds/Actions/Flash-Vorgänge durch den Assistenten.
 
 **Stand:** Firmwareänderungen sind in GitHub gespeichert und statisch nachgeprüft, aber nicht gebaut oder auf Hardware getestet. Detaillierte Commits und Blob-SHAs: `docs/NEXT_SESSION_HANDOFF.md`, Abschnitt 16.
+
+
+
+## 25. Decoderwechsel während eines wartenden FT8-Starts
+
+### Risiko
+
+Ein FT8-Start kann bei fehlender UTC-Synchronisation pending bleiben. Vor diesem Nachtrag konnten FT4 oder CW gestartet werden, ohne den wartenden FT8-Auftrag in jedem Fall zu verwerfen. Nach späterer NTP-Synchronisation hätte dadurch ein alter FT8-Auftrag unerwartet starten können.
+
+### Lifecycle-Regel
+
+Ein Wechsel auf einen anderen Decoder ist ein expliziter Supersede des wartenden FT8-Auftrags:
+
+1. Vor dem WLAN-Suspend eines Nicht-FT8-Decoders den pending FT8-Auftrag abbrechen.
+2. Bei einer Preset-Preview zuerst den ursprünglichen Radio-Snapshot zurückrollen.
+3. Nur wenn der Rollback erfolgreich ist, den neuen Decoderpfad fortsetzen.
+4. Bei fehlgeschlagenem Rollback den neuen Decoderstart blockieren.
+5. FT8 selbst darf diese WLAN-Suspend-Hilfsfunktion weiterhin nicht aufrufen.
+
+### Umsetzung auf `dev/first-build-preparation`
+
+- [x] `suspendWifiForDecoder(reason)` bricht einen vorhandenen pending FT8-Auftrag ab.
+- [x] FT4 nutzt den abgesicherten WLAN-Suspend-Einstieg; FT8 behält den NTP-kompatiblen WLAN-Pfad.
+- [x] CW-Presetstart und direkter CW-Menüstart prüfen die Suspend-/Cancel-Freigabe, bevor Audio-Capture gestartet wird.
+- [x] Call-Site-Inventur im Hauptsketch nach der Änderung erneut durchgeführt.
+- [x] Fehlerpfad: misslingt der Radio-Snapshot-Rollback, wird der neue Decoderstart abgelehnt.
+
+**Code-Commit:** `4b87a31ccd9208d6fab6362f4cea3f0e16b02f65`  
+**Datei:** `firmware/galaxy-os/galaxy-os.ino`  
+**Blob-SHA:** `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`
+
+### Abnahmegrenze
+
+- [ ] Statischer Gesamt-Review der verbleibenden Menü-/Sessionwechsel abschließen.
+- [ ] FT8 Original/Experimental und FT4 später am Gerät prüfen; insbesondere pending NTP, Decoderwechsel, Cancel und Audio-Restore.
+- [ ] Kein Build, Flash oder Gerätetest durch den Assistenten.
