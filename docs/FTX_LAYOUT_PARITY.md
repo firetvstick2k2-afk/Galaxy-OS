@@ -41,7 +41,12 @@ Commits:
 
 ## Noch offen – echte Parität verifizieren
 
-- [ ] Aktuelle automatische Compile-Runs der vier Code-Commits prüfen; keine Actions manuell starten.
+- [ ] Automatische Compile-Runs prüfen; keine Actions manuell starten. Die Commit-getriggerten Runs wurden nur beobachtet:
+  - [ ] Run #169 – https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943553373 – Commit `955dc857a2eec34d163ddf329d0d266e9e92de6e`.
+  - [ ] Run #170 – https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943559218 – Commit `4b63fa1090fa1ff3b22015cafde71127cf68f605`.
+  - [ ] Run #171 – https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943578366 – Commit `df96e38df3ddffbf93dd04550950e7dff3d6d592`.
+  - [ ] Run #172 – https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943596012 – Commit `15bdb1498bb654ab1a90e8296ab684d24a6a1035`.
+  - [ ] Letzter Abruf: alle vier Runs noch `in_progress`; Compile-Schritt noch nicht erreicht.
 - [ ] Hardwarefoto des GALAXY-OS-Originaldecoders mit ATS-Referenz vergleichen.
 - [ ] Hardwarefoto der AmberWave-SPLIT-Ansicht vergleichen.
 - [ ] WATERFALL, LOG und MAP einzeln auf dem Panel kontrollieren.
