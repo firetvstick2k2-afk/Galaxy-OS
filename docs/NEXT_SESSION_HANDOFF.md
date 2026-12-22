@@ -691,3 +691,38 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - [ ] Nutzer-Build und gestufte Gerätetests bleiben Nutzeraufgabe. Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten.
 
 **Verifikationsgrenze:** Code und Dokumentation wurden über GitHub gespeichert. Keine Builds, Actions oder Gerätetests ausgeführt.
+
+
+## 20. Historischer Watchdog-Auslöser – Nutzerklärung und korrigierte Einordnung (22.12.2026)
+
+Der Nutzer hat den bereits in einer früheren Sitzung untersuchten Ablauf ausdrücklich präzisiert. Diese Einordnung ist Teil der Arbeitsgrundlage und darf in späteren Übergaben nicht wieder als völlig unbekannte Reset-Ursache dargestellt werden.
+
+### Rekonstruierter Ablauf laut Nutzer und damaliger Log-Auswertung
+
+1. WLAN wurde eingeschaltet und die Verbindung wurde abgewartet.
+2. Nach erfolgreicher Verbindung wechselte der Nutzer in PROGRAMME und wählte FT8.
+3. Weather und News hatten offenbar beide auf verfügbare WLAN-Verbindung gewartet und starteten in diesem Zeitfenster automatisch, obwohl ihre Ansichten/Funktionen nicht bewusst geöffnet bzw. genutzt wurden.
+4. Die frühere Log-Auswertung ordnete den Task-Watchdog dem gleichzeitigen Weather-/News-Netzwerkbetrieb im WLAN-Kontext zu. Der zeitgleich erfolgte FT8-Menüaufruf wurde als zeitliche Koinzidenz und nicht als eigentlicher Auslöser bewertet.
+5. Als übergeordneter Architekturfehler wurde erkannt, dass Dienste durch bloße WLAN-Verfügbarkeit anlaufen konnten und dass Speicher-/Task-Ressourcen sowie Startreihenfolge nicht ausreichend zentral kontrolliert waren.
+
+### Konsequenzen für die laufende Inventur
+
+- [x] Der historische Vorfall wird als bereits untersuchter Weather-/News-/WLAN-Watchdog-Kontext geführt; nicht als unbekannter Reset ohne Vorgeschichte.
+- [x] News wurde inzwischen vollständig aus dem aktiven Galaxy-OS-Code entfernt.
+- [x] Das Architekturziel bleibt eine zentrale, bedarfsbasierte Dienstesteuerung: WLAN-Verbindung allein ist kein Auftrag zum Start optionaler Anwendungen.
+- [x] Netzwerkdienste müssen kontrolliert und geordnet anlaufen; pro Loop höchstens ein neuer speicherintensiver Workerstart gemäß dokumentiertem Coordinator-Design.
+- [ ] Weiter prüfen, ob Weather/WLAN-Lifecycle allein – ohne News – noch Watchdog-, Blockier- oder Ressourcenrisiken besitzt.
+- [ ] Startup-, Netzwerk- und Loop-Reihenfolge weiter mit ATS Mini Dev vergleichen.
+- [ ] Den Original-Log nur erneut heranziehen, wenn eine konkrete technische Detailfrage (z. B. exakte Task-Watchdog-Meldung, Tasknamen/CPU-Zuordnung oder Zeitfolge) beantwortet werden muss. Die Rohdatei liegt in dieser Sitzung nicht erneut vor; keine zusätzlichen Logdetails erfinden.
+
+**Wichtige Präzisierung:** Das frühere Log-/Audit-Ergebnis stützt den Zusammenhang mit gleichzeitig gestarteten Weather- und News-Diensten. Die News-Entfernung beseitigt diesen Worker als Mitspieler. Sie beweist für sich allein noch nicht, dass Weather/WLAN unter allen Bedingungen watchdog-sicher sind.
+
+### Aktueller Inventurfortschritt
+
+- [x] Setup-Reihenfolge von Galaxy OS statisch erfasst.
+- [x] Setup-Reihenfolge von ATS Mini Dev statisch erfasst.
+- [x] Erste Unterschiede und Schutzmechanismen dokumentiert in `docs/BACKGROUND_TASK_AUDIT.md`, Abschnitt 28.
+- [ ] Nächster Schritt: ATS `netInit`/BLE und Galaxy `WifiClient::begin()`/`ensureStarted()` sowie erste Loop-Ticks vollständig vergleichen.
+- [ ] Danach globale/statische Initialisierung und Fehler-/Abbruchpfade des Bootvorgangs ergänzen.
+
+**Prüfstatus:** Nur statische Quellprüfung und Dokumentation. Keine Firmwareänderung, kein Build, keine Action und kein Gerätetest.
