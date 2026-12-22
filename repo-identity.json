@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "project_id": "galaxy-os",
+  "canonical_repository": "firetvstick2k2-afk/Galaxy-OS",
+  "canonical_remote_https": "https://github.com/firetvstick2k2-afk/Galaxy-OS",
+  "allowed_write_branches": [
+    "dev/first-build-preparation"
+  ],
+  "protected_branches": [
+    "main"
+  ],
+  "main_override_phrase": "Please Main überschreiben",
+  "protected_reference_repositories": [
+    {
+      "repository": "firetvstick2k2-afk/ats-mini-dev",
+      "canonical_remote_https": "https://github.com/firetvstick2k2-afk/ats-mini-dev",
+      "policy": "read-only",
+      "reference_branch": "development",
+      "clean_baseline_commit": "f018c5181657a5199d897a88bc505a9ba48509d3",
+      "backup_branch": "backup/pre-galaxy-os-cleanup-2026-12-22",
+      "backup_head_commit": "98dc7ed5be8c7d0ef94253e1b8da93182fa1bde3"
+    }
+  ],
+  "preflight": {
+    "required_at_session_start": true,
+    "required_before_file_reads": true,
+    "required_before_every_write": true,
+    "fail_closed_on_repository_mismatch": true,
+    "fail_closed_on_branch_mismatch": true,
+    "require_fresh_blob_sha_before_update": true
+  },
+  "automation": {
+    "vscode_folder_open_task": ".vscode/tasks.json",
+    "unix_guard": "scripts/repo-guard.sh",
+    "windows_guard": "scripts/repo-guard.ps1",
+    "scope_limitation": "Local workspace only; GitHub web UI and ChatGPT connector work require an explicit remote preflight."
+  }
+}
