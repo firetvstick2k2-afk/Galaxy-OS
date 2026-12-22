@@ -678,3 +678,28 @@ Dieser Abschnitt ist der aktuelle Plattformabgleich für das aktive Repository `
 - [ ] Vor Implementierung alle fremden Resume-/Delete-Zugriffe auf den Weather-Handle ausschließen und die Zustands-Lock-Reihenfolge festlegen.
 
 **Keine Firmwarequelle geändert.** Kein Build, keine Actions, kein Flash und kein Gerätetest.
+
+
+## Galaxy OS – Implementierungsnachweis Worker-Retire und Coordinator (22.12.2026)
+
+- [x] WeatherWorker und StationLogo-Worker setzen Completion und suspendieren sich; sie löschen sich nicht mehr selbst.
+- [x] Der Loop-Koordinator prüft `eTaskGetState()==eSuspended` und löscht den Task extern.
+- [x] TCB-/Stack-Freigabe ist damit an den externen Delete des nicht laufenden Tasks gebunden.
+- [x] Gemeinsames Worker-Gate verhindert gleichzeitige Starts der beiden speicherintensiven Services.
+- [x] Weather-Demand ist eine UI-Lease; StationLogo ist nachrangig.
+- [x] StationLogo stoppt kooperativ zwischen LittleFS-/HTTP-Phasen und nutzt einen Generation-Check vor Veröffentlichung.
+- [x] Weather-Control-State wird durch einen eigenen Critical-Section-Lock geschützt; keine `volatile`-Flags mehr für Stop/WLAN/Refresh.
+- [x] PLZ-Snapshot plus Generation verhindert das Publizieren von Daten für einen während des Fetches geänderten Standort.
+- [x] WifiClient-Moduswechsel und `suspend()` warten non-blockierend im Loop auf den Retire-Abschluss, bevor Hardware-Off/Mode-Apply ausgeführt wird.
+- [x] SYNC_ONLY wird nur einmal pro explizitem Auftrag gestartet.
+
+### Noch nicht abgeschlossen
+
+- [ ] Decoder-Einstieg verwendet derzeit `suspendAndWait()` als synchrone Kompatibilitätsbrücke. Pending-CW-/FTX-Start muss diese letzte Blockierung ablösen.
+- [ ] FTX-Restart-/Preset-Preview-Transaktion in Pending-Start integrieren.
+- [ ] Statischer Gesamt-Review der Modus-/Suspend-/Decoder-Übergänge.
+- [ ] Build/Hardwaretest sind ausdrücklich nicht Bestandteil der aktuellen Implementierungsrunde.
+
+### Reviewhinweis
+
+Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert. Der WifiClient kann während eines pending Moduswechsels Starts blockieren und pollt den Retire-Status vor dem Hardwarewechsel. Der Decoder-Kompatibilitätspfad wartet dagegen bewusst synchron, damit bestehende CW-/FTX-Aufrufer nicht mit noch aktivem WLAN starten.
