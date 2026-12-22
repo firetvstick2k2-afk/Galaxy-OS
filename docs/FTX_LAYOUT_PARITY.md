@@ -77,3 +77,24 @@ Commits:
 - [ ] Länderpräfix-Abdeckung und Flaggen-Fallback gegen ATS-Referenz vergleichen.
 
 **Korrektur zur vorherigen Notiz:** Flaggen-/DX-Details sind kein AmberWave-exklusives Feature. Die ATS-Originalansicht enthält sie ebenfalls; die Galaxy-OS-Portierung ist dort noch unvollständig.
+
+
+## FT8 ORIGINAL: ATS-Metadaten und Flaggenzeilen wiederhergestellt – 22.12.2026
+
+- [x] Aktiven Original-Renderer in `firmware/galaxy-os/src/display/DisplayDriver.cpp` mit ATS-Referenz `reference/ats-mini-dev/ftx/FtxUi.cpp` verglichen.
+- [x] Ursache eingegrenzt: Der aktive Galaxy-OS-Originalrenderer zeigte bisher nur den Nachrichtentext plus eine kleine Font0-SNR/Audiofrequenz-Zusatzanzeige. ATS-Original enthält dagegen Callsign-/Länderauflösung, Locator-Auswertung, DX-Distanz und Flaggen je Nachrichtenzeile.
+- [x] ATS-kompatible Maidenhead-4-/6-Zeichen-Prüfung, Locator-Mittelpunkt und Großkreis-Distanz übernommen; QTH bleibt wie in der Referenz `JO31TV`.
+- [x] Länderauflösung über die bereits vorhandene `amberwaveCountryForCall()` wiederverwendet; keine zweite Callsign-Präfixdatenbank angelegt.
+- [x] Länderzentrum-Schätzung aus der ATS-Referenz übernommen, wenn kein Locator in der Nachricht vorhanden ist. Geschätzte Entfernungen erhalten wie im Original ein vorangestelltes `~`.
+- [x] Flaggenzeichnung über den vorhandenen `amberwaveDrawFlag()`-Renderer wiederverwendet. Damit wird bei nicht auflösbaren Callsigns dessen bereits bewährte Piratenflagge gezeigt. Amberwave-Decoderlogik und Waterfall bleiben unverändert.
+- [x] SNR-Wert wird als `%+.1f` direkt an die dekodierte Nachricht angehängt und in derselben `FreeSansBold9pt7b`-Schrift gezeichnet.
+- [x] KM-/Distanzwert wird ebenfalls in `FreeSansBold9pt7b` gezeichnet; die drei sichtbaren Textbestandteile haben damit dieselbe Schriftgröße.
+- [x] Originale kompakte Kopfzeile, 37-Segment-Fortschrittsbalken und vier Zeilenpositionen beibehalten.
+- [ ] Nutzer-Build und Live-Panelprüfung; insbesondere Flaggen-Fallback, Textlängen, Locator-Distanz und SNR-/KM-Lesbarkeit.
+
+**Code-Datei:** `firmware/galaxy-os/src/display/DisplayDriver.cpp`  
+**Vorheriger Blob:** `1216624670038d0c66136dd3f712d8a82ad41ba4`  
+**Neuer Blob:** `5f437d5d102bc439b6e0e520a5836d53502944c8`  
+**Code-Commits:** `633ff67418b20faed9ee69fd4035bf757e2e11c2`, danach String-Terminator-Korrektur `220e258c6b4d5edcb851a9ca3863e5d09260a021`.
+
+**Verifikationsgrenze:** Nach dem Commit wurde der aktuelle Quelltext erneut abgerufen und statisch auf die Renderer-Aufrufe, String-Terminatoren, Fontzuweisungen und unveränderte Amberwave-Aufrufstelle geprüft. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest durch den Assistenten gestartet.
