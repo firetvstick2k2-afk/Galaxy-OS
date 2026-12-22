@@ -2,6 +2,7 @@
 #include "../system/BootDiagnostics.h"
 #include <ESPmDNS.h>
 #include "TcpRemoteService.h"
+#include <freertos/task.h>
 #include "NetworkWorkerCoordinator.h"
 
 namespace {
