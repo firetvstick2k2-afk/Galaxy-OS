@@ -566,6 +566,23 @@ void activateFtxDecoderUi(bool showDecoderUi) {
   ftxUiState.viewSelection = 0;
 }
 
+bool requestFtxTimeSyncNetwork() {
+  if (!wifi.isOff()) return true;
+  if (wifi.mode() == WifiClient::Mode::SYNC_ONLY) {
+    // A previous SYNC_ONLY attempt may already have consumed its one-shot
+    // request. Re-selecting the same mode explicitly schedules a fresh pass.
+    if (wifi.syncOnlyStartPending()) return wifi.ensureStarted();
+    const bool requested = wifi.setMode(WifiClient::Mode::SYNC_ONLY);
+    BootDiagnostics::printf("[FTX][PENDING] SYNC_ONLY retry requested=%u",
+      requested ? 1U : 0U);
+    return requested;
+  }
+  const bool started = wifi.ensureStarted();
+  BootDiagnostics::printf("[FTX][PENDING] Wi-Fi activation requested=%u mode=%u",
+    started ? 1U : 0U, static_cast<unsigned>(wifi.mode()));
+  return started;
+}
+
 FtxStartRequestResult requestFtxDecoderSession(
     FtxMode mode, bool offlineSignalSync, FtxEngine engine,
     int16_t presetIndex = -1, bool commitPreviewOnSuccess = false,
@@ -595,13 +612,9 @@ FtxStartRequestResult requestFtxDecoderSession(
     pendingFtxStart.generation = ++ftxStartRequestGeneration;
     pendingFtxStart.requestedAtMs = millis();
 
-    // A pending FT8 request may need NTP. Activate the configured network
-    // mode when currently off; never suspend it while waiting for UTC.
-    if (wifi.isOff()) {
-      const bool wifiStarted = wifi.ensureStarted();
-      BootDiagnostics::printf("[FTX][PENDING] Wi-Fi activation requested=%u mode=%u",
-        wifiStarted ? 1U : 0U, static_cast<unsigned>(wifi.mode()));
-    }
+    // A pending FT8 request may need NTP. Retry a completed SYNC_ONLY
+    // one-shot in the same configured mode, or activate the configured mode.
+    requestFtxTimeSyncNetwork();
     BootDiagnostics::printf(
       "[FTX][PENDING] waiting for synchronized UTC generation=%lu engine=%u replace=%u preset=%d",
       static_cast<unsigned long>(pendingFtxStart.generation),
@@ -622,7 +635,7 @@ void updatePendingFtxStart() {
   if (!pendingFtxStart.active) return;
   if (pendingFtxStart.mode == FtxMode::FT8 &&
       !pendingFtxStart.offlineSignalSync && !systemClock.synchronized()) {
-    if (wifi.isOff()) wifi.ensureStarted();
+    requestFtxTimeSyncNetwork();
     return;
   }
 
