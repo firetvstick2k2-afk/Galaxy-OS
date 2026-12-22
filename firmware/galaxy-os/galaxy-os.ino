@@ -459,15 +459,26 @@ void updateFtxUiHistory() {
     if (messages[i].slotId > newestSlot) newestSlot = messages[i].slotId;
   if (!newestSlot || (ftxUiState.haveProcessedSlot && newestSlot <= ftxUiState.lastProcessedSlot)) return;
 
+  uint8_t added = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (messages[i].slotId != newestSlot || !messages[i].text[0]) continue;
+    ftxUiState.recentMessages[ftxUiState.recentWrite] = messages[i];
+    ftxUiState.recentWrite = static_cast<uint8_t>(
+      (ftxUiState.recentWrite + 1) % FtxUiState::kRecentCapacity);
+    if (ftxUiState.recentCount < FtxUiState::kRecentCapacity) ++ftxUiState.recentCount;
+    ++ftxUiState.decodedMessageCount;
+    ++added;
+  }
+
+  // Auto-scroll controls the viewport only; it must never disable history capture.
   if (ftxUiState.autoScroll) {
-    for (size_t i = 0; i < count; ++i) {
-      if (messages[i].slotId != newestSlot || !messages[i].text[0]) continue;
-      ftxUiState.recentMessages[ftxUiState.recentWrite] = messages[i];
-      ftxUiState.recentWrite = static_cast<uint8_t>(
-        (ftxUiState.recentWrite + 1) % FtxUiState::kRecentCapacity);
-      if (ftxUiState.recentCount < FtxUiState::kRecentCapacity) ++ftxUiState.recentCount;
-      ++ftxUiState.decodedMessageCount;
-    }
+    ftxUiState.messageScrollOffset = 0;
+  } else if (added) {
+    const uint8_t maxOffset = ftxUiState.recentCount > 4
+      ? static_cast<uint8_t>(ftxUiState.recentCount - 4) : 0;
+    const uint16_t heldOffset = static_cast<uint16_t>(ftxUiState.messageScrollOffset) + added;
+    ftxUiState.messageScrollOffset = static_cast<uint8_t>(
+      heldOffset > maxOffset ? maxOffset : heldOffset);
   }
   ftxUiState.lastProcessedSlot = newestSlot;
   ftxUiState.haveProcessedSlot = true;
