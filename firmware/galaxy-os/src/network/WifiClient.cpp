@@ -37,6 +37,19 @@ void WifiClient::setWeatherService(WeatherService* service) {
   BootDiagnostics::printf("[WEATHER] service attached=%s", weatherService_ ? "yes" : "no");
 }
 
+void WifiClient::requestNews() {
+  newsRequested_ = true;
+  BootDiagnostics::write("[NEWS] explicit user request received");
+  if (connected() && dataServicesAllowed()) startDataWorkers();
+}
+
+void WifiClient::requestWeather() {
+  weatherRequested_ = true;
+  weatherConfigChecked_ = false;
+  BootDiagnostics::write("[WEATHER] explicit user request received");
+  if (connected() && dataServicesAllowed()) startDataWorkers();
+}
+
 void WifiClient::setTcpRemoteService(TcpRemoteService* service) {
   tcpRemoteService_ = service;
 }
@@ -121,7 +134,7 @@ void WifiClient::stopDataWorkers() {
 }
 
 void WifiClient::startDataWorkers() {
-  if (newsService_ && !newsWorkerStarted_) {
+  if (newsRequested_ && newsService_ && !newsWorkerStarted_)
     const NewsService::Configuration config = newsService_->configuration();
     bool hasFeed = false;
     for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i)
@@ -131,7 +144,7 @@ void WifiClient::startDataWorkers() {
       BootDiagnostics::printf("[NEWS] lazy worker start=%s", newsWorkerStarted_ ? "success" : "failed");
     }
   }
-  if (weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_) {
+  if (weatherRequested_ && weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_)
     weatherWorkerStarted_ = weatherService_->begin();
     weatherConfigChecked_ = !weatherService_->hasConfiguredLocation();
     BootDiagnostics::printf("[WEATHER] lazy worker start=%s",
@@ -489,8 +502,7 @@ void WifiClient::handleWeatherSave() {
     server_.send(400, "text/plain; charset=utf-8", "Bitte eine gültige fünfstellige deutsche Postleitzahl eingeben oder Speichern prüfen.");
     return;
   }
-  weatherConfigChecked_ = false;
-  if (connected() && dataServicesAllowed()) startDataWorkers();
+  requestWeather();
   server_.send(200, "text/html; charset=utf-8",
     "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>Wetter-Standort gespeichert. Die Wetterdaten werden neu geladen.</p>");
 }
@@ -666,22 +678,6 @@ void WifiClient::update(bool timeSynchronized) {
       newsWorkerStarted_ = false;
     if (weatherWorkerStarted_ && weatherService_ && !weatherService_->running())
       weatherWorkerStarted_ = false;
-  }
-
-  bool newsWorkerNeeded = false;
-  if (newsService_ && !newsWorkerStarted_) {
-    const NewsService::Configuration config = newsService_->configuration();
-    bool hasFeed = false;
-    for (uint8_t i = 0; i < NewsService::MAX_FEEDS; ++i)
-      hasFeed = hasFeed || config.urls[i][0] != '\0';
-    newsWorkerNeeded = config.enabled && hasFeed;
-  }
-  const bool weatherWorkerNeeded = weatherService_ && !weatherWorkerStarted_ && !weatherConfigChecked_;
-  if (status == WL_CONNECTED && dataServicesAllowed() &&
-      (newsWorkerNeeded || weatherWorkerNeeded) &&
-      (!lastWorkerStartAttemptMs_ || now - lastWorkerStartAttemptMs_ >= 5000)) {
-    lastWorkerStartAttemptMs_ = now ? now : 1;
-    startDataWorkers();
   }
 
   updateMdns();
