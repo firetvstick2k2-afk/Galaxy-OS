@@ -987,9 +987,9 @@ Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-
 - [x] Alte Kategorie-Symbole aus dem Hauptsketch entfernt; Navigation verwendet die zentrale Page-Zuordnung.
 - [x] Renderer berücksichtigt die nicht zusammenhängenden Seiten 30–40 und 55/56.
 - [x] Keine neuen DecoderKind-Varianten für RTTY/WEFAX/NAVTEX eingeführt.
-- [ ] Page 55/56 noch repository-weit gegen weitere Firmwaredateien und globale Page-Konventionen abgleichen.
+- [x] Page 55/56 repository-weit in 79 aktiven Firmware-Quelltextdateien (C/C++/Header/Sketch) geprüft; keine konkurrierende Live-Menüseiten-Zuweisung gefunden. Referenz-/Vendor- und Testdateien waren nicht Teil dieser Routing-Prüfung.
 - [ ] Baudrate bleibt bis zur Implementierung eines passenden Decoders reine Referenzinformation und wird nicht als aktiver Decoderparameter modelliert.
-- [ ] CW-Bandbreitenwahl anhand der SI4735-/Galaxy-Tuner-Zuordnung prüfen.
+- [x] CW-Bandbreitenwahl geprüft: Preset-Wert 0 entspricht der UI-Auswahl 0,5 kHz und wird im Tuner auf SI4735-Property 4 (500-Hz-CW-Bandpass) abgebildet. Die Cutoff-Filtereinstellung wurde im selben Aufruf korrigiert; Details in Abschnitt 29.
 
 ### Geänderte Dateien und Commits
 - `firmware/galaxy-os/src/radio/DecoderFrequencyList.h` – `40738ef1ae3ce023a61e5143e86dd6e450a2f891`
@@ -1011,9 +1011,31 @@ Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-
 - [x] Statische API-Prüfung: AM-Pfad deckt 490/518 kHz ab; USB-Pfad beginnt bei 1800 kHz.
 - [ ] Empfängerprüfung der drei NAVTEX-Presets durch den Nutzer.
 - [ ] Decoder bleibt bewusst nicht implementiert; die Einträge sind Empfangs-/Abstimmziele, kein NAVTEX-Decoder.
-- [ ] Repository-weite Page-ID-Prüfung für 55/56 noch offen; bisher in Hauptsketch, Display-Renderer und MenuModel-IDs keine konkurrierende Zuweisung festgestellt.
+- [x] Repository-weite Page-ID-Prüfung für 55/56 abgeschlossen: in 79 aktiven Firmware-Quelltextdateien keine konkurrierende Live-Menüseiten-Zuweisung gefunden. Routing bleibt auf DecoderFrequencyList.h, galaxy-os.ino und DisplayDriver.cpp konzentriert.
 
 ### Geänderte Datei
 - `firmware/galaxy-os/src/radio/DecoderFrequencyList.h` – Commit `d7bb4ca84b521fe24f17e16fb5d5bdb0199d2360`
 
 **Verifikationsgrenze:** Nur statische Quelltext- und API-Prüfung. Kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
+
+
+## 29. CW-Bandbreite und SI4735-Cutoff-Filter – 22.12.2026
+
+### Prüfung und Korrektur
+
+- [x] UI-Reihenfolge in `DisplayDriver.cpp` geprüft: die erste SSB-Auswahl nach „Zurück“ ist `0.5 kHz`.
+- [x] Presets CW 160 m bis CW 10 m verwenden `bandwidthChoice = 0`; dieser Wert ist damit konsistent zur 500-Hz-CW-Auswahl.
+- [x] Galaxy-Tuner-Mapping geprüft: SSB-Auswahl 0 wird auf SI4735-AUDIOBW-Property 4 abgebildet; Property 4 ist der 500-Hz-CW-Bandpass.
+- [x] Fehler gefunden: `setBandwidthChoice()` setzte zunächst den passenden SBCUTFLT-Wert (0 für AUDIOBW 0/4/5), überschieb ihn danach aber durch `setSSBConfig(property, 1, ...)` wieder mit 1.
+- [x] Korrigiert: `setSSBConfig()` erhält nun den zum Audiofilter passenden SBCUTFLT-Wert direkt. Die redundanten Einzelaufrufe für Audio-Bandbreite und Cutoff entfallen.
+- [x] Die übrigen SSB-Auswahlen behalten ihre vorhandene Property-Zuordnung; keine Änderung an Preset-Frequenzen oder CW-Auswahlindizes.
+
+### Page-ID-Audit
+
+- [x] Branch-weite Prüfung der aktiven Firmware-Quelltexte abgeschlossen: 79 C/C++/Header-/Sketch-Dateien durchsucht; keine zusätzliche konkurrierende Live-Zuweisung für Page 55 oder 56 gefunden.
+- [x] Die Live-Routingstellen sind die zentrale Kategorienliste, die Navigation im Hauptsketch und der Display-Renderer. FT4-/FT8-Seiten 41–45 bleiben separat.
+- [ ] Nutzerseitiger Empfangscheck der CW-Presets und Filterwirkung bleibt offen.
+
+### Verifikationsgrenze
+
+Statische Prüfung der UI-Reihenfolge, der Galaxy-Tuner-Zuordnung und der dokumentierten SI4735-API. Codeänderung auf dem Branch gespeichert. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
