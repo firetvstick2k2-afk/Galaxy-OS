@@ -532,3 +532,40 @@ Nach dem vollständigen Aufrufpfad-Review wird die Freigabe nicht über einzelne
 - [ ] Startversuche bei fehlender Konfiguration/fehlendem Speicher mit Backoff behandeln, nicht jede Loop-Runde erneut versuchen.
 
 **Status:** Architektur festgelegt, Quellcodeänderung noch nicht begonnen. Vor dem Patch werden die Service-Completion- und globalen Zustandsvariablen nochmals gegen den neuen Zustandsautomaten geprüft.
+
+
+## 25. Worker-Completion-Rennen und Loop-Reihenfolge (22.12.2026)
+
+### News-Completion
+
+- [x] News-Worker setzt workerInstance auf nullptr, signalisiert workerStopped und setzt workerRunning vor vTaskDelete(nullptr) zurück.
+- [x] News waitForStop() prüft workerRunning vor dem Semaphore-Take. Wenn der Worker zwischen requestStop() und waitForStop() bereits workerRunning=false setzt, kann waitForStop() zurückkehren, ohne die Completion-Semaphore zu konsumieren.
+- [x] begin() leert die Completion-Semaphore beim nächsten Start mit xSemaphoreTake(..., 0); das kaschiert den nicht zentral verwalteten Abschlusszustand, ersetzt aber keine eindeutige Lifecycle-State-Machine.
+- [ ] News-Lifecycle auf einen expliziten Zustand umstellen; Completion muss auch dann konsumiert werden, wenn workerRunning bereits false ist.
+- [ ] Vor erneutem Start muss der alte Worker seinen gemeinsamen Zustand verlassen haben; Worker darf nach dem Completion-Signal keine weiteren globalen Worker-Variablen verändern.
+
+### Weather-Completion
+
+- [x] Weather behält taskHandle_ bis zum Completion-Take; dadurch bleibt running() während des Exit-Fensters true.
+- [x] waitForStop() konsumiert Completion, setzt danach taskHandle_ zurück und löscht die Semaphore.
+- [ ] Nicht-blockierendes Polling muss den Weather-Handle/Semaphore-Paarbesitz eindeutig verwalten; kein Begin während StopRequested/CompletionPending.
+- [ ] Bei mehrfachen Stop-Anforderungen darf weder eine Semaphore doppelt gelöscht noch ein Handle vor Completion verworfen werden.
+
+### Loop-Reihenfolge als Designbedingung
+
+- [x] Hauptloop ruft aktuell wifi.update() vor newsService.update() und weatherService.update() auf.
+- [x] Die aktuellen Service-Updates übertragen nur WLAN-Status; sie leiten keine UI-Nachfrage ab.
+- [x] Menü-/Encoder-Ereignisse werden erst nach diesen Service-Updates verarbeitet; ein neu geöffneter Dienst kann daher frühestens im nächsten Loop-Tick angefordert werden.
+- [ ] Demand-Synchronisierung nach Verarbeitung der Eingabeereignisse und vor dem Rendern durchführen, damit Start/Release den finalen UI-Zustand dieses Loop-Durchlaufs abbildet.
+- [ ] WifiClient::update() soll Completion pollen und Startanforderungen verwalten; der Hauptsketch meldet nur gewünschte Demand-Zustände.
+- [ ] Beim Disconnect Stop anfordern und pollen, nicht in jedem Loop-Durchlauf erneut synchron stoppen.
+- [ ] Reconnect und Demand-Update müssen in definierter Reihenfolge laufen: Completion poll → Verbindungszustand → Demand/Startfreigabe → höchstens ein neuer Workerstart.
+
+### Konfigurationsspeichern
+
+- [x] handleWeatherSave() ruft aktuell requestWeather() auf und erzeugt damit unabhängig vom sichtbaren UI eine dauerhafte Weather-Anforderung.
+- [x] handleNewsSave() aktualisiert die Service-Konfiguration; der Worker kann über das gesetzte refreshRequested einen Abruf durchführen, sofern er bereits läuft.
+- [ ] Konfigurationsänderung nur als Refresh-Pending markieren; sie darf keinen eigenständigen UI-Demand oder Workerstart erzeugen.
+- [ ] Wenn die passende Ansicht gerade aktiv ist, darf der laufende/neu startende Worker die geänderte Konfiguration übernehmen.
+
+**Status:** Weitere Race- und Loop-Abhängigkeiten sind dokumentiert. Noch keine Firmwarequelle geändert.
