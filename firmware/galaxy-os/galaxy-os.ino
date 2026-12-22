@@ -124,6 +124,38 @@ void returnFromAtsSettingsChild(uint8_t fallbackPage, uint8_t fallbackSelection)
 int16_t lastDecoderPreviewSelection = -1;
 int16_t pendingDecoderPreview = -1;
 uint32_t pendingDecoderPreviewChangedAtMs = 0;
+struct DecoderPresetRadioSnapshot { uint8_t bandIndex=0; RadioModulation modulation=RadioModulation::AM; uint32_t frequencyKHz=0; int16_t bfoOffsetHz=0; uint8_t bandwidthChoice=0; uint8_t stepChoice=0; };
+DecoderPresetRadioSnapshot decoderPresetOriginalRadio;
+bool decoderPresetSnapshotValid=false;
+bool captureDecoderPresetRadioState() {
+  if(decoderPresetSnapshotValid || !radio.isReady()) return decoderPresetSnapshotValid;
+  const RadioSnapshot& state=radio.snapshot();
+  decoderPresetOriginalRadio.bandIndex=radio.currentBandIndex();
+  decoderPresetOriginalRadio.modulation=state.modulation;
+  decoderPresetOriginalRadio.frequencyKHz=state.frequencyKHz;
+  decoderPresetOriginalRadio.bfoOffsetHz=radio.bfoOffsetHz();
+  decoderPresetOriginalRadio.bandwidthChoice=radio.bandwidthChoice();
+  decoderPresetOriginalRadio.stepChoice=radio.stepChoice();
+  decoderPresetSnapshotValid=true;
+  return true;
+}
+bool restoreDecoderPresetRadioState() {
+  if(!decoderPresetSnapshotValid) return true;
+  bool restored=radio.selectBand(decoderPresetOriginalRadio.bandIndex);
+  if(restored && radio.snapshot().modulation!=decoderPresetOriginalRadio.modulation)
+    restored=radio.setModulation(decoderPresetOriginalRadio.modulation);
+  if(restored) restored=radio.tune(decoderPresetOriginalRadio.frequencyKHz);
+  if(restored) restored=radio.setBandwidthChoice(decoderPresetOriginalRadio.bandwidthChoice);
+  if(restored) restored=radio.setStepChoice(decoderPresetOriginalRadio.stepChoice);
+  if(restored) restored=radio.setBfoOffsetHz(decoderPresetOriginalRadio.bfoOffsetHz);
+  if(restored) {
+    decoderPresetSnapshotValid=false;
+    display.notifyTuning();
+    BootDiagnostics::write("[DECODER PREVIEW] original radio state restored");
+  } else BootDiagnostics::write("[DECODER PREVIEW] restore failed; snapshot retained");
+  return restored;
+}
+void commitDecoderPresetRadioState(){decoderPresetSnapshotValid=false;}
 
 struct FtxPresetRadioSnapshot {
   uint8_t bandIndex = 0;
@@ -155,12 +187,10 @@ struct PendingFtxStartRequest {
 PendingFtxStartRequest pendingFtxStart;
 uint32_t ftxStartRequestGeneration = 0;
 
-static constexpr uint8_t kDecoderCategoryCount = 11;
-static constexpr uint8_t kDecoderCategoryStart[kDecoderCategoryCount] = {0, 9, 19, 27, 32, 41, 46, 52, 60, 67, 72};
-static constexpr uint8_t kDecoderCategorySize[kDecoderCategoryCount] = {9, 10, 8, 5, 9, 5, 6, 8, 7, 5, 2};
 static int8_t decoderCategoryForPage(uint8_t page) {
-  return page >= 30 && page < 30 + kDecoderCategoryCount
-    ? static_cast<int8_t>(page - 30) : -1;
+  for (uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)
+    if (kDecoderFrequencyCategoryPages[i]==page) return static_cast<int8_t>(i);
+  return -1;
 }
 
 FileManager::Entry* fmEntries = nullptr;
@@ -386,11 +416,13 @@ void stopFtxDecoderSession() {
 }
 bool tuneDecoderPreset(uint8_t presetIndex) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
+  if (!captureDecoderPresetRadioState()) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
   // The ALL band spans the SI4735 AM/SSB range and lets these presets cross
   // amateur, maritime and CB allocations without inheriting an old band limit.
   if (!radio.selectBand(1)) return false;
   if (!radio.setModulation(preset.modulation)) return false;
+  if (!radio.setBfoOffsetHz(preset.bfoOffsetHz)) return false;
   if (!radio.setBandwidthChoice(preset.bandwidthChoice)) return false;
   if (!radio.tune(preset.frequencyKHz)) return false;
   display.notifyTuning();
@@ -709,7 +741,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     if (!suspendWifiForDecoder("superseded by CW preset")) return false;
     const bool entered = cwDecoder.enter(audioCapture, wifi.isOff());
     if (!entered) restoreWifiAfterDecoder();
-    menuOpen = true; menuPage = 21; menuSelection = 0; lastDecoderPreviewSelection = -1;
+    menuOpen = true; menuPage = 21; menuSelection = 0; lastDecoderPreviewSelection = -1; commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=CW %s", preset.label, entered ? "active" : "opened with diagnostic");
     return true;
   }
@@ -726,7 +758,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
         preset.label);
       return false;
     }
-    if (result == FtxStartRequestResult::Pending) {
+    if (result == FtxStartRequestResult::Pending) { commitDecoderPresetRadioState();
       lastDecoderPreviewSelection = -1;
       if (!menuOpen) {
         menuOpen = true;
@@ -735,6 +767,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
       }
       return true;
     }
+    commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=FT8 active wifiOff=%u utc=%u",
       preset.label, wifi.isOff(), systemClock.synchronized());
     return true;
@@ -753,10 +786,12 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     ftxUiState.autoScroll = true;
     resetFtxUiHistory();
     lastDecoderPreviewSelection = -1;
+    commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=FT4 active wifiOff=%u utc=%u",
       preset.label, wifi.isOff(), systemClock.synchronized());
     return true;
   }
+  commitDecoderPresetRadioState();
   closeMenuToRadio("listen-only decoder frequency selected");
   lastDecoderPreviewSelection = -1;
   return true;
@@ -1101,13 +1136,13 @@ void loop() {
             if(scanner.point(selected).frequencyKHz && radio.tune(scanner.point(selected).frequencyKHz)) display.notifyTuning();
           }
           else if(menuPage==26) {
-            int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % (kDecoderCategoryCount + 1);
-            if (next < 0) next += kDecoderCategoryCount + 1;
+            int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % (kDecoderFrequencyCategoryCount + 1);
+            if (next < 0) next += kDecoderFrequencyCategoryCount + 1;
             menuSelection = static_cast<uint8_t>(next);
           }
           else if(decoderCategoryForPage(menuPage) >= 0) {
             const uint8_t category = static_cast<uint8_t>(decoderCategoryForPage(menuPage));
-            const uint8_t itemCount = static_cast<uint8_t>(kDecoderCategorySize[category] + 1);
+            const uint8_t itemCount = static_cast<uint8_t>(kDecoderFrequencyCategories[category].presetCount + 1);
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % itemCount;
             if (next < 0) next += itemCount;
             menuSelection = static_cast<uint8_t>(next);
@@ -1117,7 +1152,7 @@ void loop() {
               pendingDecoderPreview = -1;
             } else {
               pendingDecoderPreview = static_cast<int16_t>(
-                kDecoderCategoryStart[category] + menuSelection - 1);
+                kDecoderFrequencyCategories[category].firstPreset + menuSelection - 1);
               pendingDecoderPreviewChangedAtMs = millis();
             }
             lastDecoderPreviewSelection = -1;
@@ -1143,7 +1178,7 @@ void loop() {
               Serial.printf("[MENU] volume=%u/63\n", static_cast<unsigned>(radio.volume()));
             }
           } else {
-            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 49 ? 27 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 54 ? 2 : menuPage == 26 ? (kDecoderCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderCategorySize[decoderCategoryForPage(menuPage)] + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+            const int16_t itemCount = menuPage == 0 ? 23 : menuPage == 49 ? 27 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 54 ? 2 : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 11 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 5 :
               menuPage == 10 ? 4 : menuPage == 11 ? 14 :
@@ -1219,19 +1254,20 @@ void loop() {
           if (menuSelection == 0) {
             lastDecoderPreviewSelection = -1; menuPage = 47; menuSelection = 1;
           } else {
-            menuPage = static_cast<uint8_t>(30 + menuSelection - 1);
+            menuPage = kDecoderFrequencyCategoryPages[menuSelection - 1];
             menuSelection = 0;
             lastDecoderPreviewSelection = -1;
           }
         } else if (decoderCategoryForPage(menuPage) >= 0) {
           const uint8_t category = static_cast<uint8_t>(decoderCategoryForPage(menuPage));
           if (menuSelection == 0) {
+            if (!restoreDecoderPresetRadioState()) break;
             menuPage = 26;
             menuSelection = static_cast<uint8_t>(category + 1);
             pendingDecoderPreview = -1;
             lastDecoderPreviewSelection = -1;
           } else {
-            const uint8_t presetIndex = static_cast<uint8_t>(kDecoderCategoryStart[category] + menuSelection - 1);
+            const uint8_t presetIndex = static_cast<uint8_t>(kDecoderFrequencyCategories[category].firstPreset + menuSelection - 1);
             pendingDecoderPreview = -1;
             if (!startDecoderPreset(presetIndex))
               BootDiagnostics::printf("[DECODER] preset start rejected index=%u", static_cast<unsigned>(presetIndex));
@@ -1848,7 +1884,7 @@ void loop() {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 20; }
           }
-          else if (decoderCategoryForPage(menuPage) >= 0) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; }
+          else if (decoderCategoryForPage(menuPage) >= 0) { if (restoreDecoderPresetRadioState()) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; pendingDecoderPreview=-1; } }
           else if (sliderAdjustmentActive) {
             closeMenuToRadio("slider adjustment finished with long press");
           } else if (menuPage == 6 && fmMode == 4) {
