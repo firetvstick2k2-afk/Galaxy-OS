@@ -258,3 +258,12 @@ Die vorherigen Abschnitte 7, 9 und 15 beschrieben die News-/Weather-Worker als v
 - [ ] Watchdog-/Brownout-Verhalten anhand vollständigem seriellen Log separat prüfen.
 
 **Hinweis:** Die neue Start-Gating-Logik belegt keine Behebung des zuvor beobachteten WeatherWorker-Watchdogs. Sie verhindert zunächst den ungefragten Start und macht den nächsten Gerätetest reproduzierbar.
+
+
+### Ergänzende Korrektur – StationLogo darf WLAN nicht aktivieren
+
+- [x] Automatischen `wifi.ensureStarted()`-Aufruf aus dem aktiven StationLogo-Layout entfernt.
+- [x] Lokale Logos bleiben unverändert verfügbar.
+- [x] Online-Logos dürfen nur geladen werden, wenn WLAN bereits durch den Nutzer bzw. eine andere ausdrücklich gewählte Funktion eingeschaltet wurde.
+- [ ] Auf dem Gerät prüfen: FM/DAB-Logo-Layout mit fehlendem lokalem Logo bei ausgeschaltetem WLAN öffnen; WLAN muss aus bleiben.
+- [ ] Bei bereits eingeschaltetem WLAN prüfen, dass Online-Logo-Lookup weiterhin funktioniert.
