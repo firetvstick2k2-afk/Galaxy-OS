@@ -1186,21 +1186,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     c.drawString(metadata,306,y+6);
   }
 
-  if(ftxActionsOpen) {
-    // The existing Galaxy OS action/preset overlay remains available. It is
-    // deliberately painted over the ATS-style receive page, as in ATS Mini.
-    const char* labels[] = {"FT8 FREQUENCIES","FT4 FREQUENCIES","VOLUME",
-      "LOCATOR","NEXT VIEW","BACK","EXIT FT8"};
-    const char* values[] = {nullptr,nullptr,nullptr,
-      uiState ? uiState->qthLocator : nullptr,nullptr,nullptr,nullptr};
-    char volumeText[8];
-    snprintf(volumeText,sizeof(volumeText),"%u",
-      static_cast<unsigned>(uiState ? uiState->volume : 32));
-    values[2]=volumeText;
-    DecoderMenuUi::draw(c,"FT8 ACTIONS",labels,values,7,
-      uiState ? uiState->actionSelection : 0,
-      "TURN: SELECT","CLICK: OPEN",nullptr,true);
-  }
+
   c.setTextDatum(TL_DATUM);
 }
 
@@ -1274,7 +1260,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
     uiState && uiState->autoScroll ? "ON" : "OFF",
     nullptr,
     uiState && uiState->logging ? "ON" : "OFF",
-    viewNames[uiState ? uiState->viewSelection % 5 : 0], nullptr, nullptr
+    viewNames[uiState ? uiState->viewSelection % 4 : 0], nullptr, nullptr
   };
   DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 12,
     uiState ? uiState->actionSelection : 0,
