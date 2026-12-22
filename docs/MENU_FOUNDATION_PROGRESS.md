@@ -997,3 +997,23 @@ Die Erweiterung auf 13 Kategorien ist kein reines Array-/Zählupdate. Kategorie-
 - `firmware/galaxy-os/src/display/DisplayDriver.cpp` – `80232348b2db6b2d228a051b70f3b72673b44302`
 
 **Verifikationsgrenze:** Branch, Dateiinhalt und Blob-SHA vor Änderungen frisch geprüft. Statische Quelltext-/Ankerprüfung und Kategorien-Summenprüfung durchgeführt. Keine GitHub Action, kein Build, kein Flash und kein Hardwaretest gestartet. Build und Gerätetest bleiben beim Nutzer.
+
+
+## 28. NAVTEX-MF-Abstimmbarkeit – 22.12.2026
+
+### Korrektur
+- [x] Statische Prüfung des RadioCore-/TunerDriver-Pfads zeigte: SSB/USB ist in Galaxy-OS auf 1.8–30 MHz begrenzt. Die zuvor eingetragenen MF-Dialwerte 517/489 kHz konnten daher im USB-Modus nicht abgestimmt werden.
+- [x] NAVTEX 518 International und 490 National auf ihre nominalen AM-Trägerfrequenzen 518/490 kHz umgestellt. Das ALL-Band deckt diese Frequenzen im AM-Modus ab.
+- [x] NAVTEX HF 4208.5 bleibt als auf 4209 kHz gerundetes USB-Empfangspreset erhalten; der Wert liegt innerhalb des unterstützten SSB-Bereichs.
+- [x] Keine Änderung an der RadioCore-SSB-Untergrenze und keine Aufweichung der Hardwaregrenzen vorgenommen.
+
+### Verifikation / offen
+- [x] Statische API-Prüfung: AM-Pfad deckt 490/518 kHz ab; USB-Pfad beginnt bei 1800 kHz.
+- [ ] Empfängerprüfung der drei NAVTEX-Presets durch den Nutzer.
+- [ ] Decoder bleibt bewusst nicht implementiert; die Einträge sind Empfangs-/Abstimmziele, kein NAVTEX-Decoder.
+- [ ] Repository-weite Page-ID-Prüfung für 55/56 noch offen; bisher in Hauptsketch, Display-Renderer und MenuModel-IDs keine konkurrierende Zuweisung festgestellt.
+
+### Geänderte Datei
+- `firmware/galaxy-os/src/radio/DecoderFrequencyList.h` – Commit `d7bb4ca84b521fe24f17e16fb5d5bdb0199d2360`
+
+**Verifikationsgrenze:** Nur statische Quelltext- und API-Prüfung. Kein Build, keine Action, kein Flash und kein Hardwaretest gestartet.
