@@ -563,9 +563,13 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "Decoder", "Live FFT Waterfall" };
   static const char* const amLayoutItems[] = { "Zurück", "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW" };
   static const char* const decoderCategoryItems[] = {
-    "Zurück", "CW", "FT8", "FT4", "RTTY", "DWD / Pinneberg",
-    "NCDXF Beacons", "Zeitzeichen", "Kurzwellen-Rundfunk", "SSB QSO",
-    "Signal-/Datenfunk", "CB-Funk"
+    "Zurück", kDecoderFrequencyCategories[0].nameDe, kDecoderFrequencyCategories[1].nameDe,
+    kDecoderFrequencyCategories[2].nameDe, kDecoderFrequencyCategories[3].nameDe,
+    kDecoderFrequencyCategories[4].nameDe, kDecoderFrequencyCategories[5].nameDe,
+    kDecoderFrequencyCategories[6].nameDe, kDecoderFrequencyCategories[7].nameDe,
+    kDecoderFrequencyCategories[8].nameDe, kDecoderFrequencyCategories[9].nameDe,
+    kDecoderFrequencyCategories[10].nameDe, kDecoderFrequencyCategories[11].nameDe,
+    kDecoderFrequencyCategories[12].nameDe
   };
   static const char* const bfoItems[] = { "Zurück", "BFO einstellen" };
   static const char* const patchProfileItems[] = { "Zurück", "Standard", "Experimental V1", "Experimental V2" };
@@ -1052,20 +1056,17 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
 template <typename Canvas>
 void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
   constexpr uint16_t navy=0x0008, blue=0x001F, cyan=0x07FF, green=0x07E0, white=0xFFFF, yellow=0xFFE0;
-  static constexpr uint8_t starts[]={0,9,19,27,32,41,46,52,60,67,72};
-  static constexpr uint8_t sizes[]={9,10,8,5,9,5,6,8,7,5,2};
-  static const char* const titles[]={"CW FREQUENZEN","FT8 FREQUENZEN","FT4 FREQUENZEN","RTTY FREQUENZEN",
-    "DWD / PINNEBERG","NCDXF BEACONS","ZEITZEICHEN","KURZWELLEN-RUNDFUNK","SSB QSO","SIGNAL / DATENFUNK","CB-FUNK"};
+  const DecoderFrequencyCategory& group=kDecoderFrequencyCategories[category];
   c.fillScreen(navy); c.drawRect(5,5,310,160,blue);
   c.setTextDatum(MC_DATUM); c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.setTextColor(cyan,navy); c.drawString(titles[category],160,18);
+  c.setTextColor(cyan,navy); c.drawString(group.nameDe,160,18);
   char line[64];
   if(selection==0) {
     c.setTextColor(yellow,navy); c.drawString("ZURUECK",160,72);
     c.setTextColor(white,navy); c.setFont(&lgfx::fonts::FreeSans9pt7b);
     c.drawString("Zur Kategorieauswahl",160,101);
   } else {
-    const DecoderFrequencyPreset& preset=kDecoderFrequencyPresets[starts[category]+selection-1];
+    const DecoderFrequencyPreset& preset=kDecoderFrequencyPresets[group.firstPreset+selection-1];
     c.setTextColor(green,navy); c.drawString(preset.label,160,58);
     c.setTextColor(white,navy); c.setFont(&lgfx::fonts::FreeSans9pt7b);
     snprintf(line,sizeof(line),"%lu kHz  |  %s",static_cast<unsigned long>(preset.frequencyKHz),
@@ -1075,8 +1076,9 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
       preset.decoder==DecoderKind::FT8?"FT8 DECODER":
       preset.decoder==DecoderKind::FT4?"FT4 DECODER":"NUR EMPFANG / KEIN SPEZIALDECODER";
     c.setTextColor(yellow,navy); c.setFont(&lgfx::fonts::Font0); c.drawString(decoder,160,113);
+    if(preset.bfoOffsetHz!=0){snprintf(line,sizeof(line),"BFO %+d Hz",static_cast<int>(preset.bfoOffsetHz));c.drawString(line,160,126);}
   }
-  snprintf(line,sizeof(line),"%02u / %02u",static_cast<unsigned>(selection+1),static_cast<unsigned>(sizes[category]+1));
+  snprintf(line,sizeof(line),"%02u / %02u",static_cast<unsigned>(selection+1),static_cast<unsigned>(group.presetCount+1));
   c.setTextColor(cyan,navy); c.setFont(&lgfx::fonts::Font0); c.drawString(line,160,137);
   c.drawString("DREHEN: AUSWAEHLEN  |  KLICK: START / TUNEN",160,157);
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
@@ -1430,7 +1432,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout = (s.modulation == RadioModulation::FM && fmLayout_ == 5) ||
     (s.modulation != RadioModulation::FM && amLayout_ == 4);
-  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage>=30 && menuPage<=40)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
   if(!returningToRadio && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
   lastGeneration_=s.generation;
   lastDrawMs_=now;
@@ -1446,7 +1448,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen) {
-    if(menuPage>=30 && menuPage<=40){const uint8_t category=static_cast<uint8_t>(menuPage-30);if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,category,menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,category,menuSelection);}return;}
+    if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
     if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);}return;}
