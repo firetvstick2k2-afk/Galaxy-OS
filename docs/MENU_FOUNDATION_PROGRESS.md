@@ -1098,3 +1098,100 @@ Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
 | `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.h` | `bfe1fd43e0c147112c9e996a7d92a8604953161e` |
 
 **Verifikationsgrenze:** Statische Ablauf- und Quelltextprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet. Die genannten Gerätetests bleiben offen.
+
+
+## 32. Gerätetest-Checkliste: Decoder-Vorschau und FT4/FT8 – 22.12.2026
+
+Diese Checkliste ist für den späteren Test am Gerät vorbereitet. Sie ist eine manuelle Prüfanleitung, kein bereits ausgeführter Hardwaretest.
+
+### Vor dem Test
+
+- [ ] Gerät mit dem vorgesehenen ATS-Mini-/Galaxy-OS-Stand starten; verwendete Firmwareversion/Commit notieren.
+- [ ] Einen stabil empfangbaren Ausgangszustand wählen. Ausgangsfrequenz, Band, Modulation, BFO, Bandbreite und Schrittweite notieren.
+- [ ] Ausgangszustand fotografieren oder schriftlich festhalten, damit die Rückkehrwerte eindeutig vergleichbar sind.
+- [ ] Für FT4/FT8 die nötigen Empfangsbedingungen prüfen: Audioeingang verfügbar, WLAN-/UTC-Anforderungen erfüllt. Für den NTP-Wartephasentest ausdrücklich einen Zustand verwenden, in dem die Synchronisierung noch aussteht; keine Netzwerkeinstellungen dauerhaft verändern.
+- [ ] Lautstärke auf einen sicheren, moderaten Wert stellen. Keine absichtlichen Hardwarefehler oder Stromunterbrechungen provozieren.
+
+### Test A – Reguläre Decoder-Vorschau und Abbruch
+
+1. [ ] Decoder-Menü öffnen und eine reguläre Preset-Kategorie aufrufen.
+2. [ ] Ein Preset auswählen und die Vorschau-Abstimmung abwarten.
+3. [ ] Prüfen, ob Frequenz, Band, Modulation, BFO, Bandbreite und Schrittweite zum ausgewählten Preset passen.
+4. [ ] Ein zweites Preset auswählen und erneut die Vorschau abwarten.
+5. [ ] Mit Long-Press zur Kategorienauswahl zurückkehren.
+6. [ ] Prüfen, ob alle sechs notierten Ausgangswerte wiederhergestellt wurden.
+
+**Erwartung:** Die Vorschau verändert den Empfänger vorübergehend. Der Abbruch stellt den ursprünglichen Zustand wieder her.
+
+### Test B – Reguläre Vorschau → FT4-Start → Sitzungsende
+
+1. [ ] Reguläre Decoder-Kategorie öffnen und ein FT4-Preset auswählen.
+2. [ ] Falls die Vorschau noch nicht auf diesem Preset steht, die Abstimmung abwarten.
+3. [ ] FT4 starten und den erfolgreichen Eintritt in die FT4-Oberfläche abwarten.
+4. [ ] Prüfen, ob die FT4-Sitzung aktiv bleibt und die Abstimmung auf dem gewählten Preset steht.
+5. [ ] FT4 mit Long-Press ordnungsgemäß verlassen.
+6. [ ] Prüfen, ob der Empfänger auf dem übernommenen FT4-Preset bleibt und keine alte Vorschau nachträglich zurückspringt.
+
+**Erwartung:** Mit erfolgreichem Decoderstart wird die reguläre Vorschau übernommen. Das Sitzungsende darf diese Übernahme nicht versehentlich rückgängig machen.
+
+### Test C – Reguläre Vorschau → FT8-Start
+
+1. [ ] Reguläre Decoder-Kategorie öffnen und ein FT8-Preset auswählen.
+2. [ ] FT8 starten; bei erfüllten UTC-/NTP-Bedingungen den direkten Start abwarten.
+3. [ ] Prüfen, ob die FT8-Oberfläche aktiv wird und die Preset-Abstimmung erhalten bleibt.
+4. [ ] FT8 ordnungsgemäß verlassen.
+5. [ ] Prüfen, ob kein unerwarteter Rücksprung auf den Zustand vor der regulären Vorschau erfolgt.
+
+**Erwartung:** Ein erfolgreicher direkter FT8-Start übernimmt die reguläre Vorschau genau einmal.
+
+### Test D – FT4-/FT8-eigene Presetvorschau abbrechen
+
+1. [ ] FT4-/FT8-Oberfläche öffnen und die interne Preset-Auswahl aufrufen.
+2. [ ] Ausgangswerte notieren; anschließend ein anderes Preset zur Vorschau auswählen.
+3. [ ] Prüfen, ob die Vorschau auf die neue Frequenz/Modulation umschaltet.
+4. [ ] Mit Long-Press die Presetvorschau abbrechen.
+5. [ ] Prüfen, ob die vor Öffnen dieser Vorschau notierten Werte wiederhergestellt wurden.
+
+**Erwartung:** Die FT4-/FT8-Vorschau stellt ihren eigenen Snapshot wieder her. Sie darf nicht den Snapshot einer vorherigen regulären Vorschau verwenden.
+
+### Test E – FT8 wartet auf UTC/NTP und wird abgebrochen
+
+1. [ ] Nur durchführen, wenn die konfigurierte FT8-Betriebsart eine UTC-/NTP-Synchronisierung benötigt und diese aktuell noch aussteht.
+2. [ ] FT8-Preset auswählen und Start anfordern.
+3. [ ] Prüfen, ob die Oberfläche die Wartephase anzeigt und die Anforderung offen bleibt.
+4. [ ] Während der Wartephase abbrechen.
+5. [ ] Prüfen, ob die FT8-Presetvorschau zurückgenommen wurde und alle notierten Ausgangswerte wiederhergestellt sind.
+6. [ ] Prüfen, ob kein verzögerter FT8-Start nach dem Abbruch mehr erfolgt.
+
+**Erwartung:** Abbruch beendet die ausstehende Anforderung und setzt die eigene FT8-Vorschau zurück. Es darf kein späterer Start aus einer bereits abgebrochenen Anforderung erfolgen.
+
+### Test F – Ausstehender FT8-Start → Wechsel zu anderem Decoder
+
+1. [ ] Wie in Test E eine ausstehende FT8-Anforderung herstellen.
+2. [ ] Vor Abschluss der Synchronisierung einen anderen Decoder aus dem regulären Menü starten.
+3. [ ] Prüfen, ob der Wechsel nur erfolgt, wenn die ausstehende FT8-Vorschau erfolgreich zurückgesetzt werden konnte.
+4. [ ] Prüfen, ob der andere Decoder auf seinem eigenen Preset startet und kein späterer FT8-Start dazwischenfunkt.
+
+**Erwartung:** Die alte FT8-Anforderung wird sicher aufgehoben, bevor ein anderer Decoder die Abstimmung übernimmt.
+
+### Testergebnis / Fehlerprotokoll
+
+| Test | Ergebnis | Beobachtung / Ist-Werte |
+|---|---|---|
+| A – reguläre Vorschau-Abbruch | [ ] offen / [ ] OK / [ ] Fehler | |
+| B – FT4-Start und Ende | [ ] offen / [ ] OK / [ ] Fehler | |
+| C – FT8-Direktstart | [ ] offen / [ ] OK / [ ] Fehler | |
+| D – FT4/FT8-Vorschau-Abbruch | [ ] offen / [ ] OK / [ ] Fehler | |
+| E – FT8-NTP-Wartephase abbrechen | [ ] offen / [ ] OK / [ ] Fehler | |
+| F – Wechsel aus ausstehendem FT8-Start | [ ] offen / [ ] OK / [ ] Fehler | |
+
+**Bei jedem Fehler festhalten:** Testschritt, angezeigte Frequenz, Band/Modulation, BFO, Bandbreite, Schrittweite, Zeitpunkt und sichtbare Diagnosemeldung. Bei unerwartetem Verhalten den Test abbrechen und den Zustand dokumentieren, statt durch weitere Menüs zu navigieren.
+
+### Status
+
+- [x] Prüfreihenfolge und erwartete Ergebnisse aus dem statischen Snapshot-Audit abgeleitet.
+- [x] Checkliste in der Projektdokumentation abgelegt.
+- [ ] Gerätetests A–F durch den Nutzer durchführen und Ergebnisse ergänzen.
+- [ ] Erst nach reproduzierbarem Fehler eine gezielte Codekorrektur planen.
+
+**Verifikationsgrenze:** Es wurde ausschließlich die Dokumentation ergänzt. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
