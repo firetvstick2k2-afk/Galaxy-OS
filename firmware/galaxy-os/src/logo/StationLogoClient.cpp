@@ -252,6 +252,7 @@ void StationLogoClient::update(const RadioSnapshot& state, bool wifiConnected) {
   busy_=true;
   stopRequested_=false;
   completionPending_=false;
+  activeRemoteAllowed_=wifiConnected;
   const BaseType_t created = xTaskCreate(taskEntry,"stationLogo",8192,job,1,&taskHandle_);
   if (created != pdPASS) {
     delete job;
@@ -286,6 +287,13 @@ void StationLogoClient::taskEntry(void* arg) {
   for (;;) vTaskSuspend(nullptr);
 }
 
+bool StationLogoClient::remoteLookupActive() const {
+  if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return false;
+  const bool active = taskHandle_ && activeRemoteAllowed_;
+  xSemaphoreGive(logoMutex_);
+  return active;
+}
+
 bool StationLogoClient::shouldStop(uint32_t generation) const {
   if (!logoMutex_ || xSemaphoreTake(logoMutex_, pdMS_TO_TICKS(20)) != pdTRUE) return true;
   const bool stop = stopRequested_ || !layoutActive_ || generation != lookupGeneration_;
@@ -315,12 +323,14 @@ bool StationLogoClient::pollLifecycle() {
     taskHandle_=nullptr;
     completionPending_=false;
     stopRequested_=false;
+    activeRemoteAllowed_=false;
     busy_=false;
     xSemaphoreGive(logoMutex_);
   } else {
     taskHandle_=nullptr;
     completionPending_=false;
     stopRequested_=false;
+    activeRemoteAllowed_=false;
     busy_=false;
   }
   return true;
