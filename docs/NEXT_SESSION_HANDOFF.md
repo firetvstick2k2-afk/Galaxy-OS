@@ -611,3 +611,39 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - [ ] Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten starten.
 
 **Verifikationsgrenze:** Die Änderung wurde nach dem Commit erneut aus dem Branch gelesen und die betroffenen Call-Sites statisch geprüft. Kein Build und kein Hardwaretest ausgeführt.
+
+
+## 18. Begrenzte HTTP-Antworten im Station-Logo-Worker (22.12.2026)
+
+### Statisch festgestelltes Stabilitätsrisiko
+
+- Der gemeinsame Logo-/Radio-Browser-HTTP-Helper prüfte bei bekannter Content-Length vor dem Lesen auf das jeweilige Größenlimit.
+- Bei unbekannter Content-Length (getSize() < 0, z. B. Chunked Transfer) wurde jedoch trotzdem HTTPClient::getString() verwendet.
+- Die Größenprüfung erfolgte erst nach dem vollständigen Puffern. Damit war das Limit für Antworten ohne bekannte Länge kein wirksamer Heap-Schutz.
+- Das Risiko betrifft sowohl Bildantworten (bis zum vorgesehenen Logo-Limit) als auch Radio-Browser-Suchergebnisse. Es ist ein plausibler Heap-/Reset-Kandidat, aber kein nachgewiesener Reset-Auslöser.
+
+### Umsetzung
+
+- [x] StationLogoClient.cpp erhält einen BoundedStringStream, analog zum bereits vorhandenen Schutz im Weather-Service.
+- [x] Der Logo-HTTP-Helper schreibt die Antwort über HTTPClient::writeToStream() direkt in den begrenzten Stream.
+- [x] Bekannte Content-Length oberhalb des Limits wird vor dem Lesen abgelehnt.
+- [x] Unbekannte Content-Length und Chunked-Antworten bleiben ebenfalls auf maxBytes begrenzt.
+- [x] Fehlgeschlagene, abgeschnittene oder unvollständige Antworten werden verworfen; http.end() bleibt auf dem gemeinsamen Abschlussweg erhalten.
+- [x] Bestehende Limits bleiben unverändert: Logo 220.000 Byte, Suche 45.000 Byte.
+- [x] URL-Reihenfolge, Suchlogik, lokale LittleFS-Priorität, Task-Lifecycle und Decoder-/Audio-Code wurden nicht geändert.
+
+### Änderung und SHA
+
+- Datei: firmware/galaxy-os/src/logo/StationLogoClient.cpp
+- Vorheriger Blob-SHA: 8d2c9d03dd08e9dbad7b02aacdadd12c580f1caf
+- Neuer Blob-SHA: 3628c99079548269402959bfadd6d5bac5ec7440
+- Code-Commit: 0535c87be34aa0902b9f64192f551fe735625efa
+
+### Noch offen
+
+- [ ] Statisch prüfen, ob alle verwendeten ESP32-HTTPClient-Versionen writeToStream() bei unbekannter Länge/Chunked erwartungsgemäß begrenzen; Build bleibt Nutzeraufgabe.
+- [ ] Nutzer-Build und späterer Gerätetest mit gültiger Logoantwort, fehlender Content-Length, übergroßer Antwort und abgebrochener Verbindung.
+- [ ] Weitere Heap-/Stack-Pfade und HTTP-Worker-Retire statisch prüfen.
+- [ ] Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten starten.
+
+**Verifikationsgrenze:** Änderung wurde per GitHub Contents API gespeichert. Noch keine erneute Remote-Rückleseprüfung in diesem Abschnitt; kein Build und kein Hardwaretest ausgeführt.
