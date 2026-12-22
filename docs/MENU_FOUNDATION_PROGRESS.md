@@ -654,3 +654,63 @@ DAB (Index 8) wird beim Rendern bandabhängig behandelt: Bei FM wird DAB Style g
 - [ ] Kein Decoder-Ersatzmarker (CW, RTTY, NAVTEX und weitere Nicht-FT8-Decoder) wird in diesem Audit als gewöhnliche fehlende Menüfunktion behandelt oder vorzeitig implementiert.
 
 **Verifikationsgrenze:** Beide Quellstände und die Menü-/Navigationshandler wurden statisch gelesen. Es wurden keine Firmwaredateien geändert, kein Build und keine GitHub Action gestartet und kein Gerät getestet.
+
+
+## 21. Vollständiger Decoder-Preset-Abgleich: ATS gegen Galaxy
+
+**Geprüfte Quelldateien und Blob-SHAs:**
+- ATS `ats-mini/src/radio/DecoderFrequencyList.h`: vollständiger Inhalt über GitHub API gelesen (Dateiinhalt als Referenz; der Blob-SHA wird im nächsten Quellenindex ergänzt, sobald die Datei über den Datei-Endpunkt abgerufen ist).
+- ATS `ats-mini/Menu_german.cpp.src`: `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb` (Einbindung der Decoderliste und Navigation).
+- Galaxy `firmware/galaxy-os/src/radio/DecoderFrequencyList.h`: `998250aeedb90f0b7ef219bbcd57b0318ce1ff6c`.
+- Galaxy `firmware/galaxy-os/galaxy-os.ino`: `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7` (Kategorie-Start/-Größen und Bedienpfade).
+
+### Umfang und Kategorien
+
+| ATS-Kategorie (Reihenfolge) | ATS-Presets | Galaxy-Presets | Befund |
+|---|---:|---:|---|
+| CW | 9 | 9 | Anzahl identisch |
+| FT8 | 10 | 10 | Anzahl identisch; bestehender FT8-Pfad erhalten |
+| FT4 | 8 | 8 | Anzahl identisch |
+| RTTY | 5 | 5 | Frequenzliste vorhanden; Decoder bleibt Ersatzplanung |
+| DWD / Pinneberg | 9 | 9 | Anzahl identisch |
+| NCDXF-Baken | 5 | 5 | Anzahl identisch |
+| Zeitzeichen | 6 | 6 | Anzahl identisch |
+| Kurzwellen-Rundfunk | 8 | 8 | Anzahl identisch |
+| SSB-QSO | 7 | 7 | Anzahl identisch |
+| Signal / Datenfunk | 10 | 5 | Galaxy hat 5 Einträge weniger |
+| CB-Funk | 2 | 2 | Anzahl identisch |
+| WEFAX | 16 | 0 | Kategorie fehlt in Galaxy |
+| NAVTEX | 3 | 0 | Kategorie fehlt in Galaxy |
+
+- [x] ATS: 13 Kategorien, 98 Presets.
+- [x] Galaxy: 11 Kategorien, 74 Presets.
+- [x] Die beiden vorhandenen FT8-Presetgruppen sowie FT4 sind in der Anzahl deckungsgleich.
+- [x] Die Kategorien CW, RTTY, DWD, NCDXF, Zeitzeichen, Kurzwelle, SSB-QSO und CB stimmen in der Anzahl überein.
+- [ ] Bei allen zahlenmäßig gleichen Kategorien sind Label, Frequenz, Modulation und Reihenfolge noch feldweise zu vergleichen; gleiche Anzahl ist kein Nachweis identischer Daten.
+- [ ] Signal / Datenfunk: die fünf fehlenden Galaxy-Einträge exakt identifizieren.
+- [ ] WEFAX und NAVTEX als Frequenz-/Presetgruppen bewerten und gegebenenfalls in der Menüstruktur berücksichtigen, ohne die dazugehörigen Decoder vorzeitig zu portieren.
+
+### Decoder-Ersatzplanung – ausdrücklich getrennt
+
+Die ATS-Liste ordnet Presets den Decoderarten CW, FT8, FT4, RTTY, WEFAX und NAVTEX zu. Galaxy kennt in seiner Presetstruktur derzeit nur `None`, `CW`, `FT8` und `FT4`.
+
+- FT8 Original und FT8 Waterfall bleiben bestehen.
+- Alle Nicht-FT8-Decoder bleiben gemäß Nutzerentscheidung Ersatz-/Neuentwicklungsumfang; insbesondere werden CW, RTTY, WEFAX und NAVTEX nicht durch bloßes Ergänzen von Presetdaten als funktionsfähig ausgegeben.
+- Frequenzlisten und Decoderimplementierungen sind getrennte Ebenen: Ein Preset kann als Empfangsfrequenz angezeigt und ausgewählt werden, ohne einen nicht vorhandenen Decoder zu starten.
+- Vor einer späteren Ergänzung muss die Startlogik ausdrücklich verhindern, dass ein Nicht-FT8-Preset versehentlich einen nicht vorhandenen oder falschen Decoderpfad aufruft.
+
+### Weitere Funktionsabweichung: Vorschauverhalten
+
+- ATS wartet nach Auswahlbewegung in der Presetliste **2 Sekunden**, sichert den ursprünglichen VFO-/BFO-Zustand, stimmt das ausgewählte Preset zur Vorschau ab und stellt den Zustand bei Back wieder her.
+- Galaxy verwendet für die Decoder-Presetvorschau die gemeinsame Encoder-Settle-Zeit `kEncoderTuneSettleMs`; die Vorschau bleibt ausdrücklich vom Decoderstart getrennt.
+- [ ] Die tatsächliche Zeitkonstante von `kEncoderTuneSettleMs` muss gegen die ATS-2-Sekunden-Vorgabe geprüft werden.
+- [ ] Die Wiederherstellung muss für VFO, Bandzustand, BFO, Modulation, Bandbreite und Step feldweise verglichen werden.
+- [ ] Galaxy-Presetstart muss für jede Decoderart auf sichere Behandlung geprüft werden; der aktuelle Enum enthält keine RTTY-/WEFAX-/NAVTEX-Decoderarten.
+
+### Ergebnis und nächster Prüfblock
+
+**Befund:** Die Galaxy-Presetliste ist nicht 1:1 vollständig. Es fehlen zwei ATS-Kategorien (WEFAX und NAVTEX) und fünf Einträge in Signal / Datenfunk. Die übrigen elf Kategorien stimmen zunächst nur in der Anzahl überein; Datenidentität ist noch offen.
+
+**Noch keine Firmwareänderung.** Nächster Schritt ist der feldweise Vergleich der vorhandenen 74 Galaxy-Presets gegen die entsprechenden ATS-Einträge sowie die Prüfung der Preview-/Restore-Funktionen. Danach erst wird die nötige, sichere Umsetzung festgelegt.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung. Kein Build, keine GitHub Action und kein Gerätetest.
