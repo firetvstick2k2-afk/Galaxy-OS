@@ -798,3 +798,20 @@ Der Audit wurde gegen `firetvstick2k2-afk/Galaxy-OS`, Branch `dev/first-build-pr
 - [ ] Danach Gesamt-Audit und Build-Gate gemäß `docs/NEXT_SESSION_HANDOFF.md`.
 
 **Quellcode unverändert.** Dieser Eintrag dokumentiert ausschließlich den statischen Audit und die Korrektur einer veralteten Audit-Aussage.
+
+
+## 27. Weather – gemeinsam genutzter Zustand und UI-Lease (22.12.2026)
+
+Zusätzlich zum Aufrufpfad wurde der Zugriff auf WeatherService-Zustand aus Hauptloop/Webserver und Worker geprüft.
+
+- [x] Der Weather-Renderer wird nur bei geöffnetem Menü über Seite 18 dargestellt. Die UI-Lease muss daher aus `menuOpen && menuPage == 18` abgeleitet werden.
+- [x] `snapshot_` besitzt einen eigenen Critical-Section-Schutz (`snapshotMux_`).
+- [x] `stopRequested_`, `wifiConnected_` und `refreshRequested_` werden taskübergreifend verwendet, sind aktuell aber lediglich als `volatile bool` deklariert.
+- [x] `refreshRequested_` hat Schreibzugriffe sowohl aus dem Hauptloop/Webserver-Kontext als auch aus dem Worker.
+- [x] `postalCode_` kann durch `setPostalCode()` beschrieben werden, während der Worker denselben Puffer für den Wetterabruf liest. Ohne atomaren Snapshot oder Synchronisierung besteht eine mögliche Race-/Inkonsistenzstelle.
+- [ ] Gemeinsame Flags durch klar definierte atomare/geschützte Zustandsübergänge ersetzen; nicht pauschal `volatile` als Thread-Sicherheit behandeln.
+- [ ] PLZ-/Konfigurationsdaten als konsistenten Snapshot mit Generation/Refresh-Markierung an den Worker übergeben.
+- [ ] Worker-Completion und Task-/Semaphore-Besitz einem einzigen Lifecycle-Koordinator zuordnen.
+- [ ] Neue Workerstarts bis zur bestätigten Completion und einem sicheren Retire-/Retry-Fenster sperren.
+
+**Hinweis:** Dies sind statisch nachgewiesene gemeinsame Zugriffspfade und daraus abgeleitete Risiken; ein Runtime-Datenrennen wurde nicht gemessen.
