@@ -727,3 +727,44 @@ Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückges
 - [ ] Tatsächliche Geräte-/Flash-Kompatibilität separat prüfen; ein erfolgreicher Compile ist keine Flash-Freigabe.
 
 **Buildnummer:** GitHub Actions `github.run_number`; Beispiel: `Galaxy-OS_#133.bin`. Der Workflow wurde nicht manuell gestartet. GitHub kann ihn nach dem Push aufgrund des Branch-/Pfadfilters automatisch auslösen. Bei erfolgreichem Compile veröffentlicht der Workflow die BIN-Datei als direktes Asset im GitHub-Pre-Release.
+
+
+
+## WLAN-Verhalten – keine automatischen Datenworker bei Verbindung (22.12.2026)
+
+**Nutzeranforderung:** WLAN soll nach dem Verbinden eingeschaltet bleiben und auf die nächste bewusste Nutzeraktion warten. Die bloße Verbindung darf nicht News, Wetter oder andere optionale Datenabrufe starten.
+
+### Quellcodebefund und Korrektur
+
+- [x] `WifiClient::update()` als automatische Startstelle für News-/Weather-Worker identifiziert.
+- [x] Automatischen Start allein aufgrund gespeicherter News-Konfiguration bzw. Wetter-Postleitzahl entfernt.
+- [x] Explizite Anforderungsflags für News und Wetter in `WifiClient` ergänzt.
+- [x] News-Worker wird erst nach Auswahl des FM-Newsfeed-Layouts angefordert.
+- [x] Weather-Worker wird erst beim Öffnen des Wetterberichts angefordert.
+- [x] Ein ausdrücklich gespeicherter Wetterstandort fordert den Wetterdienst ebenfalls an.
+- [x] Nach WLAN-Reconnect werden nur zuvor ausdrücklich angeforderte Dienste wieder aufgenommen; es gibt keinen pauschalen Start aller konfigurierten Dienste.
+- [x] Automatische WLAN-Aktivierung beim Boot allein wegen eines gespeicherten Newsfeed-Layouts entfernt.
+- [ ] Compile-Ergebnis des Nutzers prüfen; es wurde kein Build/Actions-Run manuell gestartet.
+- [ ] Gerätetest: WLAN verbinden, 60 Sekunden warten und prüfen, dass weder NewsFeed noch WeatherWorker starten.
+- [ ] Danach Wetterbericht ausdrücklich öffnen und prüfen, dass nur WeatherWorker startet.
+- [ ] Newsfeed ausdrücklich auswählen und prüfen, dass nur NewsFeed startet.
+- [ ] WLAN-Verlust/Reconnect testen: nur zuvor angeforderte Dienste dürfen wieder anlaufen.
+
+### Weitere automatische WLAN-Reaktionen – noch offen / bewusst getrennt
+
+- [ ] **SNTP/ClockService:** `ClockService::update(wifi.connected())` startet derzeit die Zeitsynchronisierung automatisch bei WLAN-Verfügbarkeit. Prüfen, ob dies nur im expliziten `SYNC_ONLY`-Modus bzw. nach Nutzeranforderung erfolgen soll. Systemzeit-Abhängigkeiten (z. B. EiBi-Zeitzuordnung) vor Änderung berücksichtigen.
+- [ ] **StationLogo:** Im aktiven FM-DAB-/Logo-Layout kann ein fehlendes lokales Logo `wifi.ensureStarted()` auslösen. Prüfen, ob Online-Logos nur nach separater Nutzerfreigabe geladen werden sollen.
+- [x] **EiBi-Download:** Download wird über die Menüaktion ausdrücklich angefordert und nicht allein durch WLAN-Verbindung gestartet.
+- [x] **EiBi-Lookup:** Der automatische Frequenz-/Zeit-Lookup liest die lokale Schedule-Datei; dies ist kein automatischer WLAN-Download.
+- [x] **TCP-Remote:** Listener startet nur bei verfügbarer Netzwerkverbindung und gespeicherter Aktivierungseinstellung; keine eigene Anwendungstask.
+- [x] **Webserver/mDNS/WLAN-Scan:** Bestandteil des explizit aktivierten WLAN-Modus bzw. der WLAN-Verwaltung, keine News-/Wetter-Datenworker.
+- [ ] Alle verbleibenden `ensureStarted()`-Aufrufstellen gegen tatsächliche Nutzeraktionen prüfen; automatische Aufrufe aus Boot-/Layout-/Loop-Pfaden verhindern, sofern nicht ausdrücklich gewünscht.
+
+### Fehlerbild aus dem Gerätelog – getrennt weiterverfolgen
+
+- [x] Der erste beobachtete Reset war ein Task-Watchdog mit `CPU 0: WeatherWorker` und `CPU 1: loopTask`.
+- [x] Die Worker-Starts nach WLAN-Verbindung sind im Log belegt und widersprechen der gewünschten On-Demand-Politik.
+- [ ] Watchdog-Ursache separat analysieren; die Start-Gates sind keine bestätigte Behebung des Watchdog-Problems.
+- [ ] Brownout-Meldung beim nachfolgenden Boot separat bewerten; nicht mit dem ersten Watchdog-Reset gleichsetzen.
+
+**Schutzbereich:** Keine Änderungen an FT8/FT4, CW, AudioCapture, DSP, FFT-/Waterfall- oder Decoder-Timingpfaden.
