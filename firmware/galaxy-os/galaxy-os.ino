@@ -999,7 +999,7 @@ void setup() {
     radio.setFmStereoMode(fmStereo);
     radio.setSsbBandwidthChoice(ssbBandwidth);
     radio.setBfoOffsetHz(bfoOffset);
-    Serial.printf("[SETTINGS] RX restored: AGC=%s/%u SoftMute=%u dB\\n",
+    Serial.printf("[SETTINGS] RX restored: AGC=%s/%u SoftMute=%u dB\n",
       agcAuto ? "AUTO" : "MANUAL", static_cast<unsigned>(agcIndex),
       static_cast<unsigned>(softMuteDb));
     Serial.printf("Radio ready: %.1f MHz\n",radio.snapshot().frequencyKHz/1000.0f);
@@ -1764,8 +1764,7 @@ else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
             Serial.printf("[SETTINGS] AVC=%u %s\n",
               static_cast<unsigned>(gain), saved ? "saved" : "save failed");
           }
-        */
-        } else if (menuPage == 16 && menuSelection == 0) {
+        */ else if (menuPage == 16 && menuSelection == 0) {
           menuPage = 0; menuSelection = 3;
         } else if (menuPage == 16 && menuSelection > 0) {
           const bool fmBand = radio.snapshot().bandMinimumKHz >= 64000;
