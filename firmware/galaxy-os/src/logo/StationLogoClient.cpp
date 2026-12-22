@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <freertos/task.h>
 
 namespace {
 constexpr size_t kMaxLogoBytes = 220000;
