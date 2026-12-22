@@ -1216,9 +1216,11 @@ Der Nutzer hat klargestellt, dass FT8 ORIGINAL und FT8-FFT/Amberwave bereits wei
 
 - [x] Nutzer-Rückmeldung zum bereits erfolgreichen praktischen Betrieb beider Decoder aufgenommen.
 - [x] Schriftgrößen-Vorgabe eindeutig festgehalten: CQ-Nachricht, Signalwert und KM-/Distanzwert erhalten dieselbe Schriftgröße.
-- [ ] Betroffene aktive Renderer-/Layoutstellen und ATS-Referenz vor Änderungen vergleichen; aktuelle Datei-Inhalte und Blob-SHAs abrufen.
-- [ ] Nur die beschriebenen UI-Stellen korrigieren; keine Änderungen an Decoderkern, FFT-/Waterfall-Pixelpfad, Auflösung, Farbkurve oder Refresh-Rate.
-- [ ] Statische Prüfung und Dokumentation der Änderungen.
+- [x] Aktiven Originalrenderer und ATS-Referenz verglichen; vor Änderungen aktuelle Datei-Inhalte und Blob-SHAs abgerufen.
+- [x] FT8 ORIGINAL: Callsign-Länderzuordnung, Maidenhead-Distanz, Länderzentrum-Schätzung, Flaggen und Piratenflaggen-Fallback ergänzt.
+- [x] FT8 ORIGINAL: SNR (z. B. `-6.0`) und KM-Wert auf dieselbe `FreeSansBold9pt7b`-Schriftgröße wie die CQ-Nachricht gebracht.
+- [x] Statische Prüfung und Dokumentation der Änderungen.
+- [x] Amberwave-Renderer-Aufruf byte-identisch zum vorherigen Stand; Waterfall-Pfad nicht verändert.
 - [ ] Danach Memory-Management- und Menü-Abschluss gemäß vereinbarter Reihenfolge fortsetzen; gemeinsamer Live-Gerätetest mit Diagnose-Log erst nach Abschluss dieser Vorarbeiten.
 
-**Verifikationsgrenze:** Die Funktionsbewertung beruht auf der Nutzer-Rückmeldung zum Gerätelauf. Die genannten optischen Korrekturen sind noch offen. Keine Builds, GitHub Actions, Flash- oder Hardwaretests durch den Assistenten gestartet.
+**Verifikationsgrenze:** Die FT8-ORIGINAL-Codekorrektur ist committed und statisch nachgeprüft. Nutzer-Build und Live-Panelprüfung bleiben offen. Keine Builds, GitHub Actions, Flash- oder Hardwaretests durch den Assistenten gestartet.
