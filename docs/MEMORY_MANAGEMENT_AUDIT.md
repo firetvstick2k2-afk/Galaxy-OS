@@ -704,3 +704,18 @@ Die offenen Messungen zu Stack-HWM, HTTP/TLS-Peaks, Worker-Stop-Latenz, FTX/Audi
 - [ ] Keine Reduktion der bestehenden Worker-Stacks ohne reale HWM-Daten.
 
 **Risikobewertung:** Der synchron blockierende Stop ist ein konkreter Kandidat für lange Loop-Latenzen. Weather kann mehrere Netzwerkphasen seriell durchlaufen; News mehrere Feeds. Ein Stop-Flag beendet einen bereits blockierenden HTTP-Aufruf nicht zwingend sofort. Dies ist ein statisch belegtes Risiko, aber noch kein Beweis für die Ursache des früheren Watchdog-Resets.
+
+
+## 17. Eigene Task-Erzeugung – Inventur (22.12.2026)
+
+- [x] Eigene Task-Erzeugungsstellen im relevanten Galaxy-OS-Quellbaum identifiziert: audio-capture, ftx-decoder, NewsFeed, WeatherWorker und stationLogo.
+- [x] Audio-Capture: Stackparameter 4096, Priorität 3, Core 0; beendet sich ohne Subscriber selbst.
+- [x] FTX-Decoder: 16384 Bytes, Priorität 2, Core 1; Queue-/Mutex-Ressourcen und Worker-Exit bleiben im Decoder-Scope.
+- [x] NewsFeed: 8192, Priorität 1, Core 0; explizit angeforderter Netzwerkworker.
+- [x] WeatherWorker: 12288, Priorität 1, Core 0; explizit angeforderter Netzwerkworker.
+- [x] StationLogo: Stack 8192, Priorität 1, nicht explizit gepinnt; One-shot-Lookup.
+- [x] Für WifiScanner, TcpRemoteService, EiBiService, ClockService, ScanService, SeekService, CwDecoderService, RttyDecoder und FmAudioFftService wurde in den geprüften Projektquellen keine eigene Task-Erzeugung gefunden.
+- [ ] Framework-/Bibliotheks-Tasks separat bewerten; die Projektquelltextsuche kann diese nicht vollständig erfassen.
+- [ ] Stack-HWM aller eigenen Tasks auf Hardware erfassen; Stackgrößen bis dahin nicht reduzieren.
+
+**Wichtig:** Audio- und FTX-Tasks sind zeitkritische Pfade und werden nicht pauschal in eine Netzwerk-Dienstewarteschlange aufgenommen.
