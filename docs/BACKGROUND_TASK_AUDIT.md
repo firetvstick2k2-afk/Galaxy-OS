@@ -618,3 +618,25 @@ Geprüft gegen `Galaxy-OS` / `dev/first-build-preparation`, HEAD `e903c056e095c5
 - [ ] Completion-Signal/Task-Selbstlöschung und Ressourcenfreigabe gegen unmittelbaren Neustart absichern.
 
 **Hinweis:** Diese Dokumentation ist ein Quellcode-Audit, keine Runtime-Verifikation. Keine Firmwaredatei wurde geändert; kein Build, keine Action und kein Gerätetest wurde gestartet.
+
+
+## Ergänzung – asynchroner WLAN-Suspend und Decoder-Orchestrierung (22.12.2026)
+
+Die vollständigen Aufrufstellen wurden auf dem aktuellen Branch geprüft:
+
+- `suspendWifiForDecoder()` ruft `wifi.suspend()` auf und wird vor CW- und FTX-Starts verwendet.
+- FTX kann aus mehreren Menüpunkten gestartet bzw. bei einer Offline-Sync-Einstellungsänderung erneut gestartet werden.
+- CW besitzt sowohl einen Presetstart als auch einen direkten Menüstart.
+- Die aktuellen Aufrufer starten den Decoder unmittelbar nach dem Suspend-Aufruf und übergeben `wifi.isOff()` als Freigabebedingung.
+- `wifi.setMode()` wird aus dem WLAN-Einstellungsmenü aufgerufen. Der aktuelle Aufruf erwartet eine unmittelbar abgeschlossene Modusänderung.
+- `WifiClient::update()` ruft bei SYNC_ONLY-Timeout selbst `suspend()` auf.
+
+**Konsequenz für den Refactor:**
+
+- [ ] Ein asynchroner Suspend muss einen Pending-Zustand bereitstellen und darf die Funkhardware erst nach konsumierter Weather-Completion abschalten.
+- [ ] CW-/FTX-Startanforderungen müssen bis zum bestätigten WLAN-Off-Zustand zwischengespeichert werden; ein Decoderstart bei noch aktivem WLAN ist nicht zulässig.
+- [ ] Preset-Preview-/Commit-/Rollback-Verhalten bei verzögertem Decoderstart muss erhalten bleiben.
+- [ ] WLAN-Moduswechsel benötigen einen Pending-Mode-Abschluss; angeforderter und tatsächlich aktiver Modus dürfen nicht verwechselt werden.
+- [ ] Wiederholte Suspend-/Mode-Anforderungen sowie SYNC_ONLY-Timeout müssen idempotent sein.
+
+Die Decoder-/Audio-/DSP-/FFT-Implementierungen bleiben außerhalb des Refactors. Noch keine Firmwarequelle geändert; keine Builds, Actions oder Gerätetests gestartet.
