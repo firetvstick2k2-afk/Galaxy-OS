@@ -1099,121 +1099,109 @@ template <typename Canvas>
 void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection,
                         FtxDecoderService* service, bool wifiOff, bool utcSynced,
                         const FtxUiState* uiState) {
-  constexpr uint16_t navy=0x0008, blueA=0x0359, blueB=0x047D;
-  const FtxMode selectedMode = selection == 2 ? FtxMode::FT4 : FtxMode::FT8;
-  const FtxEngine selectedEngine = selection == 1 ? FtxEngine::Experimental : FtxEngine::Original;
-  const bool serviceActive = service && service->active();
-  const bool selectionActive = serviceActive && service->mode() == selectedMode &&
-                               service->engine() == selectedEngine;
-  const bool offlineSyncActive = uiState && uiState->offlineSync && serviceActive &&
-    service->mode() == FtxMode::FT8 && service->engine() == FtxEngine::Original;
-  c.fillScreen(navy);
-  c.fillRect(8,5,304,27,blueA);
-  c.drawRect(8,5,304,27,blueB);
+  (void)selection;
+  (void)wifiOff;
+  (void)utcSynced;
+  constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF, white=0xFFFF, muted=0x7BEF;
+  c.fillScreen(bg);
+
+  // Match ATS Mini Dev's original FT8/FT4 page: frequency + unit, speaker
+  // state and decode counter on one compact header line.
+  char frequencyText[24];
+  snprintf(frequencyText,sizeof(frequencyText),"%u.%03u",
+    static_cast<unsigned>(state.frequencyKHz/1000),
+    static_cast<unsigned>(state.frequencyKHz%1000));
+  c.setFont(&lgfx::fonts::Orbitron_Light_24);
+  c.setTextColor(white,bg);
+  c.setTextDatum(TL_DATUM);
+  const int frequencyWidth=c.textWidth(frequencyText);
+  c.drawString(frequencyText,8,5);
+  c.setFont(&lgfx::fonts::Font2);
+  c.setTextColor(cyan,bg);
   c.setTextDatum(ML_DATUM);
-  c.setTextColor(0xFFFF,blueA);
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  char header[56];
-  if (state.modulation == RadioModulation::FM)
-    snprintf(header,sizeof(header),"%s  %.2f MHz",selectedMode==FtxMode::FT4?"FT4":"FT8",state.frequencyKHz/1000.0f);
-  else
-    snprintf(header,sizeof(header),"%s  %lu kHz",selectedMode==FtxMode::FT4?"FT4":"FT8",static_cast<unsigned long>(state.frequencyKHz));
-  c.drawString(header,14,12);
-  c.setTextDatum(MR_DATUM);
-  c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(0xBDF7,blueA);
-  c.drawString(selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",282,14);
+  c.drawString("kHz",8+frequencyWidth+7,19);
+  c.setTextDatum(MC_DATUM);
+  c.drawString("SPK ON",205,19);
+  char counters[16];
+  const uint32_t decodedCount=uiState ? uiState->decodedMessageCount :
+    (service ? service->decodedSlots() : 0);
+  snprintf(counters,sizeof(counters),"OK %03lu",static_cast<unsigned long>(decodedCount));
+  c.setTextDatum(TR_DATUM);
+  c.drawString(counters,311,10);
 
-  if (!wifiOff || (!utcSynced && !offlineSyncActive) || !serviceActive || !selectionActive) {
-    c.setTextDatum(MC_DATUM);
-    c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    c.setTextColor(0xFFE0,navy);
-    const char* message = !wifiOff ? "PLEASE TURN WIFI / AP OFF" :
-      (!utcSynced && !offlineSyncActive) ? "UTC TIME NOT SYNCHRONIZED" :
-      (serviceActive && !selectionActive) ? "CLICK TO SWITCH DECODER" :
-      !service ? "FTX SERVICE UNAVAILABLE" : "DECODER NOT STARTED";
-    c.drawString(message,160,76);
-    c.setFont(&lgfx::fonts::Font0);
-    c.setTextColor(0xFFFF,navy);
-    c.drawString(!utcSynced ? "Connect Wi-Fi first to obtain UTC time" :
-      "Select engine/mode and click to start",160,99);
-    c.setTextColor(0x07E0,navy);
-    c.drawString("ROTATE: FT8/FT4 + ENGINE   CLICK: START   LONG: EXIT",160,151);
-    c.setTextDatum(TL_DATUM);
-    c.setFont(&lgfx::fonts::Font0);
-    return;
-  }
-
-  const uint32_t maxBlocks=service->decoderMaxBlocks();
-  const uint32_t blocks=service->decoderBlocks();
+  // ATS reference receive-progress meter: 37 separated segments.
+  const uint32_t maxBlocks=service ? service->decoderMaxBlocks() : 0;
+  const uint32_t blocks=service ? service->decoderBlocks() : 0;
   constexpr int meterSegments=37, yellowStart=25, redStart=32;
   const int activeSegments=maxBlocks
     ? static_cast<int>((blocks>maxBlocks?maxBlocks:blocks)*meterSegments/maxBlocks) : 0;
-  c.drawRect(8,34,304,12,blueB);
-  c.fillRect(10,36,300,8,navy);
+  c.drawRect(8,34,304,12,blue);
+  c.fillRect(10,36,300,8,bg);
   for(int segment=0;segment<meterSegments;++segment) {
     const int x=10+segment*8;
-    const uint16_t zone=segment<yellowStart?0x07E0:(segment<redStart?0xFFE0:0xF800);
-    c.fillRect(x,36,6,8,segment<activeSegments?zone:0x2104);
+    const uint16_t zoneColor=segment<yellowStart?0x07E0:
+      (segment<redStart?0xFFE0:0xF800);
+    c.fillRect(x,36,6,8,segment<activeSegments?zoneColor:0x2104);
   }
 
   static FtxDecodedMessage fallbackMessages[FtxDecoderService::kResultCapacity] = {};
-  const size_t fallbackCount = !uiState
-    ? service->copyResults(fallbackMessages, FtxDecoderService::kResultCapacity) : 0;
-  const bool haveHistory = uiState && uiState->recentCount > 0;
-  const size_t count = haveHistory ? uiState->recentCount : fallbackCount;
-  const size_t scrollStart = uiState && !uiState->autoScroll
-    ? (uiState->messageScrollOffset < count ? uiState->messageScrollOffset : 0) : 0;
-  const uint16_t rowColors[4]={blueA,blueB,blueA,blueB};
+  const size_t fallbackCount=(!uiState && service)
+    ? service->copyResults(fallbackMessages,FtxDecoderService::kResultCapacity) : 0;
+  const size_t count=uiState ? uiState->recentCount : fallbackCount;
   for(size_t row=0;row<4;++row) {
-    const int y=50+static_cast<int>(row)*27;
-    c.fillRect(8,y,304,24,rowColors[row]);
-    const FtxDecodedMessage* message = nullptr;
-    if (scrollStart + row < count) {
-      if (haveHistory) {
-        const size_t index = (uiState->recentWrite + FtxUiState::kRecentCapacity - 1 -
-                              (scrollStart + row)) % FtxUiState::kRecentCapacity;
-        message = &uiState->recentMessages[index];
-      } else {
-        message = &fallbackMessages[scrollStart + row];
+    const int y=51+static_cast<int>(row)*28;
+    const FtxDecodedMessage* message=nullptr;
+    if(uiState && row<count) {
+      const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-row)
+        % FtxUiState::kRecentCapacity;
+      message=&uiState->recentMessages[index];
+    } else if(!uiState && row<fallbackCount) {
+      message=&fallbackMessages[row];
+    }
+
+    if(!message || !message->text[0]) {
+      if(row==0 && count==0) {
+        c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+        c.setTextDatum(ML_DATUM);
+        c.setTextColor(cyan,bg);
+        c.drawString("Waiting for FT8/FT4 decodes...",14,y+8);
       }
+      continue;
     }
-    if(message && message->text[0]) {
-      char line[FTX_MAX_MESSAGE_LENGTH+1]={0};
-      strncpy(line,message->text,sizeof(line)-1);
-      c.setTextDatum(ML_DATUM);
-      c.setTextColor(0xFFFF,rowColors[row]);
-      c.setFont(&lgfx::fonts::FreeSans9pt7b);
-      while(strlen(line)>1 && c.textWidth(line)>222) line[strlen(line)-1]=0;
-      c.drawString(line,14,y+5);
-      char metadata[24];
-      snprintf(metadata,sizeof(metadata),"%+.1f %uHz",message->snrDb,
-        static_cast<unsigned>(message->audioFrequencyHz));
-      c.setTextDatum(MR_DATUM);
-      c.setTextColor(0xBDF7,rowColors[row]);
-      c.setFont(&lgfx::fonts::Font0);
-      c.drawString(metadata,306,y+6);
-    } else if(!count && row==0) {
-      c.setTextDatum(ML_DATUM);
-      c.setTextColor(0xBDF7,rowColors[row]);
-      c.setFont(&lgfx::fonts::FreeSans9pt7b);
-      c.drawString("WAITING FOR FT8/FT4 DECODES...",14,y+5);
-    }
+
+    char line[FTX_MAX_MESSAGE_LENGTH+1]={};
+    strncpy(line,message->text,sizeof(line)-1);
+    c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+    while(line[0] && c.textWidth(line)>222) line[strlen(line)-1]=0;
+    c.setTextDatum(ML_DATUM);
+    c.setTextColor(white,bg);
+    c.drawString(line,14,y+7);
+
+    char metadata[24];
+    snprintf(metadata,sizeof(metadata),"%+.1f %uHz",message->snrDb,
+      static_cast<unsigned>(message->audioFrequencyHz));
+    c.setTextDatum(MR_DATUM);
+    c.setTextColor(muted,bg);
+    c.setFont(&lgfx::fonts::Font0);
+    c.drawString(metadata,306,y+6);
   }
 
-  const uint16_t audioLevel=service->audioLevel();
-  const bool signalActive=audioLevel>=18;
-  c.setTextDatum(MC_DATUM);
-  c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(signalActive?0x07E0:0x7BEF,navy);
-  char footer[72];
-  snprintf(footer,sizeof(footer),"%s  %s  DEC %lu  LONG: EXIT",
-    signalActive?"AUDIO":"QUIET",
-    selectedEngine==FtxEngine::Experimental?"EXPERIMENTAL":"ORIGINAL",
-    static_cast<unsigned long>(uiState ? uiState->decodedMessageCount : service->decodedSlots()));
-  c.drawString(footer,160,163);
+  if(ftxActionsOpen) {
+    // The existing Galaxy OS action/preset overlay remains available. It is
+    // deliberately painted over the ATS-style receive page, as in ATS Mini.
+    const char* labels[] = {"FT8 FREQUENCIES","FT4 FREQUENCIES","VOLUME",
+      "LOCATOR","NEXT VIEW","BACK","EXIT FT8"};
+    const char* values[] = {nullptr,nullptr,nullptr,
+      uiState ? uiState->qthLocator : nullptr,nullptr,nullptr,nullptr};
+    char volumeText[8];
+    snprintf(volumeText,sizeof(volumeText),"%u",
+      static_cast<unsigned>(uiState ? uiState->volume : 32));
+    values[2]=volumeText;
+    DecoderMenuUi::draw(c,"FT8 ACTIONS",labels,values,7,
+      uiState ? uiState->actionSelection : 0,
+      "TURN: SELECT","CLICK: OPEN",nullptr,true);
+  }
   c.setTextDatum(TL_DATUM);
-  c.setFont(&lgfx::fonts::Font0);
 }
 
 template <typename Canvas>
@@ -1246,27 +1234,24 @@ template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
                        bool wifiOff, bool utcSynced, uint8_t viewSelection,
                        const FtxUiState* uiState) {
-  if (!service || !service->active() || viewSelection == 0) {
-    const uint8_t selection = service && service->active()
-      ? (service->mode() == FtxMode::FT4 ? 2 :
-         service->engine() == FtxEngine::Experimental ? 1 : 0)
-      : 0;
-    drawFtxDecoderPage(c, state, selection, service, wifiOff, utcSynced, uiState);
-    c.fillRect(8,156,304,14,0x0008);
-    c.setTextDatum(MC_DATUM);
-    c.setFont(&lgfx::fonts::Font0);
-    c.setTextColor(0x07E0,0x0008);
-    c.drawString(uiState && !uiState->autoScroll && viewSelection == 0 ? "ROTATE: SCROLL   CLICK: ACTIONS   LONG: EXIT" : "ROTATE: VIEW   CLICK: ACTIONS   LONG: EXIT",160,163);
-    c.setTextDatum(TL_DATUM);
+  if (!service || !service->active() || service->engine() == FtxEngine::Original) {
+    drawFtxDecoderPage(c,state,0,service,wifiOff,utcSynced,uiState);
     return;
   }
+
+  // FT8-FFT uses the dedicated ATS Mini Dev AmberWave presentation from the
+  // first frame. View 0 is SPLIT, followed by WATERFALL, LOG and MAP.
   static AmberwaveFtxPresentation presentation;
-  if (!presentation.capture(*service, gAmberwaveFtxSnapshot, uiState ? uiState->qthLocator : nullptr)) {
-    drawFtxDecoderPage(c, state, 0, service, wifiOff, utcSynced, uiState);
-    return;
+  if (!presentation.capture(*service,gAmberwaveFtxSnapshot,
+                            uiState ? uiState->qthLocator : nullptr)) {
+    // Keep the AmberWave layout even while its first snapshot is empty.
+    memset(&gAmberwaveFtxSnapshot,0,sizeof(gAmberwaveFtxSnapshot));
+    if (uiState && uiState->qthLocator[0])
+      strncpy(gAmberwaveFtxSnapshot.qthLocator,uiState->qthLocator,
+              sizeof(gAmberwaveFtxSnapshot.qthLocator)-1);
   }
-  amberwaveFtxLayoutSetView(static_cast<AmberwaveFtxView>(viewSelection - 1));
-  drawAmberwaveFtxLayout(c, gAmberwaveFtxSnapshot, state.frequencyKHz);
+  amberwaveFtxLayoutSetView(static_cast<AmberwaveFtxView>(viewSelection % 4));
+  drawAmberwaveFtxLayout(c,gAmberwaveFtxSnapshot,state.frequencyKHz);
 }
 
 
@@ -1280,7 +1265,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   };
   char volume[8];
   snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
-  static const char* const viewNames[] = {"MAIN", "SPLIT", "WATERFALL", "LOG", "MAP"};
+  static const char* const viewNames[] = {"SPLIT", "WATERFALL", "LOG", "MAP"};
   const char* values[] = {
     nullptr, nullptr, nullptr,
     uiState && uiState->offlineSync ? "ON" : "OFF",
