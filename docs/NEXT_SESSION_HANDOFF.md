@@ -414,3 +414,82 @@ Korrektur der vorherigen offenen Punkte: **CW-/FTX-Pending-Start** war als Besch
 - [ ] Vor Umsetzung alle tatsächlichen FT8-Aufrufstellen und gemeinsamen FTX-Hilfsfunktionen statisch prüfen.
 
 **Arbeitsregel:** CW und RTTY nicht portieren, nicht refaktorieren und nicht als Anlass für Decoderänderungen verwenden. main bleibt unangetastet; keine Actions/Builds durch den Assistenten.
+
+
+## 14. Vollständiger Ist-Abgleich – Network/Weather/StationLogo/FT8 (22.12.2026)
+
+**Prüfgrundlage:** Quellcode auf `dev/first-build-preparation`, Stand des Audits vor diesem Dokumentations-Commit: `4f0da305cf2c1021001dbe917a49ae5e52c3946f`. Die dortige letzte Änderung war eine reine Dokumentationskorrektur zur FT8-WLAN-Abhängigkeit. Geprüft wurden insbesondere:
+
+| Datei | geprüfter Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `0d77bee3abcacce321d14a3c6752444620aaa06b` |
+| `firmware/galaxy-os/src/network/WifiClient.cpp` | `66ece9d6011b946c429b2f851a37da38077c9795` |
+| `firmware/galaxy-os/src/network/NetworkWorkerCoordinator.cpp` | `6948f9b4bd0183020138b632ba5b3477436084c2` |
+| `firmware/galaxy-os/src/weather/WeatherService.cpp` | `246eed1f9d0bc1272704322e08b9b14b3b0bef9d` |
+| `firmware/galaxy-os/src/logo/StationLogoClient.cpp` | `8d2c9d03dd08e9dbad7b02aacdadd12c580f1caf` |
+| `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.cpp` | `7717905834e01f64a300f43a176a662cc0ea2728` |
+
+### A. Im Quellcode umgesetzt – statisch nachvollzogen
+
+- [x] Weather-Worker meldet Completion synchronisiert und suspendiert sich selbst; der Loop-/Coordinator-Kontext löscht den suspendierten Task extern.
+- [x] StationLogo besitzt TaskHandle, Completion-Status, kooperativen Stop und externen Retire. `busy_` bleibt bis zum externen Delete gesetzt.
+- [x] Der `NetworkWorkerCoordinator` pollt beide Worker zentral und hält das exklusive Worker-Gate bis zum tatsächlichen Retire.
+- [x] Weather hat Vorrang vor StationLogo. Ein Logo-Auftrag wird als neuester Snapshot pending gehalten; Deduplizierung und Startabstände sind vorhanden.
+- [x] Weather-Demand wird im Hauptsketch nach der Menü-/Eventverarbeitung als sichtbare UI-Lease gesetzt (`menuOpen && menuPage == 18`).
+- [x] StationLogo darf Remote-HTTP nur mit expliziter Datenservice-Freigabe verwenden. Lokale LittleFS-Prüfung bleibt offline möglich; bei Verlust der Remote-Berechtigung wird ein aktiver Remote-Lookup zum Stop aufgefordert.
+- [x] Weather-Control-State nutzt `controlMux_`; PLZ-Snapshot, Stop-Flag und Konfigurations-/Refresh-Generationen werden geschützt kopiert. `snapshotMux_` bleibt getrennt.
+- [x] Ein Weather-Ergebnis wird nach dem Fetch verworfen, wenn sich die PLZ-Konfigurationsgeneration geändert hat.
+- [x] `WifiClient` trennt gewünschten Modus (`requestedMode_`) und aktiven Modus (`mode_`). Moduswechsel warten non-blockierend auf `allRetired()`.
+- [x] `suspend()` ist ein Pending-Request; Hardware, WebServer und Funk werden erst nach dem Retire aller Netzwerkworker abgeschaltet.
+- [x] Workerstarts sind während WLAN-Suspend und Moduswechsel gesperrt. `isOff()` meldet nicht vorzeitig einen nur angeforderten Moduswechsel als abgeschlossen.
+- [x] SYNC_ONLY besitzt einen einmaligen Pending-Auftrag: Boot mit gespeichertem SYNC_ONLY setzt ihn; eine explizite Moduswahl setzt ihn erneut; Start und Abschluss/Timeout verbrauchen ihn. Der Loop startet nicht allein aufgrund des gespeicherten Modus erneut.
+- [x] Die Hauptloop-Integration ruft den Coordinator zentral auf; direkte doppelte Service-Poll-Aufrufe sind entfernt.
+
+**Einschränkung:** Das sind statische Codebefunde, keine Laufzeit- oder Hardwareabnahme.
+
+### B. Noch offen – verbindliche nächste Arbeitspunkte
+
+#### 1. FT8-Start ohne WLAN-Abschaltung – kritischer Widerspruch
+
+- [ ] `enterFtxDecoderSession()` ruft derzeit `suspendWifiForDecoder()` auf.
+- [ ] `suspendWifiForDecoder()` ruft bei aktivem WLAN `wifi.suspendAndWait()` auf und schaltet die Verbindung vor dem Start ab.
+- [ ] `FtxDecoderService::enter()` weist einen Start derzeit zusätzlich zurück, wenn `wifiOff == false` ist (`if (!wifiOff || ...)`).
+- [ ] Beides widerspricht der verbindlichen FT8-Korrektur: WLAN muss für NTP verfügbar bleiben. FT8 darf weder auf WLAN-OFF warten noch die Verbindung selbst abschalten.
+- [ ] Die Startbedingung in der Service-Eintrittsschicht muss deshalb passend korrigiert werden. Das betrifft nur die Start-/Lifecycle-Freigabe, nicht die Decoderalgorithmen oder DSP-Kerne.
+- [ ] Zeit-Synchronisationsbedingung je Engine erhalten: Experimental benötigt laut aktuellem Eintrittsvertrag synchronisierte UTC; Original darf nur bei aktivierter und unterstützter Offline-Sync-Option ohne UTC-Sync starten. Keine stillschweigende Lockerung dieser Regeln.
+
+#### 2. FT8-Pending-Anforderung und Transaktion
+
+- [ ] Einen einzelnen Pending-FT8-Auftrag im Hauptsketch definieren: FT8-Modus, Engine (Original/Experimental), Offline-Sync-Option, optionaler Presetindex/Preview-Transaktion und Request-Generation.
+- [ ] Bei fehlender erforderlicher Zeitsynchronisation den FT8-Auftrag kontrolliert pending halten bzw. sauber ablehnen; WLAN bleibt dabei aktiv und darf NTP abschließen.
+- [ ] Start erst nach erfüllter Zeit-/Ressourcenbedingung ausführen; Startfehler, Ersatzauftrag und Abbruch eindeutig behandeln.
+- [ ] FTX-Preset-Preview erst nach tatsächlich erfolgreichem Decoderstart committen. Bei Cancel, Timeout oder Startfehler muss der bestehende Radio-Snapshot-Rollback greifen.
+- [ ] FTX-Neustart nach Änderung von Offline-Sync als Replace-/Restart-Transaktion behandeln. Den vorhandenen Audio-Output-Snapshot erhalten; keine doppelte oder verlorene Wiederherstellung.
+- [ ] Beim FT8-Exit nur die tatsächlich nötige Session-/Audio-Aufräumlogik ausführen. Kein WLAN-Restore anfordern, wenn FT8 das WLAN nicht pausiert hat.
+
+#### 3. Call-Sites und Scope
+
+- [ ] FT8-Aufrufstellen im Hauptsketch abschließend gegen den Pending-Auftrag verdrahten: Preset-Direktstart, Decoder-Presetstart, FTX-Presetvorschau, Auswahl unter PROGRAMME > DECODER sowie Neustart nach Offline-Sync-Änderung.
+- [ ] Back/Cancel in der FTX-Presetvorschau muss einen noch nicht gestarteten Pending-Auftrag verwerfen und die Radio-Preview zurückrollen.
+- [ ] Gemeinsame Helfer so aufteilen, dass FT8 nicht versehentlich den bisherigen WLAN-Off-Pfad verwendet.
+- [ ] FT4 bleibt ausdrücklich außerhalb dieses Arbeitspakets. Bestehende FT4-Pfade nicht beiläufig refaktorieren.
+- [ ] CW und RTTY bleiben unangetastet; keine Portierung, kein Ersatz und keine Decoderänderung.
+- [ ] FT8 Original und FT8 Experimental sowie deren DSP-/Decoderkern und Audio-Sampling bleiben unverändert.
+
+#### 4. Legacy-Aufräumen und Abnahme
+
+- [ ] Alle Repository-Call-Sites von `WeatherService::waitForStop()` und `stop()` abschließend prüfen. Die Legacy-Wrapper sind im Service noch vorhanden; erst nach bestätigter Nichtverwendung entfernen.
+- [ ] Statischen Gesamt-Review der Worker-Retire-, WLAN-Pending-, NTP-, FT8-Start-, Restart-, Cancel-, Exit- und Fehlerpfade durchführen.
+- [ ] Die Akzeptanzfälle aus `WEATHER_LIFECYCLE_DESIGN.md` Abschnitt 9/10/18/19/20 als Laufzeit-Prüfliste behalten: Wetterseite öffnen/schließen, Stop während DNS/TLS/HTTP, Reconnect mit/ohne aktive Lease, PLZ-Änderung während Fetch, fehlende PLZ/Task-Erstellungsfehler, Logo-Priorität/Remote-Entzug, WLAN-Off/Moduswechsel und SYNC_ONLY Erfolg/Timeout.
+- [ ] FT8 Original und Experimental mit WLAN/NTP-Verfügbarkeit, bereits synchronisierter Uhr, erforderlicher Offline-Sync-Konfiguration, Preset-Preview-Commit/Rollback, Cancel, Restart und Exit durch den Nutzer testen.
+- [ ] Erst nach abgeschlossenem statischem Review den Nutzer-Build abwarten. Keine GitHub Actions, Builds, Flash-Vorgänge oder Gerätetests durch den Assistenten starten.
+
+### C. Verbindliche Grenzen für das nächste Paket
+
+- [x] Ziel bleibt ausschließlich `firetvstick2k2-afk/Galaxy-OS`, Branch `dev/first-build-preparation`.
+- [x] `ats-mini-dev` ist nur Referenz und kein Implementierungsziel für diese Galaxy-OS-Arbeit.
+- [x] `main` bleibt unangetastet.
+- [x] FT8 Original und Experimental erhalten; WLAN/NTP bleibt verfügbar.
+- [x] FT4 separat halten; CW/RTTY nicht anfassen.
+- [x] Keine Actions/Builds/Flash-/Hardwaretests durch den Assistenten.
+- [ ] Nächster Code-Schritt erst nach diesem Audit: FT8-Pending-Orchestrierung samt WLAN-/NTP-kompatiblem Service-Start-Gate implementieren und dokumentieren.
