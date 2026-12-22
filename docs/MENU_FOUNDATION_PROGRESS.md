@@ -160,3 +160,54 @@ Weitere statische Prüfung von `DisplayDriver.cpp` und den Short-Press-/Encoderp
 - [ ] Conditional `DIAGNOSE-LOG` auf der ATS-Settings-Hauptseite ist aktuell nicht routbar; die vorhandene Boot-Log-Funktion liegt stattdessen in der Diagnose-Unterkategorie. Prüfen, ob diese bewusste Trennung ist oder eine fehlende ATS-Aktion darstellt.
 
 **Zwischenstand:** Die Settings-Navigation besitzt bereits mehrere echte, typisierte Adapter und ist nicht pauschal funktionslos. Die verbleibenden Lücken liegen sowohl in noch nicht implementierten ATS-Funktionen als auch in der fehlenden sichtbaren Statusrückmeldung und noch nicht vollständig geprüften Rückwegen.
+
+
+## 10. Korrektur und vollständiger Label-/Statusabgleich
+
+**Wichtige Korrektur zur vorigen Fassung von Abschnitt 8:** Die dortige Aussage, dass Decoder (Seite 47) und RF-Monitor (Seite 48) nicht in der Fullscreen-Listenansicht lägen, war falsch. Die aktuelle Renderer-Bedingung lautet:
+
+`page == 0 || page == 5 || page == 13 || page == 14 || page == 15 || page == 26 || (page >= 46 && page <= 54)`
+
+Damit sind Seiten 46 bis 54 – ausdrücklich auch 47 und 48 – bereits als ATS-Listenansicht enthalten. Diese vermeintliche Lücke wird nicht als Arbeitspunkt weitergeführt. Der zuvor erwähnte eigene Listenarray-/Auswahlpfad ist vorhanden und wird über die gemeinsame Fullscreen-List-Renderfunktion dargestellt.
+
+### Verifizierte Status-/Label-Abweichungen
+
+Abgleich zwischen `MenuModelDefinitions.h` (deklarativer Status), `DisplayDriver.cpp` (tatsächlich sichtbare Texte) und `galaxy-os.ino` (Short-Press-Dispatcher):
+
+| Bereich / Eintrag | Modellstatus | sichtbares Label | Dispatcher-Befund |
+|---|---|---|---|
+| Hauptmenü FREQUENZ-LINE | PortPending | ohne Stern | Zielseite 255; nur Serial-Log |
+| Hauptmenü DUAL RX | PortPending | ohne Stern | Zielseite 255; nur Serial-Log |
+| Hauptmenü VFO A/B | PortPending | ohne Stern | Zielseite 255; nur Serial-Log |
+| Hauptmenü VHF SPEKTRUM | PortPending | ohne Stern | Zielseite 255; nur Serial-Log |
+| Hauptmenü ALL BAND SPEKTRUM | PortPending | ohne Stern | Zielseite 255; nur Serial-Log |
+| Programme CW TRAINER / HF BANDMONITOR / FM-DX / EiBi ON AIR | PortPending | Stern vorhanden | Klick wird nur per Serial gemeldet |
+| Decoder CW / RTTY / NAVTEX | PortPending, späterer 1:1-Austausch | Stern vorhanden | Klick wird nur per Serial gemeldet; Decoder bleiben unberührt |
+| RF-WATERFALL / SIGNALHISTORIE / BANDMONITOR | PortPending | Stern vorhanden | Klick wird nur per Serial gemeldet |
+| Settings DATUM-ZEIT / UTC OFFSET / SCHLAF / SCHLAFMODUS | PortPending | ohne Stern | Katalog-Gate; nur Serial-Status |
+| Settings ZOOM-MENÜ / SCROLLRICHTUNG / RDS-RADIO TEXT | PortPending | ohne Stern | Katalog-Gate; nur Serial-Status |
+| Settings KALIBRIEREN | PortPending | ohne Stern | Katalog-Gate; nur Serial-Status |
+| Settings UPDATE FIRMWARE / USB PORT / TCP PORT / BLUETOOTH | PortPending | ohne Stern | Katalog-Gate; nur Serial-Status |
+| Settings ÜBER | PortPending | ohne Stern | Katalog-Gate; nur Serial-Status |
+| Settings SYSTEMINFO | PortPending | ohne Stern | Unterseiten-Handler meldet nur Serial |
+| Settings DIAGNOSE-LOG | Conditional | ohne Stern | wird durch `isMenuEntryRoutable()` derzeit gesperrt; vorhandenes BOOT-LOG liegt in Diagnose-Unterkategorie |
+
+### Bereits angebundene Einträge – nicht als fehlend markieren
+
+- [x] Hauptmenü: Lautstärke, Keypad, Band, Modulation, BFO, Steps, Suche, Scannen, Speicher, Rauschsperre, Bandbreite, AGC/Dämpfung, Auto-Lautstärke, Soft-Mute, UI-Layouts, Programme, Einstellungen und Zurück besitzen im geprüften Legacy-Dispatcher konkrete Ziele/Aktionen.
+- [x] Programme: Decoder-Untermenü, RF-Monitor-Untermenü, Wetterbericht, Mondkalender und Zurück besitzen konkrete Routen.
+- [x] Decoder: Decoder-Frequenzen, FT8 Original und FT8 Waterfall/Amberwave besitzen konkrete Routen. Die beiden FT8-Pfade bleiben geschützt.
+- [x] Settings: Helligkeit, Themen, UI-Designs, UKW-Stereo, UKW-Region, DSP-Patches, EiBi-Laden und WLAN-Verbindung besitzen Adapter.
+- [x] Mini_OS-Erweiterungen: Dateimanager, CPU-Profil, WLAN/NTP-Verbindung, Radioempfangsoptionen und Boot-Log-Diagnose sind als Erweiterungs-Unterkategorien vorhanden.
+
+### Noch nicht abschließend klassifiziert
+
+- [ ] Die Menüdefinition enthält ein separates Spectrum-Referenzmenü. Die sichtbaren Hauptmenüeinträge VHF SPEKTRUM und ALL BAND SPEKTRUM sind PortPending; prüfen, ob und wie das Spectrum-Referenzmenü später zugänglich sein soll, ohne die ATS-Hauptmenüstruktur zu verändern.
+- [ ] UI-Layouts: Definitionstabellen, Legacy-Seiten 13–15 und sichtbare Layoutauswahl vollständig gegeneinander abgleichen; die vorhandenen vier FM-/vier AM-KW-MW-LW-Layouts nicht versehentlich als ATS-Original-Layoutliste ausgeben.
+- [ ] Settings: NTP ist eine Mini_OS-Erweiterung, während der ATS-Settings-Eintrag DATUM-ZEIT/UTC OFFSET noch nicht portiert ist. Die zwei Funktionen nicht gleichsetzen.
+- [ ] Decoder-Frequenzkategorien: Die sichtbare Kategorie-Liste enthält aktuell kein NAVTEX, obwohl die ATS-Referenz 12 Kategorien inklusive NAVTEX aufführt. Das ist ein eigener Kategorien-/Navigationspunkt und nicht der Decoder-Austausch selbst.
+- [ ] Short-Press- und Long-Press-Rückwege für alle Settings-Unterseiten abschließen; vorhandene Rücksprungkontexte nicht durch pauschales Schließen ersetzen.
+
+### Nächster Arbeitsschritt
+
+Die eigentliche offene Aufgabe ist nun klarer: **keine neue Listenansicht bauen**, sondern die vorhandenen Menüeinträge konsistent mit ihrem Modellstatus beschriften und für normale PortPending-Funktionen eine sichtbare Statusrückmeldung bereitstellen. Vorher wird die verbleibende Menü-/Unterseiten-Matrix vervollständigt. Decoder-Austauschmarker bleiben ausgenommen.
