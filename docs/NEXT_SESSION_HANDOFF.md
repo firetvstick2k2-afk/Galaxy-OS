@@ -359,3 +359,34 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [ ] Vollständiger statischer Review; erst danach kann ein lokaler Build durch den Nutzer erfolgen.
 
 **Sicherheitsstatus:** Der Zwischenstand behält absichtlich den synchronen WifiClient-Wartepfad, bis der Coordinator bereit ist. Kein Build/Action/Flash/Gerätetest wurde gestartet.
+
+
+## 12. Fortsetzung Firmware-Paket B – Coordinator und asynchrone WLAN-Übergänge (22.12.2026)
+
+### Umgesetzt und auf `dev/first-build-preparation` gespeichert
+
+- [x] WeatherService: Semaphore-freier Completion-/Suspend-/External-Delete-Pfad.
+- [x] StationLogoClient: TaskHandle, kooperativer Stop, Generation-Invalidierung, Completion-/External-Delete-Pfad.
+- [x] Neues `NetworkWorkerCoordinator.h/.cpp`: exklusives Worker-Gate, Weather-Priorität, neuester Logo-Snapshot und zentraler Lifecycle-Poll.
+- [x] Hauptsketch nutzt den Coordinator; Weather-Demand ist an die tatsächlich sichtbare Wetterseite gebunden.
+- [x] StationLogo Remote-HTTP wird nur bei explizit erlaubtem Datenservicezugriff gestartet; lokale LittleFS-Suche bleibt offline möglich.
+- [x] Weather-Control-State mit `controlMux_` abgesichert; PLZ-Snapshot und Config-/Refresh-Generationen eingeführt.
+- [x] Veraltete Weather-Ergebnisse werden verworfen, wenn die PLZ-Konfiguration während des Fetches geändert wurde.
+- [x] WifiClient: `requestedMode_` von aktivem `mode_` getrennt; Moduswechsel wird erst nach `allRetired()` angewendet.
+- [x] WifiClient: `suspend()` ist nicht-blockierend; Hardware-Off erfolgt in `finishSuspend()` nach Worker-Retire.
+- [x] SYNC_ONLY-Einmalzustand eingebaut; kein automatischer Neustart nach abgeschlossenem Sync.
+- [x] Logmeldung im WLAN-Menü unterscheidet jetzt angeforderten und aktiven Modus.
+- [x] Dokumentation in `WEATHER_LIFECYCLE_DESIGN.md` Abschnitt 22 ergänzt.
+
+### Noch offen – nächster Implementierungsschritt
+
+- [ ] `suspendAndWait()` im Decoder-Einstieg durch einen echten Pending-Decoder-Start ersetzen.
+- [ ] Pending-Datensatz für CW/FTX einschließlich Engine, Modus, Offline-Sync, Presetindex und Request-Generation umsetzen.
+- [ ] Decoder erst starten, wenn `wifi.isOff()` den abgeschlossenen Hardware-Off-Zustand bestätigt.
+- [ ] FTX-Preset-Preview erst nach erfolgreichem Decoderstart committen; bei Cancel/Fehler Rollback ausführen.
+- [ ] FTX-Restart nach Offline-Sync-Änderung und Audio-Output-Snapshot-Verhalten erhalten.
+- [ ] Alle Decoder-Start-/Exit-/Cancel-Aufrufstellen statisch prüfen.
+- [ ] Legacy-`WeatherService::waitForStop()` nach Call-Site-Prüfung entfernen.
+- [ ] Danach vollständiger statischer Gesamt-Review; keine Actions/Builds durch den Assistenten.
+
+**Wichtig:** `suspendAndWait()` ist bewusst noch als sichere Kompatibilitätsbrücke vorhanden. Der neue normale WifiClient-Moduswechsel und `suspend()` sind dagegen bereits non-blockierend. Kein Build, keine Action, kein Flash und kein Gerätetest.
