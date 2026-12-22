@@ -714,3 +714,68 @@ Der Coordinator wird im Hauptloop nach der UI-/Encoder-Verarbeitung aktualisiert
 - [ ] Keine Änderungen an FT8-DSP, Audio-Sampling oder Decoderalgorithmen.
 - [ ] FT4 bleibt bis zur separaten Klärung außerhalb dieses eng definierten Schritts.
 - [ ] CW-/RTTY-Änderungen sind ausdrücklich ausgeschlossen.
+
+
+## 28. Startup-Inventur – Galaxy OS gegenüber ATS Mini Dev (22.12.2026)
+
+**Prüfumfang:** statischer Vergleich der vollständigen sichtbaren `setup()`-Initialisierungssequenz und des Loop-Einstiegs. ATS Mini Dev bleibt read-only.
+
+### Verifizierte Quellstände
+
+| Repository / Datei | Branch | Blob-SHA |
+|---|---|---|
+| Galaxy OS `firmware/galaxy-os/galaxy-os.ino` | `dev/first-build-preparation` | `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7` |
+| ATS Mini Dev `ats-mini/ats-mini.ino` | `development` | `7e6080223c60184c54b2e540e22a1ad5b9d3bd80` |
+| ATS Mini Dev `ats-mini/sketch.yaml` | `development` | `36ff02e8ff01b07ac52f90b1873ea266eefd0ed1` |
+
+### Galaxy OS – beobachtete Setup-Reihenfolge
+
+1. Serial, Performance und ClockService initialisieren.
+2. Storage Discovery und SettingsStore initialisieren; FTX-Einstellungen laden.
+3. BootDiagnostics und MemoryManager initialisieren; erste Speicherphase protokollieren.
+4. EiBi und FileManager initialisieren.
+5. Encoder und gespeicherte Display-/CPU-Einstellungen laden.
+6. Display initialisieren und Theme/Layout/FFT-Referenz setzen; Speicherphase protokollieren.
+7. Memory-/Radio-Service initialisieren; Tuner starten und gespeicherte Radioeinstellungen anwenden.
+8. Speicherphase `RADIO_INIT_DONE` protokollieren.
+9. WeatherService und NetworkWorkerCoordinator an WifiClient anbinden.
+10. TCP Remote initialisieren und anbinden.
+11. `wifi.begin()` aufrufen; danach `WIFI_INIT_DONE` und Heapwerte protokollieren.
+12. Setup abschließen und Boot-Splash anzeigen.
+
+**Wichtige positive Beobachtung:** `wifi.begin()` ist im Galaxy-Setup als Konfigurations-/Verdrahtungsschritt dokumentiert. Die eigentliche WLAN-Aktivierung erfolgt später über `ensureStarted()`. Layoutabhängige Netzwerkaktivität wird ausdrücklich nicht im Setup gestartet.
+
+### ATS Mini Dev – beobachtete Setup-Reihenfolge
+
+1. UTC-Zeitzone setzen und Serial initialisieren.
+2. Encoder-, Verstärker-, Audio-Mute- und Power-Pins konfigurieren; Verstärker zunächst deaktiviert, Audio stumm.
+3. I2C initialisieren.
+4. Display/Backlight initialisieren und großen Display-Sprite explizit in PSRAM anlegen.
+5. Optionaler Encoder-Resetpfad: NVS löschen und Disk initialisieren.
+6. Disk, Logos und DAB-Logo-Unterstützung initialisieren.
+7. PSRAM und `memoriesInit()` prüfen; bei Fehlschlag sichtbare Fehlermeldung und Setup-Abbruch.
+8. SI4735-Adresse prüfen; bei Nichterkennung sichtbare Fehlermeldung und Setup-Abbruch.
+9. Tuner initialisieren und Preferences laden.
+10. Erinnerungen/Bänder laden, Verstärker aktivieren und Patch-/VFO-Konfiguration initialisieren.
+11. Lautstärke/Seek-Konfiguration anwenden, Splash/Display zeichnen und Encoder-Interrupts aktivieren.
+12. Netzwerk (`netInit`) und BLE (`bleInit`) initialisieren.
+
+### Vergleich – gesicherte Unterschiede, keine Wertung
+
+- [x] Galaxy initialisiert Storage/Settings und Diagnoseinstrumentierung vor Display und Radio.
+- [x] ATS konfiguriert Hardware-Pins und Audio-Mute/Amplifier-Schutz vor I2C, Display und Tuner.
+- [x] ATS prüft PSRAM explizit vor Tuner-/Preferences-/Radio-Abschluss und bricht bei fehlender PSRAM ab.
+- [x] Galaxy protokolliert mehrere Heap-/Memory-Phasen, die ATS im geprüften Setup nicht in gleicher Form sichtbar ausgibt.
+- [x] Galaxy bindet Netzwerkdienste im Setup an, verschiebt die eigentliche WLAN-Aktivierung aber auf einen späteren expliziten Start.
+- [x] ATS ruft `netInit(wifiModeIdx)` und `bleInit(bleModeIdx)` am Ende von Setup auf; die internen Start-/Connect-/Callback-Details von `netInit` sind mit diesem Setup-Auszug noch nicht bewertet.
+- [ ] Vor-/Nachher-Zustände von Audio-Mute, Amplifier, Power-On und Tuner-Reset in Galaxy gegen ATS vergleichen.
+- [ ] Fehler-/Abbruchverhalten bei fehlender PSRAM, Storage, Display oder Tuner paarweise vergleichen.
+- [ ] Globale Objektkonstruktion und statische Initialisierer beider Sketches ergänzend inventarisieren.
+- [ ] ATS `netInit`/BLE-Start sowie Galaxy `wifi.begin`/`ensureStarted` intern vollständig vergleichen.
+- [ ] Loop-Reihenfolge nach dem Setup für Clock, WLAN, Netzwerkworker, EiBi, UI-Ereignisse und Coordinator als Zeit-/Abhängigkeitsdiagramm dokumentieren.
+
+### Nächster Inventurschritt
+
+**Paket START-02:** Netzwerk- und Funkaktivierung nach dem Setup untersuchen – nicht verändern. Zuerst ATS `netInit`/BLE und Galaxy `WifiClient::begin()`/`ensureStarted()`/erste Loop-Ticks direkt nebeneinander lesen. Ziel ist zu klären, welche Tasks/Callbacks durch Netzwerkstart entstehen und welche Dienste nur auf expliziten Bedarf reagieren.
+
+**Abgrenzung:** Dies ist ein statischer Quellvergleich. Keine Firmwaredatei wurde geändert; kein Build, keine GitHub Action, kein Flash und kein Hardwaretest wurden gestartet.
