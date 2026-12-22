@@ -565,6 +565,7 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - `09abacf84a8da7765dcb2388421a77ac52c3e136` – Presetvorschau nach Auswahlwechsel sauber neu einplanen.
 - `54a800464c903404af5c6e7c78baeda2a85acc8f` – Fehlerpfad beim Ersetzen einer pending Preview absichern und den bisherigen FT4-Engine-Parameter ausdrücklich erhalten.
 - `5ce572394caf794f0acf4e0936e8b271a7c2c52e` – Bei einem bereits verbrauchten SYNC_ONLY-Einmalauftrag eine erneute NTP-Runde im konfigurierten SYNC_ONLY-Modus anfordern.
+- `56189b145e2066521d21404f6bd9315dc04fbfa3` – Den Netzaktivierungsversuch pro pending FT8-Auftrag nur einmal anfordern, damit ein SYNC_ONLY-Timeout keine endlose automatische Retry-Schleife auslöst.
 
 ### Noch offen / Abnahme
 
