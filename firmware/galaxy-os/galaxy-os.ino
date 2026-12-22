@@ -1813,7 +1813,8 @@ void loop() {
   } else {
     networkWorkers.clearPendingLogoRequest();
   }
-  networkWorkers.update(wifi.connected() && wifi.dataServicesAllowed(), true);
+  networkWorkers.update(wifi.connected() && wifi.dataServicesAllowed(),
+                        !wifi.modeTransitionPending());
   stationLogoClient.pollLifecycle();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
