@@ -325,3 +325,37 @@ Details: [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitt 1
 - [ ] Statischer Gesamt-Review aller betroffenen Call-Sites und Fehlerpfade.
 
 **Maßgeblich:** [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitte 11–20. Paket B ist als Architekturentwurf abgeschlossen; Implementierung beginnt erst nach frischem SHA-Abruf.
+
+
+## 11. Firmware-Implementierung – Worker-Retire erster Schnitt (22.12.2026)
+
+### Erledigt
+
+- [x] WeatherService-Completion-Semaphore entfernt; Worker setzt Completion synchronisiert und suspendiert sich selbst.
+- [x] WeatherService besitzt `pollLifecycle()`; der Loop löscht einen bestätigten suspendierten Worker extern.
+- [x] Legacy-`waitForStop()` bleibt vorläufig erhalten und pollt denselben externen Retire-Pfad. Er ist weiterhin blockierend und wird erst mit dem WifiClient-/Coordinator-Patch entfernt.
+- [x] StationLogo speichert TaskHandle und Completion; `busy_` bleibt bis zum externen Delete aktiv.
+- [x] StationLogo besitzt kooperatives `requestStop()`, Generation-Invalidierung, Stop-Prüfungen zwischen Lookup-/HTTP-Phasen und `pollLifecycle()`.
+- [x] Hauptloop ruft `weatherService.pollLifecycle()` und `stationLogoClient.pollLifecycle()` auf.
+- [x] Dokumentation in `WEATHER_LIFECYCLE_DESIGN.md` Abschnitt 21 aktualisiert.
+
+### Geänderte Dateien
+
+- `firmware/galaxy-os/src/weather/WeatherService.h`
+- `firmware/galaxy-os/src/weather/WeatherService.cpp`
+- `firmware/galaxy-os/src/logo/StationLogoClient.h`
+- `firmware/galaxy-os/src/logo/StationLogoClient.cpp`
+- `firmware/galaxy-os/galaxy-os.ino`
+- `docs/WEATHER_LIFECYCLE_DESIGN.md`
+- `docs/NEXT_SESSION_HANDOFF.md` (dieser Eintrag)
+
+### Nächste Schritte
+
+- [ ] Weather-Control-State mit kurzem Critical Section Lock schützen; PLZ-Snapshot und Konfigurationsgeneration vollständig umsetzen.
+- [ ] Gemeinsames NetworkWorkerCoordinator-Modul implementieren und exklusives Weather-/StationLogo-Worker-Gate verdrahten.
+- [ ] WifiClient von synchronem `waitForStop()` auf Pending-Suspend-/Modewechsel mit tatsächlichem `activeMode_` umstellen.
+- [ ] Hauptsketch meldet Weather-Lease erst nach Menü-/Eventverarbeitung; StationLogo-Auftrag nur über den Coordinator.
+- [ ] Decoder-Pending-Start einschließlich FTX-Preset-Preview-Commit/Rollback und SYNC_ONLY-Einmalzustand integrieren.
+- [ ] Vollständiger statischer Review; erst danach kann ein lokaler Build durch den Nutzer erfolgen.
+
+**Sicherheitsstatus:** Der Zwischenstand behält absichtlich den synchronen WifiClient-Wartepfad, bis der Coordinator bereit ist. Kein Build/Action/Flash/Gerätetest wurde gestartet.
