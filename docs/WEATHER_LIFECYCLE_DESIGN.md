@@ -326,3 +326,55 @@ Die Schnittstelle ist ein Architekturvorschlag. Vor dem Patch werden const-/Lock
 - Bei unklarem Taskzustand bleibt das Gate geschlossen. Lieber verzögerter Start als parallele Worker oder vorzeitiges WLAN-Off.
 
 **Status:** Architekturvorschlag für den Gesamtkoordinator; noch kein Code. Vor Firmwareänderungen sind alle Aufrufer, Rollback-Pfade und Service-Lifetime-Verträge abschließend zu prüfen.
+
+
+## 16. Decoder-Pending-Start – konkrete Transaktionsregeln
+
+Die Decoder-Call-Sites und die FTX-Preset-Preview-Transaktion wurden bis in die aufrufenden Menüpfade verfolgt.
+
+### Pending-Start-Datensatz
+
+Ein einzelner ausstehender Start wird im Hauptsketch gehalten; keine Queue mehrerer Decoderstarts:
+
+- Art: CW oder FTX.
+- FTX-Modus (FT8/FT4), Engine und Offline-Sync-Option.
+- Optionaler Presetindex und Kennzeichnung, ob eine FTX-Preset-Preview-Transaktion offen ist.
+- Ziel-Menüseite und gewünschter UI-Übergang.
+- Request-Generation, damit Abbruch/Ersetzung einer alten Anforderung eindeutig ist.
+
+### Ablauf
+
+1. Menü-/Direktstart validiert Preset und stimmt die Frequenz wie bisher ab.
+2. Startanforderung wird gespeichert; WLAN-Suspend wird angefordert.
+3. Solange `wifi.isOff()` noch false ist, startet kein Decoder. UI bleibt im bisherigen Menü oder zeigt einen eindeutigen Pending-Zustand.
+4. Sobald der WifiClient den tatsächlichen Hardware-Off-Zustand meldet, wird genau eine Pending-Anforderung ausgeführt.
+5. FTX: bestehende `enterFtxDecoderSession()`-Rollback- und Audio-Snapshot-Logik wird in eine reine `...Now()`-Startfunktion aufgeteilt, die kein WLAN mehr suspendiert.
+6. CW: `cwDecoder.enter()` wird erst im bestätigten WLAN-Off-Zustand aufgerufen. Das bisherige Verhalten, bei fehlgeschlagenem CW-Start die Diagnose-Seite trotzdem zu öffnen, bleibt erhalten.
+7. Bei erfolgreichem FTX-Presetstart wird `commitFtxPresetPreview()` **erst jetzt** ausgeführt. Bei fehlgeschlagenem Start wird `cancelFtxPresetPreview()`/Rollback ausgeführt.
+8. Bei Startfehler oder Abbruch wird der WLAN-Restore angefordert; `wifiPausedForDecoder` bleibt bis zum bestätigten Restore-Request konsistent.
+9. Ein neuer Decoderstart wird abgewiesen, solange bereits eine Pending-Anforderung besteht. Back/Cancel darf die Pending-Anforderung gezielt verwerfen und die Preset-Preview zurückrollen.
+10. FTX-Neustart nach Offline-Sync-Änderung behält den bisherigen Audio-Output-Snapshot und übergibt Modus/Engine/Offline-Sync als neue Pending-Anforderung. Der alte FTX-Service wird erst beim eigentlichen Start über dessen vorhandenes `enter()`-/`exit()`-Verhalten ersetzt.
+
+### Erfasste Call-Sites
+
+- [x] Direktstart per Encoder-Klick auf einer Decoder-Presetfrequenz.
+- [x] Decoder-Presetstart aus den Decoder-Kategorien.
+- [x] FTX-Presetstart aus der Preset-Vorschau einschließlich Commit/Rollback.
+- [x] FTX-Start aus PROGRAMME > DECODER (beide Engines).
+- [x] FTX-Neustart nach Änderung von Offline-Sync.
+- [x] CW-Direktstart über Main-Menu-Adapter.
+- [x] CW-Presetstart.
+- [x] CW-/FTX-Exit und WLAN-Restore-Aufrufstellen.
+
+## 17. SYNC_ONLY – erneuter Start nach abgeschlossenem Suspend
+
+Zusätzlicher Befund im aktuellen Hauptloop:
+
+- [x] Der Hauptloop ruft `wifi.ensureStarted()` auf, wenn `wifi.mode() == SYNC_ONLY && wifi.isOff()`.
+- [x] Der SYNC_ONLY-Abschluss ruft `suspend()`; diese setzt `started_ = false`, lässt den konfigurierten Modus aber auf `SYNC_ONLY`.
+- [x] Damit erfüllt der nächste Hauptloop-Durchlauf dieselbe Startbedingung erneut. Ein bereits erfolgreich abgeschlossener Sync kann so erneut gestartet werden.
+- [ ] Ein einmaliger `syncOnlyCompletedForBoot_`-/Attempt-State oder eine gleichwertige explizite Transition muss verhindern, dass derselbe SYNC_ONLY-Auftrag nach erfolgreichem Abschluss automatisch wieder startet.
+- [ ] Ein neuer expliziter SYNC_ONLY-Auftrag muss den Attempt-State zurücksetzen.
+- [ ] Bei Timeout und bei Erfolg muss die gewünschte Folge (aus bleiben oder definierter Retry) getrennt und dokumentiert werden.
+
+**Wichtig:** Das ist ein statisch aus dem Loop-/Suspend-Pfad abgeleiteter Kontrollflussbefund; kein Runtime-Test wurde durchgeführt.
