@@ -904,3 +904,13 @@ Die erste Einordnung „ATS Mini Dev ist loop-zentriert“ war zu grob und wird 
 - [ ] Nach Korrektur Nutzer-Build abwarten; keine Actions durch den Assistenten starten.
 
 **Aktueller Stand:** Statische Lifecycle-Risiken sind konkreter eingegrenzt. Noch keine Quellcodeänderung aus diesem Teil-Audit, kein neuer Build und kein Hardwaretest. UI-Politur bleibt zurückgestellt.
+
+
+### Ergänzung – Inventur eigener Tasks (22.12.2026)
+
+- [x] Eigene Projekt-Tasks identifiziert: audio-capture, ftx-decoder, NewsFeed, WeatherWorker und stationLogo.
+- [x] Audio-Capture und FTX sind zeitkritische Pfade; sie bleiben außerhalb des Netzwerk-Worker-Refactors.
+- [x] WifiScanner, TCP Remote, EiBi, ClockService und weitere geprüfte Loop-Services erzeugen in den geprüften Projektquellen keine eigenen Tasks.
+- [ ] Framework-/Bibliotheks-Tasks und tatsächliche Laufzeit-Taskliste gesondert bewerten.
+- [ ] Stack-HWM-Messungen für alle eigenen Tasks erst am Gerät erfassen.
+
