@@ -572,3 +572,34 @@ DAB (Index 8) wird beim Rendern bandabhängig behandelt: Bei FM wird DAB Style g
 4. [ ] Erst danach den zusammenhängenden Galaxy-Umsetzungsumfang festlegen.
 
 **Verifikationsgrenze:** ATS-Referenz und Galaxy-Dokumentation statisch gelesen. Noch keine Galaxy-Firmware geändert, kein Build, keine Action, kein Flash und kein Hardwaretest.
+
+
+
+## 19. Erster direkter ATS ↔ Galaxy-Abgleich: UI-Layouts und Strukturabweichung
+
+**Galaxy-Quellen erneut gelesen:** `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` (Blob-SHA `e1bbcf9c597e1c5d7000c27bd9774f20d8b84ab5`) und `firmware/galaxy-os/src/menus/MenuModelCatalog.h` (Blob-SHA `b1cf1d1c5f50f0ca0c3cdd441771a66d7cff11f9`). ATS-Referenz: `Menu_german.cpp.src`, Blob-SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+
+### Bestätigte strukturelle Abweichung
+
+- [x] ATS besitzt genau eine Layoutliste mit elf Einträgen: Original, S-Meter, NewUI, Waterfall, Clean, TEF6686, TinyRadio, HJB, DAB, Neon Bars, phys1cs.
+- [x] Galaxy besitzt derzeit ein vorgeschaltetes Menü `UI LAYOUTS` mit zwei getrennten Untergruppen `UKW / FM` und `LW / MW / KW`.
+- [x] Galaxy FM-Untergruppe enthält: DAB Style, TEF6686 FM Version, Decoder, Live FFT Waterfall.
+- [x] Galaxy AM/KW/MW/LW-Untergruppe enthält: HJB, Decoder/Wasserfall, TinyRadio, TEF6686 KW/MW/LW.
+- [x] Diese Galaxy-Auswahl ist nicht 1:1 die ATS-Liste und die Gruppierung weicht ausdrücklich von der ATS-Struktur ab.
+- [x] ATS-DAB-Einschränkung ist eine interne Renderentscheidung bei gemeinsamem Layoutindex (FM: DAB Style; Nicht-FM: TinyRadio-Fallback), kein Grund für getrennte Layout-Auswahllisten.
+
+### Umsetzungskonsequenz – noch nicht ausgeführt
+
+- [ ] Galaxy-Menü muss auf eine gemeinsame Layoutauswahl in ATS-Reihenfolge umgestellt werden.
+- [ ] Vorhandene Galaxy-Layouts dürfen nicht blind gelöscht werden: jedes vorhandene Rendering muss einem ATS-Layout zugeordnet, als Galaxy-Erweiterung gekennzeichnet oder als nicht ATS-paritätisch dokumentiert werden.
+- [ ] Insbesondere TEF6686-FM/KW-MW-LW-Varianten und Decoder-/Waterfall-Ansichten benötigen eine bewusste Zuordnung; Namensähnlichkeit reicht nicht.
+- [ ] Auswahlverhalten muss einen gemeinsamen persistenten Layoutindex und bandabhängige Renderer-Regeln sauber abbilden, ohne bestehende Radiozustände zu beschädigen.
+
+### Weitere bereits sichtbare Abgleichpunkte
+
+- Galaxy-Deklarationen enthalten für ATS-Hauptmenü, Programme, Decoder und RF-Monitor jeweils passende Eintragszahlen; diese Zählgleichheit beweist jedoch noch keine identische Beschriftung, Reihenfolge, Command-Wirkung oder Navigation.
+- Galaxy-Spectrum-Liste enthält einen eigenen Zurück-Eintrag, während ATS-Referenzarray `spectrumMenu[]` nur die beiden Spectrum-Aktionen enthält. Rücksprungverhalten muss daher separat über die umgebende Bedienlogik abgebildet werden.
+- Galaxy-Einstellungen enthalten die 22 ATS-Einträge und hängen anschließend fünf Galaxy-spezifische Kategorien an. Die ATS-Liste endet bei DIAGNOSE-LOG; die Erweiterungen dürfen die ATS-Reihenfolge nicht verschieben.
+- Galaxy-Diagnose-Log ist als Conditional modelliert. ATS zeigt an dieser Stelle einen umschaltbaren Status `DIAG-LOG: EIN/AUS`; die ATS-Funktion selbst schaltet `webDiagEnabled` um und speichert die Einstellung. Galaxy muss diese konkrete Semantik separat abgleichen.
+
+**Status:** Direkter Strukturvergleich begonnen. Keine Firmwareänderung. Nächster Fokus bleibt vollständige Eingabe-/Rücksprungmatrix und anschließend Eintrag-für-Eintrag-Abgleich aller Menüfamilien.
