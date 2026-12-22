@@ -592,3 +592,13 @@ Code-Commits:
 - `15bdb1498bb654ab1a90e8296ab684d24a6a1035`
 
 **Hinweis:** Die Quellcode-Parität ist ein erster gezielter Portierungsschritt, noch keine bestätigte 100-%-Hardware-Parität. Insbesondere die Flaggen-/DX-Distanzdetails der Original-Nachrichtenzeilen und die Untermenüs benötigen noch den ATS-Vergleich.
+
+
+### Compile-Run-Nachverfolgung – Layout-Portierung (22.12.2026)
+
+- [x] Automatische Push-Runs zu den Code-Commits identifiziert; keine Actions manuell gestartet.
+- [ ] Run #169: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943553373 – `in_progress` beim letzten Abruf.
+- [ ] Run #170: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943559218 – `in_progress` beim letzten Abruf.
+- [ ] Run #171: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943578366 – `in_progress` beim letzten Abruf.
+- [ ] Run #172: https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/50943596012 – `in_progress` beim letzten Abruf.
+- [ ] Compile-Ergebnis und App-Slot-/Artifact-Schritte nach Abschluss verifizieren.
