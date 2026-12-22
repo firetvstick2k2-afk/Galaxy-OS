@@ -265,3 +265,19 @@ Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag
 **Arbeitsreihenfolge:** Zunächst das Menü insgesamt bereinigen und die offenen Menüpunkte abarbeiten. Die fachliche Spektrumprüfung folgt danach. Bis dahin bleibt die Kennzeichnung ausdrücklich vorläufig und wird nicht als Beweis gewertet, dass keinerlei Spektrumfunktion vorhanden ist.
 
 **Verifikationsgrenze:** Nutzerentscheidung dokumentiert. Keine Firmwaredatei geändert; kein Build, keine Action und kein Hardwaretest gestartet.
+
+## Nutzerentscheidung 22.12.2026 – Einheitliche EXIT-Regel für Menüs und Anwendungen
+
+- [x] Verbindliche Bedienregel präzisiert: **Jede Menüebene** erhält einen eigenen Menüpunkt `EXIT`. Das gilt ausdrücklich für das Hauptmenü, das Quick-Menü und sämtliche Untermenüs – einschließlich **PROGRAMME** und **EINSTELLUNGEN**.
+- [x] Die Auswahl von `EXIT` beendet die Menü-Navigation vollständig und kehrt direkt zum normalen Radio-Layout zurück.
+- [x] Die Regel gilt für Menücontainer und Untermenüs, nicht nur für die beiden obersten Menüs.
+- [x] **Long Press** ist für die eigentlichen Anwendungen, Funktionen und Programme vorgesehen: Damit wird die aktuell geöffnete Anwendung/Funktion verlassen und zum Radio-Layout zurückgekehrt.
+- [x] Normale Menü-Navigation und EXIT bleiben getrennte Aktionen. Ein Long Press wird nicht pauschal als Ersatz für den sichtbaren EXIT-Menüpunkt in Menüs verwendet.
+- [ ] Alle Menü-Renderer und Auswahl-Dispatcher auf einen sichtbaren `EXIT`-Eintrag pro Menüebene prüfen.
+- [ ] Für jeden Menü-EXIT den Rücksprung zum Radio-Layout prüfen; Auswahlgrenzen und Menü-Item-Counts passend aktualisieren.
+- [ ] Long-Press-Verhalten innerhalb der einzelnen Anwendungen/Funktionen/Programme gegen die vereinbarte Rückkehrlogik prüfen.
+- [ ] Quick-Menü-EXIT auf sichtbare Beschriftung und tatsächlichen Rücksprung verifizieren; vorhandene korrekte Implementierung beibehalten, keinen doppelten Eintrag erzeugen.
+
+**Abgrenzung:** Diese Regel betrifft nicht das pauschale Hinzufügen von EXIT zu jeder einzelnen Funktion innerhalb einer Anwendung. Innerhalb von Menüs wird über den sichtbaren Menüpunkt EXIT ausgestiegen; innerhalb einer geöffneten Anwendung/Funktion dient Long Press als Ausstieg.
+
+**Verifikationsgrenze:** Nutzerentscheidung dokumentiert. Die Umsetzung in Renderer und Handler ist noch offen; keine Firmwaredatei geändert, kein Build, keine Action und kein Hardwaretest gestartet.
