@@ -446,7 +446,6 @@ void resetFtxUiHistory() {
   ftxUiState.decodedMessageCount = 0;
   ftxUiState.lastProcessedSlot = 0;
   ftxUiState.haveProcessedSlot = false;
-  ftxUiState.messageScrollOffset = 0;
 }
 
 void updateFtxUiHistory() {
@@ -470,16 +469,6 @@ void updateFtxUiHistory() {
     ++added;
   }
 
-  // Auto-scroll controls the viewport only; it must never disable history capture.
-  if (ftxUiState.autoScroll) {
-    ftxUiState.messageScrollOffset = 0;
-  } else if (added) {
-    const uint8_t maxOffset = ftxUiState.recentCount > 4
-      ? static_cast<uint8_t>(ftxUiState.recentCount - 4) : 0;
-    const uint16_t heldOffset = static_cast<uint16_t>(ftxUiState.messageScrollOffset) + added;
-    ftxUiState.messageScrollOffset = static_cast<uint8_t>(
-      heldOffset > maxOffset ? maxOffset : heldOffset);
-  }
   ftxUiState.lastProcessedSlot = newestSlot;
   ftxUiState.haveProcessedSlot = true;
 }
@@ -1101,21 +1090,14 @@ void loop() {
         }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
           if(menuPage==41) {
-            if (menuSelection == 0 && !ftxUiState.autoScroll) {
-              const int maxOffset = ftxUiState.recentCount > 4
-                ? static_cast<int>(ftxUiState.recentCount - 4) : 0;
-              const int next = constrain(static_cast<int>(ftxUiState.messageScrollOffset) + rotationDelta, 0, maxOffset);
-              ftxUiState.messageScrollOffset = static_cast<uint8_t>(next);
-            } else {
-              int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 4;
-              if (next < 0) next += 4;
-              menuSelection = static_cast<uint8_t>(next);
-              ftxUiState.viewSelection = menuSelection;
-            }
+            int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 4;
+            if (next < 0) next += 4;
+            menuSelection = static_cast<uint8_t>(next);
+            ftxUiState.viewSelection = menuSelection;
           }
           else if(menuPage==42) {
-            int16_t next = (static_cast<int16_t>(ftxUiState.actionSelection) + rotationDelta) % 12;
-            if (next < 0) next += 12;
+            int16_t next = (static_cast<int16_t>(ftxUiState.actionSelection) + rotationDelta) % 11;
+            if (next < 0) next += 11;
             ftxUiState.actionSelection = static_cast<uint8_t>(next);
             menuSelection = ftxUiState.actionSelection;
           }
@@ -1352,22 +1334,19 @@ void loop() {
             ftxUiState.qthCursor = 0;
             menuPage = 45;
           } else if (action == 6) {
-            ftxUiState.autoScroll = !ftxUiState.autoScroll;
-            if (ftxUiState.autoScroll) ftxUiState.messageScrollOffset = 0;
-          } else if (action == 7) {
             ftxDecoder.clearResults();
             resetFtxUiHistory();
-          } else if (action == 8) {
+          } else if (action == 7) {
             if (ftxLog.enabled()) ftxLog.stop();
             else if (!ftxLog.begin()) BootDiagnostics::write("[FTX][LOG] LittleFS unavailable; logging not started");
-          } else if (action == 9) {
+          } else if (action == 8) {
             ftxUiState.viewSelection = static_cast<uint8_t>((ftxUiState.viewSelection + 1) % 4);
             menuPage = 41;
             menuSelection = ftxUiState.viewSelection;
-          } else if (action == 10) {
+          } else if (action == 9) {
             menuPage = 41;
             menuSelection = ftxUiState.viewSelection;
-          } else if (action == 11) {
+          } else if (action == 10) {
             cancelPendingFtxStart("FTX exit");
             stopFtxDecoderSession();
             menuPage = 0;
