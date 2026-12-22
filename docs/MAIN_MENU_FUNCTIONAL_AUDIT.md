@@ -238,3 +238,17 @@ Die Settings-Seite 49 nutzt dagegen die typisierte ID-Tabelle, sucht den Eintrag
 6. [ ] Erst danach Fehlerursachen priorisieren und Code ändern.
 
 **Verifikationsgrenze:** Ausschließlich statische Quellprüfung. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
+
+## Nutzerentscheidung 22.12.2026 – Sternchen nur für echte Portierungs-/Fehlstellen
+
+- [x] Verbindliche Kennzeichnungsregel präzisiert: Ein Sternchen (`*`) bleibt nur an Menüeinträgen, deren Funktion/Programm tatsächlich noch fehlt und grundsätzlich portiert oder neu implementiert werden muss.
+- [x] Bereits vorhandene Funktionen erhalten kein Sternchen allein deshalb, weil ihre Menüroute, ihr Handler oder eine Teilintegration noch angeschlossen bzw. vervollständigt werden muss.
+- [x] Vorhandene Handler und Teilimplementierungen werden zuerst geprüft; sie sind keine automatische PortPending-Einstufung.
+- [x] Decoder-Sternchen bleiben als gesonderte, bereits dokumentierte Austausch-/Roadmap-Kennzeichnung unangetastet. Decoder-Implementierungen werden in diesem Menüpaket nicht verändert.
+- [ ] Alle bisherigen `PortPending`-Einträge gegen den tatsächlichen Funktionsbestand prüfen und zwischen „vorhanden, nur anzubinden“ und „fehlt/zu portieren“ neu klassifizieren.
+- [ ] Renderer-Labels anschließend aus dieser geprüften Klassifikation ableiten; keine pauschale Sternchenvergabe allein aus einem noch offenen Integrationsschritt.
+- [ ] Für echte PortPending-Einträge eine sichtbare Statusmeldung vorsehen; reine Serial-Meldungen reichen für die Bedienoberfläche nicht aus.
+
+**Konkreter Prüfhinweis:** Die fünf Hauptmenüeinträge FREQUENZ-LINE, DUAL RX, VFO A/B, VHF SPEKTRUM und ALL BAND SPEKTRUM sind im aktuellen `MenuModelDefinitions.h` als `PortPending` definiert. Vor einer Kennzeichnung im Renderer muss für jeden Eintrag der tatsächliche Galaxy-Funktionsbestand und der ATS-Referenzumfang einzeln gegengeprüft werden. Insbesondere darf ein vorhandener Galaxy-Handler nicht fälschlich als vollständig fehlende Funktion eingestuft werden.
+
+**Verifikationsgrenze:** Dokumentationsupdate auf Basis statischer Quellprüfung. Keine Firmwaredatei geändert; kein Build, keine Action und kein Hardwaretest gestartet.
