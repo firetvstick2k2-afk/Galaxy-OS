@@ -202,9 +202,12 @@ bool WifiClient::setMode(Mode mode) {
   if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(Mode::SYNC_ONLY)) return false;
   if (preferencesReady_ &&
       preferences_.putUChar("wmode", static_cast<uint8_t>(mode)) != sizeof(uint8_t)) return false;
+  // Keep mode_ as the actually applied hardware mode until all workers
+  // have retired. isOff()/dataServicesAllowed() must never report a requested
+  // mode as if the radio transition had already completed.
+  if (mode != Mode::AP_CONNECT && mode != Mode::CONNECT) stopDataWorkers();
   mode_ = mode;
   syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
-  if (mode_ != Mode::AP_CONNECT && mode_ != Mode::CONNECT) stopDataWorkers();
   syncOnlyStartedMs_ = mode_ == Mode::SYNC_ONLY ? (millis() ? millis() : 1) : 0;
   syncOnlyConnectedAtMs_ = 0;
   if (mode_ == Mode::OFF) {
