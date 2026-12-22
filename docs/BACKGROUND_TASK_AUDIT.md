@@ -640,3 +640,15 @@ Die vollständigen Aufrufstellen wurden auf dem aktuellen Branch geprüft:
 - [ ] Wiederholte Suspend-/Mode-Anforderungen sowie SYNC_ONLY-Timeout müssen idempotent sein.
 
 Die Decoder-/Audio-/DSP-/FFT-Implementierungen bleiben außerhalb des Refactors. Noch keine Firmwarequelle geändert; keine Builds, Actions oder Gerätetests gestartet.
+
+
+## Ergänzung – Weather Cross-Task-State (22.12.2026)
+
+- [x] `snapshot_` ist durch `snapshotMux_` geschützt.
+- [x] `stopRequested_`, `wifiConnected_` und `refreshRequested_` werden von Hauptloop/Webserver und WeatherWorker geteilt, sind aber nur `volatile bool`.
+- [x] `refreshRequested_` wird auf beiden Seiten geschrieben.
+- [x] `postalCode_` kann im Webserver-Handler aktualisiert werden, während der Worker daraus die Requests aufbaut.
+- [ ] Synchronisierte Konfigurations-Snapshots und eindeutige atomare/geschützte Demand-/Stop-/Refresh-Übergänge entwerfen.
+- [ ] Kein Firmware-Patch, bis der Lifecycle-Koordinator auch diese Cross-Task-Zugriffe abdeckt.
+
+Statische Risikoidentifikation; kein Runtime-Race nachgewiesen.
