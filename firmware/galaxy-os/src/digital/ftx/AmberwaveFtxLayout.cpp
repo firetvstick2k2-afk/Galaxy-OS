@@ -129,7 +129,7 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
   const int decodedX=x+111;
   const int hzRight=x+w-48;
   canvas.setFont(&lgfx::fonts::Font2);canvas.setTextColor(kCyan,kBg);
-  canvas.drawString("LAND",x,y);
+  canvas.setTextDatum(TL_DATUM);canvas.drawString("LAND",x,y);
   canvas.setTextDatum(TC_DATUM);canvas.drawString("DECODED",decodedX+65,y);
   canvas.setTextDatum(TR_DATUM);canvas.drawString("Hz",hzRight,y);canvas.drawString("KM",x+w,y);
   // Keep the divider below the full header glyphs; leave a clear gap to the rows.
