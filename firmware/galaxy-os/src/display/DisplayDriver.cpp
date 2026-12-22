@@ -1233,7 +1233,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     const int y=51+static_cast<int>(row)*28;
     const FtxDecodedMessage* message=nullptr;
     if(uiState&&row<count){
-      const size_t age=static_cast<size_t>(uiState->messageScrollOffset)+row;
+      const size_t age=row;
       if(age<count){
         const size_t index=(uiState->recentWrite+FtxUiState::kRecentCapacity-1-age)%FtxUiState::kRecentCapacity;
         message=&uiState->recentMessages[index];
@@ -1318,8 +1318,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   static const char* const labels[] = {
     "ENGINE / MODE", "FT8 FREQUENCIES", "FT4 FREQUENCIES",
     "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
-    "AUTO-SCROLL", "CLEAR STATIONS", "LOGGING",
-    "NEXT VIEW", "BACK", "EXIT FT8"
+    "CLEAR STATIONS", "LOGGING", "NEXT VIEW", "BACK", "EXIT FT8"
   };
   char volume[8];
   snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
@@ -1329,12 +1328,11 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
     uiState && uiState->offlineSync ? "ON" : "OFF",
     volume,
     uiState ? uiState->qthLocator : "JO31TV",
-    uiState && uiState->autoScroll ? "ON" : "OFF",
     nullptr,
     uiState && uiState->logging ? "ON" : "OFF",
     viewNames[uiState ? uiState->viewSelection % 4 : 0], nullptr, nullptr
   };
-  DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 12,
+  DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 11,
     uiState ? uiState->actionSelection : 0,
     "ROTATE: SELECT", "CLICK: OPEN", "FT8 / FT4 DECODER CONTROL", true);
 }
