@@ -254,3 +254,75 @@ Der StationLogo-Worker wird über `StationLogoClient::update()` im Hauptloop ang
 - [ ] Logo-Parsing, LittleFS-Cacheformat, Bilddaten, Renderer und UI bleiben unverändert.
 
 **Paket-B-Status:** FreeRTOS-Retire-Semantik ist geklärt. Der übergeordnete Coordinator für Weather + StationLogo + WifiClient-Pending-Operationen + Decoder-Pending-Starts ist noch zu spezifizieren. Kein Firmware-Patch, bis dieser Ablauf und alle Fehler-/Rollback-Pfade vollständig feststehen.
+
+
+## 15. Gemeinsamer NetworkWorkerCoordinator – verbindliches Orchestrierungsmodell
+
+Die geprüften Abhängigkeiten lassen sich nicht sicher nur in `WifiClient` oder nur in `WeatherService` lösen. Weather, StationLogo und WLAN-Suspend/Modewechsel teilen denselben knappen Netzwerk-/Heap-Ressourcenbereich. Der Hauptsketch ist außerdem der einzige Ort, an dem UI-Demand und aktuelle Station-/Decoder-Aktionen zusammenlaufen.
+
+Daher wird ein eigener, loop-basierter Koordinator vorgesehen:
+
+- `firmware/galaxy-os/src/network/NetworkWorkerCoordinator.h`
+- `firmware/galaxy-os/src/network/NetworkWorkerCoordinator.cpp`
+
+### Verantwortlichkeiten
+
+1. Einziger Scheduler für Weather- und StationLogo-Anwendungsworker.
+2. Pollt beide Service-Lifecycle-Zustände non-blockierend.
+3. Erteilt höchstens einem speicherintensiven Netzwerkworker gleichzeitig die Startfreigabe.
+4. Priorisiert sichtbares Weather gegenüber einem noch nicht gestarteten Logo-Lookup.
+5. Hält das Worker-Gate bis zum erfolgreichen externen `vTaskDelete()` belegt.
+6. Stoppt alle Worker bei WLAN-Suspend oder Moduswechsel und meldet erst dann `allRetired()`.
+7. Hält einen neuesten ausstehenden Logo-Lookup statt eine unbeschränkte Warteschlange aufzubauen.
+8. Übernimmt Weather-Demand als Lease; Web-Konfigurationsspeichern darf keinen Demand erzeugen.
+
+### Vorgesehene Schnittstelle (Entwurf, noch nicht implementiert)
+
+```cpp
+class NetworkWorkerCoordinator {
+public:
+  void setWeatherService(WeatherService* service);
+  void setStationLogoClient(StationLogoClient* client);
+
+  void setWeatherDemand(bool active);
+  void requestStationLogo(const RadioSnapshot& snapshot, bool remoteAllowed);
+
+  void requestStopAll();
+  void update(bool dataServicesAvailable);
+  bool allRetired() const;
+  bool anyWorkerActiveOrRetiring() const;
+};
+```
+
+Die Schnittstelle ist ein Architekturvorschlag. Vor dem Patch werden const-/Lock-Vertrag, Snapshot-Kopie, Startfehler und Service-Lifetime anhand der konkreten Klassen finalisiert.
+
+### Deterministische Update-Reihenfolge
+
+1. Service-Retire-Zustände pollen; suspendierte Tasks extern löschen.
+2. Falls WLAN-Suspend/Modewechsel ansteht: Stop für alle Services halten; keine neuen Starts.
+3. Bei fehlendem Weather-Demand: Weather-Stop anfordern.
+4. Bei aktivem Weather-Demand und verfügbarer Verbindung: StationLogo ggf. stoppen; Weather erhält Startpriorität.
+5. Nur wenn Weather vollständig `Idle` und kein Stop/Retire offen ist, darf ein ausstehender StationLogo-Auftrag starten.
+6. Vor jedem neuen Start wird das Worker-Gate atomar erworben; nach Taskstart bleibt es bis zum externen Delete belegt.
+7. WLAN darf erst abgeschaltet bzw. umgeschaltet werden, wenn `allRetired()` wahr ist.
+8. Nach WLAN-Restore werden nur aktuell gültige Leases/Anforderungen fortgesetzt.
+
+### Einbindung
+
+- `WifiClient` besitzt den gewünschten/aktiven WLAN-Modus und Pending-Suspend-/Modewechselzustand.
+- `NetworkWorkerCoordinator` besitzt den Worker-Scheduler und beide Service-Retire-Zustände.
+- Der Hauptsketch meldet nach der Eingabeverarbeitung `setWeatherDemand(menuOpen && menuPage == 18)`.
+- Der Hauptsketch meldet den jeweils aktuellen Logo-Auftrag über `requestStationLogo(...)`; der Koordinator entscheidet über den tatsächlichen Start.
+- `WifiClient::update()` lässt den Koordinator pollen und führt Hardware-Off/Modewechsel erst nach `allRetired()` aus.
+- `isOff()` meldet nur den tatsächlichen, abgeschlossenen Funk-Off-Zustand.
+
+### Fehler-/Prioritätsregeln
+
+- Weather-Demand hat Vorrang vor einem noch nicht gestarteten Logo-Lookup.
+- Ein laufender Logo-Lookup erhält einen kooperativen Stop-Request; der aktive HTTP-Aufruf darf über seine konfigurierten Timeouts auslaufen, bevor der Task suspendiert und extern gelöscht wird.
+- Ein fehlgeschlagener Taskstart gibt das Gate frei und setzt einen begrenzten Retry-Backoff.
+- Wiederholte UI-/Mode-/Suspend-Anforderungen sind idempotent; der letzte gewünschte WLAN-Modus gewinnt.
+- Keine Warteschlange mit mehreren alten PI/Frequenz-Aufträgen; nur der neueste gültige Logo-Auftrag bleibt pending.
+- Bei unklarem Taskzustand bleibt das Gate geschlossen. Lieber verzögerter Start als parallele Worker oder vorzeitiges WLAN-Off.
+
+**Status:** Architekturvorschlag für den Gesamtkoordinator; noch kein Code. Vor Firmwareänderungen sind alle Aufrufer, Rollback-Pfade und Service-Lifetime-Verträge abschließend zu prüfen.
