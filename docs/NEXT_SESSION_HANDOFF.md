@@ -493,3 +493,31 @@ Korrektur der vorherigen offenen Punkte: **CW-/FTX-Pending-Start** war als Besch
 - [x] FT4 separat halten; CW/RTTY nicht anfassen.
 - [x] Keine Actions/Builds/Flash-/Hardwaretests durch den Assistenten.
 - [ ] Nächster Code-Schritt erst nach diesem Audit: FT8-Pending-Orchestrierung samt WLAN-/NTP-kompatiblem Service-Start-Gate implementieren und dokumentieren.
+
+
+## 15. Repository-Verwechslungsschutz und ATS-Referenzsperre (22.12.2026)
+
+### Umgesetzt
+
+- [x] Repository-Zuordnung verbindlich festgehalten: Ziel `firetvstick2k2-afk/Galaxy-OS`, ausschließlich Branch `dev/first-build-preparation`.
+- [x] `firetvstick2k2-afk/ats-mini-dev` als schreibgeschütztes Referenzsystem dokumentiert; sauberer Stand `f018c5181657a5199d897a88bc505a9ba48509d3`, Sicherungsbranch `backup/pre-galaxy-os-cleanup-2026-12-22`, Sicherungs-HEAD `98dc7ed5be8c7d0ef94253e1b8da93182fa1bde3`.
+- [x] Versehentliche WLAN-/NTP-Änderungen samt Commit-IDs, betroffenen Dateien und Kurzbeschreibung in [REPO_GUARD.md](REPO_GUARD.md) inventarisiert.
+- [x] Maschinenlesbare Zuordnung in [repo-identity.json](../repo-identity.json) angelegt.
+- [x] Fail-closed Repo-Guard für Bash und PowerShell erstellt.
+- [x] VS-Code-Aufgabe mit `runOn: folderOpen` angelegt: [tasks.json](../.vscode/tasks.json).
+- [x] README um den Einstieg zur Sicherheitsdokumentation ergänzt.
+
+### Verbindliche Routine ab jetzt
+
+- [x] Vor jeder GitHub-Sitzung Repository-Metadaten, vollständige URL und erlaubten Branch remote prüfen.
+- [x] Vor jedem Schreibzugriff Repository und Branch erneut prüfen.
+- [x] Bei jeder Abweichung abbrechen, nicht „best guess“ weiterarbeiten.
+- [x] Vor Dateiänderungen weiterhin den frischen Blob-SHA abrufen.
+- [ ] VS-Code-Workspace-Vertrauen und automatischen Folder-Open-Task auf dem lokalen Entwicklungsrechner einmal praktisch prüfen.
+- [ ] GitHub-seitige Ruleset-/Branchschutz-Einstellung für ATS Mini Dev separat einrichten, sofern über die GitHub-Einstellungen verfügbar.
+
+### Grenzen
+
+Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace vertraut. Sie läuft nicht beim bloßen Öffnen der GitHub-Webseite und nicht innerhalb einer ChatGPT-Connector-Sitzung. Für diese Fälle bleibt die explizite Remote-Prüfung vor dem Lesen und Schreiben verbindlich. ATS Mini Dev wurde in diesem Sicherheitsarbeitspaket nicht verändert.
+
+**Keine Firmwaredateien geändert. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.**
