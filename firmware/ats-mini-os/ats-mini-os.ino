@@ -897,8 +897,8 @@ void loop() {
               const int next = constrain(static_cast<int>(ftxUiState.messageScrollOffset) + rotationDelta, 0, maxOffset);
               ftxUiState.messageScrollOffset = static_cast<uint8_t>(next);
             } else {
-              int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 5;
-              if (next < 0) next += 5;
+              int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 4;
+              if (next < 0) next += 4;
               menuSelection = static_cast<uint8_t>(next);
               ftxUiState.viewSelection = menuSelection;
             }
@@ -991,7 +991,7 @@ void loop() {
               menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 11 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
               ((menuPage == 14) ? 6 : (menuPage == 15) ? 5 :
               menuPage == 10 ? 4 : menuPage == 11 ? 14 :
-              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 5 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
+              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 4 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 16 ?
               (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
               menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
@@ -1148,7 +1148,7 @@ void loop() {
             if (ftxLog.enabled()) ftxLog.stop();
             else if (!ftxLog.begin()) BootDiagnostics::write("[FTX][LOG] LittleFS unavailable; logging not started");
           } else if (action == 9) {
-            ftxUiState.viewSelection = static_cast<uint8_t>((ftxUiState.viewSelection + 1) % 5);
+            ftxUiState.viewSelection = static_cast<uint8_t>((ftxUiState.viewSelection + 1) % 4);
             menuPage = 41;
             menuSelection = ftxUiState.viewSelection;
           } else if (action == 10) {
