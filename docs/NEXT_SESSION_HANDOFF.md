@@ -893,3 +893,20 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Gerätetest; keine Actions/Builds/Flash-Vorgänge durch den Assistenten.
 
 **Noch keine Änderungen an Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.**
+
+## 24. FT8-Decoder-Menü – kurze Engine-Bezeichnungen (23.12.2026)
+
+### Nutzerentscheidung und Umsetzung
+
+- [x] Die beiden FT8-Auswahlpunkte im Decoder-Untermenü heißen jetzt kurz **FT8 ORIGINAL** und **FT8 FFT**.
+- [x] Änderung ausschließlich an den sichtbaren Menülabels; Statuszeile, Quick-Menu-/Actions-Verhalten und übrige Menüs bleiben unverändert.
+- [x] Beide Decoder-Engines bleiben vollständig erhalten; interne Enum-/Klassenbezeichnungen und Umschaltlogik bleiben unverändert.
+- [x] FT4-Auswahlpunkt bleibt unverändert.
+- [ ] Nutzer-Build und Gerätetest; nicht durch den Assistenten starten.
+
+### Geänderte Datei
+
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp`
+- Vorheriger Blob-SHA: `e5f0a2f3658d212db2e4a71e953f02493970084c`
+
+**Verifikationsgrenze:** Nur die Menülabel-Änderung wurde vorgenommen. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest gestartet.
