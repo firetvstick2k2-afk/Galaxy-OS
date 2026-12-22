@@ -710,16 +710,20 @@ Status: Idee und Zielbild dokumentiert; Analyse und Umsetzung bewusst zurückges
 
 ---
 
-## Projektumbenennung zu Galaxy OS und Firmware-Dateiname (22.12.2026)
+## Galaxy OS – Projektumbenennung und direkter Firmware-Download (22.12.2026)
 
 - [x] Projektbranding in Root-README und Firmware-Dokumentation auf **Galaxy OS** vereinheitlicht.
-- [x] Firmware-Verzeichnis von `firmware/galaxy-os/` auf `firmware/galaxy-os/` umgestellt.
+- [x] Firmware-Verzeichnis von `firmware/ats-mini-os/` auf `firmware/galaxy-os/` umgestellt.
 - [x] Arduino-Sketch passend zum Verzeichnis in `galaxy-os.ino` umbenannt.
 - [x] Compile-Workflow und seine Pfadfilter auf `.github/workflows/galaxy-os-first-compile.yml` umgestellt.
 - [x] Build-Ausgabe auf eine einzelne Firmwaredatei `Galaxy-OS_#<BUILDNUMBER>.bin` festgelegt.
-- [x] Zusätzliche projekterzeugte ZIP-Datei entfällt; der Workflow lädt nur die einzelne BIN-Datei als Artefakt hoch.
+- [x] Zusätzliche projekterzeugte ZIP-Datei entfällt.
+- [x] Actions-Artefakt-Upload durch ein direktes GitHub-Release-Asset ersetzt; die BIN-Datei ist über Releases ohne manuelles Entpacken abrufbar.
+- [x] Pro Workflow-Lauf wird ein eindeutig benanntes Pre-Release `galaxy-os-build-<BUILDNUMBER>` erstellt bzw. bei erneutem Lauf aktualisiert.
+- [x] Workflow-Berechtigung `contents: write` für das Veröffentlichen des Release-Assets gesetzt.
 - [x] ATS Mini Dev bleibt ausdrücklich die unveränderte, nur lesend verwendete Referenz.
 - [ ] Nutzerseitigen Compile-Lauf nach der Umbenennung durchführen und Ergebnis kontrollieren.
+- [ ] Nach dem ersten erfolgreichen Lauf den direkten Release-Download und Dateinamen kontrollieren.
 - [ ] Tatsächliche Geräte-/Flash-Kompatibilität separat prüfen; ein erfolgreicher Compile ist keine Flash-Freigabe.
 
-**Buildnummer:** GitHub Actions `github.run_number`; Beispiel: `Galaxy-OS_#133.bin`. Der Workflow wurde nicht manuell gestartet. GitHub kann ihn nach dem Push aufgrund des Branch-/Pfadfilters automatisch auslösen.
+**Buildnummer:** GitHub Actions `github.run_number`; Beispiel: `Galaxy-OS_#133.bin`. Der Workflow wurde nicht manuell gestartet. GitHub kann ihn nach dem Push aufgrund des Branch-/Pfadfilters automatisch auslösen. Bei erfolgreichem Compile veröffentlicht der Workflow die BIN-Datei als direktes Asset im GitHub-Pre-Release.

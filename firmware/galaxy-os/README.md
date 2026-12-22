@@ -94,3 +94,10 @@ OSPI und QSPI verwenden `FlashSize=8M`. Der manuelle Compile-Workflow wurde auf 
 ## Memorymanagement – MEM-01 WeatherService (2026-12-21)
 
 The weather fetch pipeline now scopes each HTTP response and ArduinoJson document to its request/parse phase. It copies only the required values into the fixed-size weather Snapshot, releases response Strings after deserialization, and drops the full forecast response before daily aggregation. Existing response-size limits, JSON filtering, provider behavior and Snapshot interface are retained. Stage diagnostics report free heap, largest allocatable block and minimum free heap around the phases. Runtime impact is pending a user-run compile and device log review; no build or GitHub Actions run was started for this change.
+
+
+## Direkter Firmware-Download über GitHub Releases (2026-12-22)
+
+Nach erfolgreichem Compile veröffentlicht der Workflow die einzelne Datei `Galaxy-OS_#<BUILDNUMBER>.bin` als Asset eines GitHub-Pre-Releases. Das Release-Tag lautet `galaxy-os-build-<BUILDNUMBER>`. Es wird kein separates ZIP-Projektpaket erzeugt und kein Actions-Artefakt als primärer Download verwendet. GitHub Releases stellt die BIN-Datei direkt zum Download bereit.
+
+Der Release-Schritt benötigt `contents: write`. Ein Release wird ausschließlich nach erfolgreichem Compile und vorhandener BIN-Datei veröffentlicht. Bei einem erneuten Lauf derselben Buildnummer wird dasselbe Release aktualisiert.

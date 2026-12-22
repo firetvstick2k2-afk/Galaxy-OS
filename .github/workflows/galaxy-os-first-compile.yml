@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -263,11 +263,20 @@ jobs:
           cp "$APP_BIN" "release-artifacts/Galaxy-OS_#${{ github.run_number }}.bin"
           ls -lh release-artifacts/
 
-      - name: Upload firmware binary only
+      - name: Publish direct GitHub Release firmware asset
         if: success() && hashFiles('release-artifacts/*.bin') != ''
-        uses: actions/upload-artifact@v4
+        uses: softprops/action-gh-release@v2
         with:
-          name: Galaxy-OS-Firmware-BIN
-          path: release-artifacts/*.bin
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: galaxy-os-build-${{ github.run_number }}
+          name: Galaxy OS Build #${{ github.run_number }}
+          body: |
+            Automatically published Galaxy OS firmware build.
+
+            Firmware file: `Galaxy-OS_#${{ github.run_number }}.bin`
+
+            This release contains the directly downloadable application binary.
+            No additional project ZIP is generated.
+          files: release-artifacts/*.bin
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
