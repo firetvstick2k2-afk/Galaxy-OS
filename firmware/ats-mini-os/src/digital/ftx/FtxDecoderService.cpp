@@ -71,9 +71,21 @@ bool FtxDecoderService::enter(FtxMode mode, bool wifiOff, bool utcSynchronized, 
   return false; // This board profile uses GPIO11 for SPI and has no ATS Mini audio input.
 #else
   if (!wifiOff || (!utcSynchronized && !offlineSignalSync) || (offlineSignalSync && mode != FtxMode::FT8) ||
-      (engine == FtxEngine::Experimental && (mode != FtxMode::FT8 || offlineSignalSync))) return false;
+      (engine == FtxEngine::Experimental && (mode != FtxMode::FT8 || offlineSignalSync))) {
+    BootDiagnostics::printf("[FTX][START_BLOCKED] wifi_off=%u utc_synced=%u offline_sync=%u mode=%u engine=%u",
+      wifiOff ? 1U : 0U, utcSynchronized ? 1U : 0U, offlineSignalSync ? 1U : 0U,
+      static_cast<unsigned>(mode), static_cast<unsigned>(engine));
+    return false;
+  }
   engine_ = engine;
-  if (!capture.begin() || !begin(capture)) return false;
+  if (!capture.begin()) {
+    BootDiagnostics::write("[FTX][START_FAIL] audio capture initialization failed");
+    return false;
+  }
+  if (!begin(capture)) {
+    BootDiagnostics::write("[FTX][START_FAIL] decoder worker initialization failed");
+    return false;
+  }
 
   xSemaphoreTake(engineMutex_, portMAX_DELAY);
   bool ready = engineBegin(mode);
