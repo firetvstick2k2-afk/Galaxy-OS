@@ -242,7 +242,6 @@ public:
 
 struct FtxUiState {
   bool offlineSync = false;
-  bool autoScroll = true;
   bool logging = false;
   uint8_t volume = 32;
   char qthLocator[7] = "JO31TV";
@@ -253,7 +252,6 @@ struct FtxUiState {
   bool presetPreviewPending = false;
   bool presetPreviewActive = false;
   uint8_t qthCursor = 0;
-  uint8_t messageScrollOffset = 0;
   static constexpr uint8_t kRecentCapacity = 8;
   FtxDecodedMessage recentMessages[kRecentCapacity] = {};
   uint8_t recentWrite = 0;
