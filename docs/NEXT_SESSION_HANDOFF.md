@@ -576,3 +576,38 @@ Die VS-Code-Aufgabe schützt lokale Workspaces, sofern VS Code dem Workspace ver
 - [ ] Nutzer-Build abwarten. Der Assistent startet keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests.
 
 **Verifikationsgrenze:** Die Änderungen wurden in GitHub geschrieben und anschließend statisch aus den aktualisierten Dateien geprüft. Es wurde kein Build ausgeführt; die Implementierung ist daher nicht als kompiliert oder hardwaregetestet bestätigt.
+
+
+
+## 17. FT8-Pending-Auftrag bei Decoderwechsel sicher abbrechen (22.12.2026)
+
+### Statisch festgestellter Fehler
+
+- Ein FT8-Auftrag kann bei fehlender UTC-Synchronisation pending bleiben.
+- Die bisherigen Cancel-Pfade deckten Long-Press, FTX-Exit und Preset-Auswahlwechsel ab.
+- Wurde währenddessen stattdessen FT4 oder CW gestartet, konnte der ältere FT8-Auftrag aktiv bleiben und nach späterer NTP-Synchronisation unerwartet starten.
+- Betroffen war die Orchestrierung; FT8-DSP, Decoderkern und Audio-Sampling waren nicht beteiligt.
+
+### Umsetzung
+
+- [x] Vor der WLAN-Suspend-Hilfsfunktion eine Vorwärtsdeklaration für `cancelPendingFtxStart()` ergänzt.
+- [x] `suspendWifiForDecoder(reason)` prüft jetzt zuerst auf einen wartenden FT8-Auftrag und bricht ihn kontrolliert ab.
+- [x] Schlägt bei einer Preview-Transaktion das Radio-Snapshot-Rollback fehl, wird der neue Decoderstart blockiert, statt einen inkonsistenten Zustand zu übernehmen.
+- [x] FT4-Einstieg verwendet die abgesicherte Suspend-Hilfsfunktion; FT8 überspringt sie weiterhin und lässt WLAN/NTP aktiv.
+- [x] Beide CW-Einstiegspfade (Presetstart und direkter Menüstart) prüfen den Rückgabewert, bevor Audio-Capture gestartet wird.
+- [x] Alle Vorkommen von `suspendWifiForDecoder()`, `cwDecoder.enter()` und `enterFtxDecoderSession()` im Hauptsketch erneut geprüft. Es gibt keine ungesicherte CW-/FT4-Aufrufstelle.
+- [x] Bestehende FT8-Cancel-Pfade für Long-Press, FTX-Exit und Presetwechsel bleiben erhalten.
+
+### Änderung
+
+- Datei: `firmware/galaxy-os/galaxy-os.ino`
+- Commit: `4b87a31ccd9208d6fab6362f4cea3f0e16b02f65`
+- Neuer Blob-SHA: `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`
+
+### Noch offen
+
+- [ ] Weiterer statischer Gesamt-Review der übrigen UI-Wechsel und aller Fehler-/Exitpfade.
+- [ ] Nutzer-Build und gestufte Gerätetests FT8 Original/Experimental, FT4 und WLAN/NTP abwarten.
+- [ ] Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests durch den Assistenten starten.
+
+**Verifikationsgrenze:** Die Änderung wurde nach dem Commit erneut aus dem Branch gelesen und die betroffenen Call-Sites statisch geprüft. Kein Build und kein Hardwaretest ausgeführt.
