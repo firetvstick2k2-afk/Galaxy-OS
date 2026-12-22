@@ -819,3 +819,47 @@ Der Nutzer schaltet WLAN vor netzwerkabhängigen Funktionen bewusst manuell ein 
 4. Erst danach konkrete, möglichst kleine Stabilitätskorrekturen definieren.
 
 Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, Flash-Vorgänge oder Hardwaretests starten.
+
+
+## 22. Einstellungsbereinigung und USB-Logging (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Arbeitsregel:** `main` bleibt unangetastet; ATS Mini Dev bleibt read-only.
+
+### Nutzerentscheidungen
+
+- [x] SCHLAF und SCHLAFMODUS vollständig aus dem Einstellungsmenü entfernen.
+- [x] ZOOM-MENÜ und SCROLLRICHTUNG vollständig entfernen.
+- [x] DIAGNOSE-LOG sowie das separate DIAGNOSE-/BOOT-LOG-Menü entfernen.
+- [x] LittleFS-Bootdiagnose-Dateilogger entfernen.
+- [x] USB-LOGGING ist standardmäßig AUS.
+- [x] Ein bewusst aktivierter USB-Logging-Zustand bleibt über Neustart und Ausschalten erhalten, bis er manuell deaktiviert wird.
+- [x] USB-/Serial-Ausgabe der BootDiagnostics bleibt erhalten, aber nur bei aktiviertem Schalter.
+- [ ] Prüfen, ob weitere unabhängige dateibasierte Anwendungsprotokolle (z. B. FT8-Decodierergebnis-Export) ebenfalls unter „keine persistenten Logdateien“ fallen; diese Funktion ist nicht mit BootDiagnostics gleichzusetzen und wurde in diesem Änderungspaket nicht verändert.
+
+### Umgesetzt
+
+- [x] `BootDiagnostics` von LittleFS-Datei-, Größenlimit-, Mutex- und Flush-Verwaltung auf einen reinen USB/Serial-Ausgabepfad reduziert.
+- [x] `SettingsStore` verwendet NVS-Schlüssel `usb_log`; unbekannter/neuer Zustand fällt standardmäßig auf AUS zurück.
+- [x] Einstellungsmenü führt nun einen einzelnen Eintrag `USB-LOGGING` mit EIN/AUS-Anzeige.
+- [x] Entfernte Einstellungspositionen aus sichtbarer Liste, Modelldefinition und Auswahl-/Routingliste entfernt.
+- [x] Separates Diagnose-Untermenü und alter Menüeintrag „Boot-Log“ aus dem Legacy-Einstellungsmenü entfernt.
+- [ ] Statische Rückleseprüfung aller geänderten Dateien und verbleibender Referenzen abschließen.
+- [ ] Nutzer-Build und Hardwareprüfung nach Abschluss der Menübereinigung; nicht durch den Assistenten starten.
+
+### Geänderte Dateien (Code)
+
+- `firmware/galaxy-os/src/system/BootDiagnostics.cpp`
+- `firmware/galaxy-os/src/system/BootDiagnostics.h`
+- `firmware/galaxy-os/src/settings/SettingsStore.h`
+- `firmware/galaxy-os/src/settings/SettingsStore.cpp`
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp`
+- `firmware/galaxy-os/src/menus/MenuModelDefinitions.h`
+- `firmware/galaxy-os/src/menus/MenuModelIds.h`
+- `firmware/galaxy-os/galaxy-os.ino`
+
+### Verifikationsgrenze
+
+Änderungen wurden über die GitHub Contents API auf dem vereinbarten Entwicklungsbranch gespeichert. Die Dateiänderungen sind noch nicht vollständig remote zurückgelesen und statisch gegengeprüft. Kein Build, keine GitHub Action, kein Flash und kein Hardwaretest wurden gestartet.
+
