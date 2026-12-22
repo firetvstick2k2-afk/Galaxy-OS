@@ -714,3 +714,39 @@ Die ATS-Liste ordnet Presets den Decoderarten CW, FT8, FT4, RTTY, WEFAX und NAVT
 **Noch keine Firmwareänderung.** Nächster Schritt ist der feldweise Vergleich der vorhandenen 74 Galaxy-Presets gegen die entsprechenden ATS-Einträge sowie die Prüfung der Preview-/Restore-Funktionen. Danach erst wird die nötige, sichere Umsetzung festgelegt.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung. Kein Build, keine GitHub Action und kein Gerätetest.
+
+
+## 22. Korrektur der Decoder-Preset-Zählung und neuer Frequenzwunsch
+
+Die vertiefte Prüfung der tatsächlichen Array-Grenzen hat einen Zählfehler in Abschnitt 21 offengelegt. Die korrekten Werte lauten:
+
+- ATS-Preset-Array: **98 Einträge** (`cecaa1ef00b16944f0abae0171d5a5a881c86f11`).
+- Galaxy-Preset-Array: **75 Einträge** (`998250aeedb90f0b7ef219bbcd57b0318ce1ff6c`).
+- Galaxy-Kategorien-Konfiguration: `kDecoderCategoryCount = 11`; die konfigurierten Größen summieren sich aber nur auf **74** (`kDecoderCategorySize = {9, 10, 8, 5, 9, 5, 6, 8, 7, 5, 2}`).
+- Die letzte Kategorie beginnt bei Index 72 und umfasst laut Konfiguration nur Indizes 72 und 73. Das Preset an Index 74 (`CB KANAL 25`, 27245 kHz AM) liegt damit außerhalb der konfigurierten Kategorien und ist über diese Navigation nicht erreichbar.
+- Die bisherige Aussage „Galaxy hat 74 Presets“ war als Array-Anzahl falsch. Richtig ist: 75 im Array, davon nur 74 durch die aktuelle Kategorienkonfiguration erreichbar.
+
+### Screenshot-Frequenz 4724 kHz USB
+
+Der Nutzer hat einen Screenshot mit folgender Angabe bereitgestellt:
+- **4724 kHz (USB)**
+- Bezeichnung im Screenshot: **U.S. Air Force High Frequency Global Communications System (HFGCS)**
+
+Quellabgleich:
+- ATS-Presetliste: kein Eintrag mit 4724 kHz.
+- Galaxy-Presetliste: kein Eintrag mit 4724 kHz.
+- Nahe vorhandene Einträge sind 4583 kHz USB (Pinneberg DDK 2) und 4625 kHz USB (UVB-76); keiner davon ist 4724 kHz.
+- [ ] 4724 kHz USB als zusätzliches Preset in der Kategorie **Signal / Datenfunk** aufnehmen. Beschriftung knapp und verständlich, z. B. `HFGCS 4.724`; die Langbezeichnung aus dem Screenshot kann als ergänzende Beschreibung dokumentiert werden.
+- [ ] Vor Aufnahme die tatsächliche Frequenz-/Betriebsverwendung unabhängig verifizieren; der Screenshot allein belegt die dort gezeigte Beschriftung, nicht eine dauerhaft aktive Aussendung oder deren aktuelle Nutzung.
+
+### Nutzerentscheidung zur Frequenzübernahme
+
+- [x] Nutzer wünscht ausdrücklich, die zusätzlichen ATS-Mini-Frequenzen in Galaxy OS zu übernehmen.
+- [x] Die ATS-WEFAX- und NAVTEX-Frequenzgruppen sollen ebenfalls in der Frequenzlisten-/Kategorienstruktur berücksichtigt werden.
+- [x] Die Frequenzlisten-Erweiterung bleibt strikt getrennt von der Decoder-Neuentwicklung. Nicht-FT8-Decoder werden nicht dadurch als implementiert markiert, dass ihre Frequenz-Presets ergänzt werden.
+- [ ] Vor Umsetzung: ATS- und Galaxy-Presets feldweise abgleichen (Name, Frequenz, Modulation, Bandbreite, Decoderkennung), Kategoriegrenzen korrigieren und die vollständige ATS-Struktur abbilden.
+- [ ] Danach als zusammenhängendes Änderungspaket die ATS-Presets übernehmen, die Galaxy-Kategorienavigation auf die vollständige Anzahl erweitern, den derzeit nicht erreichbaren CB-Kanal 25 einordnen und 4724 kHz ergänzen.
+
+**Zusätzlicher Befund:** Galaxy verwendet ebenfalls `kEncoderTuneSettleMs = 2000`; die reine Vorschauverzögerung entspricht damit zeitlich der ATS-Vorgabe von zwei Sekunden. Die vollständige Zustandswiederherstellung ist weiterhin separat zu prüfen.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung und Vergleich mit dem vom Nutzer bereitgestellten Screenshot. Keine Firmwaredatei geändert, kein Build, keine GitHub Action und kein Gerätetest.
