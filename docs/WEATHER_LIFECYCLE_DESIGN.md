@@ -730,3 +730,34 @@ Der HTTP-Helper für Station-Logo- und Radio-Browser-Abfragen darf die Antwortgr
 **Blob-SHA:** 3628c99079548269402959bfadd6d5bac5ec7440
 
 **Abnahme:** Statische Änderung dokumentiert. Kompatibilität mit der konkreten ESP32-Core-Version, Build und Gerätetest bleiben offen.
+
+
+## 27. Weather-HTTP-Connect-Timeout und Reset-Schwerpunkt
+
+### Priorisierung aus Nutzerbeobachtung
+
+Station Logo hat bislang keine beobachteten Resets ausgelöst. Der Nutzer ordnet etwa 99 % der Neustarts Weather und WLAN zu. Das News-Programm wurde vollständig entfernt und ist kein aktiver Fehler-Suchbereich. Daher liegt der Schwerpunkt auf Weather/WLAN/HTTPS/TLS und Worker-Lifecycle; ATS Mini Dev bleibt unverändert die Stabilitätsreferenz.
+
+### Umsetzung
+
+- [x] Weather-HTTPClient erhält `setConnectTimeout(5000)`.
+- [x] Der bestehende 8-Sekunden-Read-Timeout bleibt bestehen.
+- [x] `setReuse(false)` bleibt bestehen.
+- [x] Kein Eingriff in JSON-Schema, TLS-Zertifikatsbundle, Task-Stack oder Worker-Lifecycle.
+
+**Datei:** `firmware/galaxy-os/src/weather/WeatherService.cpp`  
+**Vorheriger Blob-SHA:** `246eed1f9d0bc1272704322e08b9b14b3b0bef9d`  
+**Neuer Blob-SHA:** `33808d3508a51dbebe659c71d518f054decf4a8f`  
+**Code-Commit:** `4d40a3e073e57042ddbc0220427c355843697bfd`
+
+### Statische Audit-Hinweise / offene Messpunkte
+
+- Weather-Worker-Stack: 12.288 Byte auf Core 0; HTTPS/TLS wird aus diesem Task ausgeführt. Vor einer Stackänderung zunächst Stack-High-Water aus realen Logs auswerten.
+- JSON-Limit: 65.535 Byte. Antwort-String und JsonDocument können während des Parsens gleichzeitig Heap belegen; Forecast-Filter erzeugt zusätzlich ein Filter-Dokument.
+- HTTP-Anfragen laufen seriell (OpenPLZ, Geocoding, Current, Forecast). Bei Stop/WLAN-Verlust kann ein synchroner Request erst nach Rückkehr bzw. Timeout sauber abbrechen.
+- [ ] Reale Heap-/Max-Block-/Stack-High-Water-Werte aus dem Gerät auswerten.
+- [ ] WLAN-Abbruch in Connect, TLS, GET und Body-Read getrennt bewerten.
+- [ ] Tatsächliche Payloadgrößen und ArduinoJson-Spitzenbedarf messen bzw. aus Logs ableiten.
+- [ ] Keine Build-/Hardwareprüfung durch den Assistenten.
+
+**Abnahme:** Nur statisch geprüft und dokumentiert; kein Build und kein Gerätetest.
