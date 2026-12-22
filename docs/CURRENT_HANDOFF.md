@@ -432,3 +432,23 @@ Hinweis: Der Repository-Name war nicht die Ursache des roten Builds. Die Compile
 
 Commit:
 - [x] `75d5152ae8a024686d69b5234396d0ab944047e8` – fix(ui): unify compact menu headers and footer alignment.
+
+
+### FT8-Decoder: neue Bezeichnung und Startdiagnose (22.12.2026)
+
+- [x] Nutzer-Hardwarefoto geprüft: Schriftgröße im DECODER-Menü ist passend.
+- [x] Menüeintrag `EMBERWAVE` in `FT8-FFT DEKODER` umbenannt; interne Engine-ID bleibt vorerst `FtxEngine::Experimental`, damit keine unnötige Änderung am Decoderkern erfolgt.
+- [x] Nutzer meldet: Weder `FT8 ORIGINAL` noch `FT8-FFT DEKODER` öffnen sich beim Anklicken sichtbar.
+- [x] Klickpfad in `PROGRAMME > DECODER` geprüft: Menüauswahl 4/5 ruft den jeweiligen FT8-Engine-Start direkt auf. Bei fehlgeschlagenem Start blieb die UI bisher still auf der Liste stehen.
+- [x] Startbedingungen in `FtxDecoderService::enter()` identifiziert: WLAN muss abgeschaltet sein; UTC muss synchronisiert sein oder beim Original-FT8 der unterstützte Offline-Sync aktiv sein. Experimental/FT8-FFT erlaubt derzeit keinen Offline-Sync.
+- [x] Fehlerdiagnose ergänzt: blockierte Startbedingungen protokollieren WLAN-Status, UTC-Sync, Offline-Sync, Modus und Engine.
+- [x] Fehlerdiagnose ergänzt für Audio-Capture-Initialisierung und Decoder-Worker-Initialisierung.
+- [ ] Hardwaretest nach eigenem Build: beide Einträge anklicken und Boot-/Seriellog sichern.
+- [ ] Anhand von `[FTX][START_BLOCKED]` oder `[FTX][START_FAIL]` den tatsächlichen Startabbruch bestimmen.
+- [ ] Danach gezielt Startvoraussetzungen/Startablauf beheben, ohne Zeit-Synchronisationsschutz oder WLAN-Sicherheitslogik blind zu umgehen.
+- [ ] Optional: verständliche Fehlermeldung direkt auf dem Display anzeigen, statt nur in den Diagnoselogs.
+- [ ] Compile-Run der Commits prüfen; keine Actions manuell starten.
+
+Commits:
+- [x] `8b6f48a71003510b99a70fef55bfd9abee925396` – Menüeintrag in FT8-FFT DEKODER umbenannt.
+- [x] `def5c99873165474c52e9209dcef2f7be0289951` – Startdiagnose für FT8-Decoder ergänzt.
