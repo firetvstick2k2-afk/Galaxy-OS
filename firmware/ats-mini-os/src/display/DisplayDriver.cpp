@@ -535,7 +535,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const decoderItems[] = {
     "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER *", "RTTY-DECODER *",
-    "FT8 ORIGINAL", "EMBERWAVE", "NAVTEX *"
+    "FT8 ORIGINAL", "FT8-FFT DEKODER", "NAVTEX *"
   };
   static const char* const rfMonitorItems[] = {
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
