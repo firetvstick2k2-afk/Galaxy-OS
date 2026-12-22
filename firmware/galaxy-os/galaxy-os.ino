@@ -1880,8 +1880,12 @@ void loop() {
       pendingFtxStart.commitPresetPreview) {
     const uint8_t selectedPendingPreset = ftxPresetIndexAt(
       ftxUiState.presetDecoder, ftxUiState.presetSelection);
-    if (selectedPendingPreset != pendingFtxStart.presetIndex)
+    if (selectedPendingPreset != pendingFtxStart.presetIndex) {
       cancelPendingFtxStart("preset selection changed");
+      // The pending start owned the old preview transaction. Re-arm preview
+      // for the newly selected preset after rolling the old one back.
+      queueFtxPresetPreview();
+    }
   }
   if (menuOpen && menuPage == 43 && ftxUiState.presetPreviewPending &&
       millis() - ftxPresetPreviewChangedAtMs >= kEncoderTuneSettleMs) {
