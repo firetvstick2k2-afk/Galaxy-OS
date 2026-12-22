@@ -22,7 +22,6 @@
 #include "src/input/FrequencyKeypad.h"
 #include "src/network/WifiClient.h"
 #include "src/network/TcpRemoteService.h"
-#include "src/news/NewsService.h"
 #include "src/weather/WeatherService.h"
 #include "src/logo/StationLogoClient.h"
 #include "src/system/PartitionDiagnostics.h"
@@ -73,7 +72,6 @@ TunerAudioOutputState ftxAudioOutputBefore{};
 bool ftxAudioOutputSnapshotValid = false;
 bool eibiDownloadPending = false;
 uint32_t eibiDownloadRequestedAtMs = 0;
-NewsService newsService;
 WeatherService weatherService;
 StationLogoClient stationLogoClient;
 uint32_t lastStatusMs = 0;
@@ -715,18 +713,6 @@ void setup() {
   MemoryManager::begin();
   MemoryManager::logStage("STORAGE_AND_SETTINGS_READY");
 
-  // Prepare the News cache folders immediately after LittleFS is mounted,
-  // just like the station-logo folders. This is idempotent and never formats
-  // or removes existing user data.
-  if (storageReady) {
-    bool extraReady = LittleFS.exists("/Extra") || LittleFS.mkdir("/Extra");
-    bool newsReady = extraReady &&
-      (LittleFS.exists("/Extra/News") || LittleFS.mkdir("/Extra/News"));
-    BootDiagnostics::printf("[NEWS] cache directories %s",
-      newsReady ? "ready (/Extra/News)" : "creation failed");
-  } else {
-    BootDiagnostics::write("[NEWS] cache directories skipped: LittleFS unavailable");
-  }
   BootDiagnostics::printf("BOOT START reset_reason=%d free_heap=%u max_block=%u min_free=%u storage=%s partition=%s anchor=%s",
     static_cast<int>(esp_reset_reason()),
     static_cast<unsigned>(ESP.getFreeHeap()),
@@ -803,7 +789,6 @@ void setup() {
     Serial.println("[TUNER] init failed; check I2C, radio power and GPIO configuration.");
   }
   MemoryManager::logStage("RADIO_INIT_DONE");
-  wifi.setNewsService(&newsService);
   wifi.setWeatherService(&weatherService);
   tcpRemote.begin(&radio, &memories, &display, &settingsStore, &encoder);
   wifi.setTcpRemoteService(&tcpRemote);
@@ -843,8 +828,6 @@ void loop() {
     Serial.println("[EIBI] download cancelled: Wi-Fi connection timeout");
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] wifi.update done");
-  newsService.update(wifi.connected() && wifi.dataServicesAllowed());
-  if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] newsService.update done");
   weatherService.update(wifi.connected() && wifi.dataServicesAllowed());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] weatherService.update done");
   systemClock.update(wifi.connected());
@@ -1380,7 +1363,7 @@ void loop() {
           returnFromAtsSettingsChild(0, 19);
         } else if (menuPage == 13 && menuSelection == 0) {
           menuPage = 14;
-          menuSelection = display.fmLayout() == 5 ? 5 : (display.fmLayout() == 4 ? 4 : (display.fmLayout() == 3 ? 3 : (display.fmLayout() == 2 ? 2 : 1)));
+          menuSelection = display.fmLayout() == 5 ? 4 : (display.fmLayout() == 4 ? 3 : (display.fmLayout() == 2 ? 2 : 1));
         } else if (menuPage == 13 && menuSelection == 1) {
           menuPage = 15;
            menuSelection = display.amLayout() == 4 ? 2 : (display.amLayout() == 7 ? 3 : (display.amLayout() == 8 ? 4 : 1));
@@ -1389,12 +1372,11 @@ void loop() {
           menuPage = 13;
           menuSelection = returningFromFm ? 0 : 1;
         } else if (menuPage == 14 && menuSelection > 0) {
-          const uint8_t layout = menuSelection == 1 ? 0 : (menuSelection == 2 ? 2 : (menuSelection == 3 ? 3 : (menuSelection == 4 ? 4 : 5)));
+          const uint8_t layout = menuSelection == 1 ? 0 : (menuSelection == 2 ? 2 : (menuSelection == 3 ? 4 : 5));
           display.setFmLayout(layout);
-          if (layout == 3) { wifi.ensureStarted(); wifi.requestNews(); }
           const bool saved = settingsStore.saveDisplayFmLayout(layout);
           Serial.printf("[SETTINGS] FM layout=%s %s\n",
-            layout == 5 ? "Live FFT Waterfall" : (layout == 4 ? "Decoder" : (layout == 3 ? "TEF6686 - Newsfeed" : (layout == 2 ? "TEF6686 -FM Version" : "DAB Style"))), saved ? "saved" : "save failed");
+            layout == 5 ? "Live FFT Waterfall" : (layout == 4 ? "Decoder" : (layout == 2 ? "TEF6686 -FM Version" : "DAB Style")), saved ? "saved" : "save failed");
           closeMenuToRadio("FM layout selected");
         } else if (menuPage == 15 && menuSelection > 0) {
           // Preserve the legacy layout IDs and include the independent TEF6686 SW renderer.
@@ -1823,7 +1805,6 @@ void loop() {
     stationLogoClient.update(currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
-  const NewsService::Snapshot currentNews = newsService.snapshot();
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
   static String currentWifiName;
   static String currentWifiIp;
@@ -1857,7 +1838,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),&currentNews,static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
