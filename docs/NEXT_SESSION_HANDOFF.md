@@ -245,3 +245,31 @@ Zusätzlich wurde `DisplayDriver::render()` / `drawMenu()` geprüft:
 - [ ] Danach Paket B als Gesamtarchitektur abschließen; Firmware-Patch erst nach erneutem SHA-Abruf und vollständigem Call-Site-Review.
 
 Quellcode unverändert. Kein Build, keine Actions, kein Flash und kein Gerätetest.
+
+
+## 10. Paket B – WifiClient-/Decoder-/StationLogo-Orchestrierung (22.12.2026)
+
+Die Retire-Semantik für einen einzelnen WeatherWorker ist geklärt; der Gesamtkoordinator ist noch nicht implementiert.
+
+### Neu bestätigte Abhängigkeiten
+
+- [x] `WifiClient::setMode()` ändert heute den Moduswunsch und stoppt Worker synchron, bevor `applyMode()` die Hardware umstellt.
+- [x] `WifiClient::isOff()` leitet den Status heute teilweise aus `mode_ == OFF` ab. Bei asynchronen Anforderungen muss es den tatsächlich abgeschlossenen Hardwarezustand melden.
+- [x] `WifiClient::update()` läuft vor Encoder-/Menüverarbeitung. Der finale Weather-UI-Demand kann erst nach dem Eventloop als Wunsch gesetzt und im nächsten Koordinator-Tick angewendet werden.
+- [x] `SYNC_ONLY` nutzt ebenfalls `suspend()` und muss in denselben Pending-Abschluss.
+- [x] CW- und FTX-Starts erfolgen heute unmittelbar nach `suspendWifiForDecoder()`; diese Aufrufer benötigen Pending-Start-Objekte, bis WLAN wirklich aus ist.
+- [x] FTX-Preset-Preview wird heute nach dem synchronen Start committed; bei asynchronem Start muss der Commit bis zum tatsächlichen Start verschoben werden.
+- [x] StationLogo besitzt aktuell kein TaskHandle/Completion-Protokoll und setzt `busy_ = false` vor Self-Delete. Der alte Worker kann dadurch noch existieren, wenn ein neuer Start zugelassen wird.
+
+### Verbindliche nächste Architekturarbeit
+
+- [ ] Ein übergeordneter Loop-Koordinator verwaltet Worker-Retire, WLAN-Suspend/Modewechsel und Pending-Decoderstarts.
+- [ ] Gewünschten WLAN-Modus vom tatsächlich angewendeten Modus trennen; `isOff()` darf keinen vorzeitigen Erfolg melden.
+- [ ] Weather und StationLogo auf externen Retire-Pfad umstellen; beide teilen ein Netzwerk-Worker-Gate, das erst nach externem `vTaskDelete()` freigegeben wird.
+- [ ] WLAN-Hardware erst abschalten, wenn alle Netzwerk-Worker retired sind.
+- [ ] CW-/FTX-Pending-Start einschließlich FTX-Restart und Preset-Preview-Commit/Rollback fertig spezifizieren.
+- [ ] Danach Paket B als Gesamtarchitektur abschließen; erst dann zusammenhängender Firmware-Patch.
+
+**Aktuelle Architekturdatei:** [WEATHER_LIFECYCLE_DESIGN.md](WEATHER_LIFECYCLE_DESIGN.md), Abschnitte 11–14.
+
+**Quellcode unverändert.** Nur Dokumentation wurde erweitert; kein Build, keine Actions, kein Flash und kein Gerätetest.
