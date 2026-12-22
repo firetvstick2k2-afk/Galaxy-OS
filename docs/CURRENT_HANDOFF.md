@@ -838,3 +838,24 @@ Das beweist noch nicht, dass die Task-Anzahl allein die Reset-Ursache ist. Auch 
 - [ ] Erst nach dem Vergleich Architekturänderung festlegen; keinen pauschalen Umbau in einen Scheduler vornehmen, bevor die tatsächlichen Ursachen und Abhängigkeiten bekannt sind.
 
 **Wichtig:** ATS Mini Dev ist Referenz und bleibt unverändert. Kein Build, keine Actions und kein Hardwaretest wurden durch diese Analyse gestartet.
+
+
+## 19. Arbeitsfokus neu priorisiert – Memorymanagement und Stabilität (22.12.2026)
+
+Nutzerentscheidung: Optische Menükorrekturen und sonstige UI-Politur werden bis auf Weiteres zurückgestellt. Vorrang haben Memorymanagement, kontrollierte Dienststarts und reproduzierbare Stabilität. Der nächste Gerätetest wird erst nach Abschluss des statischen Audits und einer gezielten Codekorrektur-Freigabe angefordert.
+
+### Verbindliche Qualitätsgrenze vor dem nächsten Gerätetest
+
+- [x] UI-Korrekturen vorläufig eingefroren; keine optischen Änderungen in diesem Arbeitsblock.
+- [x] News-/Weather-Start-Gating als bereits umgesetzte Grundlage erneut im Quellcode bestätigt.
+- [x] News-/Weather-Task-Lifecycle und Stop-Pfade erneut geprüft.
+- [ ] Alle Start-/Stop-/Reconnect-/Konfigurationspfade einschließlich Race Conditions vollständig auditieren.
+- [ ] Blockierende HTTP-/TLS-Aufrufe und synchrones Warten aus dem WLAN-/Hauptloop entfernen oder belastbar begrenzen, sofern der vollständige Call-Path den Befund bestätigt.
+- [ ] Task-Erzeugung, Stackgrößen, Core-/Prioritätswahl und Speicherpeaks vollständig inventarisieren.
+- [ ] ATS-Mini-Dev-Referenzvergleich über den relevanten Quellbaum und Bibliotheksgrenzen erweitern.
+- [ ] Architektur- und Codekorrekturen in zusammenhängenden, überprüfbaren Paketen umsetzen.
+- [ ] Nach jeder Korrektur aktuellen Compile-Status anhand eines vom Nutzer gestarteten Runs prüfen; Assistent startet keine Actions/Builds.
+- [ ] Erst nach statischer Abschlussprüfung und verifiziertem Compile-Stand den Nutzer um einen gestaffelten Gerätetest bitten.
+
+**Freigaberegel:** Ein erfolgreicher Compile allein ist keine Stabilitätsfreigabe. Vor dem nächsten Gerätetest müssen die ungefragten News-/Weather-Starts ausgeschlossen, Worker-Ende/Neustart race-sicher, Stop-Pfade watchdog-tauglich und die relevanten Speicher-/Stack-Risiken statisch bewertet sein. Laufzeitstabilität kann anschließend nur der Gerätetest bestätigen; sie wird vorher nicht garantiert.
+
