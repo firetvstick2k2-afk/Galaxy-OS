@@ -220,14 +220,23 @@ Die eigentliche offene Aufgabe ist nun klarer: **keine neue Listenansicht bauen*
 ### UI-Layouts (Seiten 13–15)
 
 - [x] Hauptmenü → UI LAYOUTS öffnet Seite 13.
-- [x] Seite 13 enthält UKW/FM, LW/MW/KW und Zurück.
-- [x] UKW/FM öffnet Seite 14; vorhandene vier Optionen werden anhand der gespeicherten FM-Layout-ID ausgewählt.
-- [x] LW/MW/KW öffnet Seite 15; vorhandene vier Optionen werden anhand der gespeicherten AM-Layout-ID ausgewählt.
-- [x] Auswahl speichert die jeweilige Layout-ID und kehrt zum Radio zurück.
-- [x] Zurück aus Seite 14/15 führt auf Seite 13 und stellt die passende Auswahlposition wieder her.
-- [ ] Die Modelltabellen `kUiLayoutsFmEntries` und `kUiLayoutsAmKwMwLwEntries` enthalten jeweils vier Layoutoptionen plus Zurück. Die aktive Renderer-Liste verwendet dieselben vier Optionen, aber ihre Reihenfolge/IDs müssen noch gegen die ATS-Referenz und die tatsächlichen Renderlayouts geprüft werden.
-- [ ] Der ATS-Referenzkatalog der elf Original-Layouts ist nicht identisch mit der vorhandenen Mini_OS-Auswahl von vier FM- und vier AM/KW/MW/LW-Layouts. Keine zusätzliche Layoutoption allein aufgrund ähnlicher Namen als ATS-Port deklarieren.
-- [ ] Seiten 13–15 sind Legacy-Seiten und werden nicht ohne einen expliziten Adapter mit den neuen MenuIds gleichgesetzt.
+- [x] Der aktuelle Galaxy-OS-Stand trennt die Auswahl in UKW/FM sowie LW/MW/KW; diese Trennung ist als Ist-Zustand dokumentiert, aber ausdrücklich **nicht** das gewünschte Endergebnis.
+- [x] Nutzerentscheidung vom 22.12.2026: Die Menüstruktur und die UI-Layout-Auswahl von Galaxy OS müssen später **100 % eins zu eins** an `ats-mini-dev` (Branch `development`, read-only Referenz) angeglichen werden.
+- [x] Die UI-Layouts sollen wie im Referenz-OS als **eine gemeinsame, gemischte Allround-Liste** angeboten werden. Keine getrennten FM- und LW/MW/KW-Untermenüs bzw. Layoutgruppen.
+- [ ] Die aktuelle Aufteilung Seite 13 → UKW/FM (Seite 14) bzw. LW/MW/KW (Seite 15) später durch die exakte ATS-Referenzstruktur ersetzen.
+- [ ] Alle Layout-Einträge, Reihenfolge, Bezeichnungen, Gruppierung und Auswahl-/Rückkehrlogik direkt mit `ats-mini-dev` vergleichen; keine eigene Zusammenstellung oder nur ungefähr gleichwertige Liste verwenden.
+- [ ] Menüparität insgesamt prüfen: Hierarchie, Reihenfolge, Labels, Untermenüs und Bedienverhalten müssen dem ATS Mini Dev entsprechen. Galaxy-spezifische Erweiterungen dürfen die ATS-Struktur nicht verändern und sind separat/außerhalb der 1:1-Struktur zu behandeln.
+- [ ] Vor Umsetzung die tatsächliche ATS-Referenzdatei und deren aktuelle Blob-SHA erneut abrufen; ATS bleibt read-only. Die spätere Änderung erfolgt ausschließlich im Galaxy-OS-Arbeitsbranch.
+- [ ] Die aktuellen Modelltabellen `kUiLayoutsFmEntries` und `kUiLayoutsAmKwMwLwEntries` sind ein Zwischenstand und müssen im Rahmen dieses Paritätsarbeitspakets durch die gemeinsame Referenzliste ersetzt werden; ihre getrennte Form ist kein Zielzustand.
+
+
+### Verbindliche 1:1-Referenzparität (Nutzerentscheidung 22.12.2026)
+
+- [x] Maßgebliche Referenz für Menüstruktur und UI-Layouts ist `firetvstick2k2-afk/ats-mini-dev`, Branch `development` (nur lesend).
+- [x] Galaxy OS soll die ATS-Menüstruktur und die UI-Layout-Auswahl vollständig und exakt übernehmen: **100 % 1:1**, nicht nur eine ähnliche oder teilweise angeglichene Umsetzung.
+- [x] Insbesondere muss die UI-Layout-Auswahl eine einzige gemischte Allround-Liste wie im ATS Mini Dev sein. Die derzeitige Galaxy-Aufteilung in FM-Layouts und separate LW/MW/KW-Layouts ist nur der aktuelle Ist-Zustand und wird später aufgehoben.
+- [ ] Für die Umsetzung die ATS-Quelle erneut vollständig prüfen und Reihenfolge, Texte, Gruppierung, Layout-IDs/-Zuordnung sowie Short-/Long-Press-Verhalten exakt erfassen.
+- [ ] Galaxy-eigene Zusatzfunktionen nur separat ergänzen, ohne ATS-Menübaum oder gemeinsame Layoutliste zu verändern.
 
 ### Decoder-Frequenzkategorien (nur Menü-/Presetnavigation)
 
@@ -265,3 +274,16 @@ Die eigentliche offene Aufgabe ist nun klarer: **keine neue Listenansicht bauen*
 - [ ] Der Statuskanal darf nicht für Decoder-Sternchen als „nicht implementiert“ verwendet werden, solange die Decoder-Austauschentscheidung nur als separate Roadmap-Kennzeichnung geführt wird.
 
 **Architekturhinweis:** Da es keine vorhandene generische Displaymeldung gibt, sollte die spätere Lösung klein und zentral bleiben. Keine verteilten Spezialmeldungen in jedem einzelnen Menühandler erzeugen.
+
+
+## 13. Verbindliche Präzisierung: vollständige ATS-1:1-Parität
+
+Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht nicht nur um die Übernahme der scrollbaren Listenansicht oder um einen ähnlichen Menübaum. **Die Menüstruktur und UI-Layouts von Galaxy OS sollen später zu 100 % eins zu eins dem ATS Mini Dev entsprechen.** Die ATS-Referenz bleibt read-only; umgesetzt wird ausschließlich im Galaxy-OS-Arbeitsbranch.
+
+- [x] Keine getrennten FM- und LW/MW/KW-Layoutgruppen als Endzustand.
+- [x] Eine gemeinsame, gemischte Allround-Layoutliste wie in ATS Mini Dev ist verbindlich.
+- [x] Die derzeitigen Galaxy-Seiten 13–15 und die getrennten Layouttabellen sind als Ist-Zustand/Abweichung erfasst, nicht als gewünschte Architektur.
+- [ ] Vollständige ATS-Referenzaufnahme (Menübaum, Reihenfolge, Bezeichnungen, Layoutliste und Bedienpfade) vor der späteren Umsetzung.
+- [ ] 1:1-Abgleich und Umsetzung in einem zusammenhängenden Arbeitspaket; keine vorgezogene Änderung während der laufenden Menüinventur.
+
+**Status:** Anforderung dokumentiert; noch keine Firmware- oder Menüdefinitionsdatei geändert. Statische Dokumentationsänderung בלבד.
