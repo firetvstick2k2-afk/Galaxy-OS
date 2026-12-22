@@ -469,3 +469,8 @@ Commits:
 - [ ] Compile-Run der nachfolgenden Code-Commits prüfen; Actions nicht manuell starten. Nutzer führt anschließend Hardwaretest aus.
 
 **Schutzumfang:** Keine Änderungen an FFT-/DSP-Berechnung, Decoder-Worker, Audio-Capture, MemoryManager, Task-Stacks oder Encoder-Reaktionslogik. Das bestätigte resetfreie Hardwareverhalten bleibt eine wichtige Regression-Schutzbedingung.
+
+- [x] Erster gezielter Typografie-Fix committed: `firmware/ats-mini-os/src/digital/ftx/DecoderMenuUi.h` zeichnet jetzt Menüeinträge und Werte in FreeSans Bold 9pt statt Font0; Nummern, Zähler und Footer bleiben kompakt.
+- [ ] Hardwareprüfung: FT8-FFT-Action-Menü und Frequenz-Untermenüs gegen ATS Mini Dev vergleichen; bei Überbreite/Zeilenkollision Font oder Spaltenbreite feinjustieren.
+
+Code-Commit: `963bb9d51d5719221d7dbe6b201affc7742bba47` – fix(ftx-ui): enlarge decoder action menu typography.
