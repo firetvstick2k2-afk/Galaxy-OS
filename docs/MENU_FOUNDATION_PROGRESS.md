@@ -400,3 +400,34 @@ Die Nutzerentscheidung vom 22.12.2026 präzisiert das bisherige Ziel: Es geht ni
 3. [ ] Erst nach abgeschlossenem Referenzabgleich den Galaxy-Implementierungsumfang festlegen.
 
 **Verifikationsgrenze:** Ausschließlich statische Lesung der ATS-Referenz und Galaxy-Dokumentation. Keine Firmwareänderung, kein Build, keine Action, kein Flash und kein Hardwaretest.
+
+
+
+## 17. ATS-Referenz: Menü- und Eingabe-Dispatcher weiter eingegrenzt
+
+**Zusätzliche geprüfte Referenzdateien:** `ats-mini/Menu.h` (Blob-SHA `2f96e589f4d90e98795c3f3f4bd938650ef6e00b`), `ats-mini/Draw.cpp` (Blob-SHA `972dc08124caee23dd410f42ea3486fde97ddbde`), `ats-mini/ats-mini.ino` (Blob-SHA `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`), `ats-mini/Utils.h` (Blob-SHA `8db00c740121d7f69580329b8459689b7aff529f`).
+
+### Bestätigte Struktur
+
+- [x] `Menu.h` definiert die ATS-Command-IDs für Hauptmenü, Settings, UI, Spectrum, Decoder-Frequenzen, Decoder, Programme und RF-Monitor.
+- [x] Die Menü-Kommandos sind im Header als gemeinsame Command-Familien organisiert; `isMenuMode()` und `isSettingsMode()` klassifizieren die Modi.
+- [x] `Draw.cpp` delegiert die Darstellung der Menü-Hauptkommandos an `drawFullScreenMenu(currentCmd)`; die Menüfamilien verwenden damit denselben Renderer-Einstieg.
+- [x] `Utils.h` stellt eine generische Status-API bereit: `statusShow(line1, line2, duration)`, `statusTick(now)` und zwei Statuszeilen.
+- [x] `ats-mini.ino` enthält den zentralen Firmware-Loop und ruft `clickHandler(currentCmd, shortPress)` für die normale Eingabeweiterleitung auf.
+- [x] Der gemeinsame Layoutzustand wird über `uiLayoutIdx` ausgewertet. Die Layoutauswahl ist damit keine getrennte FM-/AM-Menüarchitektur; einzelne Layouts können intern bandabhängig gerendert werden.
+- [x] DAB Style wird im Renderer als FM-spezifisch behandelt; außerhalb FM wird TinyRadio als Fallback dargestellt. Das ist Rendering-Verhalten, nicht der Beleg für zwei getrennte Layout-Menüs.
+
+### Noch nicht belegte Punkte
+
+- [ ] Die tatsächliche Definition von `drawFullScreenMenu()` wurde in `Draw.cpp` nicht gefunden; die Datei enthält den Renderer-Aufruf, nicht die Menüeintragslisten.
+- [ ] Die Definition von `clickHandler()` wurde in `ats-mini.ino` nicht gefunden; dort ist nur die zentrale Aufrufstelle im Loop sichtbar.
+- [ ] Die bisher geprüften naheliegenden Dateinamen für Menü-/Dispatcher-Module sind im Branch `development` nicht vorhanden. Der GitHub-Dateizugriff bietet in der aktuell verfügbaren Tool-Schnittstelle keine Verzeichnisauflistung; die Code-Suche arbeitet laut Toolbeschreibung auf dem Default-Branch und kann daher den explizit benötigten Entwicklungsbranch nicht zuverlässig abdecken.
+- [ ] Deshalb sind die exakte ATS-Menüeintragsreihenfolge, die konkreten Short-/Long-Press-Aktionen und die vollständige Allround-Layoutliste weiterhin nicht als vollständig geprüft markiert.
+
+### Konsequenz für Galaxy OS
+
+- [x] Keine Menü- oder Layoutänderung aus Teilinformationen ableiten.
+- [x] Galaxy bleibt auf `dev/first-build-preparation`; ATS bleibt ausschließlich read-only.
+- [ ] Vor der Umsetzung müssen die fehlenden ATS-Dateien bzw. ein vollständiger Quellbaumzugriff verfügbar sein. Danach werden Menübaum, Layoutliste und Eingabeaktionen vollständig in die vorhandenen Matrizen übernommen.
+
+**Verifikationsgrenze:** Statische Quellprüfung und Dokumentation. Kein Firmwarecode geändert, kein Build, keine Action, kein Flash und kein Hardwaretest.
