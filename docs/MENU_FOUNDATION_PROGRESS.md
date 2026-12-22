@@ -736,8 +736,12 @@ Quellabgleich:
 - ATS-Presetliste: kein Eintrag mit 4724 kHz.
 - Galaxy-Presetliste: kein Eintrag mit 4724 kHz.
 - Nahe vorhandene Einträge sind 4583 kHz USB (Pinneberg DDK 2) und 4625 kHz USB (UVB-76); keiner davon ist 4724 kHz.
-- [ ] 4724 kHz USB als zusätzliches Preset in der Kategorie **Signal / Datenfunk** aufnehmen. Beschriftung knapp und verständlich, z. B. `HFGCS 4.724`; die Langbezeichnung aus dem Screenshot kann als ergänzende Beschreibung dokumentiert werden.
-- [ ] Vor Aufnahme die tatsächliche Frequenz-/Betriebsverwendung unabhängig verifizieren; der Screenshot allein belegt die dort gezeigte Beschriftung, nicht eine dauerhaft aktive Aussendung oder deren aktuelle Nutzung.
+- [ ] Die vollständige vom Nutzer gewünschte HFGCS-Frequenzgruppe als zusätzliche Presets in **Signal / Datenfunk** aufnehmen:
+  - `4724 kHz USB` – `HFGCS Night` (im Nutzerscreenshot ausdrücklich gezeigt)
+  - `8992 kHz USB` – `HFGCS`
+  - `11175 kHz USB` – `HFGCS Day`
+  - `15016 kHz USB` – `HFGCS`
+- [ ] Vor Aufnahme jede Frequenz und die jeweilige Tag-/Nachtzuordnung unabhängig anhand aktueller, belastbarer Frequenzreferenzen prüfen. Die Screenshot-Angabe belegt unmittelbar nur 4724 kHz USB und die dortige HFGCS-Beschriftung; sie belegt weder die drei weiteren Frequenzen noch eine aktuell aktive Aussendung.
 
 ### Nutzerentscheidung zur Frequenzübernahme
 
@@ -745,7 +749,7 @@ Quellabgleich:
 - [x] Die ATS-WEFAX- und NAVTEX-Frequenzgruppen sollen ebenfalls in der Frequenzlisten-/Kategorienstruktur berücksichtigt werden.
 - [x] Die Frequenzlisten-Erweiterung bleibt strikt getrennt von der Decoder-Neuentwicklung. Nicht-FT8-Decoder werden nicht dadurch als implementiert markiert, dass ihre Frequenz-Presets ergänzt werden.
 - [ ] Vor Umsetzung: ATS- und Galaxy-Presets feldweise abgleichen (Name, Frequenz, Modulation, Bandbreite, Decoderkennung), Kategoriegrenzen korrigieren und die vollständige ATS-Struktur abbilden.
-- [ ] Danach als zusammenhängendes Änderungspaket die ATS-Presets übernehmen, die Galaxy-Kategorienavigation auf die vollständige Anzahl erweitern, den derzeit nicht erreichbaren CB-Kanal 25 einordnen und 4724 kHz ergänzen.
+- [ ] Danach als zusammenhängendes Änderungspaket die ATS-Presets übernehmen, die Galaxy-Kategorienavigation auf die vollständige Anzahl erweitern, den derzeit nicht erreichbaren CB-Kanal 25 einordnen und alle vier gewünschten HFGCS-Presets (4724, 8992, 11175 und 15016 kHz USB) ergänzen.
 
 **Zusätzlicher Befund:** Galaxy verwendet ebenfalls `kEncoderTuneSettleMs = 2000`; die reine Vorschauverzögerung entspricht damit zeitlich der ATS-Vorgabe von zwei Sekunden. Die vollständige Zustandswiederherstellung ist weiterhin separat zu prüfen.
 
@@ -771,7 +775,7 @@ Quellabgleich:
 - [x] Nicht erreichbares Galaxy-Preset identifiziert: `CB KANAL 25`, 27245 kHz AM, Array-Index 74.
 - [x] Nutzerwunsch zur Übernahme der zusätzlichen ATS-Frequenzen einschließlich WEFAX und NAVTEX festgehalten.
 - [x] Screenshot-Frequenz 4724 kHz USB mit beiden Presetdateien abgeglichen: nicht vorhanden.
-- [x] 4724 kHz USB als gewünschtes zusätzliches HFGCS-Preset in `Signal / Datenfunk` vorgemerkt.
+- [x] Die gewünschte HFGCS-Gruppe mit vier Frequenzen in `Signal / Datenfunk` vorgemerkt: 4724, 8992, 11175 und 15016 kHz, jeweils USB.
 - [x] 2000-ms-Vorschauzeit in Galaxy gegen ATS (2 Sekunden) geprüft; Zeitwert stimmt überein.
 
 ### Offene Arbeiten – in dieser Reihenfolge
@@ -779,16 +783,20 @@ Quellabgleich:
 2. [ ] ATS-Kategorien und -Grenzen vollständig aus der Referenz rekonstruieren; insbesondere Signal / Datenfunk, WEFAX und NAVTEX.
 3. [ ] Decoder-Frequenz-Vorschau und Restore-Zustand in Galaxy vollständig gegen ATS prüfen (VFO, Band, BFO, Modulation, Bandbreite, Step und Rücksprung).
 4. [ ] Sichere Trennung zwischen Preset-Tuning und Decoderstart festlegen. FT8 Original und FT8 Waterfall bleiben erhalten; alle Nicht-FT8-Decoder bleiben Ersatz-/Neuentwicklungsumfang.
-5. [ ] Danach ein zusammenhängendes Firmwarepaket planen: ATS-Presets ergänzen, Kategorienavigation korrigieren, CB Kanal 25 erreichbar machen und 4724 kHz USB / HFGCS aufnehmen.
+5. [ ] Danach ein zusammenhängendes Firmwarepaket planen: ATS-Presets ergänzen, Kategorienavigation korrigieren, CB Kanal 25 erreichbar machen und die komplette HFGCS-Gruppe (4724 / 8992 / 11175 / 15016 kHz USB) aufnehmen.
 6. [ ] Erst nach abgeschlossenem Menü-/Preset-Audit die weiteren Menüfamilien und Short-/Long-Press-Abweichungen fertig vergleichen.
 7. [ ] Nach Abschluss der Menügrundlage später zum umfassenden Memory-/Worker-/Lifecycle-Audit zurückkehren; kein vorgezogener Wechsel in diese Phase.
 
 ### HFGCS – Frequenzwunsch
 - Screenshot-Angabe: 4724 kHz USB, Beschriftung „U.S. Air Force High Frequency Global Communications System (HFGCS)“.
 - Beide geprüften Presetdateien enthalten 4724 kHz nicht.
-- Geplanter kurzer Listenname: `HFGCS 4.724`, Kategorie `Signal / Datenfunk`.
-- Die Screenshot-Beschriftung dokumentiert die Quelle des Nutzerwunsches; vor Implementierung die Frequenz-/Betriebsverwendung unabhängig prüfen. Keine Aussage über eine aktuell aktive Aussendung treffen.
-- Weitere HFGCS-Frequenzen (z. B. 8992, 11175 und 15016 kHz USB) wurden im Gespräch als mögliche Kandidaten genannt, sind aber **noch nicht** gegen die ATS- und Galaxy-Quellen geprüft und daher nicht als bestätigte Presets zu behandeln.
+- Gewünschte Presets und kurze Listenbezeichnungen, jeweils Kategorie `Signal / Datenfunk`:
+  - `4724 kHz USB` – `HFGCS Night`
+  - `8992 kHz USB` – `HFGCS`
+  - `11175 kHz USB` – `HFGCS Day`
+  - `15016 kHz USB` – `HFGCS`
+- Der Nutzer hat ausdrücklich die Aufnahme aller vier Frequenzen gewünscht; es soll **nicht** bei 4724 kHz allein bleiben.
+- 4724 kHz samt HFGCS-Beschriftung stammt aus dem Nutzerscreenshot. Die drei weiteren Frequenzen wurden im Gespräch als HFGCS-Vorschläge benannt. Vor Firmware-Implementierung alle vier Einträge und insbesondere die Day-/Night-Zuordnung unabhängig verifizieren. Keine Aussage über eine aktuell aktive Aussendung treffen.
 
 ### Arbeitsregeln und Verifikationsgrenze
 - Ausschließlich `dev/first-build-preparation`; ATS-Referenz nur lesend; `main` bleibt unangetastet.
