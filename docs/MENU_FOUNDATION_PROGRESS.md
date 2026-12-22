@@ -908,3 +908,29 @@ Der reine Array-Abgleich ist abgeschlossen. Die wesentlichen offenen Punkte sind
 6. [ ] Erst danach das gebündelte Firmwarepaket festlegen. Bestehende FT8-Pfade nicht umbauen; keine Nicht-FT8-Decoderimplementierung in diesem Paket vortäuschen.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung und feldweiser Vergleich der abgerufenen Arrays/Handler. In diesem Schritt wurden keine Firmwaredateien geändert, kein Build und keine GitHub Action gestartet und kein Gerät getestet.
+
+
+## 25. HFGCS-Frequenzrollen extern gegengeprüft – 22.12.2026
+
+Die vier vom Nutzer gewünschten HFGCS-USB-Frequenzen wurden anhand einer USAF-Basis-Orientierungsunterlage sowie aktueller Frequenzübersichten gegengeprüft.
+
+| Frequenz | Rolle | Vorgesehene Kurzbezeichnung |
+|---:|---|---|
+| 4724 kHz USB | Sekundärfrequenz, Nachtbetrieb | HFGCS NIGHT |
+| 8992 kHz USB | Primärfrequenz, 24-Stunden-Betrieb | HFGCS PRIMARY |
+| 11175 kHz USB | Primärfrequenz, 24-Stunden-Betrieb | HFGCS PRIMARY |
+| 15016 kHz USB | Sekundärfrequenz, Tagesbetrieb | HFGCS DAY |
+
+- [x] Alle vier Frequenzen sind in den geprüften HFGCS-Übersichten als USB-Voice-Frequenzen geführt.
+- [x] 4724 kHz ist als sekundäre Nachtfrequenz eingeordnet.
+- [x] 8992 und 11175 kHz sind Primärfrequenzen für den 24-Stunden-Betrieb; sie dürfen nicht als ausschließlich Nacht- bzw. Tagesfrequenz beschriftet werden.
+- [x] 15016 kHz ist als sekundäre Tagesfrequenz eingeordnet.
+- [ ] Die vier Einträge als zusätzliche Galaxy-Presets in Signal / Datenfunk aufnehmen. Sie sind keine ATS-Original-Presets.
+- [ ] Keine starren Sendezeitpläne oder Aussage über aktuelle Aktivität aus diesen Rollen ableiten; tatsächliche Nutzung hängt von Netz-/Stationsplanung und Ausbreitungsbedingungen ab.
+
+**Quellen zur Einordnung:**
+- USAF Columbus AFB, *Foreign Instructors Handbook*, Frequenzguide (Primär 8992/11175 24 h; Backup 4724 nachts und 15016 tags): https://www.columbus.af.mil/Portals/39/documents/New%20Students/FIH_1MAR18.pdf
+- SWLD HFGCS frequency overview: https://swld.com.au/pages/usa_hfgcs.htm
+- Priyom HFGCS overview: https://priyom.org/military-stations/united-states/hfgcs
+
+**Verifikationsgrenze:** Frequenzrollen anhand veröffentlichter Referenzen geprüft. Noch keine Firmwareänderung.
