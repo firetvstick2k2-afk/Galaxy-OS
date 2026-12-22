@@ -603,3 +603,54 @@ DAB (Index 8) wird beim Rendern bandabhängig behandelt: Bei FM wird DAB Style g
 - Galaxy-Diagnose-Log ist als Conditional modelliert. ATS zeigt an dieser Stelle einen umschaltbaren Status `DIAG-LOG: EIN/AUS`; die ATS-Funktion selbst schaltet `webDiagEnabled` um und speichert die Einstellung. Galaxy muss diese konkrete Semantik separat abgleichen.
 
 **Status:** Direkter Strukturvergleich begonnen. Keine Firmwareänderung. Nächster Fokus bleibt vollständige Eingabe-/Rücksprungmatrix und anschließend Eintrag-für-Eintrag-Abgleich aller Menüfamilien.
+
+
+## 20. Eingabe- und Decoder-Frequenznavigation: ATS-Referenz gegen Galaxy
+
+**Erneut geprüfte Quellen (statische Prüfung):**
+- ATS `ats-mini/Menu_german.cpp.src`, Blob-SHA `50dc19b3721e84314e3ecf88daaccc9bf1c1d1cb`.
+- ATS `ats-mini/ats-mini.ino`, Blob-SHA `7e6080223c60184c54b2e540e22a1ad5b9d3bd80`.
+- Galaxy `firmware/galaxy-os/galaxy-os.ino`, Blob-SHA `b913c3f2a2ffba8c47cbaff130e82e14e1fb54b7`.
+- Galaxy `MenuModelDefinitions.h`, Blob-SHA `e1bbcf9c597e1c5d7000c27bd9774f20d8b84ab5`.
+
+### ATS: bestätigte Short-/Long-Press-Semantik
+
+- [x] Hauptmenü-Aufruf geht über `clickMenu(menuIdx, shortPress)`; die Menüauswahl selbst wird bei Rotation über `doMenu(scrollDirection * enc)` verändert.
+- [x] Im Hauptmenü ist `VFO A/B` der explizit bestätigte Short-/Long-Press-Sonderfall: kurzer Druck kopiert den aktuellen VFO-Zustand in den anderen VFO; langer Druck wechselt den VFO und stellt dessen gespeicherten Zustand wieder her.
+- [x] Die übrigen Hauptmenüeinträge öffnen ihre jeweiligen Aktionen/Unterseiten; `clickMenu()` setzt dafür zunächst `currentCmd = CMD_NONE` und schaltet dann anhand des ausgewählten Kommandos.
+- [x] Die Programme-, Decoder- und RF-Monitor-Listen werden über ihre eigenen Auswahlindizes bedient. Ihre Menühandler erhalten keinen `shortPress`-Parameter; ein Long-Press-Sonderverhalten dieser Listen ist im geprüften Handler nicht definiert.
+- [x] Decoder-Frequenzseite besitzt dagegen eine explizite Long-Press-Rücksprungbehandlung im Hauptloop: Long Press ruft `decoderFrequencyBack()` auf.
+- [x] Decoder-UIs besitzen eigene Long-Press-Exit-Pfade (FT8, Amberwave, CW, NAVTEX, RTTY, WEFAX). Diese sind keine Long-Press-Regeln für die Decoder-Menüliste selbst.
+- [ ] Die vollständige Behandlung des physischen Encoder-Events vor Eintritt in diese Handler muss bei Bedarf noch mit dem Button-Treiber abgeglichen werden; die hier dokumentierten Aussagen beziehen sich auf die ATS-Anwendungslogik.
+
+### ATS: Decoder-Frequenznavigation vollständig aus Handler abgeleitet
+
+1. Öffnen aus dem Decoder-Menü: `decoderFrequencyOpen()` stellt zunächst eine eventuell aktive Vorschau zurück, setzt Kategorie und Preset auf Index 0, deaktiviert die Presetansicht und öffnet `CMD_DECODER_FREQUENCIES`.
+2. Drehen in der Kategorienansicht: ändert `decoderCategoryIndex` innerhalb der verfügbaren Kategorien.
+3. Kurzer Druck in der Kategorienansicht: öffnet die Presetliste der ausgewählten Kategorie und setzt deren Auswahl auf Index 0.
+4. Drehen in der Presetansicht: ändert den Presetindex, setzt die zuletzt abgestimmte Auswahl zurück und startet die Verzögerung für die Vorschau neu.
+5. Nach 2 Sekunden ohne weitere Auswahlbewegung kann `decoderFrequencyTick()` das Preset vorhören/abstimmen. Dabei wird der ursprüngliche VFO-/BFO-Zustand gesichert und bei Bedarf wiederhergestellt.
+6. Kurzer Druck in der Presetansicht: stellt bei Bedarf das ausgewählte Preset ein, übernimmt die Vorschau und startet den zum Preset gehörenden Decoder (CW, FT8/FT4, RTTY, NAVTEX oder WEFAX).
+7. Long Press / Back in der Presetansicht: stellt die Vorschau zurück und kehrt zur Kategorienansicht zurück.
+8. Long Press / Back in der Kategorienansicht: stellt die Vorschau zurück und kehrt zum Decoder-Menü zurück.
+
+**Wichtig:** Der Preset-Klick startet nicht bloß eine Frequenzübernahme. Er kann direkt den zugeordneten Decoder öffnen. Die verzögerte Vorschau und das Zurücksetzen des ursprünglichen Funkzustands gehören zur ATS-Funktion und dürfen bei einer späteren Portierung nicht verloren gehen.
+
+### Galaxy: vorhandene Navigation und Abweichungen
+
+- [x] Galaxy besitzt ebenfalls eine Kategorienseite (Page 26) und dynamische Preset-Unterseiten (Pages 30+). Die Kategorienrotation und Presetrotation sind getrennt.
+- [x] Galaxy Kategorien-Back führt zurück zum Decoder-Menü (Page 47); Kategorienauswahl öffnet die zugehörige Preset-Unterseite.
+- [x] Galaxy Preset-Back führt zurück zur Kategorienseite und stellt die Kategorieauswahl wieder her.
+- [x] Galaxy Preset-Klick verwendet `startDecoderPreset()` und die bestehende FTX-Vorschau-/Commit-Logik; die genaue Funktionsgleichheit mit ATS muss pro Presetklasse geprüft werden.
+- [ ] Galaxy-Seiten 30+ und die ATS-Presetdaten müssen vollständig Kategorie für Kategorie auf Eintragszahl, Reihenfolge, Label, Frequenz, Modulation, Decoderzuordnung und Rücksprung geprüft werden.
+- [ ] Insbesondere ist zu prüfen, ob alle ATS-Kategorien und Presets in Galaxy vorhanden sind und ob die ATS-Vorschauzeit sowie vollständige Wiederherstellung des Funkzustands gleichwertig abgebildet sind.
+- [ ] Die Galaxy-Long-Press-Behandlung auf Page 26 und den Preset-Unterseiten ist noch gesondert gegen ATS zu verifizieren; die hier gelesenen Galaxy-Rotations-/Click-Zweige belegen zunächst die Short-Press-Navigation.
+
+### Umsetzungsrelevante Folgerungen – noch keine Firmwareänderung
+
+- [ ] VFO A/B ist eine konkrete fehlende ATS-Funktion in Galaxy und muss später inklusive Short-/Long-Press und Zustandswiederherstellung portiert werden.
+- [ ] Decoder-Frequenzlisten sind keine einfache statische Untermenüfolge. Vorschau, Commit, Decoderstart und zweistufiges Back-Verhalten sind Teil der Referenzsemantik.
+- [ ] Die Galaxy-Liste muss die ATS-Kategorie-/Presetstruktur vollständig übernehmen, ohne die vom Nutzer festgelegte Ausnahme für Decoder-Ersatzmarker zu verletzen.
+- [ ] Kein Decoder-Ersatzmarker (CW, RTTY, NAVTEX und weitere Nicht-FT8-Decoder) wird in diesem Audit als gewöhnliche fehlende Menüfunktion behandelt oder vorzeitig implementiert.
+
+**Verifikationsgrenze:** Beide Quellstände und die Menü-/Navigationshandler wurden statisch gelesen. Es wurden keine Firmwaredateien geändert, kein Build und keine GitHub Action gestartet und kein Gerät getestet.
