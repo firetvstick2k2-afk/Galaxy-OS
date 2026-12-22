@@ -50,8 +50,8 @@ public:
   bool saveBfoOffsetHz(int16_t offsetHz);
   uint8_t cpuProfile(uint8_t fallback = 0);
   bool saveCpuProfile(uint8_t profile);
-  bool bootLogEnabled(bool fallback = true);
-  bool saveBootLogEnabled(bool enabled);
+  bool usbLoggingEnabled(bool fallback = false);
+  bool saveUsbLoggingEnabled(bool enabled);
   bool ftxOfflineSync(bool fallback = false);
   bool saveFtxOfflineSync(bool enabled);
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
@@ -80,7 +80,7 @@ private:
   static constexpr char kBfoOffsetKey[] = "ssb_bfo";
   static constexpr char kPatchProfileKey[] = "dsp_patch";
   static constexpr char kCpuProfileKey[] = "cpu_prof";
-  static constexpr char kBootLogEnabledKey[] = "boot_log";
+  static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
   static constexpr char kFtxQthLocatorKey[] = "ftx_qth";
 
