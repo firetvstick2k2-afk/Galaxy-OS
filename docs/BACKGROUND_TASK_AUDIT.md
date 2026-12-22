@@ -405,3 +405,53 @@ Die erste Loop-zentrierte Arbeitshypothese wird nach Prüfung weiterer ATS-Quell
 
 **Wichtig:** ATS hat ebenfalls einen WeatherWorker. Der relevante Vergleich ist hier sein ansichtsgebundener Lebenszyklus (Start beim Öffnen, Stop beim Verlassen), nicht das vollständige Vermeiden eigener Tasks.
 
+
+
+## 22. Vollständigerer Aufrufkontext – WLAN-Stop, News/Weather-Requests und Completion (22.12.2026)
+
+Geprüft wurden zusätzlich die vollständigen relevanten Aufrufstellen in galaxy-os.ino, WifiClient.cpp/.h, NewsService.cpp/.h und WeatherService.cpp/.h.
+
+### Tatsächliche Stop-Aufrufkontexte
+
+- [x] WifiClient::update() ruft stopDataWorkers() in jedem Loop-Durchlauf auf, solange WLAN nicht verbunden ist oder Datendienste im aktuellen WLAN-Modus nicht erlaubt sind.
+- [x] stopDataWorkers() fordert zuerst beide Worker kooperativ zum Stop auf und wartet danach synchron auf News und Weather.
+- [x] Beide waitForStop()-Implementierungen verwenden xSemaphoreTake(..., portMAX_DELAY).
+- [x] WifiClient::suspend() ruft ebenfalls stopDataWorkers() auf; der Aufruf erfolgt unter anderem beim Wechsel in einen Decoder-Scope.
+- [x] WifiClient::setMode() ruft stopDataWorkers() für Modi außerhalb AP_CONNECT/CONNECT auf.
+- [ ] Diese Stop-Pfade auf asynchrones Anfordern plus nicht-blockierendes Completion-Polling umstellen; insbesondere darf WifiClient::update() nicht auf HTTP/TLS-Ende warten.
+
+### Netzwerk-Laufzeit und Ressourcenlast
+
+- [x] Galaxy Weather führt pro vollständiger Aktualisierung bis zu vier serielle HTTP-Phasen aus: Postleitzahl-/Ortsauflösung (OpenPLZ), Geocoding, aktuelle Bedingungen und Vorhersage.
+- [x] Galaxy Weather setzt sowohl WiFiClientSecure als auch HTTPClient auf 8.000 ms Timeout.
+- [x] News kann bis zu vier konfigurierte Feeds nacheinander abrufen; Connect-/Read-Timeouts sind jeweils mit 5.000 ms definiert.
+- [x] Stop-Flags werden zwischen Netzwerkphasen und während der Feed-Verarbeitung geprüft. Ein bereits blockierendes GET() bzw. eine blockierende Stream-Leseoperation wird dadurch nicht unmittelbar unterbrochen.
+- [ ] Effektive Gesamtlaufzeit und Abbruchlatenz anhand konkreter Arduino-ESP32-/HTTPClient-Semantik weiter eingrenzen; keine pauschale Maximaldauer behaupten.
+- [ ] ATS-Weather-Requestanzahl und Abbruchlatenz exakt gegenüberstellen; 3-s-Timeouts allein beweisen noch keine 3-s-Gesamtzeit.
+
+### Startanforderungen und UI-Kontext
+
+- [x] Wetterseite 18 fordert Weather beim Eintritt an und fordert es zusätzlich in jedem Loop-Durchlauf erneut an, solange menuPage == 18.
+- [x] requestWeather() setzt dabei weatherConfigChecked_ jedes Mal zurück. Ohne gültige PLZ kann dies wiederholte Startversuche auslösen; die Prüfung ist noch nicht sauber an eine neue Konfigurationsgeneration gebunden.
+- [x] Beim Verlassen der Wetterseite über den Encoder wird zu PROGRAMME zurückgekehrt, ohne die Wetteranforderung freizugeben.
+- [x] News wird beim expliziten Wechsel auf FM-Layout 3 angefordert; ein Release beim Wechsel auf ein anderes FM-Layout fehlt im geprüften Adapter.
+- [x] newsRequested_ und weatherRequested_ sind sticky Flags; Reconnect startet deshalb auch Dienste erneut, deren ursprüngliche Ansicht inzwischen verlassen wurde.
+- [ ] Alle weiteren Navigation-/Sleep-/Quick-Menu-/WLAN-Modus-Übergänge in eine zentrale Zustandsverwaltung einbeziehen.
+
+### Completion-/Restart-Grenze
+
+- [x] News-Worker gibt die Completion-Semaphore und setzt danach workerRunning = false, bevor vTaskDelete(nullptr) ausgeführt wird.
+- [x] Weather-Worker gibt die Completion-Semaphore unmittelbar vor vTaskDelete(nullptr) frei; taskHandle_ wird erst vom wartenden Aufrufer zurückgesetzt.
+- [ ] Beide Implementierungen gegen Disconnect, doppelten Stop, bereits abgeschlossenen Worker und unmittelbaren Neustart formal absichern.
+- [ ] Für den neuen Lifecycle eine eindeutige Zustandsfolge definieren: Idle → Starting → Running → StopRequested → Stopped/CompletionConsumed → Idle.
+- [ ] Semaphore-/TaskHandle-Besitz genau einem Lifecycle-Koordinator zuordnen; keine Wiederverwendung einer Completion-Semaphore, solange der alte Worker noch im Exit-Pfad ist.
+
+### Vorläufige Architekturentscheidung
+
+- [ ] UI-gebundene Demand-Leases statt dauerhaft gesetzter requested-Flags: Weather-Lease nur während Wetteransicht; News-Lease nur während Newsfeed-Layout.
+- [ ] Ein Release setzt die Demand-Anforderung sofort zurück und fordert Stop an, wartet aber nicht synchron.
+- [ ] Reconnect darf nur aktive Leases wieder aufnehmen.
+- [ ] Ein optionaler einmaliger Refresh aus der Web-Konfiguration muss von einer dauerhaften UI-Lease getrennt modelliert werden.
+- [ ] Worker-Neustart bleibt gesperrt, bis Completion sicher konsumiert und der alte Task-Exit abgeschlossen ist.
+
+**Quellcode-Stand:** Weiterhin keine Quellcodeänderung in diesem Audit-Schritt. Keine Build-/Actions-Ausführung und kein Hardwaretest.
