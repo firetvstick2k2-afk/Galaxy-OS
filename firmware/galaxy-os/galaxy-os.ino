@@ -2099,3 +2099,5 @@ void loop() {
   }
   delay(2);
 }
+
+// CI: rebuild unchanged firmware for menu navigation hardware validation (2026-12-23).
