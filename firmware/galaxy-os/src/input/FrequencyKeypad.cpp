@@ -1,6 +1,7 @@
 #include "FrequencyKeypad.h"
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 
 namespace {
 constexpr uint8_t kFm = 0;
@@ -9,7 +10,7 @@ constexpr uint8_t kUsb = 2;
 constexpr uint8_t kAm = 3;
 constexpr const char* kKeys[16] = {
   "1", "2", "3", "BS", "4", "5", "6", "0",
-  "7", "8", "9", ".", "OK", "UNIT", "", "CLOSE"
+  "7", "8", "9", ".", "OK", "UNIT", "", "BACK"
 };
 
 RadioModulation toRadioMode(uint8_t mode) {
@@ -22,6 +23,7 @@ RadioModulation toRadioMode(uint8_t mode) {
 }
 
 bool applyFrequency(RadioCore& radio, uint32_t frequencyKHz, RadioModulation mode) {
+  if ((mode == RadioModulation::LSB || mode == RadioModulation::USB) && (frequencyKHz < 1800 || frequencyKHz > 30000)) return false;
   int8_t selectedBand = -1;
   // Prefer a band whose preset modulation already matches the requested mode.
   for (uint8_t i = 0; i < BandManager::count(); ++i) {
@@ -102,14 +104,17 @@ bool FrequencyKeypad::press(RadioCore& radio) {
       active_ = false;
       return false;
     }
-    const double entered = strtod(view_.input, nullptr);
-    if (!(entered > 0.0)) {
+    char* end = nullptr;
+    const double entered = strtod(view_.input, &end);
+    const bool mhz = view_.mode == kFm || view_.inputInMHz;
+    const double scaled = mhz ? entered * 1000.0 : entered;
+    if (end == view_.input || !end || *end != '\0' || !std::isfinite(scaled) ||
+        scaled < 1.0 || scaled > static_cast<double>(UINT32_MAX) ||
+        (!mhz && std::floor(scaled) != scaled)) {
       view_.rangeError = true;
       return true;
     }
-    const uint32_t targetKHz = view_.mode == kFm || view_.inputInMHz
-      ? static_cast<uint32_t>(entered * 1000.0 + 0.5)
-      : static_cast<uint32_t>(strtoul(view_.input, nullptr, 10));
+    const uint32_t targetKHz = static_cast<uint32_t>(std::floor(scaled + 0.5));
     if (!applyFrequency(radio, targetKHz, toRadioMode(view_.mode))) {
       view_.rangeError = true;
       return true;
@@ -118,6 +123,7 @@ bool FrequencyKeypad::press(RadioCore& radio) {
     return false;
   }
 
+  if (key[0] == '.' && strchr(view_.input, '.')) { view_.rangeError = true; return true; }
   if (inputLength_ < sizeof(view_.input) - 1 && key[0]) {
     view_.input[inputLength_++] = key[0];
     view_.input[inputLength_] = '\0';

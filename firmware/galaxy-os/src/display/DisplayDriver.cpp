@@ -37,29 +37,27 @@ void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(i
 
 template <typename Canvas>
 void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
-  static const char* const labels[] = {"Decoder", "Volume", "Band", "Modulation", "Keypad", "Settings", "Exit"};
-  const ThemePalette& palette = ThemeManager::at(themeIndex);
-  const int panelW = 224, panelH = 162;
-  const int x = (canvas.width() - panelW) / 2;
-  const int y = (canvas.height() - panelH) / 2;
-  canvas.fillRoundRect(x, y, panelW, panelH, 10, palette.background);
-  canvas.drawRoundRect(x, y, panelW, panelH, 10, palette.accent);
-  canvas.setTextDatum(MC_DATUM);
-  canvas.setFont(&lgfx::fonts::Font0);
-  canvas.setTextColor(palette.accent, palette.background);
-  canvas.drawString("QUICK MENU", x + panelW / 2, y + 13);
-  for (uint8_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i) {
-    const int rowY = y + 25 + i * 16;
-    if (i == selection) {
-      canvas.fillRoundRect(x + 8, rowY, panelW - 16, 16, 4, palette.secondary);
-      canvas.setTextColor(palette.background, palette.secondary);
-    } else {
-      canvas.setTextColor(palette.text, palette.background);
-    }
-    canvas.drawString(labels[i], x + panelW / 2, rowY + 8);
+  static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
+  const ThemePalette& palette=ThemeManager::at(themeIndex);
+  constexpr int panelW=224,panelH=162;
+  const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
+  canvas.fillRoundRect(x,y,panelW,panelH,6,palette.background);
+  canvas.drawRoundRect(x,y,panelW,panelH,6,palette.accent);
+  canvas.setFont(&lgfx::fonts::Font2); canvas.setTextDatum(TL_DATUM); canvas.setTextColor(palette.accent,palette.background);
+  canvas.drawString("SCHNELLMENÜ",x+10,y+8);
+  canvas.drawFastHLine(x+9,y+29,panelW-18,palette.secondary);
+  const int first=max(0,min(4,static_cast<int>(selection)-1));
+  for (int row=0;row<3;++row) {
+    const int i=first+row,rowY=y+35+row*32;
+    if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,palette.accent);
+    char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
+    canvas.setTextColor(palette.accent,palette.background); canvas.drawString(number,x+13,rowY+7);
+    canvas.setTextColor(palette.text,palette.background); canvas.drawString(labels[i],x+45,rowY+7);
   }
-  canvas.setTextColor(palette.muted, palette.background);
-  canvas.drawString("Drehen: Auswahl   Klick: Öffnen", x + panelW / 2, y + panelH - 12);
+  canvas.setFont(&lgfx::fonts::Font0); canvas.setTextColor(palette.muted,palette.background);
+  canvas.drawString("DREHEN: WÄHLEN",x+10,y+146);
+  canvas.setTextDatum(TR_DATUM); canvas.drawString(selection==6?"KLICK: BACK":"KLICK: OK",x+panelW-10,y+146);
+  canvas.setTextDatum(TL_DATUM);
 }
 
 void germanAscii(const char* input, char* output, size_t capacity) {
@@ -342,89 +340,66 @@ bool getLogoDimensions(const uint8_t* data, size_t length, uint16_t& width, uint
 
 template <typename Canvas>
 void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t count,uint8_t selection,uint8_t mode,uint8_t action,const char* selected,const char* message){
-  const int w=c.width(),h=c.height();
-  c.fillScreen(BLACK);
-  text(c,"DATEIMANAGER",8,2,CYAN,&lgfx::fonts::Font2);
-  text(c,path,8,25,GREEN,&lgfx::fonts::Font0);
-  char usage[32];
-  snprintf(usage,sizeof(usage),"%lu/%lu KB",(unsigned long)(LittleFS.usedBytes()/1024),(unsigned long)(LittleFS.totalBytes()/1024));
-  c.setTextColor(YELLOW,BLACK);
-  c.setFont(&lgfx::fonts::Font0);
-  c.drawRightString(usage,w-8,25);
-  c.drawFastHLine(8,40,w-16,DARK_GREEN);
-
-  if(mode==1){
-    const char* items[]={"Zurück","Kopieren","Verschieben","Umbenennen","Löschen","Neuer Ordner"};
-    text(c,selected,8,45,YELLOW,&lgfx::fonts::Font2);
-    const int actionFirstY = 68;
-    const int actionRowHeight = 25;
-    const int actionFooterTop = h - 25;
-    int actionVisibleRows = (actionFooterTop - actionFirstY - 20) / actionRowHeight + 1;
-    if (actionVisibleRows < 1) actionVisibleRows = 1;
-    if (actionVisibleRows > 6) actionVisibleRows = 6;
-    const uint8_t actionVisible = static_cast<uint8_t>(actionVisibleRows);
-    const uint8_t actionFirst = action >= actionVisible
-      ? static_cast<uint8_t>(action - actionVisible + 1) : 0;
-    for(uint8_t row=0; row<actionVisible && actionFirst+row<6; ++row){
-      const uint8_t n = actionFirst + row;
-      const int y = actionFirstY + row*actionRowHeight;
-      if(n==action){c.fillRoundRect(5,y-2,w-10,22,3,0x0320);c.drawRoundRect(5,y-2,w-10,22,3,GREEN);}
-      text(c,items[n],13,y,n==action?GREEN:WHITE,&lgfx::fonts::Font2);
-    }
-    text(c,"Drehen: Menü  |  Klick: Auswählen",8,h-18,YELLOW,&lgfx::fonts::Font0);
-  } else if(mode==2){
-    centered(c,"DATEI LOESCHEN?",w/2,54,YELLOW,&lgfx::fonts::Font2);
-    centered(c,selected,w/2,83,WHITE,&lgfx::fonts::Font2);
-    centered(c,action?"JA":"NEIN",w/2,121,action?YELLOW:GREEN,&lgfx::fonts::Font4);
-    text(c,"Drehen: Ja/Nein  |  Klick: Bestaetigen",8,h-18,YELLOW,&lgfx::fonts::Font0);
+  constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF, white=0xFFFF, muted=0xBDF7, yellow=0xFFE0;
+  c.fillScreen(bg); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
+  c.fillRect(8,7,4,22,cyan);
+  const char* heading=mode==3?"ZIELORDNER":mode==1?"DATEI-AKTION":mode==2?"LÖSCHEN":mode==4?"NAME / ORDNER":"DATEIMANAGER";
+  drawFittedMenuText(c,heading,18,308,8,white,&lgfx::fonts::Font2);
+  char usage[32]; snprintf(usage,sizeof(usage),"%lu/%lu KB",(unsigned long)(LittleFS.usedBytes()/1024),(unsigned long)(LittleFS.totalBytes()/1024));
+  drawFittedMenuText(c,(mode==1||mode==2)?selected:(path?path:"/"),12,215,27,muted,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,usage,218,308,27,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  c.drawFastHLine(10,38,300,blue);
+  const char* left="DREHEN: WÄHLEN", *right="KLICK: OK";
+  if(mode==2){
+    drawFittedMenuText(c,"DATEI LÖSCHEN?",20,300,48,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,selected,20,300,72,muted,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    c.drawRoundRect(20,94,280,39,5,cyan);
+    drawFittedMenuText(c,action?"JA":"NEIN / BACK",28,292,99,action?yellow:white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    right=action?"KLICK: LÖSCHEN":"KLICK: BACK";
   } else if(mode==4){
-    centered(c,"NAME / ORDNER",w/2,48,CYAN,&lgfx::fonts::Font2);
-    text(c,selected,8,82,GREEN,&lgfx::fonts::Font2);
-    text(c,"Drehen: Zeichen aendern",8,119,WHITE,&lgfx::fonts::Font2);
-    text(c,"Kurz: Naechstes Zeichen",8,146,WHITE,&lgfx::fonts::Font2);
-    text(c,"Lang: Speichern",8,173,YELLOW,&lgfx::fonts::Font2);
+    const bool back=action==sizeof(FileManager::Entry::name)-1;
+    if(back){
+      drawFittedMenuText(c,"BACK / ABBRUCH",20,300,78,cyan,&lgfx::fonts::Font4,MenuTextAlign::Center);
+      right="KLICK: BACK"; left="DREHEN: WEITER BEARBEITEN";
+    } else {
+      const size_t len=selected?strlen(selected):0;
+      const uint8_t start=action>15?action-15:0;
+      char window[24]={};
+      if(start<len) snprintf(window,sizeof(window),"%.22s",selected+start);
+      drawFittedMenuText(c,window[0]?window:"_",18,302,58,white,&lgfx::fonts::Font2);
+      char position[40]; snprintf(position,sizeof(position),"ZEICHEN %u: %c",static_cast<unsigned>(action+1),action<len?selected[action]:'_');
+      drawFittedMenuText(c,position,18,302,86,cyan,&lgfx::fonts::Font2);
+      drawFittedMenuText(c,"GEDRÜCKT DREHEN: BACK",18,302,116,muted,&lgfx::fonts::Font0);
+      left="KLICK: WEITER"; right="LANG: SPEICHERN";
+    }
   } else {
-    text(c,mode==3?"ZIELORDNER: Klick waehlt":"Klick: Ordner oeffnen / Datei-Menü",8,44,YELLOW,&lgfx::fonts::Font0);
-    const uint8_t total=static_cast<uint8_t>(count+(mode==0?3:1));
-    // The ATS Mini V4 panel is only 170 px high. Keep list rows above
-    // the two-line footer and calculate the visible window from real height.
-    // This gives three rows on the 170 px panel and up to five on taller panels.
-    const int footerTop = h - 30;
-    const int firstRowY = 64;
-    const int rowHeight = 27;
-    int visibleRows = (footerTop - firstRowY - 22) / rowHeight + 1;
-    if (visibleRows < 1) visibleRows = 1;
-    if (visibleRows > 5) visibleRows = 5;
-    const uint8_t visible = static_cast<uint8_t>(visibleRows);
-    uint8_t first=selection>=visible?static_cast<uint8_t>(selection-visible+1):0;
-    for(uint8_t row=0;row<visible && first+row<total;row++){
-      const uint8_t ix=first+row;
-      const int y=64+row*27;
-      char line[48];
-      const char* label=nullptr;
-      if(ix==0) label=mode==3?"[DIESEN ORDNER WÄHLEN]":"[..] Ordner hoch";
-      else if(mode==0 && ix==count+1) label="[+] NEUER ORDNER";
-      else if(mode==0 && ix==count+2) label="[X] DATEIMANAGER BEENDEN";
-      else {
-        const uint8_t entryIndex=ix-1;
-        if(entryIndex<count){
-          FileManager::Entry& e=entries[entryIndex];
-          if(e.directory) snprintf(line,sizeof(line),"[+] %.27s",e.name);
-          else snprintf(line,sizeof(line),"%.21s  %luB",e.name,(unsigned long)e.size);
-          label=line;
-        }
+    static const char* const actions[]={"BACK","KOPIEREN","VERSCHIEBEN","UMBENENNEN","LÖSCHEN","NEUER ORDNER"};
+    uint8_t total=mode==1?6:static_cast<uint8_t>(count+3);
+    const uint8_t active=mode==1?action:selection;
+    const int first=max(0,min(static_cast<int>(total)-3,static_cast<int>(active)-1));
+    for(int row=0; row<3 && first+row<total; ++row){
+      const int i=first+row,y=42+row*31; const bool chosen=i==active;
+      if(chosen){ c.drawRoundRect(10,y,297,29,3,cyan); c.fillRect(10,y+3,3,23,cyan); }
+      char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
+      drawFittedMenuText(c,number,17,48,y+7,chosen?white:cyan,&lgfx::fonts::Font2);
+      char line[80]; const char* label=nullptr;
+      if(mode==1) label=actions[i];
+      else if(i==0) label=mode==3?"DIESEN ORDNER WÄHLEN":"ORDNER HOCH";
+      else if(i==count+1) label=mode==3?"ORDNER HOCH":"NEUER ORDNER";
+      else if(i==count+2) label="BACK";
+      else if(entries && i-1<count) {
+        const auto& e=entries[i-1];
+        snprintf(line,sizeof(line),"%s%.47s",e.directory?"[DIR] ":"",e.name); label=line;
       }
-      if(!label) continue;
-      if(ix==selection){c.fillRoundRect(4,y-3,w-8,24,3,0x0320);c.drawRoundRect(4,y-3,w-8,24,3,GREEN);}
-      text(c,label,10,y,ix==selection?GREEN:WHITE,&lgfx::fonts::Font2);
+      drawFittedMenuText(c,label?label:"",50,302,y+7,white,&lgfx::fonts::Font2);
+      c.drawFastHLine(50,y+29,254,blue);
     }
-    if(mode==3) text(c,"Drehen: Zielordner  |  Lang: Zurück",8,h-18,YELLOW,&lgfx::fonts::Font0);
-    else {
-      text(c,"Drehen: Blaettern  |  Kurz: Oeffnen",8,h-30,WHITE,&lgfx::fonts::Font0);
-      if(mode==0) text(c,"Lang druecken: Dateimanager beenden",8,h-16,YELLOW,&lgfx::fonts::Font0);
-    }
+    const bool back=mode==1?active==0:active==count+2;
+    right=back?"KLICK: BACK":"KLICK: OK";
   }
-  if(message&&message[0]) text(c,message,8,h-16,YELLOW,&lgfx::fonts::Font0);
+  if(message&&message[0]&&mode==0) drawFittedMenuText(c,message,12,308,136,yellow,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,left,12,160,151,cyan,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,right,164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>
@@ -474,8 +449,9 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
     c.drawString("WETTERBERICHT",12,12);
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(MUTED_TEXT,PANEL);
-    c.drawString(weather && weather->fetching ? "Wetterdaten werden geladen..." : "Keine Wetterdaten vorhanden",12,66);
-    c.drawString("PLZ in der WLAN-Webseite einstellen",12,91);
+    drawFittedMenuText(c,weather && weather->fetching ? "Wetterdaten werden geladen..." : "Keine Wetterdaten vorhanden",12,w-12,66,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,"PLZ in der WLAN-Webseite einstellen",12,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,"KLICK: BACK",164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
   char displayLocation[sizeof(weather->location)*2+1];
@@ -504,7 +480,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
     c.setTextColor(MUTED_TEXT,PANEL);
     c.drawString(feels,126,105);
 
-    const int x0=9, y=127, gap=4, boxW=(w-18-3*gap)/4, boxH=30;
+    const int x0=9, y=119, gap=4, boxW=(w-18-3*gap)/4, boxH=30;
     const char* labels[]={"FEUCHTE","WIND","REGEN","DRUCK"};
     char values[4][20];
     snprintf(values[0],sizeof(values[0]),"%u%%",weather->humidity);
@@ -520,7 +496,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       c.drawString(values[i],x+4,y+15);
     }
   } else {
-    const int left=7, gap=3, cardW=(w-14-4*gap)/5, top=34, cardH=124;
+    const int left=7, gap=3, cardW=(w-14-4*gap)/5, top=34, cardH=115;
     for(uint8_t i=0;i<WeatherService::FORECAST_DAYS;++i) {
       const int x=left+i*(cardW+gap);
       c.drawRoundRect(x,top,cardW,cardH,3,FRAME);
@@ -535,10 +511,12 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       c.setFont(&lgfx::fonts::Font2); c.setTextColor(MUTED_TEXT,PANEL);
       c.drawCenterString(value,x+cardW/2,top+94);
       snprintf(value,sizeof(value),"%u%%",weather->days[i].precipitationChance);
-      c.setFont(&lgfx::fonts::Font0); c.drawCenterString(value,x+cardW/2,top+110);
-      c.drawFastHLine(x+5,top+122,cardW-10,0x5DDF);
+      c.setFont(&lgfx::fonts::Font0); c.drawCenterString(value,x+cardW/2,top+105);
+      c.drawFastHLine(x+5,top+113,cardW-10,0x5DDF);
     }
   }
+  drawFittedMenuText(c,"DREHEN: SEITE",12,160,h-12,0x07FF,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,"KLICK: BACK",164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>
@@ -558,7 +536,8 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
     c.setTextColor(MUTED_TEXT,BLACK);
     c.drawString("Warte auf gueltige Uhrzeit",18,65);
     c.setFont(&lgfx::fonts::Font2);
-    c.drawString("WLAN-Zeitsynchronisation erforderlich",18,91);
+    drawFittedMenuText(c,"WLAN-Zeitsynchronisation erforderlich",18,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,"KLICK: BACK",164,w-12,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
 
@@ -604,6 +583,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,BLACK);
   c.drawString("Zeiten: Lokalzeit",12,153);
+  drawFittedMenuText(c,"KLICK: BACK",164,w-12,153,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>
@@ -623,7 +603,7 @@ void drawFrequencyKeypad(Canvas& c, const FrequencyKeypad::View& view) {
   snprintf(displayBuf,sizeof(displayBuf),"%s %s",
     view.input[0]?view.input:"---",view.inputInMHz?"MHz":"kHz");
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.drawString(displayBuf,boxX+8+(boxW-100)/2,boxY+15+displayH/2);
+  drawFittedMenuText(c, displayBuf, boxX+12, boxX+boxW-96, boxY+21, view.rangeError ? 0xF800 : brightBlue, &lgfx::fonts::FreeSansBold9pt7b, MenuTextAlign::Center);
 
   const int modeX=boxX+boxW-88, modeY=boxY+15, modeW=80, modeH=displayH;
   const bool modeSelected=view.index==16;
@@ -642,7 +622,7 @@ void drawFrequencyKeypad(Canvas& c, const FrequencyKeypad::View& view) {
 
   static const char* const keys[16]={
     "1","2","3","BS","4","5","6","0",
-    "7","8","9",".","OK","UNIT","","CLOSE"
+    "7","8","9",".","OK","UNIT","","BACK"
   };
   const int startX=boxX+8,startY=boxY+45,btnW=68,btnH=27,gapX=5,gapY=2;
   for(int i=0;i<16;++i) {
@@ -678,6 +658,27 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   if (page == 20) { drawMoonScreen(canvas, moonSnapshot); return; }
   if (page == MiniOsMenu::kAboutPage) { drawAtsAbout(canvas, selection); return; }
   if (page == MiniOsMenu::kWifiInfoPage) { drawAtsWifiInfo(canvas, wifiMode, wifiConnected, wifiSsid, wifiIp); return; }
+  if (page == MiniOsMenu::kFrequencyLinePage) {
+    constexpr uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    const bool ssb = modulation == RadioModulation::USB || modulation == RadioModulation::LSB;
+    canvas.fillScreen(0x0000);
+    canvas.drawRect(8,6,304,143,cyan); canvas.drawRect(9,7,302,141,blue);
+    canvas.fillRect(8,7,4,22,cyan);
+    drawAtsPopupHeader(canvas,"MENÜ","FREQUENZ-LINE");
+    canvas.drawFastHLine(10,34,300,blue);
+    canvas.drawRoundRect(20,48,280,88,8,cyan);
+    char value[48], step[48];
+    if (modulation == RadioModulation::FM) snprintf(value,sizeof(value),"%.3f MHz",frequencyKHz/1000.0f);
+    else if (ssb) snprintf(value,sizeof(value),"%.3f kHz",frequencyKHz+bfoOffsetHz/1000.0f);
+    else snprintf(value,sizeof(value),"%lu kHz",static_cast<unsigned long>(frequencyKHz));
+    snprintf(step,sizeof(step),"SCHRITT: %lu %s",static_cast<unsigned long>(MiniOsMenu::frequencyLineStep(selection,modulation==RadioModulation::AM)),ssb?"Hz":"kHz");
+    drawFittedMenuText(canvas,step,28,292,60,0xBDF7,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(canvas,value,28,292,88,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    drawFittedMenuText(canvas,"GEDRÜCKT DREHEN: STELLE",12,308,135,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(canvas,"DREHEN: FREQUENZ",12,160,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(canvas,"KLICK: EXIT",164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    return;
+  }
   if (page == MiniOsMenu::kBfoPage || page == MiniOsMenu::kSquelchPage) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     const bool bfo = page == MiniOsMenu::kBfoPage;
@@ -715,7 +716,10 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   }
   // Use one direct value view for settings, UI design and the Squelch selector.
   // Choice table controls both the encoder bounds and the applied values.
-  const auto choices = MiniOsMenu::choiceList(page);
+  auto choices = MiniOsMenu::choiceList(page);
+  if (!choices.count) choices = MiniOsMenu::radioChoiceList(page, BandManager::current().type == RadioBandType::FM,
+    modulation == RadioModulation::USB || modulation == RadioModulation::LSB,
+    frequencyKHz >= 1800 && frequencyKHz <= 30000);
   if (choices.count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     canvas.fillScreen(0x0000);
@@ -784,16 +788,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     "Zurück", "Modulation", "Band wählen", "Bandbreite", "Schrittweite",
     "Empfangseinstellungen", "SSB / BFO", "DSP-Patch"
   };
-  static const char* const fmModulationItems[] = { "Zurück", "FM" };
-  static const char* const amModulationItems[] = { "Zurück", "AM", "USB", "LSB" };
-  static const char* const fmBandwidthItems[] = { "Zurück", "Auto", "110 kHz", "84 kHz", "60 kHz", "40 kHz" };
-  static const char* const amBandwidthItems[] = { "Zurück", "1.0 kHz", "1.8 kHz", "2.0 kHz", "2.5 kHz", "3.0 kHz", "4.0 kHz", "6.0 kHz" };
-  static const char* const ssbBandwidthItems[] = { "Zurück", "0.5 kHz", "1.0 kHz", "1.2 kHz", "2.2 kHz", "3.0 kHz", "4.0 kHz" };
   static const char* const radioSettingsItems[] = { "Zurück", "AGC Auto", "AGC Manuell 0", "AGC Manuell 8", "AGC Manuell 16", "AGC Manuell 24", "Soft Mute 0 dB", "Soft Mute 4 dB", "Soft Mute 8 dB", "Soft Mute 12 dB" };
   // AVC menu options are intentionally disabled for now; retain the radio feature for possible later reactivation.
   static const char* const themeItems[] = { "Zurück", "Classic", "TEF Blue", "Amber" };
-  static const char* const fmStepItems[] = { "Zurück", "10 kHz (DX)", "50 kHz", "100 kHz", "200 kHz", "1 MHz" };
-  static const char* const amStepItems[] = { "Zurück", "1 kHz", "5 kHz", "9 kHz", "10 kHz" };
   static const char* const cpuProfileItems[] = { "Zurück", "Auto", "80 MHz", "160 MHz", "240 MHz" };
   static const char* const systemItems[] = {
     "Zurück", "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
@@ -817,24 +814,11 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     case 4: items=MiniOsMenu::kWifiMenuLabels; count=MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels); title="WLAN-VERBINDUNG"; break;
     case 5: items=systemItems; count=sizeof(systemItems)/sizeof(systemItems[0]); title="EINSTELLUNGEN"; break;
     case 17: items=cpuProfileItems; count=sizeof(cpuProfileItems)/sizeof(cpuProfileItems[0]); title="CPU-PROFIL"; break;
-    case 7:
-      if (modulation == RadioModulation::FM) { items=fmBandwidthItems; count=sizeof(fmBandwidthItems)/sizeof(fmBandwidthItems[0]); }
-      else if (modulation == RadioModulation::AM) { items=amBandwidthItems; count=sizeof(amBandwidthItems)/sizeof(amBandwidthItems[0]); }
-      else { items=ssbBandwidthItems; count=sizeof(ssbBandwidthItems)/sizeof(ssbBandwidthItems[0]); }
-      title="BANDBREITE"; break;
     case 8: count=static_cast<uint8_t>(BandManager::count()+1); title="BAND WÄHLEN"; break;
     case 11: items=radioSettingsItems; count=sizeof(radioSettingsItems)/sizeof(radioSettingsItems[0]); title="AGC / SOFT-MUTE"; break;
     case 12: items=bfoItems; count=sizeof(bfoItems)/sizeof(bfoItems[0]); title="SSB / BFO"; break;
     case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title="DSP PATCHES"; break;
-    case 16:
-      if (BandManager::current().type == RadioBandType::FM) { items=fmModulationItems; count=2; }
-      else { items=amModulationItems; count=(frequencyKHz >= 1800 && frequencyKHz <= 30000) ? 4 : 2; }
-      title="MODULATION"; break;
     case 10: items=themeItems; count=sizeof(themeItems)/sizeof(themeItems[0]); title="THEMEN"; break;
-    case 9:
-      if (modulation == RadioModulation::FM) { items=fmStepItems; count=sizeof(fmStepItems)/sizeof(fmStepItems[0]); }
-      else { items=amStepItems; count=sizeof(amStepItems)/sizeof(amStepItems[0]); }
-      title="SCHRITTWEITE"; break;
     default: break;
   }
 
@@ -921,8 +905,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         snprintf(settingLabel, sizeof(settingLabel), "USB-LOGGING: %s", usbLoggingEnabled ? "EIN" : "AUS");
         label = settingLabel;
       }
-      const bool hasSubmenu = (page == 0 && (item == 19 || item == 20)) ||
-        (page == 49 && setting && setting->kind == MiniOsMenu::MenuEntryKind::Submenu);
+      const bool hasSubmenu = setting && (setting->kind == MiniOsMenu::MenuEntryKind::Submenu ||
+        setting->id == MiniOsMenu::MenuEntryId::DecoderFrequencies);
       char value[24] = "";
       if (page == 0) {
         switch (item) {
@@ -952,8 +936,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
 
   // ATS-style RadioMenuPopup and SettingsPopup adapters. These remain full-screen
   // value dialogs; the compact in-radio RadioSidebar is a separate open task.
-  const bool radioPopupPage = (page == 7 || page == 8 || page == 9 ||
-    page == 12 || page == 16);
+  const bool radioPopupPage = (page == 8 || page == 12);
   const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
   if ((radioPopupPage || settingsPopupPage) && selection < count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
@@ -1269,20 +1252,20 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
 
 template <typename Canvas>
 void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
-  constexpr uint16_t navy=0x0008, blue=0x001F, cyan=0x07FF, green=0x07E0, white=0xFFFF, yellow=0xFFE0;
+  constexpr uint16_t navy=0x0000, blue=0x001F, cyan=0x07FF, green=0x07E0, white=0xFFFF, yellow=0xFFE0;
   const DecoderFrequencyCategory& group=kDecoderFrequencyCategories[category];
-  c.fillScreen(navy); c.drawRect(5,5,310,160,blue);
-  c.setTextDatum(MC_DATUM); c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.setTextColor(cyan,navy); c.drawString(group.nameDe,160,18);
+  c.fillScreen(navy); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
+  c.setTextDatum(MC_DATUM); c.setFont(&lgfx::fonts::Font2);
+  c.setTextColor(cyan,navy); drawFittedMenuText(c,group.nameDe,18,302,10,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center); c.drawFastHLine(10,34,300,blue);
   char line[64];
   if(selection==0) {
-    c.setTextColor(yellow,navy); c.drawString("ZURUECK",160,72);
-    c.setTextColor(white,navy); c.setFont(&lgfx::fonts::FreeSans9pt7b);
+    c.setTextColor(yellow,navy); c.drawString("BACK",160,72);
+    c.setTextColor(white,navy); c.setFont(&lgfx::fonts::Font2);
     c.drawString("Zur Kategorieauswahl",160,101);
   } else {
     const DecoderFrequencyPreset& preset=kDecoderFrequencyPresets[group.firstPreset+selection-1];
-    c.setTextColor(green,navy); c.drawString(preset.label,160,58);
-    c.setTextColor(white,navy); c.setFont(&lgfx::fonts::FreeSans9pt7b);
+    c.setTextColor(green,navy); drawFittedMenuText(c,preset.label,18,302,43,green,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    c.setTextColor(white,navy); c.setFont(&lgfx::fonts::Font2);
     snprintf(line,sizeof(line),"%lu kHz  |  %s",static_cast<unsigned long>(preset.frequencyKHz),
       preset.modulation==RadioModulation::USB?"USB":preset.modulation==RadioModulation::LSB?"LSB":"AM");
     c.drawString(line,160,88);
@@ -1294,7 +1277,8 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
   }
   snprintf(line,sizeof(line),"%02u / %02u",static_cast<unsigned>(selection+1),static_cast<unsigned>(group.presetCount+1));
   c.setTextColor(cyan,navy); c.setFont(&lgfx::fonts::Font0); c.drawString(line,160,137);
-  c.drawString("DREHEN: AUSWAEHLEN  |  KLICK: START / TUNEN",160,157);
+  drawFittedMenuText(c,"DREHEN: WÄHLEN/BACK",12,160,151,cyan,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,selection==0?"KLICK: BACK":"KLICK: START/TUNEN",164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
 }
 
@@ -1476,15 +1460,53 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   c.setTextDatum(TL_DATUM);
 }
 
+// FTX menu-only views use the same compact typography and safe width bounds
+// as the rest of the ATS-style UI. Active decoder drawing remains untouched.
+template <typename Canvas>
+void drawAtsDecoderMenu(Canvas& c,const char* title,const char* const* labels,const char* const* values,
+    uint8_t count,uint8_t selected,const char* left,const char* right,const char* status,bool outline=false) {
+  constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF, white=0xFFFF, muted=0x7BEF;
+  constexpr int x=20,y=8,w=280,h=154;
+  if(count && selected>=count)selected=count-1;
+  c.fillScreen(bg); c.drawRect(x,y,w,h,blue); c.fillRect(x,y,3,h,cyan);
+  drawFittedMenuText(c,title,x+12,216,y+5,cyan,&lgfx::fonts::Font2);
+  char counter[16]; snprintf(counter,sizeof(counter),"%02u / %02u",count?selected+1:0,count);
+  drawFittedMenuText(c,counter,219,x+w-12,y+5,cyan,&lgfx::fonts::Font2,MenuTextAlign::Right);
+  const int first=max(0,min(static_cast<int>(count)-3,static_cast<int>(selected)-1));
+  for(int row=0;row<3 && first+row<count;++row){
+    const int ix=first+row,rowY=y+29+row*27; const bool active=ix==selected;
+    if(active) {
+      if(outline) c.drawRoundRect(x+7,rowY-3,w-22,23,3,cyan);
+      else { c.fillRoundRect(x+7,rowY-3,w-22,23,3,blue); c.fillRect(x+7,rowY-3,3,23,cyan); }
+    }
+    char n[5]; snprintf(n,sizeof(n),"%02u",static_cast<unsigned>(ix+1));
+    drawFittedMenuText(c,n,x+14,x+34,rowY,active?cyan:muted,&lgfx::fonts::Font2);
+    const char* val=values?values[ix]:nullptr;
+    const int valWidth=val&&val[0]?menuTextWidth(c,val,&lgfx::fonts::Font2):0;
+    const int labelRight=valWidth?max(90,x+w-25-valWidth-5):x+w-18;
+    drawFittedMenuText(c,labels[ix],x+36,labelRight,rowY,active?white:muted,&lgfx::fonts::Font2);
+    if(valWidth)drawFittedMenuText(c,val,labelRight+3,x+w-25,rowY,active?cyan:muted,&lgfx::fonts::Font2,MenuTextAlign::Right);
+  }
+  if(count>3){
+    constexpr int tx=x+w-10,ty=y+29,th=78;
+    const int thumbH=th*3/count, thumbY=ty+(th-thumbH)*first/(count-3);
+    c.drawFastVLine(tx,ty,th,blue); c.fillRoundRect(tx-2,thumbY,5,thumbH,2,cyan);
+  }
+  if(status&&status[0])drawFittedMenuText(c,status,x+9,x+w-9,y+113,muted,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  c.drawFastHLine(x+10,y+125,w-20,blue);
+  drawFittedMenuText(c,left,x+12,159,y+141,muted,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,right,161,x+w-12,y+141,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+}
+
 template <typename Canvas>
 void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* service,
                           bool wifiOff, bool utcSynced, const FtxUiState* uiState) {
   static const char* const labels[] = {
     "FT8 ORIGINAL",
     "FT8 FFT",
-    "FT4 - ORIGINAL ENGINE"
+    "FT4 - ORIGINAL ENGINE", "BACK"
   };
-  static const char* const values[] = {"FT8", "FT8", "FT4"};
+  static const char* const values[] = {"FT8", "FT8", "FT4", nullptr};
   char status[56] = {};
   if (service && service->active()) {
     snprintf(status, sizeof(status), "RUNNING: %s / %s",
@@ -1499,8 +1521,8 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
   } else {
     strncpy(status, "READY - SELECT DECODER", sizeof(status)-1);
   }
-  DecoderMenuUi::draw(c, "FTX DECODER", labels, values, 3,
-    static_cast<uint8_t>(selection % 3), "ROTATE: SELECT", "CLICK: START", status);
+  drawAtsDecoderMenu(c, "FTX DECODER", labels, values, 4,
+    static_cast<uint8_t>(selection % 4), "ROTATE: SELECT", selection == 3 ? "CLICK: BACK" : "CLICK: START", status);
 }
 template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
@@ -1546,7 +1568,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
     uiState && uiState->logging ? "ON" : "OFF",
     viewNames[uiState ? uiState->viewSelection % 4 : 0], nullptr, nullptr
   };
-  DecoderMenuUi::draw(c, "FTX ACTIONS", labels, values, 11,
+  drawAtsDecoderMenu(c, "FTX ACTIONS", labels, values, 11,
     uiState ? uiState->actionSelection : 0,
     "ROTATE: SELECT", "CLICK: OPEN", "FT8 / FT4 DECODER CONTROL", true);
 }
@@ -1555,7 +1577,7 @@ template <typename Canvas>
 void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
   const DecoderKind wanted = uiState && uiState->presetDecoder ? DecoderKind::FT4 : DecoderKind::FT8;
   char storage[12][44] = {};
-  const char* labels[12] = {};
+  const char* labels[13] = {};
   uint8_t count = 0;
   for (uint8_t i = 0; i < kDecoderFrequencyPresetCount; ++i) {
     const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[i];
@@ -1574,51 +1596,58 @@ void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
   }
   const char* state = uiState && uiState->presetPreviewPending ? "TUNING..." :
     uiState && uiState->presetPreviewActive ? "PROBE HEARING" : "READY";
-  DecoderMenuUi::draw(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
-    labels, nullptr, count, uiState ? uiState->presetSelection : 0,
-    "ROTATE: SELECT / PREVIEW", "CLICK: TUNE / START", state, true);
+  labels[count] = "BACK";
+  const uint8_t selected = uiState ? uiState->presetSelection : 0;
+  drawAtsDecoderMenu(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
+    labels, nullptr, count+1, selected,
+    "ROTATE: SELECT / PREVIEW", selected == count ? "CLICK: BACK" : "CLICK: TUNE / START", state, true);
 }
 
 template <typename Canvas>
 void drawFtxVolumePage(Canvas& c, const FtxUiState* uiState) {
   const uint8_t volume = uiState ? uiState->volume : 32;
-  c.fillScreen(0x0008);
+  c.fillScreen(0x0000);
   c.setTextDatum(MC_DATUM);
-  c.setTextColor(0xFFFF,0x0008);
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+  c.setTextColor(0xFFFF,0x0000);
+  c.setFont(&lgfx::fonts::Font2);
   c.drawString("FTX RECEIVER VOLUME",160,26);
   c.drawRoundRect(30,66,260,22,4,0x07FF);
   c.fillRoundRect(32,68,static_cast<int>(256U*volume/63U),18,3,0x07FF);
-  c.setFont(&lgfx::fonts::Orbitron_Light_24);
+  c.setFont(&lgfx::fonts::Font4);
   char value[8]; snprintf(value,sizeof(value),"%u",static_cast<unsigned>(volume));
   c.drawString(value,160,112);
   c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(0xBDF7,0x0008);
-  c.drawString("ROTATE: ADJUST   CLICK: DONE   LONG: BACK",160,154);
+  c.setTextColor(0xBDF7,0x0000);
+  c.drawString("ROTATE: ADJUST   CLICK: BACK",160,154);
   c.setTextDatum(TL_DATUM);
 }
 
 template <typename Canvas>
 void drawFtxQthPage(Canvas& c, const FtxUiState* uiState) {
-  c.fillScreen(0x0008);
+  c.fillScreen(0x0000);
   c.setTextDatum(MC_DATUM);
-  c.setTextColor(0xFFFF,0x0008);
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+  c.setTextColor(0xFFFF,0x0000);
+  c.setFont(&lgfx::fonts::Font2);
   c.drawString("MY QTH LOCATOR",160,34);
   const char* locator = uiState ? uiState->qthLocator : "JO31TV";
   const uint8_t cursor = uiState ? uiState->qthCursor : 0;
-  c.setFont(&lgfx::fonts::Orbitron_Light_24);
+  if (cursor == 6) {
+    drawFittedMenuText(c,"BACK / CANCEL",20,300,65,0x07FF,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    drawFittedMenuText(c,"CLICK: BACK",164,308,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    return;
+  }
+  c.setFont(&lgfx::fonts::Font4);
   for(uint8_t i=0;i<6;++i) {
     const int x=105+static_cast<int>(i)*19;
     if(i==cursor) c.drawRoundRect(x-8,62,18,34,3,0xFFE0);
-    c.setTextColor(i==cursor?0xFFE0:0xFFFF,0x0008);
+    c.setTextColor(i==cursor?0xFFE0:0xFFFF,0x0000);
     char ch[2]={locator[i],0};
     c.drawString(ch,x,79);
   }
   c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(0xBDF7,0x0008);
+  c.setTextColor(0xBDF7,0x0000);
   c.drawString("ROTATE: CHANGE   CLICK: NEXT / SAVE",160,130);
-  c.drawString("LONG: CANCEL",160,149);
+  c.drawString("HOLD+ROTATE: BACK / LONG: CANCEL",160,149);
   c.setTextDatum(TL_DATUM);
 }
 

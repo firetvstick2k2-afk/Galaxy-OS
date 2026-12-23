@@ -17,6 +17,7 @@ public:
   void rotate(int16_t delta);
   // Returns true while the keypad remains open; false means CLOSE/OK finished.
   bool press(RadioCore& radio);
+  void cancel() { active_ = false; clearInput(); }
   const View& view() const { return view_; }
   bool active() const { return active_; }
 

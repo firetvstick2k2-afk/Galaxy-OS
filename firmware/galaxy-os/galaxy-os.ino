@@ -292,6 +292,14 @@ void requestEibiMenuDownload() {
   closeMenuToRadio("EiBi schedule download");
 }
 
+static_assert(static_cast<uint8_t>(RadioModulation::FM)==0 && static_cast<uint8_t>(RadioModulation::AM)==1 &&
+  static_cast<uint8_t>(RadioModulation::LSB)==2 && static_cast<uint8_t>(RadioModulation::USB)==3, "radio menu mapping");
+MiniOsMenu::ChoiceList currentRadioMenuChoices(uint8_t page) {
+  const auto modulation = radio.snapshot().modulation;
+  return MiniOsMenu::radioChoiceList(page, BandManager::current().type == RadioBandType::FM,
+    modulation == RadioModulation::USB || modulation == RadioModulation::LSB,
+    radio.canUseModulation(RadioModulation::USB));
+}
 void quickMenuOpen() {
   quickMenuActive = true;
   quickMenuSelection = 0;
@@ -333,11 +341,7 @@ void quickMenuSelect() {
       break;
     case 3: // Modulation
       menuPage = 16;
-      switch (radio.snapshot().modulation) {
-        case RadioModulation::USB: menuSelection = 2; break;
-        case RadioModulation::LSB: menuSelection = 3; break;
-        default: menuSelection = 1; break;
-      }
+      menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), static_cast<uint8_t>(radio.snapshot().modulation));
       break;
     case 4: // Keypad
       menuPage = 19;
@@ -825,11 +829,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
   return true;
 }
 uint32_t frequencyCursorStepKHz(uint8_t position, RadioModulation mode) {
-  const int offset = mode == RadioModulation::AM ? 6 : 0;
-  if (position < offset) return 1;
-  uint32_t power = 1;
-  for (int i=0;i<(position-offset)/2;++i) power*=10;
-  return (position&1U)?5U*power:power;
+  return MiniOsMenu::frequencyLineStep(position, mode == RadioModulation::AM);
 }
 void syncFrequencyCursor() {
   const RadioSnapshot& s=radio.snapshot();
@@ -931,6 +931,16 @@ void fmRefresh(){
     fmMessageSet("Ordner nicht lesbar");
 }
 void fmParent(){ if(strcmp(fmPath,"/")==0)return; char* p=strrchr(fmPath,47); if(p==fmPath)fmPath[1]=0; else if(p)*p=0; fmSelection=0; fmRefresh(); }
+void fmAbortDestination() {
+  // Cancel without copying/moving; return to directory of the selected source.
+  strncpy(fmPath, fmSelectedPath, sizeof(fmPath)-1);
+  fmPath[sizeof(fmPath)-1]=0;
+  char* slash = strrchr(fmPath, '/');
+  if (slash == fmPath) fmPath[1]=0;
+  else if (slash) *slash=0;
+  else { fmPath[0]='/'; fmPath[1]=0; }
+  fmMode=1; fmSelection=0; fmActionSelection=0; fmRefresh(); fmMessageSet("Abgebrochen");
+}
 void fmOpen(){
   fmMode=0; fmSelection=0; fmActionSelection=0; fmMessageSet("");
   menuPage=6; menuSelection=0;
@@ -1110,7 +1120,13 @@ void loop() {
           break;
         }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
-          if (menuPage == MiniOsMenu::kBfoPage) {
+          if (menuPage == MiniOsMenu::kFrequencyLinePage) {
+            if (inputEvent.buttonHeld) {
+              frequencyCursorPos = static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,
+                static_cast<int>(frequencyCursorMinimum()), static_cast<int>(frequencyCursorMaximum())));
+              menuSelection = frequencyCursorPos;
+            } else tuneFrequencyDigit(rotationDelta);
+          } else if (menuPage == MiniOsMenu::kBfoPage) {
             const int16_t next = static_cast<int16_t>(constrain(static_cast<int32_t>(radio.bfoOffsetHz()) + rotationDelta * 10, -16000, 16000));
             if (radio.setBfoOffsetHz(next)) bfoSavePending = true;
           } else if (menuPage == MiniOsMenu::kSquelchPage) {
@@ -1131,13 +1147,13 @@ void loop() {
           }
           else if(menuPage==43) {
             const uint8_t count = ftxPresetCount(ftxUiState.presetDecoder);
-            if (count) {
-              int16_t next = (static_cast<int16_t>(ftxUiState.presetSelection) + rotationDelta) % count;
-              if (next < 0) next += count;
-              ftxUiState.presetSelection = static_cast<uint8_t>(next);
-              menuSelection = ftxUiState.presetSelection;
-              queueFtxPresetPreview();
-            }
+            const int16_t total = count + 1; // final entry BACK, never a frequency
+            int16_t next = (static_cast<int16_t>(ftxUiState.presetSelection) + rotationDelta) % total;
+            if (next < 0) next += total;
+            ftxUiState.presetSelection = static_cast<uint8_t>(next);
+            menuSelection = ftxUiState.presetSelection;
+            if (menuSelection < count) queueFtxPresetPreview();
+            else ftxUiState.presetPreviewPending = false;
           }
           else if(menuPage==44) {
             const uint8_t nextVolume = static_cast<uint8_t>(constrain(
@@ -1149,6 +1165,8 @@ void loop() {
             }
           }
           else if(menuPage==45) {
+            if (inputEvent.buttonHeld) { ftxUiState.qthCursor = 6; break; }
+            if (ftxUiState.qthCursor == 6) { ftxUiState.qthCursor = 5; break; }
             const uint8_t pos = ftxUiState.qthCursor;
             const char* chars = pos < 2 ? "ABCDEFGHIJKLMNOPQR" :
               (pos < 4 ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWX");
@@ -1198,7 +1216,27 @@ void loop() {
           else if(menuPage==22){if(memoryEditActive){if (inputEvent.buttonHeld) { memoryEditCursor = sizeof(memoryEditName)-1; break; } if (memoryEditCursor == sizeof(memoryEditName)-1) { memoryEditCursor = static_cast<uint8_t>(min(strlen(memoryEditName), sizeof(memoryEditName)-2)); break; } const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";const size_t n=strlen(chars);const char ch=memoryEditName[memoryEditCursor];const char* q=strchr(chars,ch?ch:'A');int pos=q?static_cast<int>(q-chars):0;pos=(pos+rotationDelta)%static_cast<int>(n);if(pos<0)pos+=static_cast<int>(n);memoryEditName[memoryEditCursor]=chars[pos];memoryEditName[memoryEditCursor+1]='\0';}else{int v=(int)selectedMemorySlot+rotationDelta;v%=(MemoryService::kSlotCount+1);if(v<0)v+=MemoryService::kSlotCount+1;selectedMemorySlot=(uint8_t)v;}}
           else if(menuPage==21){ if(radio.nextChannel(rotationDelta)) display.notifyTuning(); }
           else if(menuPage==19){ frequencyKeypad.rotate(rotationDelta); }
-          else if(menuPage==6){ if(fmMode==1){int v=(int)fmActionSelection+rotationDelta;v%=6;if(v<0)v+=6;fmActionSelection=(uint8_t)v;} else if(fmMode==2)fmActionSelection=fmActionSelection?0:1; else if(fmMode==4){const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";size_t n=strlen(chars);char ch=fmEditName[fmEditCursor];const char* q=strchr(chars,ch?ch:65);int pos=q?(int)(q-chars):0;pos=(pos+rotationDelta)%(int)n;if(pos<0)pos+=(int)n;fmEditName[fmEditCursor]=chars[pos];fmEditName[fmEditCursor+1]=0;} else {uint8_t n=fmCount+(fmMode==3?1:3);int v=(int)fmSelection+rotationDelta;v%=n;if(v<0)v+=n;fmSelection=(uint8_t)v;} }
+          else if (menuPage == 6) {
+            if (fmMode == 1) {
+              int v=(static_cast<int>(fmActionSelection)+rotationDelta)%6;
+              if(v<0)v+=6; fmActionSelection=static_cast<uint8_t>(v);
+            } else if (fmMode == 2) fmActionSelection=fmActionSelection?0:1;
+            else if (fmMode == 4) {
+              if (inputEvent.buttonHeld) fmEditCursor = sizeof(fmEditName)-1;
+              else if (fmEditCursor == sizeof(fmEditName)-1) fmEditCursor = static_cast<uint8_t>(min(strlen(fmEditName), sizeof(fmEditName)-2));
+              else {
+                const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";
+                const int n=static_cast<int>(strlen(chars)); const char ch=fmEditName[fmEditCursor];
+                const char* q=strchr(chars,ch?ch:'A'); int pos=q?static_cast<int>(q-chars):0;
+                pos=(pos+rotationDelta)%n; if(pos<0)pos+=n;
+                fmEditName[fmEditCursor]=chars[pos]; fmEditName[fmEditCursor+1]=0;
+              }
+            } else {
+              const int n=fmCount+3;
+              int v=(static_cast<int>(fmSelection)+rotationDelta)%n;
+              if(v<0)v+=n; fmSelection=static_cast<uint8_t>(v);
+            }
+          }
           else if (sliderAdjustmentActive && ((menuPage == 2 && menuSelection == 1))) {
             const int16_t requested = static_cast<int16_t>(display.brightness()) + rotationDelta * 5;
             const uint8_t nextBrightness = static_cast<uint8_t>(constrain(requested, 10, 255));
@@ -1219,16 +1257,13 @@ void loop() {
             menuSelection = static_cast<uint8_t>(constrain(static_cast<int>(menuSelection) + rotationDelta, 0, 1));
           } else {
             const auto choices = MiniOsMenu::choiceList(menuPage);
-            const int16_t itemCount = choices.count ? static_cast<int16_t>(choices.count) : menuPage == 0 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kMainMenuEntries) : menuPage == 49 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries) : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+            const auto radioChoices = currentRadioMenuChoices(menuPage);
+            const int16_t itemCount = choices.count ? static_cast<int16_t>(choices.count) : radioChoices.count ? static_cast<int16_t>(radioChoices.count) : menuPage == 0 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kMainMenuEntries) : menuPage == 49 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries) : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels) : menuPage == MiniOsMenu::kAboutPage ? 2 : menuPage == MiniOsMenu::kWifiInfoPage ? 1 : menuPage == 5 ? 10 : menuPage == 17 ? 5 :
               ((menuPage == 14) ? 5 : (menuPage == 15) ? 5 :
               menuPage == 10 ? 4 : menuPage == 11 ? 10 :
-              menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 4 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
-              menuPage == 12 ? 2 : menuPage == 16 ?
-              (radio.canUseModulation(RadioModulation::USB) ? 4 : 2) :
-              menuPage == 7 ? radio.bandwidthChoiceCount()+1 :
-              menuPage == 8 ? radio.bandCount()+1 :
-              menuPage == 9 ? radio.stepChoiceCount()+1 : 3);
+              menuPage == 3 ? 8 : menuPage == 28 ? 4 : menuPage == 41 ? 4 : menuPage == 46 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kProgrammesMenuEntries) : menuPage == 47 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kDecoderMenuEntries) : menuPage == 48 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kRfMonitorMenuEntries) : menuPage == 27 ? 4 :
+              menuPage == 12 ? 2 : menuPage == 8 ? radio.bandCount()+1 : 3);
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % itemCount;
             if (next < 0) next += itemCount;
             menuSelection = static_cast<uint8_t>(next);
@@ -1403,7 +1438,11 @@ void loop() {
           }
         } else if (menuPage == 43) {
           const uint8_t presetIndex = ftxPresetIndexAt(ftxUiState.presetDecoder, ftxUiState.presetSelection);
-          if (presetIndex != 0xFF && ensureFtxPresetPreviewSelection(presetIndex)) {
+          if (presetIndex == 0xFF) {
+            if ((!pendingFtxStart.active || cancelPendingFtxStart("FTX preset BACK")) && cancelFtxPresetPreview()) {
+              menuPage = 42; menuSelection = ftxUiState.actionSelection;
+            }
+          } else if (ensureFtxPresetPreviewSelection(presetIndex)) {
             FtxEngine engine = ftxDecoder.active() ? ftxDecoder.engine() : FtxEngine::Original;
             if (ftxUiState.presetDecoder) engine = FtxEngine::Original;
             if (startDecoderPreset(presetIndex, engine)) {
@@ -1416,7 +1455,10 @@ void loop() {
         } else if (menuPage == 44) {
           menuPage = 42;
         } else if (menuPage == 45) {
-          if (ftxUiState.qthCursor < 5) {
+          if (ftxUiState.qthCursor == 6) {
+            settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
+            ftxUiState.qthCursor = 0; menuPage = 42; menuSelection = ftxUiState.actionSelection;
+          } else if (ftxUiState.qthCursor < 5) {
             ++ftxUiState.qthCursor;
           } else if (settingsStore.saveFtxQthLocator(ftxUiState.qthLocator)) {
             ftxUiState.qthCursor = 0;
@@ -1426,6 +1468,13 @@ void loop() {
             BootDiagnostics::write("[FTX] QTH locator invalid or could not be saved");
           }
         } else if (menuPage == 28) {
+          if (menuSelection == 3) {
+            if (!pendingFtxStart.active || cancelPendingFtxStart("FTX selection BACK")) {
+              if (ftxDecoder.active()) { menuPage=42; menuSelection=ftxUiState.actionSelection; }
+              else { menuPage=47; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Decoder,MiniOsMenu::MenuEntryId::DecoderFt8Original); }
+            }
+            break;
+          }
           const uint8_t selected = static_cast<uint8_t>(menuSelection % 3);
           const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
           const FtxEngine selectedEngine = selected == 1
@@ -1451,8 +1500,45 @@ void loop() {
           cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage = 0; menuSelection = 19;
           Serial.println("[CW] decoder page closed");
         } else if (menuPage == 19) {
-          if (!frequencyKeypad.press(radio)) closeMenuToRadio("frequency keypad finished");
-        } else if(menuPage==6){ if(fmMode==1){ if(fmActionSelection==0)fmMode=0; else if(fmActionSelection==1||fmActionSelection==2){fmPendingAction=fmActionSelection;fmMode=3;fmSelection=0;} else if(fmActionSelection==4){fmMode=2;fmActionSelection=0;} else {fmPendingAction=fmActionSelection==5?5:3; if(fmPendingAction==5)fmEditName[0]=0;else strncpy(fmEditName,fmSelectedName,sizeof(fmEditName)-1);fmEditName[sizeof(fmEditName)-1]=0;fmEditCursor=0;fmMode=4;} } else if(fmMode==2){if(fmActionSelection==1){bool ok=FileManager::removeFile(fmSelectedPath);fmMessageSet(ok?"Datei geloescht":"Loeschen fehlgeschlagen");fmRefresh();}fmMode=0;} else if(fmMode==4){if(fmEditCursor<sizeof(fmEditName)-2){++fmEditCursor;if(fmEditCursor>=strlen(fmEditName)){fmEditName[fmEditCursor]=65;fmEditName[fmEditCursor+1]=0;}}} else if(fmMode==3){if(fmSelection==0){const char* b=strrchr(fmSelectedPath,47);b=b?b+1:fmSelectedPath;char dest[96];snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",b);bool ok=fmPendingAction==1?FileManager::copyFile(fmSelectedPath,dest):FileManager::moveFile(fmSelectedPath,dest);fmMessageSet(ok?"Erledigt":"Aktion fehlgeschlagen");fmMode=0;fmRefresh();}else {uint8_t idx=fmSelection-1;if(idx<fmCount&&fmEntries[idx].directory){strncpy(fmPath,fmEntries[idx].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();}}}else fmChoose(fmSelection);
+          const bool back = frequencyKeypad.view().index == 15;
+          if (!frequencyKeypad.press(radio)) {
+            if (back) { menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainKeypad); }
+            else closeMenuToRadio("frequency keypad finished");
+          }
+        } else if (menuPage == 6) {
+          if (fmMode == 1) {
+            if (fmActionSelection == 0) fmMode = 0;
+            else if (fmActionSelection == 1 || fmActionSelection == 2) { fmPendingAction=fmActionSelection; fmMode=3; fmSelection=0; }
+            else if (fmActionSelection == 4) { fmMode=2; fmActionSelection=0; }
+            else {
+              fmPendingAction=fmActionSelection==5?5:3;
+              if(fmPendingAction==5) fmEditName[0]=0;
+              else strncpy(fmEditName,fmSelectedName,sizeof(fmEditName)-1);
+              fmEditName[sizeof(fmEditName)-1]=0; fmEditCursor=0; fmMode=4;
+            }
+          } else if (fmMode == 2) {
+            if(fmActionSelection==1){bool ok=FileManager::removeFile(fmSelectedPath);fmMessageSet(ok?"Datei geloescht":"Loeschen fehlgeschlagen");fmRefresh();}
+            fmMode=0;
+          } else if (fmMode == 4) {
+            if (fmEditCursor == sizeof(fmEditName)-1) { fmMode=0; fmMessageSet("Abgebrochen"); }
+            else if (fmEditCursor < sizeof(fmEditName)-2) {
+              ++fmEditCursor;
+              if(fmEditCursor>=strlen(fmEditName)){fmEditName[fmEditCursor]='A';fmEditName[fmEditCursor+1]=0;}
+            } else fmEditCursor = sizeof(fmEditName)-1;
+          } else if (fmMode == 3) {
+            if (fmSelection == fmCount+2) fmAbortDestination();
+            else if (fmSelection == fmCount+1) fmParent();
+            else if (fmSelection == 0) {
+              const char* b=strrchr(fmSelectedPath,'/'); b=b?b+1:fmSelectedPath; char dest[96];
+              const int n=snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",b);
+              const bool ok=n>=0 && static_cast<size_t>(n)<sizeof(dest) && strcmp(dest,fmSelectedPath)!=0 &&
+                (fmPendingAction==1?FileManager::copyFile(fmSelectedPath,dest):FileManager::moveFile(fmSelectedPath,dest));
+              fmMessageSet(ok?"Erledigt":"Aktion fehlgeschlagen");fmMode=0;fmRefresh();
+            } else {
+              const uint8_t idx=fmSelection-1;
+              if(idx<fmCount&&fmEntries[idx].directory){strncpy(fmPath,fmEntries[idx].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();}
+            }
+          } else fmChoose(fmSelection);
         } else if ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1)) {
           if (!sliderAdjustmentActive) {
             sliderAdjustmentActive = true;
@@ -1516,46 +1602,45 @@ void loop() {
             }
           }
         } else if (menuPage == 46) {
-          // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
-          if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
-          else if (menuSelection == 1) { menuPage = 48; menuSelection = 0; }
-          else if (menuSelection == 6) { menuPage = 18; menuSelection = 0; wifi.ensureStarted(); }
-          else if (menuSelection == 7) { menuPage = 20; menuSelection = 0; }
-          else if (menuSelection == 8) { menuPage = 0; menuSelection = 19; }
-          else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
+          const auto* entry = MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Programmes, menuSelection);
+          if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) Serial.println("[MENU] PROGRAMME PortPending");
+          else switch (entry->id) {
+            case MiniOsMenu::MenuEntryId::ProgrammeDecoder: menuPage=47; menuSelection=0; break;
+            case MiniOsMenu::MenuEntryId::ProgrammeRfMonitor: menuPage=48; menuSelection=0; break;
+            case MiniOsMenu::MenuEntryId::ProgrammeWeather: menuPage=18; menuSelection=0; wifi.ensureStarted(); break;
+            case MiniOsMenu::MenuEntryId::ProgrammeMoonCalendar: menuPage=20; menuSelection=0; break;
+            case MiniOsMenu::MenuEntryId::ProgrammesBack:
+              menuPage=0; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main,MiniOsMenu::MenuEntryId::MainProgrammes); break;
+            default: break;
+          }
         } else if (menuPage == 47) {
-          // A pending FT8 start belongs to this menu choice. Leaving the FT8
-          // launch entries must cancel it so it cannot start after navigation.
-          if (pendingFtxStart.active && menuSelection != 4 && menuSelection != 5)
-            cancelPendingFtxStart("decoder menu navigation");
-          // Existing decoder services are reused; CW/RTTY/NAVTEX remain blocked until ported.
-          if (menuSelection == 0) { menuPage = 46; menuSelection = 0; }
-          else if (menuSelection == 1) { menuPage = 26; menuSelection = 0; }
-          else if (menuSelection == 4 || menuSelection == 5) {
-            // Launch the chosen FT8 engine directly from PROGRAMME > DECODER.
-            const FtxEngine selectedEngine = menuSelection == 4
-              ? FtxEngine::Original : FtxEngine::Experimental;
-            const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
-              selectedEngine == FtxEngine::Original;
-            const FtxStartRequestResult result = requestFtxDecoderSession(
-              FtxMode::FT8, offlineSignalSync, selectedEngine, -1, false, true);
+          const auto* entry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Decoder,menuSelection);
+          const bool ft8=entry && (entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original || entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Amberwave);
+          if (pendingFtxStart.active && !ft8 && !cancelPendingFtxStart("decoder menu navigation")) break;
+          if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) Serial.println("[MENU] DECODER PortPending");
+          else if (entry->id==MiniOsMenu::MenuEntryId::DecoderBack) {
+            menuPage=46; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeDecoder);
+          } else if (entry->id==MiniOsMenu::MenuEntryId::DecoderFrequencies) { menuPage=26; menuSelection=0; }
+          else if (ft8) {
+            // Existing two FT8 start paths remain unchanged.
+            const FtxEngine selectedEngine=entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original?FtxEngine::Original:FtxEngine::Experimental;
+            const bool offlineSignalSync=settingsStore.ftxOfflineSync() && selectedEngine==FtxEngine::Original;
+            const FtxStartRequestResult result=requestFtxDecoderSession(FtxMode::FT8, offlineSignalSync, selectedEngine, -1, false, true);
             BootDiagnostics::printf("[FTX] direct programme launch engine=%s result=%s",
-              selectedEngine == FtxEngine::Original ? "ORIGINAL" : "EMBERWAVE",
-              result == FtxStartRequestResult::Started ? "active" :
-                (result == FtxStartRequestResult::Pending ? "waiting for NTP" : "failed"));
-          } else Serial.printf("[MENU] DECODER entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
+              selectedEngine==FtxEngine::Original?"ORIGINAL":"EMBERWAVE",
+              result==FtxStartRequestResult::Started?"active":(result==FtxStartRequestResult::Pending?"waiting for NTP":"failed"));
+          }
         } else if (menuPage == 48) {
-          if (menuSelection == 3) { menuPage = 46; menuSelection = 1; }
-          else Serial.printf("[MENU] RF-MONITOR entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
+          const auto* entry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::RfMonitor,menuSelection);
+          if (entry && MiniOsMenu::isMenuEntryRoutable(*entry) && entry->id==MiniOsMenu::MenuEntryId::RfMonitorBack) {
+            menuPage=46; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeRfMonitor);
+          } else Serial.println("[MENU] RF-MONITOR PortPending");
         } else if (menuPage == 0) {
-            // ATS Mini Dev main-menu order; targets are explicit legacy page adapters.
-            static const uint8_t targetPages[22] = {
-              1, 19, 8, 16, MiniOsMenu::kBfoPage, 9, 24, 23, 22, MiniOsMenu::kSquelchPage, 7, 255,
-              MiniOsMenu::kAgcPage, MiniOsMenu::kSoftMutePage, 255, 255, 255, 255, 13, 46, 49, 255
-            };
-            const uint8_t selectedMainItem = menuSelection;
-            const uint8_t targetPage = targetPages[selectedMainItem];
-            if (selectedMainItem == 21) {
+            const uint8_t selectedMainItem=menuSelection;
+            const auto* entry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Main,selectedMainItem);
+            if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) { Serial.println("[MENU] MAIN PortPending"); break; }
+            const uint8_t targetPage=MiniOsMenu::mainTargetPage(entry->id);
+            if (entry->id==MiniOsMenu::MenuEntryId::MainBack) {
               const MiniOsMenu::MenuEntryDefinition* backEntry =
                 MiniOsMenu::findMenuEntry(
                   MiniOsMenu::MenuId::Main,
@@ -1572,7 +1657,7 @@ void loop() {
                 static_cast<unsigned>(selectedMainItem));
             } else {
               menuPage = targetPage;
-              if (selectedMainItem == 0) {
+              if (entry->id == MiniOsMenu::MenuEntryId::MainVolume) {
                 // One click opens the live volume overlay; no extra AUDIO submenu.
                 menuSelection = 1;
                 sliderAdjustmentActive = true;
@@ -1588,8 +1673,13 @@ void loop() {
                 }
               }
               else if (menuPage == 8) menuSelection = static_cast<uint8_t>(radio.currentBandIndex() + 1);
-              else if (menuPage == 7) menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
-              else if (menuPage == 9) menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
+              else if (menuPage == 7) menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), radio.bandwidthChoice());
+              else if (menuPage == 9) menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), radio.stepChoice());
+              else if (menuPage == MiniOsMenu::kFrequencyLinePage) {
+                syncFrequencyCursor(); frequencyCursorActive = false;
+                frequencyCursorPos = static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos), static_cast<int>(frequencyCursorMinimum()), static_cast<int>(frequencyCursorMaximum())));
+                menuSelection = frequencyCursorPos; bfoSavePending = false;
+              }
               else if (menuPage == MiniOsMenu::kDirectLayoutPage) {
                 setAtsSettingsReturn(0, selectedMainItem);
                 const bool am = radio.snapshot().modulation != RadioModulation::FM;
@@ -1599,9 +1689,7 @@ void loop() {
                 squelchMenuSnr = radio.squelchUsesSnr();
                 menuSelection = MiniOsMenu::squelchSelection(radio.squelchThreshold(), squelchMenuSnr);
               } else if (menuPage == 16) {
-                const RadioModulation currentModulation = radio.snapshot().modulation;
-                menuSelection = currentModulation == RadioModulation::USB ? 2 :
-                  (currentModulation == RadioModulation::LSB ? 3 : 1);
+                menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), static_cast<uint8_t>(radio.snapshot().modulation));
               } else if (menuPage == MiniOsMenu::kAgcPage) {
                 setAtsSettingsReturn(0, selectedMainItem);
                 const uint8_t att = radio.attenuationIndex();
@@ -1623,6 +1711,11 @@ void loop() {
           menuPage = 46;
           menuSelection = 7;
           Serial.println("[MOON] calendar closed");
+        } else if (menuPage == MiniOsMenu::kFrequencyLinePage) {
+          if (alignFrequencyCursor()) { display.notifyTuning(); if (radio.snapshot().modulation == RadioModulation::USB || radio.snapshot().modulation == RadioModulation::LSB) bfoSavePending = true; }
+          if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
+          bfoSavePending = false;
+          closeMenuToRadio("frequency line finished");
         } else if (menuPage == MiniOsMenu::kBfoPage) {
           if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
           bfoSavePending = false;
@@ -1812,16 +1905,25 @@ void loop() {
           menuPage = 11;
           menuSelection = 0;
         }
-        else if (menuPage == 16 && menuSelection == 0) {
-          menuPage = 0; menuSelection = 3;
-        } else if (menuPage == 16 && menuSelection > 0) {
-          const bool fmBand = radio.snapshot().bandMinimumKHz >= 64000;
-          const RadioModulation requested = fmBand ? RadioModulation::FM :
-            (menuSelection == 1 ? RadioModulation::AM :
-             (menuSelection == 2 ? RadioModulation::USB : RadioModulation::LSB));
-          if (radio.setModulation(requested)) {
-            display.notifyTuning();
-            closeMenuToRadio("modulation selected");
+        else if (currentRadioMenuChoices(menuPage).count) {
+          const auto list = currentRadioMenuChoices(menuPage);
+          if (menuSelection == 0) {
+            menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, menuPage == 16 ? MiniOsMenu::MenuEntryId::MainModulation :
+              (menuPage == 7 ? MiniOsMenu::MenuEntryId::MainBandwidth : MiniOsMenu::MenuEntryId::MainSteps));
+            menuPage = 0;
+          } else if (menuSelection < list.count) {
+            const uint8_t value = list.choices[menuSelection].value;
+            bool applied = false;
+            if (menuPage == 16) {
+              applied = radio.setModulation(static_cast<RadioModulation>(value));
+              if (applied) display.notifyTuning();
+            } else if (menuPage == 9) applied = radio.setStepChoice(value);
+            else if (menuPage == 7) {
+              applied = radio.setBandwidthChoice(value);
+              if (applied && (radio.snapshot().modulation == RadioModulation::LSB || radio.snapshot().modulation == RadioModulation::USB))
+                settingsStore.saveSsbBandwidthChoice(value);
+            }
+            if (applied) closeMenuToRadio("radio parameter selected");
           }
         } else if (menuPage == 3 && menuSelection == 2) {
           menuPage = 8;
@@ -1838,29 +1940,10 @@ void loop() {
           }
         } else if (menuPage == 3 && menuSelection == 4) {
           menuPage = 9;
-          menuSelection = static_cast<uint8_t>(radio.stepChoice() + 1);
-        } else if (menuPage == 9 && menuSelection == 0) {
-          menuPage = 0;
-          menuSelection = 5;
-        } else if (menuPage == 9 && menuSelection > 0) {
-          if (radio.setStepChoice(static_cast<uint8_t>(menuSelection - 1))) {
-            closeMenuToRadio("step size selected");
-          }
+          menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), radio.stepChoice());
         } else if (menuPage == 3 && menuSelection == 3) {
           menuPage = 7;
-          menuSelection = static_cast<uint8_t>(radio.bandwidthChoice() + 1);
-        } else if (menuPage == 7 && menuSelection == 0) {
-          menuPage = 0;
-          menuSelection = 10;
-        } else if (menuPage == 7 && menuSelection > 0) {
-          if (radio.setBandwidthChoice(static_cast<uint8_t>(menuSelection - 1))) {
-            if (radio.snapshot().modulation == RadioModulation::LSB || radio.snapshot().modulation == RadioModulation::USB) {
-              const bool saved = settingsStore.saveSsbBandwidthChoice(static_cast<uint8_t>(menuSelection - 1));
-              Serial.printf("[SETTINGS] SSB bandwidth=%u %s\n", static_cast<unsigned>(menuSelection - 1), saved ? "saved" : "save failed");
-            }
-            Serial.printf("[MENU] bandwidth choice=%u\n", static_cast<unsigned>(menuSelection - 1));
-            closeMenuToRadio("bandwidth selected");
-          }
+          menuSelection = MiniOsMenu::radioChoiceIndex(currentRadioMenuChoices(menuPage), radio.bandwidthChoice());
         } else if (menuPage == 2 && menuSelection == 0) {
           if (atsSettingsReturnActive) returnFromAtsSettingsChild(0, 21);
           else closeMenuToRadio("display settings finished");
@@ -1914,8 +1997,28 @@ void loop() {
             }
           }
           else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
+          else if (menuPage == 46) { menuPage=0; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main,MiniOsMenu::MenuEntryId::MainProgrammes); }
+          else if (menuPage == 47 || menuPage == 48 || menuPage == 18 || menuPage == 20) {
+            const auto back = menuPage==47 ? MiniOsMenu::MenuEntryId::ProgrammeDecoder :
+              (menuPage==48?MiniOsMenu::MenuEntryId::ProgrammeRfMonitor:(menuPage==18?MiniOsMenu::MenuEntryId::ProgrammeWeather:MiniOsMenu::MenuEntryId::ProgrammeMoonCalendar));
+            menuPage=46; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,back);
+          }
+          else if (menuPage == 26) { menuPage=47; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Decoder,MiniOsMenu::MenuEntryId::DecoderFrequencies); }
           else if (menuPage == 49) { menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSettings); atsSettingsReturnActive = false; }
           else if (menuPage == MiniOsMenu::kWifiInfoPage) { menuPage = 4; menuSelection = MiniOsMenu::kWifiInfoIndex; }
+          else if (menuPage == MiniOsMenu::kFrequencyLinePage) {
+            if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
+            bfoSavePending = false; closeMenuToRadio("frequency line exit");
+          }
+          else if (menuPage == 19) {
+            frequencyKeypad.cancel();
+            menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainKeypad);
+          }
+          else if (menuPage == 7 || menuPage == 8 || menuPage == 9 || menuPage == 16) {
+            menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, menuPage == 7 ? MiniOsMenu::MenuEntryId::MainBandwidth :
+              (menuPage == 8 ? MiniOsMenu::MenuEntryId::MainBand : (menuPage == 9 ? MiniOsMenu::MenuEntryId::MainSteps : MiniOsMenu::MenuEntryId::MainModulation)));
+            menuPage = 0;
+          }
           else if (menuPage == MiniOsMenu::kBfoPage) {
             if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
             bfoSavePending = false;
@@ -1935,14 +2038,16 @@ void loop() {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 19; }
           }
-          else if (decoderCategoryForPage(menuPage) >= 0) { if (restoreDecoderPresetRadioState()) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; pendingDecoderPreview=-1; } }
+          else if (decoderCategoryForPage(menuPage) >= 0) { const uint8_t category=static_cast<uint8_t>(decoderCategoryForPage(menuPage)); if (restoreDecoderPresetRadioState()) { menuPage=26; menuSelection=category+1; lastDecoderPreviewSelection=-1; pendingDecoderPreview=-1; } }
           else if (sliderAdjustmentActive) {
             closeMenuToRadio("slider adjustment finished with long press");
           } else if (menuPage == 6 && fmMode == 4) {
-            if (fmEditName[0]) {
+            if (fmEditCursor == sizeof(fmEditName)-1) fmMessageSet("Abgebrochen");
+            else if (fmEditName[0]) {
               char dest[96];
-              snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",fmEditName);
-              bool ok = fmPendingAction == 5 ? FileManager::makeDirectory(dest) : FileManager::renamePath(fmSelectedPath,dest);
+              const int n=snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",fmEditName);
+              bool ok = n>=0 && static_cast<size_t>(n)<sizeof(dest) &&
+                (fmPendingAction == 5 ? FileManager::makeDirectory(dest) : FileManager::renamePath(fmSelectedPath,dest));
               fmMessageSet(ok ? "Gespeichert" : "Fehler / Ziel vorhanden");
               fmRefresh();
             } else fmMessageSet("Name fehlt");
@@ -2002,7 +2107,8 @@ void loop() {
       cancelPendingFtxStart("preset selection changed");
       // The pending start owned the old preview transaction. Re-arm preview
       // for the newly selected preset after rolling the old one back.
-      queueFtxPresetPreview();
+      if (selectedPendingPreset != 0xFF) queueFtxPresetPreview();
+      else ftxUiState.presetPreviewPending = false;
     }
   }
   if (menuOpen && menuPage == 43 && ftxUiState.presetPreviewPending &&
@@ -2128,7 +2234,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

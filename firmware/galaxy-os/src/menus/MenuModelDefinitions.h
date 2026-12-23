@@ -25,17 +25,17 @@ struct MenuEntryDefinition {
 static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainVolume, CommandId::OpenVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "LAUTSTÄRKE"},
   {MenuId::Main, MenuEntryId::MainKeypad, CommandId::OpenKeypad, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "KEYPAD"},
-  {MenuId::Main, MenuEntryId::MainBand, CommandId::OpenBand, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BAND"},
-  {MenuId::Main, MenuEntryId::MainModulation, CommandId::OpenModulation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "MODULATION"},
+  {MenuId::Main, MenuEntryId::MainBand, CommandId::OpenBand, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BAND"},
+  {MenuId::Main, MenuEntryId::MainModulation, CommandId::OpenModulation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "MODULATION"},
   {MenuId::Main, MenuEntryId::MainBfo, CommandId::OpenBfo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BFO"},
-  {MenuId::Main, MenuEntryId::MainSteps, CommandId::OpenSteps, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "STEPS"},
+  {MenuId::Main, MenuEntryId::MainSteps, CommandId::OpenSteps, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "STEPS"},
   {MenuId::Main, MenuEntryId::MainSeek, CommandId::StartSeek, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SUCHE"},
   {MenuId::Main, MenuEntryId::MainScan, CommandId::OpenScanner, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SCANNEN"},
   {MenuId::Main, MenuEntryId::MainMemory, CommandId::OpenMemory, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SPEICHER"},
   {MenuId::Main, MenuEntryId::MainSquelch, CommandId::OpenSquelch, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RAUSCHSPERRE"},
-  {MenuId::Main, MenuEntryId::MainBandwidth, CommandId::OpenBandwidth, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BANDBREITE"},
-  // TODO(PORT): ATS-FREQUENZ-LINE ist nicht mit dem vorhandenen Keypad gleichzusetzen.
-  {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
+  {MenuId::Main, MenuEntryId::MainBandwidth, CommandId::OpenBandwidth, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "BANDBREITE"},
+  // Existing frequency-line digit tuning is distinct from the keypad.
+  {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
   {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "AGC/DÄMPFUNG"},
   {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "SOFT-MUTE"},
   // TODO(PORT): DUAL RX separat portieren; bestehende Mini_OS-Platzhalter sind kein Funktionsnachweis.

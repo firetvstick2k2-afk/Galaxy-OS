@@ -75,6 +75,25 @@ int main() {
   assert(strcmp(kWifiMenuLabels[4], "Sync Only") == 0);
   assert(strcmp(kWifiMenuLabels[kWifiInfoIndex], "WLAN-Info") == 0);
   assert(strcmp(kWifiMenuLabels[kWifiBackIndex], "BACK") == 0);
+  // Every implemented main entry has an actual target; pending entries never route.
+  for (size_t i=0; i<findMenuDefinition(MenuId::Main)->entryCount; ++i) {
+    const auto* entry = menuEntryAt(MenuId::Main,i);
+    if (entry->kind == MenuEntryKind::Back) continue;
+    assert((mainTargetPage(entry->id) != 255) == isMenuEntryRoutable(*entry));
+  }
+  assert(mainTargetPage(MenuEntryId::MainFrequencyLine)==kFrequencyLinePage);
+  const auto fmSteps=radioChoiceList(9,true,false,false);
+  assert(fmSteps.count==6 && fmSteps.choices[5].value==4 && strcmp(fmSteps.choices[5].label,"1 MHz")==0);
+  assert(radioChoiceIndex(fmSteps,4)==5);
+  assert(radioChoiceList(9,false,false,true).count==5);
+  const auto ssbModes=radioChoiceList(16,false,true,true);
+  assert(ssbModes.count==4 && ssbModes.choices[1].value==2 && ssbModes.choices[2].value==3 && ssbModes.choices[3].value==1);
+  assert(radioChoiceIndex(ssbModes,1)==3);
+  assert(radioChoiceList(16,true,false,false).count==2 && radioChoiceList(16,false,false,false).count==2);
+  assert(radioChoiceList(7,true,false,false).count==6);
+  assert(radioChoiceList(7,false,false,true).count==8);
+  assert(radioChoiceList(7,false,true,true).count==7);
+  assert(frequencyLineStep(0,false)==1 && frequencyLineStep(3,false)==50 && frequencyLineStep(6,true)==1 && frequencyLineStep(7,true)==5);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
   assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);

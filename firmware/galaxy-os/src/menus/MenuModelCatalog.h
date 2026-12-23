@@ -77,6 +77,7 @@ static constexpr uint8_t kSquelchPage = 25;
 static constexpr uint8_t kAgcPage = 11;
 static constexpr uint8_t kBfoPage = 61;
 static constexpr uint8_t kSoftMutePage = 62;
+static constexpr uint8_t kFrequencyLinePage = 63;
 struct MenuChoice {
   const char* label;
   uint8_t value;
@@ -134,6 +135,63 @@ inline ChoiceList choiceList(uint8_t page) {
     case kSoftMutePage: return {"SOFT-MUTE", kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
     case kDirectLayoutPage: return {"UI DESIGNS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
     default: return {nullptr, nullptr, 0, false};
+  }
+}
+// Dynamic radio options use exactly the current RadioCore/TunerDriver mapping.
+static const MenuChoice kFmSteps[] = {{"BACK",0,false},{"10 kHz (DX)",0,false},{"50 kHz",1,false},{"100 kHz",2,false},{"200 kHz",3,false},{"1 MHz",4,false}};
+static const MenuChoice kAmSteps[] = {{"BACK",0,false},{"1 kHz",0,false},{"5 kHz",1,false},{"9 kHz",2,false},{"10 kHz",3,false}};
+static const MenuChoice kFmBandwidth[] = {{"BACK",0,false},{"Auto",0,false},{"110 kHz",1,false},{"84 kHz",2,false},{"60 kHz",3,false},{"40 kHz",4,false}};
+static const MenuChoice kAmBandwidth[] = {{"BACK",0,false},{"1.0 kHz",0,false},{"1.8 kHz",1,false},{"2.0 kHz",2,false},{"2.5 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false},{"6.0 kHz",6,false}};
+static const MenuChoice kSsbBandwidth[] = {{"BACK",0,false},{"0.5 kHz",0,false},{"1.0 kHz",1,false},{"1.2 kHz",2,false},{"2.2 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false}};
+// RadioModulation enum: FM=0, AM=1, LSB=2, USB=3. ATS order retained where available.
+static const MenuChoice kFmMode[] = {{"BACK",0,false},{"FM",0,false}};
+static const MenuChoice kAmMode[] = {{"BACK",0,false},{"AM",1,false}};
+static const MenuChoice kSsbMode[] = {{"BACK",0,false},{"LSB",2,false},{"USB",3,false},{"AM",1,false}};
+inline ChoiceList radioChoiceList(uint8_t page, bool fm, bool ssb, bool canSsb) {
+  switch (page) {
+    case 9: return fm ? ChoiceList{"STEPS",kFmSteps,menuEntryCount(kFmSteps),false} :
+      ChoiceList{"STEPS",kAmSteps,menuEntryCount(kAmSteps),false};
+    case 7: return fm ? ChoiceList{"BANDBREITE",kFmBandwidth,menuEntryCount(kFmBandwidth),false} :
+      ssb ? ChoiceList{"BANDBREITE",kSsbBandwidth,menuEntryCount(kSsbBandwidth),false} :
+      ChoiceList{"BANDBREITE",kAmBandwidth,menuEntryCount(kAmBandwidth),false};
+    case 16: return fm ? ChoiceList{"MODULATION",kFmMode,menuEntryCount(kFmMode),false} :
+      canSsb ? ChoiceList{"MODULATION",kSsbMode,menuEntryCount(kSsbMode),false} :
+      ChoiceList{"MODULATION",kAmMode,menuEntryCount(kAmMode),false};
+    default: return {nullptr,nullptr,0,false};
+  }
+}
+inline uint8_t radioChoiceIndex(const ChoiceList& list, uint8_t value) {
+  for (size_t i=1;i<list.count;++i) if(list.choices[i].value==value) return static_cast<uint8_t>(i);
+  return 0;
+}
+inline uint32_t frequencyLineStep(uint8_t position, bool am) {
+  const int offset = am ? 6 : 0;
+  if (position < offset) return 1;
+  uint32_t power = 1;
+  for (int i=0;i<(position-offset)/2;++i) power*=10;
+  return (position&1U)?5U*power:power;
+}
+// One stable routing table for the main-menu catalog, not a second index list.
+inline uint8_t mainTargetPage(MenuEntryId id) {
+  switch (id) {
+    case MenuEntryId::MainVolume: return 1;
+    case MenuEntryId::MainKeypad: return 19;
+    case MenuEntryId::MainBand: return 8;
+    case MenuEntryId::MainModulation: return 16;
+    case MenuEntryId::MainBfo: return kBfoPage;
+    case MenuEntryId::MainSteps: return 9;
+    case MenuEntryId::MainSeek: return 24;
+    case MenuEntryId::MainScan: return 23;
+    case MenuEntryId::MainMemory: return 22;
+    case MenuEntryId::MainSquelch: return kSquelchPage;
+    case MenuEntryId::MainBandwidth: return 7;
+    case MenuEntryId::MainFrequencyLine: return kFrequencyLinePage;
+    case MenuEntryId::MainAgcAttenuation: return kAgcPage;
+    case MenuEntryId::MainSoftMute: return kSoftMutePage;
+    case MenuEntryId::MainUiLayouts: return kDirectLayoutPage;
+    case MenuEntryId::MainProgrammes: return 46;
+    case MenuEntryId::MainSettings: return 49;
+    default: return 255;
   }
 }
 inline uint8_t currentChoiceIndex(uint8_t page, uint8_t value, bool alternate = false) {
