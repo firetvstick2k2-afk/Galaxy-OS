@@ -1349,7 +1349,7 @@ void loop() {
             cancelPendingFtxStart("FTX exit");
             stopFtxDecoderSession();
             menuPage = 0;
-            menuSelection = 20;
+            menuSelection = 19;
           }
         } else if (menuPage == 43) {
           const uint8_t presetIndex = ftxPresetIndexAt(ftxUiState.presetDecoder, ftxUiState.presetSelection);
@@ -1398,7 +1398,7 @@ void loop() {
               (result == FtxStartRequestResult::Pending ? "waiting for NTP" : "not started"),
             wifi.isOff(), systemClock.synchronized());
         } else if (menuPage == 21) {
-          cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage = 0; menuSelection = 23;
+          cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage = 0; menuSelection = 19;
           Serial.println("[CW] decoder page closed");
         } else if (menuPage == 19) {
           if (!frequencyKeypad.press(radio)) closeMenuToRadio("frequency keypad finished");
@@ -1851,8 +1851,8 @@ void loop() {
           }
           else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=7; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=6; }
-          else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=23; }
-          else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=20; }
+          else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=19; }
+          else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=19; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
           else if (menuPage == 43) {
             if (cancelFtxPresetPreview()) {
