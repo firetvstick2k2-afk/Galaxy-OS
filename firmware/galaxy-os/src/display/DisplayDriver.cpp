@@ -1,5 +1,6 @@
 #include "DisplayDriver.h"
 #include "../network/BleAdhocUi.h"
+#include "../programmes/ManualTuningUi.h"
 #include "ats/AtsLayoutRenderer.h"
 #include "../programmes/ProgrammeMonitorUi.h"
 #include "../programmes/CwTrainerUi.h"
@@ -763,7 +764,7 @@ void drawUtcDateTime(Canvas& c,const UtcDateTimeEditor::State& e) {
 }
 
 template <typename Canvas>
-void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
+void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot, uint8_t activeVfo=255) {
   const int w = canvas.width();
   const int h = canvas.height();
   const MiniOsMenu::MenuId catalogMenu = page == 0 ? MiniOsMenu::MenuId::Main :
@@ -1027,6 +1028,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
           default: break;
         }
       }
+      if(setting&&setting->id==MiniOsMenu::MenuEntryId::MainVfoAB&&activeVfo<2)snprintf(value,sizeof(value),"%c",activeVfo?'B':'A');
       if (hasSubmenu) snprintf(value, sizeof(value), ">");
       const int valueWidth = value[0] ? menuTextWidth(canvas, value, &lgfx::fonts::Font2) : 0;
       const int labelRight = valueWidth ? max(90, 291 - valueWidth) : 302;
@@ -1832,7 +1834,7 @@ void DisplayDriver::setLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView, const VfoAB::View* vfoView, const DualRx::View* dualView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1883,6 +1885,16 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen && !overlayPage) {
+    if(menuPage==VfoAB::kPage&&vfoView){
+      if(useSprite_){ManualTuningUi::drawVfo(sprite_,*vfoView);sprite_.pushSprite(0,0);}
+      else ManualTuningUi::drawVfo(device_,*vfoView);
+      return;
+    }
+    if(menuPage==DualRx::kPage&&dualView){
+      if(useSprite_){ManualTuningUi::drawDual(sprite_,*dualView);sprite_.pushSprite(0,0);}
+      else ManualTuningUi::drawDual(device_,*dualView);
+      return;
+    }
     if(menuPage==BleAdhocService::kStatusPage&&bleView){
       if(useSprite_){BleAdhocUi::draw(sprite_,*bleView);sprite_.pushSprite(0,0);}
       else BleAdhocUi::draw(device_,*bleView);
@@ -1933,11 +1945,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
       if (!liveSliderOverlay) sprite_.fillSprite(BLACK);
-      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot, vfoView&&vfoView->enabled?vfoView->active:255);
       sprite_.pushSprite(0,0);
     } else {
       if (!liveSliderOverlay) device_.fillScreen(BLACK);
-      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot, vfoView&&vfoView->enabled?vfoView->active:255);
     }
     return;
   }

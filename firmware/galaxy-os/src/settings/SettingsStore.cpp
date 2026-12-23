@@ -227,6 +227,14 @@ bool SettingsStore::saveBleMode(uint8_t mode) {
   return ready_&&mode<=2&&preferences_.putUChar(kBleModeKey,mode)==sizeof(uint8_t);
 }
 
+bool SettingsStore::loadVfoSlots(VfoRecord::Store& out){
+  return ready_&&preferences_.getBytesLength(kVfoKey)==sizeof(out)&&
+    preferences_.getBytes(kVfoKey,&out,sizeof(out))==sizeof(out)&&VfoRecord::validHeader(out);
+}
+bool SettingsStore::saveVfoSlots(const VfoRecord::Store& record){
+  return ready_&&VfoRecord::validHeader(record)&&preferences_.putBytes(kVfoKey,&record,sizeof(record))==sizeof(record);
+}
+
 // FT8 preferences are stored in the existing ATS Mini OS NVS namespace.
 bool SettingsStore::ftxOfflineSync(bool fallback) {
   return ready_ ? preferences_.getBool(kFtxOfflineSyncKey, fallback) : fallback;

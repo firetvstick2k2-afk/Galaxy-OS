@@ -9,6 +9,8 @@
 #include "../src/programmes/RfSweepPlan.h"
 #include "../src/network/RemoteCommandLine.h"
 #include "../src/network/BleHidInput.h"
+#include "../src/programmes/VfoRecord.h"
+#include "../src/programmes/FrequencyDigits.h"
 
 using namespace MiniOsMenu;
 int main() {
@@ -32,6 +34,25 @@ int main() {
   assert(usbLine.feed('F',false,command)==Result::None);
   for(size_t n=0;n<RemoteCommandLine::Capacity+3;++n) assert(usbLine.feed('1',false,command)==Result::None);
   assert(usbLine.feed('\n',false,command)==Result::Rejected);
+  const auto* vfo=findMenuEntry(MenuId::Main,MenuEntryId::MainVfoAB);
+  const auto* dual=findMenuEntry(MenuId::Main,MenuEntryId::MainDualRx);
+  assert(vfo&&isMenuEntryRoutable(*vfo)&&mainTargetPage(vfo->id)==78&&strchr(vfo->label,'*')==nullptr);
+  assert(dual&&isMenuEntryRoutable(*dual)&&mainTargetPage(dual->id)==79&&strchr(dual->label,'*')!=nullptr);
+  VfoRecord::Store vfoRecord{};
+  assert(!VfoRecord::validHeader(vfoRecord));
+  vfoRecord.slot[0]={95400,0,0,2,0};vfoRecord.slot[1]={7100,12,2,1,4};
+  assert(VfoRecord::validHeader(vfoRecord)&&!VfoRecord::same(vfoRecord.slot[0],vfoRecord.slot[1]));
+  vfoRecord.active=2;assert(!VfoRecord::validHeader(vfoRecord));vfoRecord.active=0;
+  assert(VfoRecord::contains(VfoRecord::fmBounds(0),95400));
+  assert(!VfoRecord::contains(VfoRecord::fmBounds(2),95400));
+  assert(!VfoRecord::contains(VfoRecord::fmBounds(1),87800));
+  uint32_t enteredFrequency=0;
+  assert(FrequencyDigits::parse("95.40",true,enteredFrequency)&&enteredFrequency==95400);
+  assert(FrequencyDigits::parse("7100",false,enteredFrequency)&&enteredFrequency==7100);
+  assert(!FrequencyDigits::parse("95.401",true,enteredFrequency));
+  assert(!FrequencyDigits::parse("7100.2",false,enteredFrequency));
+  assert(!FrequencyDigits::parse("99999999999",false,enteredFrequency));
+  assert(!FrequencyDigits::parse("95.",true,enteredFrequency));
   const auto* bluetooth=findMenuEntry(MenuId::Settings,MenuEntryId::SettingsBluetooth);
   assert(bluetooth&&isMenuEntryRoutable(*bluetooth)&&strchr(bluetooth->label,'*')==nullptr);
   const auto bleChoices=choiceList(kBluetoothPage);

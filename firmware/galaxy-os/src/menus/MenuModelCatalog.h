@@ -296,6 +296,8 @@ inline uint8_t mainTargetPage(MenuEntryId id) {
     case MenuEntryId::MainAgcAttenuation: return kAgcPage;
     case MenuEntryId::MainSoftMute: return kSoftMutePage;
     case MenuEntryId::MainUiLayouts: return kDirectLayoutPage;
+    case MenuEntryId::MainVfoAB: return 78;
+    case MenuEntryId::MainDualRx: return 79;
     case MenuEntryId::MainProgrammes: return 46;
     case MenuEntryId::MainSettings: return 49;
     default: return 255;

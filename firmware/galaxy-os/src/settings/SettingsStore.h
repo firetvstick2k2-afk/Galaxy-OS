@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include "../programmes/VfoRecord.h"
 
 // Persistent settings owned by this module. Uses the same dedicated NVS
 // partition ("settings") as ats-mini-dev. The namespace remains unique to
@@ -56,6 +57,8 @@ public:
   bool saveBleAdhocEnabled(bool enabled);
   uint8_t bleMode();
   bool saveBleMode(uint8_t mode);
+  bool loadVfoSlots(VfoRecord::Store& out);
+  bool saveVfoSlots(const VfoRecord::Store& record);
   uint8_t localZoneCode();
   bool saveLocalZoneCode(uint8_t code);
   uint8_t rdsViewMode();
@@ -94,6 +97,7 @@ private:
   static constexpr char kUsbRemoteEnabledKey[] = "usb_remote";
   static constexpr char kBleAdhocKey[] = "ble_adhoc"; // legacy #140 preference
   static constexpr char kBleModeKey[] = "ble_mode";
+  static constexpr char kVfoKey[] = "vfo_slots_v1";
   static constexpr char kLocalZoneKey[] = "clock_zone";
   static constexpr char kRdsViewKey[] = "disp_rds";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";

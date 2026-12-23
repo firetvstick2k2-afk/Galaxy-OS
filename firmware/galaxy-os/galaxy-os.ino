@@ -34,6 +34,8 @@
 #include "src/network/TcpRemoteService.h"
 #include "src/network/BleAdhocService.h"
 #include "src/network/BleHidService.h"
+#include "src/programmes/VfoService.h"
+#include "src/programmes/DualRxService.h"
 #include "src/weather/WeatherService.h"
 #include "src/logo/StationLogoClient.h"
 #include "src/system/PartitionDiagnostics.h"
@@ -94,6 +96,9 @@ FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
 bool usbRemoteEnabled = false;
+VfoAB::Service vfoAB;
+DualRx::Service dualRx;
+bool vfoLoaded=false;
 BleAdhocService bleAdhoc;
 BleHidService bleHid;
 uint8_t bleMode=0;
@@ -229,6 +234,10 @@ struct PendingFtxStartRequest {
 PendingFtxStartRequest pendingFtxStart;
 // New monitors only use radio when existing owners are idle; no decoder changes.
 bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwDecoder.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
+bool manualRadioOwned(){return vfoAB.ownsRadio()||dualRx.ownsRadio();}
+bool manualProgramAllowed(){return programmeMonitorAllowed()&&!rfSweep.ownsRadio()&&!cwTrainer.active()&&
+  pendingTuneDelta==0&&!decoderPresetSnapshotValid&&!ftxPresetPreviewActive&&!ftxPresetSnapshotValid;}
+uint32_t manualOriginalFrequency(){return vfoAB.ownsRadio()?vfoAB.originalFrequency():dualRx.originalFrequency();}
 bool rfSweepPage(){return menuOpen&&(menuPage==RfSweep::kWaterfallPage||menuPage==RfSweep::kBandPage);}
 void returnRfSweepMenu(){
   tcpRemote.setLocalSweepActive(false);
@@ -1152,7 +1161,17 @@ void loop() {
   MemoryManager::update();
   performance.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] performance.update done");
-  const bool remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||cwTrainer.active();
+  if(!vfoLoaded&&radio.isReady()){
+    vfoLoaded=true;vfoAB.load(settingsStore,radio);
+    const auto reset=esp_reset_reason();
+    if(reset==ESP_RST_PANIC||reset==ESP_RST_TASK_WDT||reset==ESP_RST_INT_WDT||reset==ESP_RST_WDT||reset==ESP_RST_BROWNOUT)vfoAB.skipStartup();
+  }
+  if(!bootSplashActive&&vfoAB.startupPending()&&manualProgramAllowed()){
+    tcpRemote.setLocalSweepActive(true);
+    if(vfoAB.beginStartup(radio)){menuOpen=true;menuPage=VfoAB::kPage;menuSelection=0;}
+    else tcpRemote.setLocalSweepActive(false);
+  }
+  const bool remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||manualRadioOwned()||cwTrainer.active();
   tcpRemote.setReceiverBusy(remoteReceiverBusy);
   wifi.update(systemClock.synchronized());
   tcpRemote.updateUsb(usbRemoteEnabled,remoteReceiverBusy);
@@ -1187,7 +1206,7 @@ void loop() {
   updatePendingFtxStart();
   struct tm utcNow{};
   const bool utcValid = systemClock.getUtc(utcNow);
-  eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, rfSweep.ownsRadio()?rfSweep.originalFrequency():radio.snapshot().frequencyKHz);
+  eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, rfSweep.ownsRadio()?rfSweep.originalFrequency():manualRadioOwned()?manualOriginalFrequency():radio.snapshot().frequencyKHz);
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] eibi.update done");
   // WifiClient owns and services the local setup/status web server.
   encoder.update();
@@ -1228,6 +1247,8 @@ void loop() {
            if(bleUnpairConfirm||(bleMode==2&&bleHid.view().state==BleHidService::State::Confirm)) menuSelection=menuSelection?0:1;
            break;
          }
+        if(menuOpen&&menuPage==VfoAB::kPage)break;
+        if(menuOpen&&menuPage==DualRx::kPage){dualRx.rotate(rotationDelta);++menuSelection;break;}
         if(rfSweepPage()){
           if(programmeMonitorAllowed())rfSweep.rotate(radio,rotationDelta);
           ++menuSelection;break;
@@ -1430,6 +1451,22 @@ void loop() {
       }
       case EncoderEventType::ShortPress:
         lastEncoderEvent = "SHORT";
+        if(menuOpen&&menuPage==VfoAB::kPage){
+          if(!vfoAB.ownsRadio()||manualProgramAllowed())vfoAB.cancelOrRetry(radio);
+          if(!vfoAB.active()&&!vfoAB.ownsRadio()){tcpRemote.setLocalSweepActive(false);closeMenuToRadio("VFO status closed");}
+          ++menuSelection;break;
+        }
+        if(menuOpen&&menuPage==DualRx::kPage){
+          const auto action=dualRx.click();
+          if(action==DualRx::Click::Start){
+            const bool allowed=manualProgramAllowed()&&networkWorkers.allRetired()&&!eibi.downloading()&&!eibiDownloadPending;
+            if(allowed)tcpRemote.setLocalSweepActive(true);
+            if(!dualRx.start(radio,allowed)&&allowed)tcpRemote.setLocalSweepActive(false);
+          }else if(action==DualRx::Click::Exit){
+            if(dualRx.close(radio,manualProgramAllowed())){tcpRemote.setLocalSweepActive(false);closeMenuToRadio("Dual RX closed");display.notifyTuning();}
+          }
+          ++menuSelection;break;
+        }
         if(rfSweepPage()){
           if(!rfSweep.ownsRadio()||programmeMonitorAllowed()){
             if(rfSweep.click(radio))returnRfSweepMenu();else ++menuSelection;
@@ -1909,6 +1946,14 @@ void loop() {
               } else {
                 Serial.println("[MENU][ADAPTER] MainBack lookup/validation failed; legacy state left unchanged");
               }
+            } else if(entry->id==MiniOsMenu::MenuEntryId::MainVfoAB){
+              if(manualProgramAllowed()){
+                tcpRemote.setLocalSweepActive(true);
+                if(!vfoAB.switchSlot(radio))tcpRemote.setLocalSweepActive(false);
+              }else vfoAB.showError();
+              menuPage=VfoAB::kPage;menuSelection=0;
+            } else if(entry->id==MiniOsMenu::MenuEntryId::MainDualRx){
+              dualRx.open(radio);menuPage=DualRx::kPage;menuSelection=0;
             } else if (targetPage == 255) {
               Serial.printf("[MENU] '%u' is not implemented yet\n",
                 static_cast<unsigned>(selectedMainItem));
@@ -2205,6 +2250,23 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if(menuOpen&&menuPage==0){
+          const auto* mainEntry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Main,menuSelection);
+          if(mainEntry&&mainEntry->id==MiniOsMenu::MenuEntryId::MainVfoAB){
+            if(manualProgramAllowed()&&vfoAB.copySlot(radio,settingsStore))closeMenuToRadio("VFO copied");
+            else {vfoAB.showError();menuPage=VfoAB::kPage;menuSelection=0;}
+            break;
+          }
+        }
+        if(menuOpen&&menuPage==VfoAB::kPage){
+          if(!vfoAB.ownsRadio()||manualProgramAllowed())vfoAB.cancelOrRetry(radio);
+          if(!vfoAB.active()&&!vfoAB.ownsRadio()){tcpRemote.setLocalSweepActive(false);closeMenuToRadio("VFO status closed");}
+          ++menuSelection;break;
+        }
+        if(menuOpen&&menuPage==DualRx::kPage){
+          if(dualRx.close(radio,manualProgramAllowed())){tcpRemote.setLocalSweepActive(false);closeMenuToRadio("Dual RX closed");display.notifyTuning();}
+          break;
+        }
         if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
           if(bleMode==2&&bleHid.view().state==BleHidService::State::Confirm&&!chooseBleMode(0))break;
           bleUnpairConfirm=false;
@@ -2409,6 +2471,18 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] scanner.tick done");
   seeker.tick(radio);
   const bool monitorAllowedNow=programmeMonitorAllowed();
+  if(vfoAB.ownsRadio()){
+    if(vfoAB.tick(radio,settingsStore,manualProgramAllowed())){
+      tcpRemote.setLocalSweepActive(false);display.notifyTuning();closeMenuToRadio("VFO switched");
+    }else if(!vfoAB.ownsRadio())tcpRemote.setLocalSweepActive(false);
+  }
+  if(dualRx.ownsRadio()){
+    dualRx.tick(radio,manualProgramAllowed(),millis());
+    if(!dualRx.ownsRadio())tcpRemote.setLocalSweepActive(false);
+  }
+  // Retain the owning screen until restoration; never silently permit another tuner owner.
+  if(vfoAB.ownsRadio()){menuOpen=true;menuPage=VfoAB::kPage;}
+  if(dualRx.ownsRadio()){menuOpen=true;menuPage=DualRx::kPage;}
   if(rfSweep.active()){
     if(rfSweepPage())rfSweep.tick(radio,monitorAllowedNow,millis());
     else if(!rfSweep.ownsRadio()||monitorAllowedNow) {
@@ -2427,7 +2501,8 @@ void loop() {
   if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeFmDx);}
   else if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){menuPage=48;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::RfMonitor,MiniOsMenu::MenuEntryId::RfSignalHistory);}
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] seeker.tick done");
-  if(!rfSweep.ownsRadio())updateLastFmFrequencyPersistence();
+  if(!rfSweep.ownsRadio()&&!manualRadioOwned())updateLastFmFrequencyPersistence();
+  vfoAB.persistLive(radio,settingsStore,!menuOpen&&!rfSweep.ownsRadio()&&!manualRadioOwned()&&manualProgramAllowed());
   updateVolumePersistence();
   cwDecoder.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
@@ -2470,7 +2545,7 @@ void loop() {
       static_cast<unsigned>(currentSnapshot.piCode),
       static_cast<unsigned long>(currentSnapshot.frequencyKHz));
   }
-  if (!rfSweep.ownsRadio() && strcmp(logoCheckedKey, currentLogoKey) != 0) {
+  if (!rfSweep.ownsRadio()&&!manualRadioOwned() && strcmp(logoCheckedKey, currentLogoKey) != 0) {
     strncpy(logoCheckedKey, currentLogoKey, sizeof(logoCheckedKey) - 1);
     logoCheckedKey[sizeof(logoCheckedKey) - 1] = 0;
     currentLogoIsLocal = currentLogoKey[0] && stationLogoClient.hasLocalLogo(currentSnapshot);
@@ -2588,6 +2663,8 @@ void loop() {
   const auto cwTrainerView=cwTrainer.view(wifi.cwTrainerNetworkAvailable(),millis());
   const auto bandMonitorView=menuOpen&&menuPage==BandOpeningService::kPage?bandMonitor.snapshot():BandOpeningService::Snapshot{};
   const auto rfSweepView=rfSweep.view();
+  const auto vfoView=vfoAB.view();
+  const auto dualView=dualRx.view();
   auto bleView=bleAdhoc.view();
   const auto hidView=bleHid.view();
   static auto previousHidState=BleHidService::State::Off;
@@ -2604,7 +2681,7 @@ void loop() {
   bleView.hidModel=static_cast<uint8_t>(hidView.model);
   memcpy(bleView.hidAddress,hidView.address,sizeof(bleView.hidAddress));
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView,&vfoView,&dualView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
