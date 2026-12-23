@@ -1,4 +1,5 @@
 #include "DisplayDriver.h"
+#include "../network/BleAdhocUi.h"
 #include "ats/AtsLayoutRenderer.h"
 #include "../programmes/ProgrammeMonitorUi.h"
 #include "../programmes/CwTrainerUi.h"
@@ -1831,7 +1832,7 @@ void DisplayDriver::setLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1859,6 +1860,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // panel if it is already visible, then redraws the radio once on closing.
   if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
   if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  if(menuOpen&&menuPage==BleAdhocService::kStatusPage&&!menuStateChanged&&now-lastDrawMs_<250)return;
   // RF sweep tuning changes generation on every sample. Repaint the graph
   // at bounded cadence instead of triggering a full redraw on every tune.
   if(menuOpen&&(menuPage==RfSweep::kWaterfallPage||menuPage==RfSweep::kBandPage)&&
@@ -1881,6 +1883,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen && !overlayPage) {
+    if(menuPage==BleAdhocService::kStatusPage&&bleView){
+      if(useSprite_){BleAdhocUi::draw(sprite_,*bleView);sprite_.pushSprite(0,0);}
+      else BleAdhocUi::draw(device_,*bleView);
+      return;
+    }
     if((menuPage==RfSweep::kWaterfallPage||menuPage==RfSweep::kBandPage)&&rfSweepView){
       if(useSprite_){RfSweep::draw(sprite_,*rfSweepView);sprite_.pushSprite(0,0);}
       else RfSweep::draw(device_,*rfSweepView,true);

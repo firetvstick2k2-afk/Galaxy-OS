@@ -32,6 +32,7 @@
 #include "src/network/WifiClient.h"
 #include "src/network/NetworkWorkerCoordinator.h"
 #include "src/network/TcpRemoteService.h"
+#include "src/network/BleAdhocService.h"
 #include "src/weather/WeatherService.h"
 #include "src/logo/StationLogoClient.h"
 #include "src/system/PartitionDiagnostics.h"
@@ -92,6 +93,8 @@ FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
 bool usbRemoteEnabled = false;
+BleAdhocService bleAdhoc;
+bool bleAdhocEnabled=false,bleBootPending=false,bleUnpairConfirm=false,bleHidPending=false;
 bool wifiPausedForDecoder = false;
 TunerAudioOutputState ftxAudioOutputBefore{};
 bool ftxAudioOutputSnapshotValid = false;
@@ -1023,6 +1026,14 @@ void setup() {
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
   usbRemoteEnabled=settingsStore.usbRemoteEnabled(false);
+  bleAdhocEnabled=settingsStore.bleAdhocEnabled(false);
+  const auto resetReason=esp_reset_reason();
+  if(bleAdhocEnabled&&(resetReason==ESP_RST_PANIC||resetReason==ESP_RST_INT_WDT||
+     resetReason==ESP_RST_TASK_WDT||resetReason==ESP_RST_WDT||resetReason==ESP_RST_BROWNOUT)){
+    // Do not repeatedly auto-start a new BLE stack after a fault/reset.
+    bleAdhocEnabled=false;settingsStore.saveBleAdhocEnabled(false);
+  }
+  bleBootPending=bleAdhocEnabled;
   MemoryManager::begin();
   MemoryManager::logStage("STORAGE_AND_SETTINGS_READY");
 
@@ -1137,6 +1148,9 @@ void loop() {
   tcpRemote.setReceiverBusy(remoteReceiverBusy);
   wifi.update(systemClock.synchronized());
   tcpRemote.updateUsb(usbRemoteEnabled,remoteReceiverBusy);
+  if(bleBootPending&&!bootSplashActive){bleBootPending=false;bleAdhoc.request(true);}
+  bleAdhoc.tick(!remoteReceiverBusy&&networkWorkers.allRetired()&&!eibi.downloading()&&!eibiDownloadPending,remoteReceiverBusy);
+  tcpRemote.updateBle(bleAdhoc,remoteReceiverBusy);
   tcpRemote.servicePersistence(remoteReceiverBusy);
   if (eibiDownloadPending && wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
     const bool started = eibi.beginDownload(true);
@@ -1192,6 +1206,10 @@ void loop() {
         const bool physLayout=AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::Phys1cs;
         const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive || physLayout) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
+        if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
+           if(bleUnpairConfirm) menuSelection=menuSelection?0:1;
+           break;
+         }
         if(rfSweepPage()){
           if(programmeMonitorAllowed())rfSweep.rotate(radio,rotationDelta);
           ++menuSelection;break;
@@ -1416,6 +1434,16 @@ void loop() {
           }
           ++menuSelection;break;
         }
+        if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
+           if(bleUnpairConfirm&&menuSelection==1){
+             if(!settingsStore.saveBleAdhocEnabled(false))break;
+             bleAdhocEnabled=false;bleAdhoc.requestUnpair();
+             bleUnpairConfirm=false;menuSelection=0;break;
+           }
+           bleUnpairConfirm=false;bleHidPending=false;
+           returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
+           break;
+         }
         if(menuOpen&&menuPage==CwTrainer::kPage){
           if(cwTrainer.backSelected())closeCwTrainer();
           break;
@@ -1740,6 +1768,9 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsUtcOffset:
                 setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUtcOffsetPage;
                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,systemClock.localZoneCode()); break;
+              case MiniOsMenu::MenuEntryId::SettingsBluetooth:
+                 setAtsSettingsReturn(49,menuSelection);menuPage=MiniOsMenu::kBluetoothPage;
+                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,bleAdhocEnabled?1:0);break;
               case MiniOsMenu::MenuEntryId::SettingsUsbPort:
                  setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUsbPortPage;
                  menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,usbRemoteEnabled?1:0); break;
@@ -1935,7 +1966,19 @@ void loop() {
               closeMenuToRadio("squelch selected");
             }
           }
-        } else if (MiniOsMenu::choiceList(menuPage).count) {
+        } else if(menuPage==MiniOsMenu::kBluetoothPage) {
+           const auto list=MiniOsMenu::choiceList(menuPage);
+           if(!menuSelection) returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
+           else if(menuSelection<list.count){
+             const uint8_t mode=list.choices[menuSelection].value;
+             bleUnpairConfirm=mode==3;bleHidPending=mode==2;
+             if(mode<=1){
+               if(!settingsStore.saveBleAdhocEnabled(mode==1))break;
+               bleAdhocEnabled=mode==1;bleBootPending=false;bleAdhoc.request(bleAdhocEnabled);
+             }
+             menuPage=BleAdhocService::kStatusPage;menuSelection=0;
+           }
+         } else if (MiniOsMenu::choiceList(menuPage).count) {
           const auto list = MiniOsMenu::choiceList(menuPage);
           if (menuSelection == 0) {
             returnFromAtsSettingsChild(0, menuPage == MiniOsMenu::kAgcPage ? 12 : (menuPage == MiniOsMenu::kSoftMutePage ? 13 : 18));
@@ -2143,6 +2186,11 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
+          bleUnpairConfirm=false;bleHidPending=false;
+          returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
+          break;
+        }
         if(rfSweepPage()){closeRfSweep();break;}
         if(menuOpen&&menuPage==BandOpeningService::kPage){closeBandMonitor();break;}
         if(menuOpen&&menuPage==EiBiOnAir::kPage){closeEibiOnAir();break;}
@@ -2424,7 +2472,7 @@ void loop() {
     networkWorkers.clearPendingLogoRequest();
   }
   networkWorkers.update(wifi.connected() && wifi.dataServicesAllowed(),
-                        wifi.networkWorkerStartsAllowed());
+                        wifi.networkWorkerStartsAllowed()&&bleAdhoc.allowsNetworkWorkers());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
   static String currentWifiName;
@@ -2520,8 +2568,13 @@ void loop() {
   const auto cwTrainerView=cwTrainer.view(wifi.cwTrainerNetworkAvailable(),millis());
   const auto bandMonitorView=menuOpen&&menuPage==BandOpeningService::kPage?bandMonitor.snapshot():BandOpeningService::Snapshot{};
   const auto rfSweepView=rfSweep.view();
+  auto bleView=bleAdhoc.view();
+  bleView.unpairConfirm=bleUnpairConfirm;bleView.confirmSelected=menuSelection==1;bleView.hidPending=bleHidPending;
+  static auto previousBleState=BleAdhocService::State::Off;
+  if(menuOpen&&menuPage==BleAdhocService::kStatusPage&&!bleUnpairConfirm&&bleView.state!=previousBleState)++menuSelection;
+  previousBleState=bleView.state;
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

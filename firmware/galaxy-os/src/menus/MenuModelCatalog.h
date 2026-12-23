@@ -86,6 +86,7 @@ static constexpr uint8_t kTcpPortPage = 65;
 static constexpr uint8_t kRdsTextPage = 66;
 static constexpr uint8_t kDateTimePage = 67;
 static constexpr uint8_t kUsbPortPage = 75;
+static constexpr uint8_t kBluetoothPage = 76;
 
 // Only one-value editors use the radio overlay. Real menus (including WLAN,
 // information pages, file manager and all decoder pages) remain full-screen.
@@ -98,7 +99,7 @@ inline uint8_t radioOverlayPage(bool menuOpen, uint8_t page, uint8_t selection,
     case 7: case 8: case 9: case 10: case 16: case 17: case 27:
     case kDirectLayoutPage: case kSquelchPage: case kAgcPage:
     case kBfoPage: case kSoftMutePage: case kFmStereoPage: case kFmRegionPage:
-    case kFrequencyLinePage: case kUtcOffsetPage: case kTcpPortPage: case kRdsTextPage: case kUsbPortPage: return page;
+    case kFrequencyLinePage: case kUtcOffsetPage: case kTcpPortPage: case kRdsTextPage: case kUsbPortPage: case kBluetoothPage: return page;
     default: return 0;
   }
 }
@@ -223,6 +224,9 @@ static const MenuChoice kTcpPortChoices[] = {
 static const MenuChoice kUsbPortChoices[] = {
   {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}
 };
+static const MenuChoice kBluetoothChoices[] = {
+  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}, {"HID *",2,false}, {"Unpair All",3,false}
+};
 struct ChoiceList { const char* title; const MenuChoice* choices; size_t count; bool settings; };
 inline ChoiceList choiceList(uint8_t page) {
   switch (page) {
@@ -233,6 +237,7 @@ inline ChoiceList choiceList(uint8_t page) {
     case kDirectLayoutPage: return {"UI LAYOUTS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
     case 10: return {"THEMEN", kThemeChoices, menuEntryCount(kThemeChoices), true};
     case kUtcOffsetPage: return {"UTC OFFSET", kUtcOffsetChoices, menuEntryCount(kUtcOffsetChoices), true};
+    case kBluetoothPage: return {"BLUETOOTH", kBluetoothChoices, menuEntryCount(kBluetoothChoices), true};
     case kUsbPortPage: return {"USB PORT", kUsbPortChoices, menuEntryCount(kUsbPortChoices), true};
     case kTcpPortPage: return {"TCP PORT", kTcpPortChoices, menuEntryCount(kTcpPortChoices), true};
     case kRdsTextPage: return {"RDS-RADIO TEXT", kRdsTextChoices, menuEntryCount(kRdsTextChoices), true};

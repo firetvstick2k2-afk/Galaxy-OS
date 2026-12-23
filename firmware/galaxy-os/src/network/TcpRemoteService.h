@@ -9,6 +9,8 @@
 #include "../settings/SettingsStore.h"
 #include "../input/EncoderInput.h"
 
+class BleAdhocService;
+
 // ATS-Mini-Dev compatible TCP control endpoint (port 60000).
 // The listener is opt-in and is only serviced while a WLAN interface is up.
 class TcpRemoteService {
@@ -18,6 +20,7 @@ public:
   void update(bool networkAvailable, bool enabled);
   void stop();
   void updateUsb(bool enabled, bool receiverBusy);
+  void updateBle(BleAdhocService& ble, bool receiverBusy);
   void servicePersistence(bool receiverBusy);
   void setReceiverBusy(bool busy);
   // Local RF sweep temporarily owns radio tuning; never persist its samples.
@@ -40,16 +43,19 @@ private:
     size_t write(uint8_t c) override { return write(&c, 1); }
     size_t write(const uint8_t* bytes, size_t count) override;
     void drain();
+    void drainBle(BleAdhocService& ble);
     void clear() { used_ = 0; }
     bool empty() const { return used_ == 0; }
   private:
     uint8_t data_[384] = {};
     size_t used_ = 0;
   };
-  Session tcpSession_{}, usbSession_{};
+  Session tcpSession_{}, usbSession_{}, bleSession_{};
   Session* session_ = &tcpSession_;
   Print* output_ = nullptr;
-  UsbOutput usbOutput_;
+  UsbOutput usbOutput_, bleOutput_;
+  uint32_t bleEpoch_=0,bleOutputSince_=0;
+  bool bleReady_=false;
   bool usbEnabled_ = false, usbClean_ = false, usbBusy_ = false;
   bool processByte(char value, bool blocked);
 

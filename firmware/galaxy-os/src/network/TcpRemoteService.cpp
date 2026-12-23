@@ -1,4 +1,5 @@
 #include "TcpRemoteService.h"
+#include "BleAdhocService.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -46,12 +47,13 @@ void TcpRemoteService::setLocalSweepActive(bool active) {
   }
   tcpSession_.parser.invalidate();
   usbSession_.parser.invalidate();
+  bleSession_.parser.invalidate();
   usbClean_=false;
   localSweepActive_=active;
 }
 void TcpRemoteService::setReceiverBusy(bool busy) {
   if(busy!=receiverBusy_) {
-    tcpSession_.parser.invalidate();usbSession_.parser.invalidate();usbClean_=false;
+    tcpSession_.parser.invalidate();usbSession_.parser.invalidate();bleSession_.parser.invalidate();usbClean_=false;
     receiverBusy_=busy;
   }
 }
@@ -208,6 +210,51 @@ void TcpRemoteService::updateUsb(bool enabled,bool receiverBusy) {
   usbOutput_.drain();
 }
 
+void TcpRemoteService::UsbOutput::drainBle(BleAdhocService& ble) {
+  if(!used_)return;
+  const size_t written=ble.send(data_,used_);
+  if(written<=used_) {used_-=written;if(used_&&written)memmove(data_,data_+written,used_);}
+}
+
+void TcpRemoteService::updateBle(BleAdhocService& ble,bool receiverBusy) {
+  const uint32_t epoch=ble.epoch();
+  const bool ready=!receiverBusy&&!localSweepActive_&&ble.ready();
+  if(epoch!=bleEpoch_||ready!=bleReady_){
+    bleSession_=Session{};bleOutput_.clear();bleOutputSince_=0;
+    bleEpoch_=epoch;bleReady_=ready;
+  }
+  if(!ready){ble.discardRx();return;}
+  const uint32_t now=millis();
+  if(!bleOutput_.empty()){
+    bleOutput_.drainBle(ble);
+    if(!bleOutput_.empty()){
+      if(bleOutputSince_ && now-bleOutputSince_>=3000){
+        ble.disconnectPeer();bleOutput_.clear();bleOutputSince_=0;
+      }
+      return;
+    }
+  }
+  bleOutputSince_=0;
+  session_=&bleSession_;output_=&bleOutput_;
+  if(session_->listing) {
+    printMemory(session_->memoryNext++);
+    if(session_->memoryNext>=MemoryService::kSlotCount)session_->listing=false;
+  }else{
+    for(uint8_t n=0;n<32&&ble.available()>0;++n){
+      const int raw=ble.read();
+      if(raw<0 || ble.epoch()!=bleEpoch_ || processByte(static_cast<char>(raw),false))break;
+    }
+    if(!session_->listing&&bleOutput_.empty()&&session_->logOn&&now-session_->lastStatusMs>=500){
+      session_->lastStatusMs=now;++session_->sequence;printStatus();
+    }
+  }
+  output_=nullptr;session_=&tcpSession_;
+  if(!bleOutput_.empty()){
+    bleOutputSince_=now?now:1;
+    bleOutput_.drainBle(ble);
+  }
+}
+
 const char* TcpRemoteService::modeName(RadioModulation mode) {
   switch (mode) {
     case RadioModulation::FM: return "FM";
@@ -245,7 +292,7 @@ void TcpRemoteService::printStatus() {
 
 void TcpRemoteService::printMemories() {
   if (!output_ || !memories_) return;
-  if (session_==&usbSession_) { session_->memoryNext=0; session_->listing=true; return; }
+  if (session_!=&tcpSession_) { session_->memoryNext=0; session_->listing=true; return; }
   for (uint8_t i=0; i<MemoryService::kSlotCount; ++i) printMemory(i);
 }
 

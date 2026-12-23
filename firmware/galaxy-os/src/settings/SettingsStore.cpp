@@ -211,6 +211,13 @@ bool SettingsStore::saveUsbRemoteEnabled(bool enabled) {
   return ready_ && preferences_.putBool(kUsbRemoteEnabledKey, enabled) == sizeof(bool);
 }
 
+bool SettingsStore::bleAdhocEnabled(bool fallback) {
+  return ready_?preferences_.getBool(kBleAdhocKey,fallback):fallback;
+}
+bool SettingsStore::saveBleAdhocEnabled(bool enabled) {
+  return ready_&&preferences_.putBool(kBleAdhocKey,enabled)==sizeof(bool);
+}
+
 // FT8 preferences are stored in the existing ATS Mini OS NVS namespace.
 bool SettingsStore::ftxOfflineSync(bool fallback) {
   return ready_ ? preferences_.getBool(kFtxOfflineSyncKey, fallback) : fallback;

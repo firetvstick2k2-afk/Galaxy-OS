@@ -52,6 +52,8 @@ public:
   bool saveUsbLoggingEnabled(bool enabled);
   bool usbRemoteEnabled(bool fallback = false);
   bool saveUsbRemoteEnabled(bool enabled);
+  bool bleAdhocEnabled(bool fallback=false);
+  bool saveBleAdhocEnabled(bool enabled);
   uint8_t localZoneCode();
   bool saveLocalZoneCode(uint8_t code);
   uint8_t rdsViewMode();
@@ -88,6 +90,7 @@ private:
   static constexpr char kCpuProfileKey[] = "cpu_prof";
   static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
   static constexpr char kUsbRemoteEnabledKey[] = "usb_remote";
+  static constexpr char kBleAdhocKey[] = "ble_adhoc";
   static constexpr char kLocalZoneKey[] = "clock_zone";
   static constexpr char kRdsViewKey[] = "disp_rds";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
