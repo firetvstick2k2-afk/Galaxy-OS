@@ -146,18 +146,18 @@ class Renderer {
     else{if(currentMode==FM)snprintf(text,sizeof(text),"n/a");else snprintf(text,sizeof(text),"%02udB",static_cast<unsigned>(ui.avc));spr.drawString("AVC:",6+x,80+y,FONT_SMALL);spr.drawString(text,48+x,80+y,FONT_SMALL);}
     if(const char* clock=clockGet()){spr.drawString("Time:",6+x,96+y,FONT_SMALL);spr.drawString(clock,48+x,96+y,FONT_SMALL);}
   }
-#include "AtsSharedDrawing.inc"
-#include "Layout-Default.inc"
-#include "Layout-SMeter.inc"
-#include "Layout-NewUI.inc"
-#include "Layout-Decoder.inc"
-#include "Layout-Clean.inc"
-#include "Layout-TEF6686.inc"
-#include "Layout-TinyRadio.inc"
-#include "Layout-HJB.inc"
-#include "Layout-DABStyle.inc"
-#include "Layout-MultiSpectrum.inc"
-#include "Layout-Phys1cs.inc"
+#include "AtsSharedDrawing.h"
+#include "Layout-Default.h"
+#include "Layout-SMeter.h"
+#include "Layout-NewUI.h"
+#include "Layout-Decoder.h"
+#include "Layout-Clean.h"
+#include "Layout-TEF6686.h"
+#include "Layout-TinyRadio.h"
+#include "Layout-HJB.h"
+#include "Layout-DABStyle.h"
+#include "Layout-MultiSpectrum.h"
+#include "Layout-Phys1cs.h"
 public:
   Renderer(Canvas& canvas,const RadioSnapshot& state,const State& extra,uint8_t layout,uint8_t themeIndex,uint8_t cursor,
            bool ready,bool connected,const uint8_t* logo,size_t bytes,bool jpg,bool searching,

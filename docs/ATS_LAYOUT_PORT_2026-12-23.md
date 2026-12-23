@@ -42,3 +42,12 @@
 - [ ] Automatisch ausgelösten Run nach Push prüfen, Hosttest und Firmware-Kompilierung, DBFM 3,5 MiB Slotlimit sowie Release verifizieren. Bei rot konkrete Ursache beheben, vor weiterem Paket grün.
 - [ ] Gerätetest: elf Einträge in EINER Liste, alle Layouts einzeln in FM/LW/MW/KW/SSB; DAB->Phys1cs->DAB sowie gespeicherte Auswahl nach Neustart; originale TEF-Geometrie, sichtbare Frequenz/Einheiten, BFO negativ/positiv, Signal/RT/PTY/PI, Logo und WiFi/USB-Batterie; Theme-Auswahl, feste Phys1cs-Palette und Schrift; Neon Bars realer Ausschlag, ohne Capture verfügbarkeitsgerechte Meldung, Decoderstart/Exit ungestört. Original-, Schnellmenü-, Lautstärke-, WLAN-Status- und BACK-Regression. 
 - [ ] Nicht als bereits pixelgenau am Gerät verifiziert behaupten. Andre übernimmt den Hardwaretest; bei eventuellen Fonts, Gamma, Abständen, Menüinteraktionen anhand Foto/Video gezielt korrigieren.
+
+## CI-Korrektur Run #129 – 23.12., 06:26 MEZ
+- [x] [Run #129](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51255135473): Menü-/WLAN-Hostprüfung grün, Firmware-Kompilierung rot. Erster Fehler: `AtsLayoutRenderer.h:149:10: fatal error: AtsSharedDrawing.inc: No such file or directory`. Arduino-Sketch-Staging übernimmt die .inc-Fragmente nicht. Alle zwölf innerhalb der Renderer-Klasse inkludierten Fragmente verlustfrei nach .h umbenannt; exakt dieselben Blob-SHAs, nur Header-Includes angepasst. Keine Layout-/Radio-/Decoder-Logik geändert.
+- [ ] Automatisch folgenden Run prüfen. Keine manuelle Auslösung.
+
+## Von Andre am 23.12. 06:26 beauftragte Folgepakete (nach grünem Layout-Port)
+- [ ] PROGRAMME: CW TRAINER, HF BANDMONITOR, FM-DX, EiBi ON AIR vollständig aus ATS referenzieren und portieren.
+- [ ] PROGRAMME / RF-MONITOR: RF-WATERFALL, SIGNALHISTORIE, BANDMONITOR vollständig portieren.
+- [ ] Stern nur bei echter implementierter Funktion entfernen; bestehende Decoder und geschützte Kern-/DSP-/Capture-Pfade unangetastet; Referenzrepo strikt nur lesen. Kohärente Pakete, Dokumentation und automatische Push-CI wie gehabt.
