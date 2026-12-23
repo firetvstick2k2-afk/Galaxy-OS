@@ -1866,7 +1866,7 @@ void loop() {
           else if (menuPage == 49) { menuPage = 0; menuSelection = 21; atsSettingsReturnActive = false; }
           else if (menuPage == 28) {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
-            else { menuPage = 0; menuSelection = 20; }
+            else { menuPage = 0; menuSelection = 19; }
           }
           else if (decoderCategoryForPage(menuPage) >= 0) { if (restoreDecoderPresetRadioState()) { menuPage=26; menuSelection=0; lastDecoderPreviewSelection=-1; pendingDecoderPreview=-1; } }
           else if (sliderAdjustmentActive) {
