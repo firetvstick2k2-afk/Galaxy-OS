@@ -19,6 +19,8 @@
 #include "src/system/MoonCalendar.h"
 #include "src/eibi/EiBiService.h"
 #include "src/display/DisplayDriver.h"
+#include "src/display/ats/AtsLayoutCatalog.h"
+#include "src/display/ats/AtsLayoutState.h"
 #include "src/display/GalaxyOsBootImage.h"
 #include "src/input/EncoderInput.h"
 #include "src/input/FrequencyKeypad.h"
@@ -101,6 +103,8 @@ uint32_t encoderEventCount = 0;
 const char* lastEncoderEvent = "WAIT";
 bool menuOpen = false;
 bool quickMenuActive = false;
+uint8_t physSelectedArea=0;
+bool physDigitEditing=false;
 uint8_t quickMenuSelection = 0;
 static constexpr uint8_t kQuickMenuItemCount = 7;
 bool sliderAdjustmentActive = false;
@@ -1007,15 +1011,13 @@ void setup() {
   Serial.printf("[SETTINGS] dedicated NVS %s\n", settingsReady ? "ready" : "unavailable; using defaults");
   const uint8_t savedBrightness = settingsStore.displayBrightness(180);
   const uint8_t savedTheme = settingsStore.displayTheme(0);
-  const uint8_t savedFmLayout = settingsStore.displayFmLayout(0);
-  const uint8_t savedAmLayout = settingsStore.displayAmLayout(9);
+  const uint8_t savedLayout=settingsStore.displayLayout();
   const uint8_t savedCpuProfile = settingsStore.cpuProfile(0);
   const uint8_t savedPatchProfile = settingsStore.patchProfile(0);
   performance.setProfile(static_cast<CpuProfile>(savedCpuProfile));
   if (display.begin(savedBrightness)) {
     display.setTheme(savedTheme);
-    display.setFmLayout(savedFmLayout);
-    display.setAmLayout(savedAmLayout);
+    display.setLayout(savedLayout);
     display.setFmAudioFft(&fmAudioFft);
     Serial.printf("[DISPLAY] first UI initialized; brightness=%u/255\n",
       static_cast<unsigned>(display.brightness()));
@@ -1144,10 +1146,21 @@ void loop() {
         lastEncoderEvent = inputEvent.type == EncoderEventType::RotateClockwise ? "CW" : "CCW";
         // Acceleration is reserved for live frequency tuning. Menus and BFO
         // adjustment always move one logical step per encoder detent.
-        const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive) && !inputEvent.buttonHeld
+        const bool physLayout=AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::Phys1cs;
+        const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive || physLayout) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
         if (quickMenuActive) {
           quickMenuRotate(rotationDelta);
+          break;
+        }
+        if(physLayout&&!menuOpen&&!bfoAdjustmentActive&&!frequencyCursorActive&&(physDigitEditing||!inputEvent.buttonHeld)) {
+          if(physDigitEditing) {
+            const auto& live=radio.snapshot();
+            const uint32_t step=AtsLayouts::physStepKHz(physSelectedArea,live.modulation==RadioModulation::FM);
+            const int64_t target=static_cast<int64_t>(live.frequencyKHz)+static_cast<int64_t>(rotationDelta)*step;
+            if(step && target>=live.bandMinimumKHz && target<=live.bandMaximumKHz &&
+               radio.tune(static_cast<uint32_t>(target)))display.notifyTuning();
+          } else physSelectedArea=AtsLayouts::nextPhysArea(physSelectedArea,rotationDelta);
           break;
         }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
@@ -1295,8 +1308,7 @@ void loop() {
             const auto radioChoices = currentRadioMenuChoices(menuPage);
             const int16_t itemCount = choices.count ? static_cast<int16_t>(choices.count) : radioChoices.count ? static_cast<int16_t>(radioChoices.count) : menuPage == 0 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kMainMenuEntries) : menuPage == 49 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries) : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
               menuPage == 2 ? 4 : menuPage == 4 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels) : menuPage == MiniOsMenu::kAboutPage ? 2 : menuPage == MiniOsMenu::kWifiInfoPage ? 1 : menuPage == 5 ? 10 : menuPage == 17 ? 5 :
-              ((menuPage == 14) ? 5 : (menuPage == 15) ? 5 :
-              menuPage == 10 ? 4 : menuPage == 11 ? 10 :
+              (menuPage == 11 ? 10 :
               menuPage == 3 ? 8 : menuPage == 28 ? 4 : menuPage == 41 ? 4 : menuPage == 46 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kProgrammesMenuEntries) : menuPage == 47 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kDecoderMenuEntries) : menuPage == 48 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kRfMonitorMenuEntries) : menuPage == 27 ? 4 :
               menuPage == 12 ? 2 : menuPage == 8 ? radio.bandCount()+1 : 3);
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % itemCount;
@@ -1322,6 +1334,14 @@ void loop() {
         lastEncoderEvent = "SHORT";
         if (quickMenuActive) {
           quickMenuSelect();
+          break;
+        }
+        if(!menuOpen&&!bfoAdjustmentActive&&!frequencyCursorActive&&
+            AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::Phys1cs){
+          if(physDigitEditing){physDigitEditing=false;break;}
+          if(physSelectedArea==0){menuOpen=true;sliderAdjustmentActive=false;menuPage=0;menuSelection=0;}
+          else if(physSelectedArea==6){menuOpen=true;menuPage=24;menuSelection=0;}
+          else physDigitEditing=true;
           break;
         }
         if (menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
@@ -1366,6 +1386,9 @@ void loop() {
             }
           }
           if (matchingPreset >= 0) {
+            // Neon Bars relinquishes its existing independent subscriber
+            // before a direct decoder launch; the decoder's own lifecycle is untouched.
+            if(fmAudioFft.active())fmAudioFft.exit();
             if (!startDecoderPreset(static_cast<uint8_t>(matchingPreset)))
               BootDiagnostics::printf("[DECODER] direct launch failed at %lu kHz",
                 static_cast<unsigned long>(live.frequencyKHz));
@@ -1627,9 +1650,7 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsUiDesigns:
                 setAtsSettingsReturn(49, menuSelection);
                 menuPage = MiniOsMenu::kDirectLayoutPage;
-                menuSelection = MiniOsMenu::currentChoiceIndex(menuPage,
-                  radio.snapshot().modulation == RadioModulation::FM ? display.fmLayout() : display.amLayout(),
-                  radio.snapshot().modulation != RadioModulation::FM); break;
+                menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,display.layout()); break;
               case MiniOsMenu::MenuEntryId::SettingsFmStereo:
                 setAtsSettingsReturn(49, menuSelection); menuPage = MiniOsMenu::kFmStereoPage;
                 menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, radio.fmStereoMode()); break;
@@ -1739,8 +1760,7 @@ void loop() {
               }
               else if (menuPage == MiniOsMenu::kDirectLayoutPage) {
                 setAtsSettingsReturn(0, selectedMainItem);
-                const bool am = radio.snapshot().modulation != RadioModulation::FM;
-                menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, am ? display.amLayout() : display.fmLayout(), am);
+                menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,display.layout());
               } else if (menuPage == MiniOsMenu::kSquelchPage) {
                 setAtsSettingsReturn(0, selectedMainItem);
                 squelchMenuSnr = radio.squelchUsesSnr();
@@ -1811,14 +1831,12 @@ void loop() {
                 saved=applied;
                 break;
               case MiniOsMenu::kDirectLayoutPage:
-                if (choice.alternate) {
-                  display.setAmLayout(choice.value);
-                  saved = settingsStore.saveDisplayAmLayout(choice.value);
-                } else {
-                  display.setFmLayout(choice.value);
-                  saved = settingsStore.saveDisplayFmLayout(choice.value);
-                }
-                applied = true;
+                saved=settingsStore.saveDisplayLayout(choice.value);
+                if(saved){display.setLayout(choice.value);physDigitEditing=false;applied=true;}
+                break;
+              case 10:
+                saved=settingsStore.saveDisplayTheme(choice.value);
+                if(saved){display.setTheme(choice.value);applied=true;}
                 break;
               case MiniOsMenu::kFmStereoPage:
                 applied = radio.setFmStereoMode(choice.value);
@@ -1856,30 +1874,6 @@ void loop() {
             Serial.printf("[MENU] %s: %s (%s)\n", list.title, choice.label,
               applied ? (saved ? "saved" : "save failed") : "rejected");
             if (applied) closeMenuToRadio("parameter selected");
-          }
-        } else if ((menuPage == 14 || menuPage == 15) && menuSelection == 0) {
-          returnFromAtsSettingsChild(5, menuPage == 14 ? 6 : 7);
-        } else if (menuPage == 14 && menuSelection > 0) {
-          const uint8_t layout = menuSelection == 1 ? 0 : (menuSelection == 2 ? 2 : (menuSelection == 3 ? 4 : 5));
-          display.setFmLayout(layout);
-          const bool saved = settingsStore.saveDisplayFmLayout(layout);
-          Serial.printf("[SETTINGS] FM layout=%s %s\n",
-            layout == 5 ? "Live FFT Waterfall" : (layout == 4 ? "Decoder" : (layout == 2 ? "TEF6686 -FM Version" : "DAB Style")), saved ? "saved" : "save failed");
-          closeMenuToRadio("FM layout selected");
-        } else if (menuPage == 15 && menuSelection > 0) {
-          // Preserve the legacy layout IDs and include the independent TEF6686 SW renderer.
-          static const uint8_t layoutIds[] = { 1, 4, 7, 8 };
-          static const char* const layoutNames[] = {
-            "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW"
-          };
-          const uint8_t index = static_cast<uint8_t>(menuSelection - 1);
-          if (index < sizeof(layoutIds) / sizeof(layoutIds[0])) {
-            const uint8_t layout = layoutIds[index];
-            display.setAmLayout(layout);
-            const bool saved = settingsStore.saveDisplayAmLayout(layout);
-            Serial.printf("[SETTINGS] LW/MW/KW layout=%s %s\n",
-              layoutNames[index], saved ? "saved" : "save failed");
-            closeMenuToRadio("LW/MW/KW layout selected");
           }
         } else if (menuPage == 5 && menuSelection == 9) {
           setAtsSettingsReturn(5, 9);
@@ -1920,24 +1914,17 @@ void loop() {
         } else if (menuPage == 5 && menuSelection == 1) {
           menuPage = 2;
           menuSelection = 0;
-        } else if (menuPage == 5 && menuSelection == 6) {
-          menuPage = 14;
-          menuSelection = display.fmLayout() == 5 ? 4 : (display.fmLayout() == 4 ? 3 : (display.fmLayout() == 2 ? 2 : 1));
-        } else if (menuPage == 5 && menuSelection == 7) {
-          menuPage = 15;
-           menuSelection = display.amLayout() == 4 ? 2 : (display.amLayout() == 7 ? 3 : (display.amLayout() == 8 ? 4 : 1));
+        } else if (menuPage==5 && menuSelection==6) {
+          setAtsSettingsReturn(5,menuSelection);menuPage=MiniOsMenu::kDirectLayoutPage;
+          menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,display.layout());
+        } else if (menuPage==5 && menuSelection==7) {
+          returnFromAtsSettingsChild(0,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main,MiniOsMenu::MenuEntryId::MainSettings));
         } else if (menuPage == 2 && menuSelection == 0) {
           menuPage = 5;
           menuSelection = 1;
         } else if (menuPage == 2 && menuSelection == 3) {
           menuPage = 10;
           menuSelection = static_cast<uint8_t>(display.themeIndex() + 1);
-        } else if (menuPage == 10 && menuSelection == 0) {
-          returnFromAtsSettingsChild(0, 9);
-        } else if (menuPage == 10 && menuSelection > 0) {
-          display.setTheme(static_cast<uint8_t>(menuSelection - 1));
-          themeSavePending = true;
-          closeMenuToRadio("theme selected");
         } else if (menuPage == 12 && menuSelection == 0) {
           menuPage = 0;
           menuSelection = 4;
@@ -2026,6 +2013,7 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if(!menuOpen&&physDigitEditing){physDigitEditing=false;break;}
         if (menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
           returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsDateTime));
           break;
@@ -2224,9 +2212,12 @@ void loop() {
     ftxLog.update(ftxDecoder);
   }
   const RadioSnapshot& currentSnapshot = radio.snapshot();
-  const bool decoderWaterfallSelected = currentSnapshot.modulation == RadioModulation::FM
-    ? display.fmLayout() == 4 : display.amLayout() == 4;
-  const bool fmAudioFftSelected = !menuOpen && currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 5;
+  const uint8_t effectiveLayout=AtsLayouts::effective(display.layout(),currentSnapshot.modulation==RadioModulation::FM);
+  if(effectiveLayout!=AtsLayouts::Phys1cs)physDigitEditing=false;
+  const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
+  // Same independent subscriber; no sampling/FFT/decoder changes. It owns
+  // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
+  const bool fmAudioFftSelected=!menuOpen&&!ftxDecoder.active()&&!cwDecoder.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
   if (fmAudioFftSelected) {
     if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
       BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
@@ -2239,8 +2230,7 @@ void loop() {
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;
   static bool stationLogoLayoutActive = false;
-  const bool keepStationLogo = display.fmLayout() == 0 &&
-    currentSnapshot.modulation == RadioModulation::FM;
+  const bool keepStationLogo=effectiveLayout==AtsLayouts::DAB&&currentSnapshot.modulation==RadioModulation::FM;
   if (stationLogoLayoutActive != keepStationLogo) {
     if (stationLogoClient.setLayoutActive(keepStationLogo))
       stationLogoLayoutActive = keepStationLogo;
@@ -2265,7 +2255,7 @@ void loop() {
   // A missing local logo must never activate the network by itself.
   networkWorkers.setWeatherDemand(menuOpen && menuPage == 18);
   if (stationLogoLayoutActive && !menuOpen &&
-      currentSnapshot.modulation == RadioModulation::FM && display.fmLayout() == 0) {
+      currentSnapshot.modulation == RadioModulation::FM && effectiveLayout==AtsLayouts::DAB) {
     networkWorkers.requestStationLogo(
       currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
   } else {
@@ -2330,16 +2320,26 @@ void loop() {
     if (offset < 0) offset += span;
     displaySnapshot.frequencyKHz = minimum + static_cast<uint32_t>(offset);
   }
-  // Filter only the copy sent to the radio renderer; station logos, TCP,
-  // RDS polling and all actual decoder/radio snapshots retain raw data.
-  if(displaySnapshot.modulation==RadioModulation::FM && rdsViewMode!=RdsViewOptions::kDefault) {
-    const uint8_t flags=RdsViewOptions::flags(rdsViewMode);
-    if(!(flags&RdsViewOptions::kCt)) displaySnapshot.rdsClockValid=false;
-    char shown[sizeof(displaySnapshot.radioText)]={};
-    RdsViewOptions::text(rdsViewMode,displaySnapshot.piCode,displaySnapshot.pty,
-      displaySnapshot.rdsAvailable,displaySnapshot.radioText,millis(),shown,sizeof(shown));
-    snprintf(displaySnapshot.radioText,sizeof(displaySnapshot.radioText),"%s",shown);
-  }
+  // The ATS layouts consume the actual separate PS/PI/PTY/RT/CT fields through
+  // a read-only adapter. Raw radio state and all decoder services are unchanged.
+  AtsLayouts::State layoutState;
+  const auto stepChoices=currentRadioMenuChoices(9);
+  const auto bwChoices=currentRadioMenuChoices(7);
+  const uint8_t stepIndex=MiniOsMenu::radioChoiceIndex(stepChoices,radio.stepChoice());
+  const uint8_t bwIndex=MiniOsMenu::radioChoiceIndex(bwChoices,radio.bandwidthChoice());
+  if(stepIndex&&stepIndex<stepChoices.count)layoutState.stepLabel=stepChoices.choices[stepIndex].label;
+  if(bwIndex&&bwIndex<bwChoices.count)layoutState.bandwidthLabel=bwChoices.choices[bwIndex].label;
+  layoutState.volume=radio.volume();layoutState.agcAuto=radio.agcAutomatic();
+  layoutState.agcGain=radio.agcGainIndex();layoutState.attenuation=radio.attenuationIndex();
+  layoutState.softMute=radio.softMuteAttenuationDb();layoutState.avc=radio.avcGain();
+  layoutState.fmStereoMode=radio.fmStereoMode();layoutState.wifiMode=static_cast<uint8_t>(wifi.mode());
+  layoutState.wifiActive=!wifi.isOff();layoutState.wifiApActive=wifi.setupAccessPointActive();layoutState.rdsMode=rdsViewMode;
+  layoutState.physArea=physSelectedArea;layoutState.physEditing=physDigitEditing;
+  layoutState.savePending=volumeSavePending||brightnessSavePending||themeSavePending||bfoSavePending||fmFrequencySavePending;
+  TunerAudioOutputState audioState{};
+  if(radio.captureAudioOutputState(audioState))layoutState.muted=audioState.muted||!audioState.amplifierEnabled;
+  if(displaySnapshot.modulation==RadioModulation::FM&&
+     !(RdsViewOptions::flags(rdsViewMode)&RdsViewOptions::kCt))displaySnapshot.rdsClockValid=false;
   if(menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
     const bool blocked=!dateTimeMayChangeUtc();
     if(blocked!=dateTimeEditor.blocked) {dateTimeEditor.blocked=blocked;++menuSelection;}
@@ -2355,7 +2355,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

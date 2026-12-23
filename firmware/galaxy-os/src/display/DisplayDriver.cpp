@@ -1,14 +1,12 @@
 #include "DisplayDriver.h"
+#include "ats/AtsLayoutRenderer.h"
 #include "GermanMenuGlyph.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/AmberwaveFtxFlags.h"
 #include "../digital/ftx/DecoderMenuUi.h"
 #include <esp_attr.h>
 #include "ThemeManager.h"
-// #include "DisplayLayoutAM.h"  // Legacy LW/MW/KW layout disabled; retained as source only.
-#include "DisplayLayoutHJB.h"
-#include "DisplayLayoutSW.h"
-#include "DisplayLayoutFmAudioFft.h"
+
 #include "DisplayStatusBar.h"
 #include "../radio/BandManager.h"
 #include "../radio/MemoryService.h"
@@ -35,7 +33,12 @@ static AmberwaveFtxPresentation::Snapshot gAmberwaveFtxSnapshot;
 
 uint16_t BLACK=0x0000, WHITE=0xFFFF, GREEN=0x07E0, CYAN=0x07FF, DARK_GREEN=0x0320, YELLOW=0xFFE0, MUTED=0x7BEF, FREQ_COLOR=0x07E0, UNIT_COLOR=0x07E0, RDS_COLOR=0xFFFF;
 uint8_t ftxWaterfallBuffer[58 * 304];
-void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(index); BLACK=p.background; WHITE=p.text; GREEN=p.accent; CYAN=p.secondary; DARK_GREEN=p.divider; YELLOW=p.warning; MUTED=p.muted; FREQ_COLOR=p.frequency; UNIT_COLOR=p.frequencyUnit; RDS_COLOR=p.radioText; }
+void applyThemePalette(uint8_t index) {
+  (void)index; // unchanged Galaxy menu/decoder palette; ATS layout owns its theme.
+  BLACK=0x0000; WHITE=0xFFFF; GREEN=0x07E0; CYAN=0x07FF;
+  DARK_GREEN=0x0320; YELLOW=0xFFE0; MUTED=0x7BEF;
+  FREQ_COLOR=0x07E0; UNIT_COLOR=0x07E0; RDS_COLOR=0xFFFF;
+}
 
 
 
@@ -678,12 +681,10 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
       shown=band.name;
       snprintf(detail,sizeof(detail),"%lu - %lu kHz",static_cast<unsigned long>(band.minimumKHz),static_cast<unsigned long>(band.maximumKHz));
     } else shown="BACK";
-  } else if (page==10 || page==17 || page==27) {
-    static const char* const themes[]={"BACK","Classic","TEF Blue","Amber"};
+  } else if (page==17 || page==27) {
     static const char* const cpu[]={"BACK","Auto","80 MHz","160 MHz","240 MHz"};
     static const char* const patches[]={"BACK","Standard","Experimental V1","Experimental V2"};
-    if(page==10) { title="THEMEN"; shown=selection<4?themes[selection]:"BACK"; }
-    else if(page==17) { title="CPU-PROFIL"; shown=selection<5?cpu[selection]:"BACK"; }
+    if(page==17) { title="CPU-PROFIL"; shown=selection<5?cpu[selection]:"BACK"; }
     else { title="DSP PATCHES"; shown=selection<4?patches[selection]:"BACK"; }
   } else {
     auto list=MiniOsMenu::choiceList(page);
@@ -756,7 +757,7 @@ void drawUtcDateTime(Canvas& c,const UtcDateTimeEditor::State& e) {
 }
 
 template <typename Canvas>
-void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, uint8_t layoutMode, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
+void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
   const int w = canvas.width();
   const int h = canvas.height();
   const MiniOsMenu::MenuId catalogMenu = page == 0 ? MiniOsMenu::MenuId::Main :
@@ -879,8 +880,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const displayItems[] = {
     "Zurück", "Display-Helligkeit", "Layout", "Farbschema"
   };
-  static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "Decoder", "Live FFT Waterfall" };
-  static const char* const amLayoutItems[] = { "Zurück", "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW" };
   static const char* const decoderCategoryItems[] = {
     "Zurück", kDecoderFrequencyCategories[0].nameDe, kDecoderFrequencyCategories[1].nameDe,
     kDecoderFrequencyCategories[2].nameDe, kDecoderFrequencyCategories[3].nameDe,
@@ -902,7 +901,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const cpuProfileItems[] = { "Zurück", "Auto", "80 MHz", "160 MHz", "240 MHz" };
   static const char* const systemItems[] = {
     "Zurück", "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
-    "UTC+01:00 * (Sommer +02:00)", "UKW / FM Layouts", "KW / MW / LW Layouts",
+    "UTC+01:00 * (Sommer +02:00)", "UI LAYOUTS", "BACK",
     "EiBi Fahrplan laden", "WLAN"
   };
   const char* const* items = mainItems;
@@ -916,8 +915,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     case 26: items=decoderCategoryItems; count=sizeof(decoderCategoryItems)/sizeof(decoderCategoryItems[0]); title="DECODER-KATEGORIEN"; break;
     case 1: items=volumeItems; count=sizeof(volumeItems)/sizeof(volumeItems[0]); title="AUDIO"; break;
     case 2: items=displayItems; count=sizeof(displayItems)/sizeof(displayItems[0]); title="ANZEIGE"; break;
-    case 14: items=fmLayoutItems; count=sizeof(fmLayoutItems)/sizeof(fmLayoutItems[0]); title="UKW / FM LAYOUTS"; break;
-    case 15: items=amLayoutItems; count=sizeof(amLayoutItems)/sizeof(amLayoutItems[0]); title="KW / MW / LW LAYOUTS"; break;
     case 3: items=radioItems; count=sizeof(radioItems)/sizeof(radioItems[0]); title="RADIO"; break;
     case 4: items=MiniOsMenu::kWifiMenuLabels; count=MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels); title="WLAN-VERBINDUNG"; break;
     case 5: items=systemItems; count=sizeof(systemItems)/sizeof(systemItems[0]); title="EINSTELLUNGEN"; break;
@@ -967,8 +964,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
 
   // ATS Mini Dev full-screen lists use three visible rows, numbered entries,
   // an outline-only selection, and a narrow right-side scroll indicator.
-  const bool fullScreenList = page == 0 || page == 5 || page == 14 ||
-    page == 15 || page == 26 || (page >= 46 && page <= 49);
+  const bool fullScreenList = page == 0 || page == 5 || page == 26 || (page >= 46 && page <= 49);
   if (fullScreenList) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     constexpr int visibleRows = 3;
@@ -1140,21 +1136,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   if (page == 8 && selection > 0) {
     const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection-1));
     snprintf(displayLabel, sizeof(displayLabel), "%s", band.name);
-  }
-  if ((page == 14 || page == 15) && selection > 0) {
-    // Keep the currently selected layout marked, as in the Dev menu.
-    const bool active = page == 14 ?
-      ((selection == 1 && layoutMode == 0) || (selection == 2 && layoutMode == 2) ||
-       (selection == 3 && layoutMode == 3) || (selection == 4 && layoutMode == 4) ||
-       (selection == 5 && layoutMode == 5)) :
-      ((selection == 1 && layoutMode == 1) || (selection == 2 && layoutMode == 4) ||
-       (selection == 3 && layoutMode == 7) || (selection == 4 && layoutMode == 8) ||
-       (selection == 5 && layoutMode == 9));
-    if (active) {
-      char marked[72];
-      snprintf(marked, sizeof(marked), "* %s", displayLabel);
-      snprintf(displayLabel, sizeof(displayLabel), "%s", marked);
-    }
   }
 
   // Match the ATS Mini DEV menu: Orbitron digital lettering plus
@@ -1830,28 +1811,22 @@ void DisplayDriver::setBrightness(uint8_t value) {
 
 void DisplayDriver::setTheme(uint8_t index) {
   themeIndex_ = ThemeManager::normalize(index);
-  applyThemePalette(themeIndex_);
+  // The chosen ATS radio theme must not recolor the already tested Galaxy menu/decoder UI.
+  applyThemePalette(0);
   lastGeneration_ = UINT32_MAX;
   Serial.printf("[DISPLAY] theme=%s\n", ThemeManager::at(themeIndex_).name);
 }
 
-void DisplayDriver::setFmLayout(uint8_t mode) {
-  // Retired layout value 3 falls back to DAB for existing settings.
-  fmLayout_ = mode == 3 || mode > 5 ? 0 : mode;
-  lastGeneration_ = UINT32_MAX;
-  Serial.printf("[DISPLAY] FM layout: %s\\n", fmLayout_ == 5 ? "Live FFT Waterfall" : (fmLayout_ == 4 ? "Decoder" : (fmLayout_ == 1 ? "HJB" : (fmLayout_ == 2 ? "TEF6686 -FM Version" : "DAB Style"))));
-}
-
-void DisplayDriver::setAmLayout(uint8_t mode) {
-  amLayout_ = (mode == 4 || mode == 9) ? 4 : ((mode == 1 || mode == 7 || mode == 8) ? mode : 1);
-  lastGeneration_ = UINT32_MAX;
-  Serial.printf("[DISPLAY] LW/MW/KW layout index: %u\\n", static_cast<unsigned>(amLayout_));
+void DisplayDriver::setLayout(uint8_t mode) {
+  layout_=AtsLayouts::normalize(mode);
+  lastGeneration_=UINT32_MAX;
+  Serial.printf("[DISPLAY] common ATS layout index=%u\n",static_cast<unsigned>(layout_));
 }
 
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1866,14 +1841,13 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   const bool overlayValueChanged=overlayPage && (s.frequencyKHz!=lastOverlayFrequency_ || s.bfoOffsetHz!=lastOverlayBfo_);
   const bool returningToRadio = (!menuOpen && lastMenuOpen_) || (!overlayPage && lastOverlayPage_);
   const bool menuStateChanged = menuOpen != lastMenuOpen_ || menuPage != lastMenuPage_ ||
-      menuSelection != lastMenuSelection_ || quickMenuActive != lastQuickMenuActive_ || quickMenuSelection != lastQuickMenuSelection_ || volume != lastMenuVolume_ || sliderAdjustmentActive != lastMenuSliderAdjustmentActive_ || usbLoggingEnabled != lastMenuUsbLoggingEnabled_ || (fmLayout_ + (amLayout_ << 1)) != lastMenuLayout_ || brightness_ != lastMenuBrightness_ || themeIndex_ != lastMenuTheme_;
+      menuSelection != lastMenuSelection_ || quickMenuActive != lastQuickMenuActive_ || quickMenuSelection != lastQuickMenuSelection_ || volume != lastMenuVolume_ || sliderAdjustmentActive != lastMenuSliderAdjustmentActive_ || usbLoggingEnabled != lastMenuUsbLoggingEnabled_ || layout_ != lastMenuLayout_ || brightness_ != lastMenuBrightness_ || themeIndex_ != lastMenuTheme_;
   // Always force a complete redraw when leaving any menu. This is important
   // for the TEF and HJB renderers too, which use separate drawing paths.
   if (returningToRadio) lastGeneration_ = UINT32_MAX;
   // Redraw the file manager promptly while the encoder is moving; this also
   // keeps the selection frame visually attached to the active row.
-  const bool liveWaterfallLayout = (s.modulation == RadioModulation::FM && fmLayout_ == 5) ||
-    (s.modulation != RadioModulation::FM && amLayout_ == 4);
+  const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
   const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
@@ -1891,7 +1865,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastMenuPage_=menuPage;
   lastMenuSelection_=menuSelection;
   lastMenuVolume_=volume;
-  lastMenuLayout_=static_cast<uint8_t>(fmLayout_ + (amLayout_ << 1));
+  lastMenuLayout_=layout_;
   lastMenuBrightness_=brightness_;
   lastMenuTheme_=themeIndex_;
   lastMenuUsbLoggingEnabled_=usbLoggingEnabled;
@@ -1918,11 +1892,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
       if (!liveSliderOverlay) sprite_.fillSprite(BLACK);
-      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
       sprite_.pushSprite(0,0);
     } else {
       if (!liveSliderOverlay) device_.fillScreen(BLACK);
-      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
     }
     return;
   }
@@ -1966,286 +1940,41 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       static_cast<unsigned>(s.piCode), static_cast<unsigned long>(s.frequencyKHz));
   }
   // HJB intentionally has no sender-logo area and must not trigger logo lookups.
-  const bool useFmStandard = fmLayout_ == 0 && s.modulation == RadioModulation::FM;
+  const bool useFmStandard=layout_==AtsLayouts::DAB&&s.modulation==RadioModulation::FM;
   const bool logoLocked = useFmStandard && logoClient && logoKey[0] &&
     logoClient->lockLogo(logoKey, logoData, logoLength, logoIsJpg);
   const bool logoSearching = useFmStandard && !logoLocked && logoClient && logoClient->isLookupPending(logoKey);
   draw(s,radioReady,wifiConnected,lastInputEvent,inputEventCount,
        logoLocked ? logoData : nullptr,logoLocked ? logoLength : 0,logoIsJpg,logoSearching,
        radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading,
-       overlayPage, overlaySelection, volume, overlayOnly, wifiNotice);
+       overlayPage, overlaySelection, volume, overlayOnly, wifiNotice, layoutState);
   if (logoLocked) logoClient->unlockLogo();
 }
 
 
 
-template <typename Canvas>
-void drawLayout(Canvas& canvas,const RadioSnapshot& s,bool radioReady,bool wifiConnected,
-                const char* lastInputEvent,uint32_t inputEventCount,
-                const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,
-                int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading) {
-  const int w=canvas.width();
-  const int h=canvas.height();
-  (void)lastInputEvent; (void)inputEventCount;
-
-  // A menu may leave the shared LovyanGFX canvas right-aligned or scaled.
-  // Restore the radio layout's drawing defaults before placing any content.
-  canvas.setTextDatum(TL_DATUM);
-  canvas.setTextSize(1.0f);
-  canvas.setFont(&lgfx::fonts::Font0);
-
-  canvas.fillScreen(BLACK);
-
-  // Header: band, future RDS clock position, WLAN and estimated battery.
-  drawNetworkBatteryStatus(canvas,wifiConnected);
-  centered(canvas,s.bandName,w/2,5,GREEN,&lgfx::fonts::Font2);
-  // Show only a valid RDS CT clock; otherwise keep the center completely blank.
-  if (s.rdsClockValid) {
-    char clockText[6];
-    snprintf(clockText,sizeof(clockText),"%02u:%02u",
-      static_cast<unsigned>(s.rdsClockHour),
-      static_cast<unsigned>(s.rdsClockMinute));
-    centered(canvas,clockText,w/2,5,WHITE,&lgfx::fonts::Font2);
-  }
-
-  canvas.drawFastHLine(8,25,w-16,DARK_GREEN);
-
-  // Keep the station-name row inside the right-hand content area so it
-  // never paints over the station-logo frame.
-  constexpr int stationX = 124;
-  // Font7 has a little leading side-bearing on a three-digit MHz value.
-  // Move only the frequency slightly left; keep clear of the logo border.
-  const int frequencyX = (s.frequencyKHz / 1000UL) >= 100UL ? 116 : 124;
-  const char* station=s.stationName[0]?s.stationName:(radioReady?"--":"RADIO OFFLINE");
-  canvas.fillRect(stationX,29,w-stationX-8,22,BLACK);
-  text(canvas,station,stationX,30,WHITE,&lgfx::fonts::FreeSansBold9pt7b);
-
-  // Left-hand station logo. Source files remain at their original resolution;
-  // the renderer scales them proportionally into this display viewport.
-  constexpr int logoX=8, logoY=27, logoW=108, logoH=108;
-  canvas.fillRoundRect(logoX,logoY,logoW,logoH,6,WHITE);
-  bool logoDrawn=false;
-  if(logoData&&logoLength){
-    uint16_t sourceW=0,sourceH=0;
-    if(getLogoDimensions(logoData,logoLength,sourceW,sourceH)){
-      const float sx=static_cast<float>(logoW-8)/sourceW;
-      const float sy=static_cast<float>(logoH-8)/sourceH;
-      const float scale=sx<sy?sx:sy;
-      const int drawW=static_cast<int>(sourceW*scale+0.5f);
-      const int drawH=static_cast<int>(sourceH*scale+0.5f);
-      const int drawX=logoX+(logoW-drawW)/2;
-      const int drawY=logoY+(logoH-drawH)/2;
-      if(logoIsJpg)
-        logoDrawn=canvas.drawJpg(logoData,logoLength,drawX,drawY,0,0,0,0,scale,scale);
-      else
-        logoDrawn=canvas.drawPng(logoData,logoLength,drawX,drawY,0,0,0,0,scale,scale);
-    }
-  }
-  if(!logoDrawn){
-    canvas.fillRoundRect(logoX,logoY,logoW,logoH,6,BLACK);
-    canvas.drawRoundRect(logoX,logoY,logoW,logoH,6,0x7BEF);
-    if (logoSearching) {
-      centered(canvas,"SEARCHING",logoX+logoW/2,logoY+39,WHITE,&lgfx::fonts::FreeSansBold9pt7b);
-      centered(canvas,"LOGO...",logoX+logoW/2,logoY+59,WHITE,&lgfx::fonts::FreeSansBold9pt7b);
-    } else {
-      centered(canvas,logoData?"LOGO ERROR":"NO LOGO",logoX+logoW/2,logoY+47,WHITE,&lgfx::fonts::FreeSansBold9pt7b);
-    }
-  }
-
-  // ATS Mini DEV TEF layout 7-segment Font7, scaled to fit the FM panel.
-  char frequency[24];
-  const bool isFm = s.modulation == RadioModulation::FM;
-  const bool isSsb = s.modulation == RadioModulation::LSB ||
-                     s.modulation == RadioModulation::USB;
-  if (isFm) {
-    snprintf(frequency,sizeof(frequency),"%lu.%02lu",
-      static_cast<unsigned long>(s.frequencyKHz/1000),
-      static_cast<unsigned long>((s.frequencyKHz%1000)/10));
-  } else if (isSsb) {
-    // Show the SSB carrier frequency in kHz with three decimal places.
-    // The BFO remains a separate audio offset; this is display formatting,
-    // not a claim of 1 Hz RF synthesizer resolution.
-    snprintf(frequency,sizeof(frequency),"%lu.000",
-      static_cast<unsigned long>(s.frequencyKHz));
-  } else {
-    snprintf(frequency,sizeof(frequency),"%lu",static_cast<unsigned long>(s.frequencyKHz));
-  }
-  canvas.setTextColor(frequencyBlue?0x249F:FREQ_COLOR,BLACK);
-  canvas.setFont(&lgfx::fonts::Font7);
-  canvas.setTextSize(isFm ? 0.78f : (isSsb ? 0.56f : 0.68f));
-  canvas.drawString(frequency,frequencyX,55);
-  canvas.setTextSize(1.0f);
-
-  // FM uses MHz; LW/MW/SW/ALL use kHz like the ATS Mini DEV receiver.
-  canvas.setTextColor(UNIT_COLOR,BLACK);
-  canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  canvas.drawRightString(isFm ? "MHz" : "kHz",w-8,84);
-
-  // Stereo and PTY share the full row; the redundant RDS badge is removed.
-  const int badgeY=103;
-  canvas.drawRoundRect(124,badgeY,78,20,5,GREEN);
-  centered(canvas,isFm?(s.stereo?"STEREO":"MONO"):(s.modulation==RadioModulation::AM?"AM":(s.modulation==RadioModulation::USB?"USB":"LSB")),163,badgeY+6,GREEN,&lgfx::fonts::Font0);
-
-  static const char* const ptyNames[32]={
-    "NONE","NEWS","CURRENT AFFAIRS","INFO","SPORT","EDUCATION","DRAMA","CULTURE",
-    "SCIENCE","VARIED","POP MUSIC","ROCK MUSIC","EASY LISTENING","LIGHT CLASSICS",
-    "SERIOUS CLASSICS","OTHER MUSIC","WEATHER","FINANCE","CHILDREN","SOCIAL",
-    "RELIGION","PHONE IN","TRAVEL","LEISURE","JAZZ","COUNTRY","NATIONAL MUSIC",
-    "OLDIES","FOLK MUSIC","DOCUMENTARY","ALARM TEST","ALARM"
-  };
-  const char* pty=ptyNames[s.pty<32?s.pty:0];
-  canvas.drawRoundRect(210,badgeY,w-218,20,5,WHITE);
-  canvas.setFont(&lgfx::fonts::Font0);
-  canvas.setTextColor(WHITE,BLACK);
-  canvas.drawCenterString(pty,210+(w-218)/2,badgeY+6);
-
-  // Bottom RT ticker in its own neon-green rounded frame.
-  constexpr int rtX=8,rtY=138,rtW=304,rtH=26;
-  canvas.drawRoundRect(rtX,rtY,rtW,rtH,7,GREEN);
-  const char* rt=s.radioText;
-  // Slightly larger bold lettering makes the RT line easier to read while
-  // keeping enough vertical room inside the 26 px ticker frame.
-  canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  canvas.setTextColor(RDS_COLOR,BLACK);
-  canvas.setClipRect(rtX+10,rtY+2,rtW-20,rtH-4);
-  if(scrollRadioText){
-    char ticker[72];
-    snprintf(ticker,sizeof(ticker),"%s    ",s.radioText);
-    const int tickerWidth=canvas.textWidth(ticker);
-    canvas.drawString(ticker,rtX+14+radioTextOffset,rtY+4);
-    canvas.drawString(ticker,rtX+14+radioTextOffset+tickerWidth,rtY+4);
-  } else {
-    canvas.drawString(rt,rtX+14,rtY+4);
-  }
-  canvas.clearClipRect();
-}
-template <typename Canvas>
-void drawTef6686FmVersion(Canvas& c, const RadioSnapshot& s, bool wifiConnected) {
-  constexpr uint16_t BG=0x0000, BLUE=0x001F, CYAN=0x07FF;
-  constexpr uint16_t GREEN_TEF=0xBFE0, GREY=0x4208, YELLOW_TEF=0xFFE0, RED_TEF=0xF800;
-  const int w=c.width();
-  c.fillScreen(BG);
-
-  // Header and radio status, matching the original ATS Mini Dev TEF6686 layout.
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.setTextDatum(TL_DATUM);
-  c.setTextColor(GREEN_TEF,BG);
-  c.drawString(s.bandName,16,3);
-  c.setFont(&lgfx::fonts::Font0);
-  c.setTextColor(wifiConnected?CYAN:GREY,BG);
-  c.drawRightString(wifiConnected?"WLAN+":"WLAN-",w-10,5);
-
-  // Reception mode, stereo/mono and frequency unit.
-  c.drawRoundRect(10,24,48,20,3,BLUE);
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.setTextDatum(MC_DATUM);
-  c.setTextColor(GREEN_TEF,BG);
-  c.drawString("FM",34,34);
-
-  c.drawRoundRect(10,48,48,20,3,BLUE);
-  c.setTextColor(s.stereo?RED_TEF:0xFFFF,BG);
-  c.drawString(s.stereo?"ST":"MO",34,58);
-
-  c.drawRect(242,24,68,20,BLUE);
-  c.setTextColor(GREEN_TEF,BG);
-  c.drawString("MHz",276,34);
-
-  // Large frequency digits use the ATS Mini's seven-segment Font7.
-  char frequency[20];
-  snprintf(frequency,sizeof(frequency),"%lu.%02lu",
-    static_cast<unsigned long>(s.frequencyKHz/1000UL),
-    static_cast<unsigned long>((s.frequencyKHz%1000UL)/10UL));
-  c.setFont(&lgfx::fonts::Font7);
-  c.setTextDatum(MR_DATUM);
-  c.setTextColor(GREEN_TEF,BG);
-  c.setTextSize(0.78f);
-  c.drawString(frequency,238,43);
-  c.setTextSize(1.0f);
-
-  // Signal meter follows the Dev's 150 ms falling decay and green/yellow/red scale.
-  constexpr int meterX=10,meterY=76,meterW=300,meterH=32;
-  constexpr int barX=43,barY=87,barW=250,barH=7;
-  const int signal=constrain(static_cast<int>(s.rssi),0,60);
-  const int targetW=map(signal,0,60,0,barW);
-  static int displayedW=0;
-  static uint32_t lastMeterUpdate=0;
-  const uint32_t now=millis();
-  if(!lastMeterUpdate)lastMeterUpdate=now;
-  const uint32_t elapsed=now-lastMeterUpdate;
-  if(targetW>=displayedW){displayedW=targetW;lastMeterUpdate=now;}
-  else if(elapsed>=150){displayedW-=static_cast<int>(elapsed/150)*5;if(displayedW<targetW)displayedW=targetW;lastMeterUpdate=now;}
-  displayedW=constrain(displayedW,0,barW);
-  c.drawRect(meterX,meterY,meterW,meterH,BLUE);
-  c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.setTextDatum(TL_DATUM);
-  c.setTextColor(GREEN_TEF,BG);
-  c.drawString("S",18,meterY+5);
-  c.fillRect(barX,barY,barW,barH,GREY);
-  const int greenEnd=barW*65/100,yellowEnd=barW*82/100;
-  if(displayedW>0){
-    c.fillRect(barX,barY,min(displayedW,greenEnd),barH,GREEN_TEF);
-    if(displayedW>greenEnd)c.fillRect(barX+greenEnd,barY,min(displayedW,yellowEnd)-greenEnd,barH,YELLOW_TEF);
-    if(displayedW>yellowEnd)c.fillRect(barX+yellowEnd,barY,displayedW-yellowEnd,barH,RED_TEF);
-  }
-  const int scaleValues[]={0,10,20,30,40,50,60};
-  for(int i=0;i<7;++i){int x=barX+map(scaleValues[i],0,60,0,barW);c.drawLine(x,barY-2,x,barY+barH+2,CYAN);}
-
-  // PS field: live RDS station name.
-  constexpr int psX=10,psY=116,psW=300,psH=21;
-  c.drawRect(psX,psY,psW,psH,BLUE);
-  c.setFont(&lgfx::fonts::FreeSans9pt7b);
-  c.setTextDatum(TL_DATUM);
-  c.setTextColor(CYAN,BG);
-  c.drawString("PS:",psX+5,psY+2);
-  if(s.stationName[0]){
-    c.setTextColor(GREEN_TEF,BG);
-    c.setClipRect(psX+38,psY+1,psW-43,psH-2);
-    c.drawString(s.stationName,psX+40,psY+2);
-    c.clearClipRect();
-  }
-
-  // RT field: Dev-compatible prepared RadioText, clipped to the original field.
-  constexpr int rtX=10,rtY=141,rtW=300,rtH=22;
-  c.drawRect(rtX,rtY,rtW,rtH,BLUE);
-  c.setFont(&lgfx::fonts::FreeSans9pt7b);
-  c.setTextDatum(TL_DATUM);
-  c.setTextColor(CYAN,BG);
-  c.drawString("RT:",rtX+5,rtY+2);
-  if(s.radioText[0]){
-    c.setTextColor(GREEN_TEF,BG);
-    c.setClipRect(rtX+38,rtY+1,rtW-43,rtH-2);
-    c.drawString(s.radioText,rtX+40,rtY+2);
-    c.clearClipRect();
-  }
-}
-
-void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,uint8_t overlayPage,uint8_t overlaySelection,uint8_t volume,bool overlayOnly,const WifiNoticeView* wifiNotice) {
+void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,uint8_t overlayPage,uint8_t overlaySelection,uint8_t volume,bool overlayOnly,const WifiNoticeView* wifiNotice,const AtsLayouts::State* layoutState) {
   auto paintOverlay=[&](auto& canvas) {
     if (overlayPage==254 && wifiNotice) drawWifiNoticeOverlay(canvas,*wifiNotice);
     else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_);
   };
   if (overlayOnly) { paintOverlay(device_); return; }
-  // All existing radio layout renderers draw to one canvas. Before transferring
-  // the sprite, composite the opaque overlay onto it exactly once.
+  AtsLayouts::State state=layoutState?*layoutState:AtsLayouts::State{};
+  state.volume=volume;
+  const bool binsReady=layout_==AtsLayouts::NeonBars&&fmAudioFft_&&fmAudioFft_->copyLatestBins(latestAudioBins_);
+  // Theme selection is a reversible preview until the user confirms.
+  uint8_t previewTheme=themeIndex_;
+  if(overlayPage==10 && overlaySelection>0 && overlaySelection<=AtsLayouts::kThemeCount) {
+    previewTheme=overlaySelection-1; state.themePreview=true;
+  }
+  uint8_t previewLayout=layout_;
+  if(overlayPage==MiniOsMenu::kDirectLayoutPage&&overlaySelection>0&&overlaySelection<=AtsLayouts::kCount)
+    previewLayout=overlaySelection-1;
   auto paintRadio=[&](auto& canvas) {
-    if (s.modulation==RadioModulation::FM) {
-      if (fmLayout_==4) SWLayouts::drawDecoder(canvas,s,radioReady,wifiConnected);
-      else if(fmLayout_==5) {
-        if(fmAudioFft_) fmAudioFft_->copyWaterfall(fmFftBuffer_);
-        const bool available=fmAudioFft_ && fmAudioFft_->available();
-        FmAudioFftLayout::draw(canvas,s,fmFftBuffer_,available);
-      } else if(fmLayout_==2) drawTef6686FmVersion(canvas,s,wifiConnected);
-      else if(fmLayout_==1) drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_);
-      else drawLayout(canvas,s,radioReady,wifiConnected,lastInputEvent,inputEventCount,logoData,logoLength,logoIsJpg,logoSearching,radioTextOffset,scrollRadioText,frequencyBlue,eibiStation,eibiStatus,eibiAvailable,eibiDownloading);
-    } else {
-      switch(amLayout_) {
-        case 1: drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_); break;
-        case 4: SWLayouts::drawDecoder(canvas,s,radioReady,wifiConnected); break;
-        case 7: SWLayouts::drawTiny(canvas,s,radioReady,wifiConnected); break;
-        case 8: SWLayouts::drawTef6686SW(canvas,s,radioReady,wifiConnected,eibiStation,eibiStatus,eibiAvailable,eibiDownloading); break;
-        default: drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_); break;
-      }
-    }
+    // One instantiation for both sprite and TFT; avoid doubling the large layout/font code.
+    AtsLayouts::Renderer<lgfx::LGFXBase> renderer(canvas,s,state,previewLayout,previewTheme,frequencyCursor_,radioReady,wifiConnected,
+      logoData,logoLength,logoIsJpg,logoSearching,latestAudioBins_,binsReady&&previewLayout==layout_,eibiStation);
+    renderer.render(previewLayout);
     paintOverlay(canvas);
   };
   if(useSprite_) { sprite_.fillSprite(BLACK); paintRadio(sprite_); sprite_.pushSprite(0,0); }

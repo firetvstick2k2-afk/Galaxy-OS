@@ -11,6 +11,8 @@
 #include "../weather/WeatherService.h"
 #include "../system/MoonCalendar.h"
 #include "../system/UtcDateTimeEditor.h"
+#include "ats/AtsLayoutCatalog.h"
+#include "ats/AtsLayoutState.h"
 #include "../storage/FileManager.h"
 #include "../input/FrequencyKeypad.h"
 #include "../radio/ScanService.h"
@@ -274,13 +276,11 @@ class DisplayDriver {
 public:
   bool begin(uint8_t initialBrightness = 180);
   void showBootSplash(const uint8_t* pngData, size_t pngLength);
-  void render(const RadioSnapshot& state, bool radioReady, bool wifiConnected, const char* lastInputEvent, uint32_t inputEventCount, StationLogoClient* logoClient = nullptr, bool menuOpen = false, uint8_t menuPage = 0, uint8_t menuSelection = 0, uint8_t volume = 25, const char* filePath = "/", FileManager::Entry* fileEntries = nullptr, uint8_t fileCount = 0, uint8_t fileSelection = 0, uint8_t fileMode = 0, uint8_t fileActionSelection = 0, const char* fileSelectedName = "", const char* fileMessage = "", bool sliderAdjustmentActive = false, const char* eibiStation = "", const char* eibiStatus = "", bool eibiAvailable = false, bool eibiDownloading = false, uint8_t wifiMode = 2, const char* wifiSsid = "", const char* wifiIp = "", bool usbLoggingEnabled = true, const WeatherService::Snapshot* weatherSnapshot = nullptr, const FrequencyKeypad::View* keypadView = nullptr, const MoonCalendar::Snapshot* moonSnapshot = nullptr, bool cwWifiBlocked = false, const char* cwText = "", bool cwSignal = false, uint8_t memorySlot = 0, uint8_t memoryCount = 0, uint16_t scanCount = 0, uint16_t scanCapacity = 0, uint8_t scanState = 0, uint8_t seekState = 0, const ScanService::Point* scanPoints = nullptr, bool memoryEditActive = false, const char* memoryEditName = "", uint8_t memoryEditCursor = 0, FtxDecoderService* ftxService = nullptr, bool ftxWifiOff = false, bool ftxUtcSynchronized = false, const FtxUiState* ftxUiState = nullptr, bool quickMenuActive = false, uint8_t quickMenuSelection = 0, bool scanBackSelected = false, const MemoryService::Entry* memoryEntry = nullptr, const WifiNoticeView* wifiNotice = nullptr, const UtcDateTimeEditor::State* dateTimeView = nullptr);
+  void render(const RadioSnapshot& state, bool radioReady, bool wifiConnected, const char* lastInputEvent, uint32_t inputEventCount, StationLogoClient* logoClient = nullptr, bool menuOpen = false, uint8_t menuPage = 0, uint8_t menuSelection = 0, uint8_t volume = 25, const char* filePath = "/", FileManager::Entry* fileEntries = nullptr, uint8_t fileCount = 0, uint8_t fileSelection = 0, uint8_t fileMode = 0, uint8_t fileActionSelection = 0, const char* fileSelectedName = "", const char* fileMessage = "", bool sliderAdjustmentActive = false, const char* eibiStation = "", const char* eibiStatus = "", bool eibiAvailable = false, bool eibiDownloading = false, uint8_t wifiMode = 2, const char* wifiSsid = "", const char* wifiIp = "", bool usbLoggingEnabled = true, const WeatherService::Snapshot* weatherSnapshot = nullptr, const FrequencyKeypad::View* keypadView = nullptr, const MoonCalendar::Snapshot* moonSnapshot = nullptr, bool cwWifiBlocked = false, const char* cwText = "", bool cwSignal = false, uint8_t memorySlot = 0, uint8_t memoryCount = 0, uint16_t scanCount = 0, uint16_t scanCapacity = 0, uint8_t scanState = 0, uint8_t seekState = 0, const ScanService::Point* scanPoints = nullptr, bool memoryEditActive = false, const char* memoryEditName = "", uint8_t memoryEditCursor = 0, FtxDecoderService* ftxService = nullptr, bool ftxWifiOff = false, bool ftxUtcSynchronized = false, const FtxUiState* ftxUiState = nullptr, bool quickMenuActive = false, uint8_t quickMenuSelection = 0, bool scanBackSelected = false, const MemoryService::Entry* memoryEntry = nullptr, const WifiNoticeView* wifiNotice = nullptr, const UtcDateTimeEditor::State* dateTimeView = nullptr, const AtsLayouts::State* layoutState = nullptr);
   bool isReady() const { return ready_; }
   void setFrequencyCursor(uint8_t position) { if (frequencyCursor_ != position) { frequencyCursor_ = position; lastGeneration_ = UINT32_MAX; } }
-  uint8_t fmLayout() const { return fmLayout_; }
-  void setFmLayout(uint8_t mode);
-  uint8_t amLayout() const { return amLayout_; }
-  void setAmLayout(uint8_t mode);
+  uint8_t layout() const { return layout_; }
+  void setLayout(uint8_t mode);
   void setFmAudioFft(FmAudioFftService* service) { fmAudioFft_ = service; lastGeneration_ = UINT32_MAX; }
   uint8_t brightness() const { return brightness_; }
   void setBrightness(uint8_t value);
@@ -290,10 +290,9 @@ public:
   uint32_t detectedPanelId() const { return device_.getDisplayId(); }
 private:
   Device device_;
-  uint8_t fmLayout_ = 0; // 0 = DAB, 1 = HJB, 2 = TEF FM, 4 = decoder waterfall, 5 = live audio FFT waterfall
-  uint8_t amLayout_ = 4; // Default to the original decoder waterfall.
+  uint8_t layout_ = AtsLayouts::kDefault;
   FmAudioFftService* fmAudioFft_ = nullptr;
-  uint8_t fmFftBuffer_[FmAudioFftService::kRows * FmAudioFftService::kBins]{};
+  uint8_t latestAudioBins_[FmAudioFftService::kBins]{};
   uint8_t brightness_ = 180;
   uint8_t frequencyCursor_ = 100;
   uint8_t themeIndex_ = 0;
@@ -327,7 +326,7 @@ private:
   bool haveStationRow_ = false;
   bool haveRadioTextRow_ = false;
   void draw(const RadioSnapshot& state, bool radioReady, bool wifiConnected, const char* lastInputEvent, uint32_t inputEventCount, const uint8_t* logoData, size_t logoLength, bool logoIsJpg, bool logoSearching, int16_t radioTextOffset, bool scrollRadioText, bool frequencyBlue, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading,
-            uint8_t overlayPage, uint8_t overlaySelection, uint8_t volume, bool overlayOnly, const WifiNoticeView* wifiNotice);
+            uint8_t overlayPage, uint8_t overlaySelection, uint8_t volume, bool overlayOnly, const WifiNoticeView* wifiNotice, const AtsLayouts::State* layoutState);
 };
 
 #endif // ATS_MINI_OS_DISPLAY_DRIVER_H

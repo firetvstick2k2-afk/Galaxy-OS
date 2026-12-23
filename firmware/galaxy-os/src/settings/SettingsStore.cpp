@@ -1,6 +1,7 @@
 #include "SettingsStore.h"
 #include "../system/ClockZoneOptions.h"
 #include "../display/RdsViewOptions.h"
+#include "../display/ats/AtsLayoutCatalog.h"
 #include <string.h>
 
 bool SettingsStore::begin() {
@@ -62,45 +63,28 @@ bool SettingsStore::saveDisplayBrightness(uint8_t brightness) {
 }
 
 uint8_t SettingsStore::displayTheme(uint8_t fallback) {
-  if (!ready_) return fallback;
-  const uint8_t saved = preferences_.getUChar(kDisplayThemeKey, fallback);
-  return saved < 3 ? saved : fallback;
+  if(!ready_)return AtsLayouts::normalizeTheme(fallback);
+  if(preferences_.isKey(kAtsThemeKey))
+    return AtsLayouts::normalizeTheme(preferences_.getUChar(kAtsThemeKey,fallback));
+  const uint8_t migrated=AtsLayouts::migrateTheme(preferences_.getUChar(kDisplayThemeKey,0));
+  preferences_.putUChar(kAtsThemeKey,migrated);
+  return migrated;
 }
-
 bool SettingsStore::saveDisplayTheme(uint8_t theme) {
-  if (!ready_ || theme >= 3) return false;
-  return preferences_.putUChar(kDisplayThemeKey, theme) == sizeof(uint8_t);
+  return ready_&&theme<AtsLayouts::kThemeCount&&preferences_.putUChar(kAtsThemeKey,theme)==sizeof(uint8_t);
 }
-
-uint8_t SettingsStore::displayFmLayout(uint8_t fallback) {
-  if (!ready_) return fallback;
-  const uint8_t saved = preferences_.getUChar(kDisplayFmLayoutKey, fallback);
-  return saved <= 5 ? saved : fallback;
+uint8_t SettingsStore::displayLayout() {
+  if(!ready_)return AtsLayouts::kDefault;
+  if(preferences_.isKey(kUiLayoutKey))
+    return AtsLayouts::normalize(preferences_.getUChar(kUiLayoutKey,AtsLayouts::kDefault));
+  // Existing devices boot in FM; migrate that last visible layout once.
+  // Never overwrite either legacy layout key, so rollback is reversible.
+  const uint8_t migrated=AtsLayouts::migrateFM(preferences_.getUChar(kDisplayFmLayoutKey,255));
+  preferences_.putUChar(kUiLayoutKey,migrated);
+  return migrated;
 }
-
-bool SettingsStore::saveDisplayFmLayout(uint8_t layout) {
-  return ready_ && layout <= 5 &&
-         preferences_.putUChar(kDisplayFmLayoutKey, layout) == sizeof(uint8_t);
-}
-
-uint8_t SettingsStore::displayAmLayout(uint8_t fallback) {
-  if (!ready_) return fallback;
-  uint8_t saved = preferences_.getUChar(kDisplayAmLayoutKey, fallback);
-
-  // One-time migration: make Live Waterfall the initial LW/MW/KW layout
-  // for existing installations as well. This does not affect the FM layout.
-  // After this migration, later user selections are preserved normally.
-  if (!preferences_.getBool(kDisplayAmLayoutMigratedKey, false)) {
-    saved = 9;
-    preferences_.putUChar(kDisplayAmLayoutKey, saved);
-    preferences_.putBool(kDisplayAmLayoutMigratedKey, true);
-  }
-  return saved <= 9 ? saved : fallback;
-}
-
-bool SettingsStore::saveDisplayAmLayout(uint8_t layout) {
-  return ready_ && layout <= 9 &&
-         preferences_.putUChar(kDisplayAmLayoutKey, layout) == sizeof(uint8_t);
+bool SettingsStore::saveDisplayLayout(uint8_t layout) {
+  return ready_&&AtsLayouts::valid(layout)&&preferences_.putUChar(kUiLayoutKey,layout)==sizeof(uint8_t);
 }
 
 bool SettingsStore::agcAutomatic(bool fallback) {

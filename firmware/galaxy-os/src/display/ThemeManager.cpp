@@ -1,59 +1,23 @@
 #include "ThemeManager.h"
-
+#include "ats/AtsThemes.h"
 namespace {
-constexpr ThemePalette kThemes[] = {
-  {
-    "Classic",
-    0x0000, // background
-    0xFFFF, // text
-    0x7BEF, // muted
-    0x07E0, // accent green
-    0x07FF, // secondary cyan
-    0xFFE0, // warning
-    0x07E0, // frequency
-    0x07E0, // frequency unit
-    0xFFFF, // RDS text
-    0x0320, // divider
-    0x0000, // box background
-    0x07E0  // box border
-  },
-  {
-    "TEF Blue",
-    0x0000,
-    0xFFFF,
-    0x7BEF,
-    0x07E0,
-    0x1D7F,
-    0xFFE0,
-    0x07E0,
-    0x07E0,
-    0xFFFF,
-    0x1D7F,
-    0x000B,
-    0x1D7F
-  },
-  {
-    "Amber",
-    0x0000,
-    0xFFFF,
-    0xA514,
-    0xFD20,
-    0xFBE0,
-    0xFFE0,
-    0xFD20,
-    0xFD20,
-    0xFFFF,
-    0x8200,
-    0x0000,
-    0xFD20
-  }
+constexpr ThemePalette fromAts(const AtsLayouts::ColorTheme& t) {
+  return {t.name,t.bg,t.text,t.text_muted,t.smeter_bar,t.menu_border,t.text_warn,
+    t.freq_text,t.funit_text,t.rds_text,t.mode_border,t.box_bg,t.box_border};
+}
+constexpr ThemePalette kThemes[]={
+  fromAts(AtsLayouts::themes[0]),
+  fromAts(AtsLayouts::themes[1]),
+  fromAts(AtsLayouts::themes[2]),
+  fromAts(AtsLayouts::themes[3]),
+  fromAts(AtsLayouts::themes[4]),
+  fromAts(AtsLayouts::themes[5]),
+  fromAts(AtsLayouts::themes[6]),
+  fromAts(AtsLayouts::themes[7]),
+  fromAts(AtsLayouts::themes[8]),
+  fromAts(AtsLayouts::themes[9]),
+  fromAts(AtsLayouts::themes[10])
 };
 }
-
-uint8_t ThemeManager::normalize(uint8_t index) {
-  return index < count() ? index : 0;
-}
-
-const ThemePalette& ThemeManager::at(uint8_t index) {
-  return kThemes[normalize(index)];
-}
+uint8_t ThemeManager::normalize(uint8_t index){return index<count()?index:0;}
+const ThemePalette& ThemeManager::at(uint8_t index){return kThemes[normalize(index)];}

@@ -4,6 +4,7 @@
 #include "MenuModelDefinitions.h"
 #include "../system/ClockZoneOptions.h"
 #include "../display/RdsViewOptions.h"
+#include "../display/ats/AtsLayoutCatalog.h"
 
 namespace MiniOsMenu {
 
@@ -141,12 +142,31 @@ inline uint8_t rotateSquelchSelection(uint8_t selection, int16_t delta, bool snr
   if (next < 0) next += kSquelchModeCount + 1;
   return next ? squelchSelection(static_cast<uint8_t>(next - 1), snr) : 0;
 }
-static const MenuChoice kLayoutChoices[] = {
-  {"BACK", 0, false}, {"FM: DAB Style", 0, false},
-  {"FM: TEF6686", 2, false}, {"FM: Decoder", 4, false},
-  {"FM: Live FFT Waterfall", 5, false}, {"AM: HJB", 1, true},
-  {"AM: Decoder/Wasserfall", 4, true}, {"AM: TinyRadio", 7, true},
-  {"AM: TEF6686", 8, true}
+static const MenuChoice kLayoutChoices[] = {{"BACK",255,false},
+  {"Original",0,false},
+  {"S-Meter",1,false},
+  {"NewUI",2,false},
+  {"Waterfall",3,false},
+  {"Clean",4,false},
+  {"TEF6686",5,false},
+  {"TinyRadio",6,false},
+  {"HJB",7,false},
+  {"DAB",8,false},
+  {"Neon Bars",9,false},
+  {"phys1cs",10,false}
+};
+static const MenuChoice kThemeChoices[] = {{"BACK",255,false},
+  {"Default",0,false},
+  {"Bluesky",1,false},
+  {"eInk",2,false},
+  {"Pager",3,false},
+  {"Orange",4,false},
+  {"Night",5,false},
+  {"Phosphor",6,false},
+  {"Space",7,false},
+  {"Magenta",8,false},
+  {"Light",9,false},
+  {"Dark",10,false}
 };
 static const MenuChoice kUtcOffsetChoices[] = {
   {"BACK",255,false}, {"AUTO CET/CEST",ClockZoneOptions::kAutomatic,false},
@@ -206,7 +226,8 @@ inline ChoiceList choiceList(uint8_t page) {
     case kFmRegionPage: return {"UKW REGION", kRegionChoices, menuEntryCount(kRegionChoices), true};
     case kAgcPage: return {"AGC/DÄMPFUNG", kAgcChoices, menuEntryCount(kAgcChoices), false};
     case kSoftMutePage: return {"SOFT-MUTE", kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
-    case kDirectLayoutPage: return {"UI DESIGNS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
+    case kDirectLayoutPage: return {"UI LAYOUTS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
+    case 10: return {"THEMEN", kThemeChoices, menuEntryCount(kThemeChoices), true};
     case kUtcOffsetPage: return {"UTC OFFSET", kUtcOffsetChoices, menuEntryCount(kUtcOffsetChoices), true};
     case kTcpPortPage: return {"TCP PORT", kTcpPortChoices, menuEntryCount(kTcpPortChoices), true};
     case kRdsTextPage: return {"RDS-RADIO TEXT", kRdsTextChoices, menuEntryCount(kRdsTextChoices), true};

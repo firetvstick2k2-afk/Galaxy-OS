@@ -18,6 +18,7 @@ public:
   bool active() const { return active_; }
   bool available() const { portENTER_CRITICAL(&mux_); const bool ready = rowsFilled_ != 0; portEXIT_CRITICAL(&mux_); return ready; }
   void copyWaterfall(uint8_t* destination) const;
+  bool copyLatestBins(uint8_t* destination) const;
 
 private:
   static void onAudioSamples(void* context, const int16_t* samples, size_t count, int64_t utcStartMicros);

@@ -56,8 +56,26 @@ int main() {
   assert(choiceList(kAgcPage).choices[10].value == 25 && choiceList(kAgcPage).choices[10].alternate);
   assert(currentChoiceIndex(kAgcPage, 25, true) != currentChoiceIndex(kAgcPage, 25, false));
   assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);
-  assert(choiceList(kDirectLayoutPage).count == 9); // eight existing layouts, plus back.
-  assert(currentChoiceIndex(kDirectLayoutPage, 4, false) != currentChoiceIndex(kDirectLayoutPage, 4, true));
+  // One common layout selection uses the eleven stable ATS IDs.
+  const auto commonLayouts=choiceList(kDirectLayoutPage);
+  assert(commonLayouts.count==AtsLayouts::kCount+1);
+  for(uint8_t id=0;id<AtsLayouts::kCount;++id) {
+    assert(currentChoiceIndex(kDirectLayoutPage,id)==id+1);
+    assert(commonLayouts.choices[id+1].value==id&&!commonLayouts.choices[id+1].alternate);
+    assert(AtsLayouts::effective(id,true)==id);
+    assert(AtsLayouts::effective(id,false)==(id==AtsLayouts::DAB?AtsLayouts::Phys1cs:id));
+  }
+  assert(AtsLayouts::migrateFM(0)==AtsLayouts::DAB && AtsLayouts::migrateFM(2)==AtsLayouts::TEF6686);
+  assert(AtsLayouts::migrateFM(1)==AtsLayouts::HJB && AtsLayouts::migrateFM(4)==AtsLayouts::Waterfall);
+  assert(AtsLayouts::migrateFM(5)==AtsLayouts::NeonBars && AtsLayouts::migrateFM(255)==AtsLayouts::kDefault);
+  assert(AtsLayouts::normalize(255)==AtsLayouts::TEF6686);
+  assert(choiceList(10).count==AtsLayouts::kThemeCount+1);
+  for(uint8_t id=0;id<AtsLayouts::kThemeCount;++id)assert(currentChoiceIndex(10,id)==id+1);
+  assert(AtsLayouts::migrateTheme(2)==4&&AtsLayouts::normalizeTheme(255)==0);
+  assert(AtsLayouts::physStepKHz(1,true)==100000&&AtsLayouts::physStepKHz(5,true)==10);
+  assert(AtsLayouts::physStepKHz(1,false)==10000&&AtsLayouts::physStepKHz(5,false)==1);
+  assert(AtsLayouts::physStepKHz(0,true)==0&&AtsLayouts::physStepKHz(6,false)==0);
+  assert(AtsLayouts::nextPhysArea(0,-1)==6&&AtsLayouts::nextPhysArea(6,1)==0);
   for (uint8_t v = 0; v <= kSquelchLimit; ++v) {
     for (int mode = 0; mode < 2; ++mode) {
       const bool snr = mode != 0;

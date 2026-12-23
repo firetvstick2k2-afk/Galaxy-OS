@@ -20,10 +20,8 @@ public:
   bool saveDisplayBrightness(uint8_t brightness);
   uint8_t displayTheme(uint8_t fallback = 0);
   bool saveDisplayTheme(uint8_t theme);
-  uint8_t displayFmLayout(uint8_t fallback = 0);
-  bool saveDisplayFmLayout(uint8_t layout);
-  uint8_t displayAmLayout(uint8_t fallback = 9);
-  bool saveDisplayAmLayout(uint8_t layout);
+  uint8_t displayLayout();
+  bool saveDisplayLayout(uint8_t layout);
   bool agcAutomatic(bool fallback = true);
   bool saveAgcAutomatic(bool automatic);
   uint8_t agcGainIndex(uint8_t fallback = 20);
@@ -67,7 +65,9 @@ private:
   static constexpr char kFrequencyKey[] = "fm_freq";
   static constexpr char kVolumeKey[] = "rx_volume";
   static constexpr char kDisplayBrightnessKey[] = "disp_bri";
-  static constexpr char kDisplayThemeKey[] = "disp_theme";
+  static constexpr char kDisplayThemeKey[] = "disp_theme"; // legacy only
+  static constexpr char kAtsThemeKey[] = "ats_theme";
+  static constexpr char kUiLayoutKey[] = "ui_layout";
   static constexpr char kDisplayFmLayoutKey[] = "disp_fm";
   static constexpr char kDisplayAmLayoutKey[] = "disp_am";
   static constexpr char kDisplayAmLayoutMigratedKey[] = "am_wf_v1";

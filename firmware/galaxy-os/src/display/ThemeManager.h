@@ -19,7 +19,7 @@ struct ThemePalette {
 
 class ThemeManager {
 public:
-  static constexpr uint8_t count() { return 3; }
+  static constexpr uint8_t count() { return 11; }
   static const ThemePalette& at(uint8_t index);
   static uint8_t normalize(uint8_t index);
 };

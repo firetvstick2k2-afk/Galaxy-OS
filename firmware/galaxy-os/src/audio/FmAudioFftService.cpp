@@ -172,3 +172,14 @@ void FmAudioFftService::copyWaterfall(uint8_t* destination) const {
   }
   portEXIT_CRITICAL(&mux_);
 }
+
+
+bool FmAudioFftService::copyLatestBins(uint8_t* destination) const {
+  if(!destination)return false;
+  portENTER_CRITICAL(&mux_);
+  const bool ready=rowsFilled_!=0;
+  if(ready)memcpy(destination,waterfall_[(nextRow_+kRows-1)%kRows],kBins);
+  else memset(destination,0,kBins);
+  portEXIT_CRITICAL(&mux_);
+  return ready;
+}
