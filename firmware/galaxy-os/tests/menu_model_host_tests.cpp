@@ -1,3 +1,4 @@
+#include <initializer_list>
 #include "../src/menus/MenuModelCatalog.h"
 #include "../src/display/GermanMenuGlyph.h"
 #include "../src/system/UtcDateTimeEditor.h"
@@ -5,8 +6,26 @@
 #include <assert.h>
 #include <string.h>
 
+#include "../src/programmes/RfSweepPlan.h"
+
 using namespace MiniOsMenu;
 int main() {
+  for(auto id:{MenuEntryId::RfWaterfall,MenuEntryId::RfBandMonitor}){
+    const auto* entry=findMenuEntry(MenuId::RfMonitor,id);
+    assert(entry&&isMenuEntryRoutable(*entry)&&strchr(entry->label,'*')==nullptr);
+  }
+  for(uint8_t speed=0;speed<4;++speed) for(uint8_t span=0;span<3;++span){
+    for(uint32_t center:{87500u,95400u,108000u}){
+      auto plan=RfSweep::makePlan(87500,108000,center,RfSweep::spanFor(true,span),RfSweep::pointsFor(speed,false),10);
+      assert(plan.count>=2&&plan.count<=RfSweep::pointsFor(speed,false));
+      assert(plan.first>=87500&&plan.last<=108000&&plan.first%10==0&&plan.step%10==0);
+      assert(plan.frequency(plan.count-1)==plan.last&&RfSweep::nearest(plan,plan.last)==plan.count-1);
+      assert(RfSweep::pixelSample(0,300,plan.count)==0&&RfSweep::pixelSample(299,300,plan.count)==plan.count-1);
+    }
+    auto ssb=RfSweep::makePlan(1800,30000,1800,RfSweep::spanFor(false,span),RfSweep::pointsFor(speed,true),1);
+    assert(ssb.first>=1800&&ssb.last<=30000&&ssb.count<=80&&ssb.count>=2);
+  }
+  assert(RfSweep::makePlan(100,100,100,25,120,1).count==0);
   const auto* hf=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeHfBandMonitor);
   assert(hf&&isMenuEntryRoutable(*hf)&&strchr(hf->label,'*')==nullptr);
   const auto* ei=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeEibiOnAir);

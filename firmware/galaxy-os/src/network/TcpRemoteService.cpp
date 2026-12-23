@@ -38,8 +38,17 @@ void TcpRemoteService::begin(RadioCore* radio, MemoryService* memories,
   encoder_ = encoder;
 }
 
+void TcpRemoteService::setLocalSweepActive(bool active) {
+  if(active==localSweepActive_)return;
+  if(active&&persistPending_){
+    // Flush genuine remote changes before the first temporary scan tune.
+    persistRadioState();persistPending_=false;persistDueMs_=0;
+  }
+  if(lineCommand_)discardLine_=true;
+  localSweepActive_=active;
+}
 void TcpRemoteService::stop() {
-  if (persistPending_) persistRadioState();
+  if (persistPending_ && !localSweepActive_) persistRadioState();
   persistPending_ = false;
   persistDueMs_ = 0;
   client_.stop();
@@ -96,7 +105,7 @@ void TcpRemoteService::update(bool networkAvailable, bool enabled) {
           line_[lineLength_] = '\0';
           processLineCommand(lineCommand_, line_);
         } else {
-          sendError("Command line too long");
+          sendError(localSweepActive_?"RF monitor owns receiver":"Command line rejected");
         }
         lineCommand_ = 0;
         lineLength_ = 0;
@@ -112,7 +121,7 @@ void TcpRemoteService::update(bool networkAvailable, bool enabled) {
     if (value == 'F' || value == '#') {
       lineCommand_ = value;
       lineLength_ = 0;
-      discardLine_ = false;
+      discardLine_ = localSweepActive_;
     } else {
       processCommand(value);
     }
@@ -126,12 +135,12 @@ void TcpRemoteService::update(bool networkAvailable, bool enabled) {
     }
   }
 
-  if (client_.connected() && remoteLogOn_ && now - lastStatusMs_ >= 500) {
+  if (!localSweepActive_ && client_.connected() && remoteLogOn_ && now - lastStatusMs_ >= 500) {
     lastStatusMs_ = now;
     ++remoteSequence_;
     printStatus();
   }
-  if (persistPending_ && now - persistDueMs_ >= 2000) {
+  if (!localSweepActive_ && persistPending_ && now - persistDueMs_ >= 2000) {
     persistRadioState();
     persistPending_ = false;
     persistDueMs_ = 0;
@@ -321,12 +330,14 @@ bool TcpRemoteService::setMemory(char* value) {
 }
 
 void TcpRemoteService::processLineCommand(char command, char* line) {
+  if(localSweepActive_){sendError("RF monitor owns receiver");return;}
   if (command == 'F') setFrequency(line);
   else if (command == '#') setMemory(line);
 }
 
 void TcpRemoteService::processCommand(char command) {
   if (!radio_ || !radio_->isReady()) return;
+  if(localSweepActive_&&command!='t'&&command!='$') {sendError("RF monitor owns receiver");return;}
   bool changed = false;
   switch (command) {
     case 'R':

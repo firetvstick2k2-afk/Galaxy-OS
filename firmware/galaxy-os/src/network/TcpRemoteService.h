@@ -16,6 +16,8 @@ public:
              SettingsStore* settings, EncoderInput* encoder);
   void update(bool networkAvailable, bool enabled);
   void stop();
+  // Local RF sweep temporarily owns radio tuning; never persist its samples.
+  void setLocalSweepActive(bool active);
 
 private:
   static constexpr uint16_t PORT = 60000;
@@ -39,6 +41,7 @@ private:
   uint32_t lastStatusMs_ = 0;
   uint32_t persistDueMs_ = 0;
   bool persistPending_ = false;
+  bool localSweepActive_ = false;
 
   void processCommand(char command);
   void processLineCommand(char command, char* line);
