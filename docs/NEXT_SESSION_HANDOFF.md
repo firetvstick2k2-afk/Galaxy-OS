@@ -1156,3 +1156,57 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung und Remote-Rückleseprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+
+## 31. Einstellungs-Untermenüs – WLAN, NTP, CPU, DSP-Patches und Empfängeroptionen (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Prüfart:** Read-only-Quellcodeaudit; keine Firmwareänderung.
+
+### Geprüfte Abläufe und Speicherverhalten
+
+- [x] WLAN-Modi (Seite 4): Die Auswahl wird unmittelbar in der Netzwerk-NVS gespeichert. Die Hardware-Umschaltung erfolgt erst nach dem geordneten Stoppen der registrierten Netzwerk-Worker; der aktive Modus bleibt bis dahin unverändert.
+- [x] NTP: Der Eintrag verwendet `SYNC_ONLY`. Nach erfolgreicher Zeitsynchronisation, Verbindungs-/Zeitlimit oder Verbindungsfehler wird WLAN wieder beendet. Der Modus wird als Einstellung gespeichert; die eigentliche Aktivierung erfolgt weiterhin bedarfsgesteuert.
+- [x] CPU-Profil (Seite 17): Die Auswahl wird direkt angewendet und danach gespeichert. Der PerformanceManager kann für Waterfall-Arbeit vorübergehend einen höheren Takt erzwingen; das ist ein temporärer Override und kein Verlust des gewählten Profils.
+- [x] DSP-Patchprofil (Seite 27): Die Auswahl ruft `radio.setPatchProfile()` auf und speichert das tatsächlich angewendete Profil. Die Anwendung betrifft die laufende Tuner-/Empfangskonfiguration; deshalb wurde weder ein Rollback-Verhalten ergänzt noch die Patch-/DSP-Implementierung verändert.
+- [x] Rauschsperre (Seite 25): RSSI- und SNR-Schwellen werden direkt auf den Empfänger angewendet und beide zugehörigen Werte gespeichert.
+- [x] Dämpfung (Seite 25): Die fünf Auswahlstufen werden auf die vorhandenen Tuner-Indizes abgebildet und nach erfolgreicher Anwendung gespeichert.
+- [x] UKW-Region und Stereo-Modus bleiben im selben Empfänger-Untermenü erreichbar und speichern nach erfolgreicher Anwendung.
+- [x] Helligkeit und Theme verwenden einen Pending-Save-Mechanismus. Beim normalen Beenden und beim globalen Langdruck werden offene Änderungen gespeichert.
+- [x] FM- und AM/KW/MW-Layouts werden bei Auswahl direkt angewendet und gespeichert.
+
+### UX-Beobachtung – offen, keine Codeänderung
+
+- [ ] Die Kategorie RADIOEMPFANG öffnet die gemeinsame Empfängeroptionsliste mit festen Startpositionen: RSSI/SNR startet auf RSSI 20, Rauschsperren-Optionen auf Squelch AUS und Dämpfung auf ATT Auto. Diese Startpositionen zeigen nicht automatisch den aktuell gespeicherten Empfängerwert an. Das ist eine Anzeige-/Bedienverbesserung, keine nachgewiesene Fehlfunktion.
+- [ ] Bei WLAN/NTP am Gerät prüfen, dass der Moduswechsel nach Worker-Retirement sauber abgeschlossen wird und SYNC_ONLY nach Synchronisation wieder abschaltet.
+- [ ] CPU-Profilwechsel einschließlich Waterfall-Override am Gerät prüfen.
+- [ ] DSP-Patchprofile nur am Gerät prüfen, wenn ein eigener Testlauf freigegeben ist; keine Änderungen an Patchdaten oder Empfangs-DSP im Rahmen dieses Audits.
+- [ ] Empfangsoptionen am Gerät gegen die erwarteten RSSI-/SNR-Schwellen und Dämpfungsstufen prüfen.
+
+### Geprüfte Dateien und Blob-SHAs
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `253abb044f4202abc80a9b4a8035a97c367bd6c4` |
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `e6aa27daa139b1e9ee4dc56119730cf5688c844f` |
+| `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` | `cc86d9cd8af114bf0096b49440224908c414b540` |
+| `firmware/galaxy-os/src/settings/SettingsStore.h` | `fa464327127720621189c71b6e782951df6b85c8` |
+| `firmware/galaxy-os/src/settings/SettingsStore.cpp` | `fc611fcbecb6d7cae89cffb7c1b711d0f8618b6a` |
+| `firmware/galaxy-os/src/network/WifiClient.h` | `7a9ac24fd47a3f600e52c0dfa1ef47ba9c00006b` |
+| `firmware/galaxy-os/src/network/WifiClient.cpp` | `66ece9d6011b946c429b2f851a37da38077c9795` |
+| `firmware/galaxy-os/src/system/PerformanceManager.h` | `42f00a952fbf73ce2154d7d193a8bf6590e8021a` |
+| `firmware/galaxy-os/src/system/PerformanceManager.cpp` | `fe7a158b571ab33632991c0dc98aac9bfa5476f0` |
+| `firmware/galaxy-os/src/tuner/SsbPatchManager.h` | `a093f3a4f0ffeaa486b041ea9bf2efc60585a18b` |
+| `firmware/galaxy-os/src/radio/RadioCore.h` | `869ea1e45fe2102bf806e435cc22144b26e5db7c` |
+| `firmware/galaxy-os/src/radio/RadioCore.cpp` | `bc8f5c9ccbd97979573ca034f7e8b189cf02ed76` |
+
+### Schutz- und Testgrenzen
+
+- [x] Keine Codeänderung in diesem Audit.
+- [x] Keine Änderung an WLAN-Worker-Lifecycle, NTP-Service, CPU-Profilpolicy, DSP-Patchdaten, RadioCore oder Empfangs-DSP.
+- [x] Keine Änderung an Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.
+- [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung und Remote-Leseprüfung der aufgeführten Dateien. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
