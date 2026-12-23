@@ -2,6 +2,11 @@
 #include "../system/BootDiagnostics.h"
 #include <ESPmDNS.h>
 #include "TcpRemoteService.h"
+#include "WebReceiver.h"
+#include "GalaxyWebRender.h"
+#include "../display/RdsViewOptions.h"
+#include <esp_app_desc.h>
+#include <time.h>
 #include <freertos/task.h>
 #include "NetworkWorkerCoordinator.h"
 #include "../programmes/CwTrainer.h"
@@ -9,7 +14,7 @@
 
 namespace {
 constexpr char SETTINGS_NAMESPACE[] = "network";
-constexpr char SETUP_AP_SSID[] = "MINI-OS-WEB";
+constexpr char SETUP_AP_SSID[] = "GALAXY-OS-WEB";
 constexpr int SETUP_AP_CHANNEL = 10;
 constexpr int SETUP_AP_MAX_CLIENTS = 3;
 const IPAddress SETUP_IP(10, 1, 1, 1);
@@ -60,6 +65,8 @@ void WifiClient::begin() {
   preferencesReady_ = preferences_.begin(SETTINGS_NAMESPACE, false, "settings");
   if (preferencesReady_) {
     loadNetworks();
+    if(preferences_.getBytesLength("web_auth")==sizeof(login_))preferences_.getBytes("web_auth",&login_,sizeof(login_));
+    login_.user[sizeof(login_.user)-1]=0;login_.password[sizeof(login_.password)-1]=0;
     wifiScanHidden_ = preferences_.getBool("wifiscanhidden", false);
     tcpRemoteEnabled_ = preferences_.getBool("tcpon", false);
     const uint8_t savedMode = preferences_.getUChar("wmode", static_cast<uint8_t>(Mode::AP_CONNECT));
@@ -173,10 +180,10 @@ void WifiClient::updateMdns() {
   const uint32_t now = millis();
   if (mdnsRetryMs_ && now - mdnsRetryMs_ < 5000) return;
   mdnsRetryMs_ = now ? now : 1;
-  if (MDNS.begin("GalaxyOS")) {
+  if (MDNS.begin("galaxy-os")) {
     MDNS.addService("http", "tcp", 80);
     mdnsStarted_ = true;
-    BootDiagnostics::write("[WIFI][MDNS] GalaxyOS.local HTTP service started");
+    BootDiagnostics::write("[WIFI][MDNS] galaxy-os.local HTTP service started");
   } else {
     BootDiagnostics::write("[WIFI][MDNS] start failed; retry scheduled");
   }
@@ -286,13 +293,32 @@ void WifiClient::startWebServer() {
   if (serverStarted_) return;
   BootDiagnostics::printf("[WIFI][WEB] preparing routes free_heap=%u", static_cast<unsigned>(ESP.getFreeHeap()));
   if (!routesRegistered_) {
+    const char* headers[]={"Origin"};
+    server_.collectHeaders(headers,1);
     server_.on("/", HTTP_GET, [this]() { handleRoot(); });
-    server_.on("/wifi/save", HTTP_POST, [this]() { handleSave(); });
-    server_.on("/wifi/status", HTTP_GET, [this]() { handleStatus(); });
-    server_.on("/weather/save", HTTP_POST, [this]() { handleWeatherSave(); });
+    server_.on("/config", HTTP_GET, [this]() { handleConfig(); });
+    server_.on("/setconfig", HTTP_POST, [this]() { handleConfigSave(); });
+    server_.on("/wifi/save", HTTP_POST, [this]() { if(webGuard(true))handleSave(); });
+    server_.on("/wifi/status", HTTP_GET, [this]() { if(webGuard())handleStatus(); });
+    server_.on("/weather/save", HTTP_POST, [this]() { if(webGuard(true))handleWeatherSave(); });
+    server_.on("/rds.json",HTTP_GET,[this](){handleWebRds();});
+    server_.on("/memories.json",HTTP_GET,[this](){handleWebMemories();});
+    server_.on("/radio/tune-status.json",HTTP_GET,[this](){handleWebTuneStatus();});
+    server_.on("/radio/tune",HTTP_POST,[this](){handleWebCommand(0);});
+    server_.on("/radio/step",HTTP_POST,[this](){handleWebCommand(1);});
+    server_.on("/radio/volume",HTTP_POST,[this](){handleWebCommand(2);});
+    server_.on("/spectrum/start",HTTP_POST,[this](){handleWebSweep(true,true);});
+    server_.on("/spectrum.json",HTTP_GET,[this](){handleWebSweep(true,false);});
+    server_.on("/all-spectrum/start",HTTP_POST,[this](){handleWebSweep(false,true);});
+    server_.on("/all-spectrum.json",HTTP_GET,[this](){handleWebSweep(false,false);});
+    server_.on("/memory",HTTP_GET,[this](){handleWebSection("/memory");});
+    server_.on("/update",HTTP_GET,[this](){handleWebSection("/update");});
+    server_.on("/patches",HTTP_GET,[this](){handleWebSection("/patches");});
+    server_.on("/log",HTTP_GET,[this](){handleWebSection("/log");});
     // The local trainer endpoints share the existing synchronous main-loop server.
     // No routes start Wi-Fi, add a worker, or serve training data unless the user opened the page.
     server_.on("/morse/paddle.json", HTTP_GET, [this]() {
+      if(!webGuard())return;
       server_.sendHeader("Cache-Control", "no-store");
       if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
       if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
@@ -301,11 +327,13 @@ void WifiClient::startWebServer() {
       server_.send(200,"application/json",json);
     });
     server_.on("/morse/exit", HTTP_POST, [this]() {
+      if(!webGuard(true))return;
       if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
       if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
       cwTrainer_->requestClose();server_.send(200,"text/plain","Trainer geschlossen");
     });
     server_.on("/morse", HTTP_GET, [this]() {
+      if(!webGuard())return;
       server_.sendHeader("Cache-Control","no-store");server_.sendHeader("Referrer-Policy","no-referrer");
       if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","CW TRAINER am Galaxy OS oeffnen");return;}
       if(cwTrainer_->authenticated(server_.arg("key").c_str()))server_.send_P(200,"text/html; charset=utf-8",pageMorseRemote);
@@ -334,53 +362,164 @@ String WifiClient::htmlEscape(const String& value) {
   return out;
 }
 
-void WifiClient::handleRoot() {
-  String page;
-  page.reserve(6500);
-  page += F("<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<meta charset='utf-8'><title>ATS Mini OS - WLAN</title><style>"
-            "body{font:16px Arial,sans-serif;background:#080d18;color:#eef4ff;margin:0;padding:18px}"
-            "main{max-width:560px;margin:auto}h1{color:#65e6c4}section{background:#101d32;border:1px solid #176b83;"
-            "padding:14px;margin:14px 0;border-radius:8px}label{display:block;margin:10px 0 4px;color:#a8c9d8}"
-            "input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #426276;border-radius:4px;"
-            "background:#07111d;color:white}button{padding:12px 18px;background:#087e91;color:white;border:0;"
-            "border-radius:4px;font-weight:bold}small{color:#9bb2c2}</style></head><body><main>"
-            "<h1>ATS Mini OS</h1><h2>WLAN-Einrichtung</h2>"
-            "<p>Bis zu drei Netzwerke speichern. Verbunden wird mit dem stärksten gefundenen gespeicherten Netzwerk.</p>");
-  for (uint8_t i = 0; i < NETWORK_COUNT; ++i) {
-    page += F("<section><h3>WLAN Netzwerk ");
-    page += String(i + 1);
-    page += F("</h3><label>SSID</label><input name='ssid");
-    page += String(i + 1);
-    page += F("' form='wifi' maxlength='32' value='");
-    page += htmlEscape(String(ssid_[i]));
-    page += F("'><label>Passwort</label><input type='password' name='pass");
-    page += String(i + 1);
-    page += F("' form='wifi' maxlength='63' placeholder='Leer lassen, um das gespeicherte Passwort zu behalten'>");
-    page += F("</section>");
+bool WifiClient::webGuard(bool write){
+  if(login_.user[0]&&login_.password[0]&&!server_.authenticate(login_.user,login_.password)){
+    server_.requestAuthentication(BASIC_AUTH,"Galaxy OS");return false;
   }
-  page += F("<section><h2>Wetterbericht</h2><p>Standort über deutsche Postleitzahl einstellen. Wetterdaten werden automatisch alle 15 Minuten aktualisiert.</p>");
-  page += F("<form method='post' action='/weather/save'><label>Postleitzahl</label><input name='postal' inputmode='numeric' pattern='[0-9]{5}' minlength='5' maxlength='5' required value='");
-  page += weatherService_ ? htmlEscape(weatherService_->postalCode()) : String("");
-  page += F("'><button type='submit'>Wetter-Standort speichern</button></form></section>");
-  page += F("<section><label><input style='width:auto' type='checkbox' name='wifiscanhidden' value='1' form='wifi'");
-  if (wifiScanHidden_) page += F(" checked");
-  page += F("> Versteckte WLAN-Netzwerke bei der Suche berücksichtigen</label></section>");
-  page += F("<section><label><input style='width:auto' type='checkbox' name='tcpon' value='1' form='wifi'");
-  if (tcpRemoteEnabled_) page += F(" checked");
-  page += F("> TCP-Fernsteuerung aktivieren (Port 60000)</label></section>");
-  page += F("<form id='wifi' method='post' action='/wifi/save'><button type='submit'>Speichern und verbinden</button></form>"
-            "<section><h3>Verbindungsstatus</h3><p id='status'>Wird geladen ...</p>"
-            "<small>Einrichtungs-WLAN: MINI-OS-WEB · Adresse: 10.1.1.1</small></section>"
-            "<script>async function status(){try{let r=await fetch('/wifi/status');let j=await r.json();"
-            "let s=j.connected?'Router: '+j.ssid+' · '+j.sta_ip:(j.ap_active?'Setup-WLAN: '+j.ssid+' · '+j.ap_ip:'Nicht mit Router verbunden');"
-            "if(j.connected&&j.ap_active)s+=' · Setup: '+j.ap_ip;"
-            "document.getElementById('status').textContent=s;}catch(e){}}status();setInterval(status,3000);</script>"
-            "</main></body></html>");
-  server_.send(200, "text/html; charset=utf-8", page);
+  if(write){
+    String host=server_.hostHeader();host.toLowerCase();
+    if(host.endsWith(":80"))host.remove(host.length()-3);
+    const bool local=host=="galaxy-os.local"||host=="galaxyos.local"||
+      (connected()&&host==WiFi.localIP().toString())||(apActive_&&host==WiFi.softAPIP().toString());
+    const String origin=server_.header("Origin");
+    if(!local||(origin.length()&&origin!=String("http://")+server_.hostHeader())){
+      server_.send(403,"application/json","{\"message\":\"Use the local Galaxy OS address.\"}");return false;
+    }
+  }
+  return true;
 }
-
+void WifiClient::handleRoot(){
+  if(!webGuard())return;
+  if(!webReceiver_||!webReceiver_->radio()||!webReceiver_->radio()->isReady()){server_.sendHeader("Location","/config");server_.send(303);return;}
+  if(!GalaxyWeb::start(server_,GalaxyWebPages::pageStatusTitle,"/"))return;
+  const auto radio=webReceiver_->radio();
+  const auto st=webReceiver_->snapshot();const bool fm=st.modulation==RadioModulation::FM;
+  const uint32_t hz=webReceiver_->actualHz();
+  char timeText[32]="Not synchronized";time_t now=time(nullptr);struct tm t{};
+  if(now>1700000000&&localtime_r(&now,&t))strftime(timeText,sizeof(timeText),"%Y-%m-%d %H:%M:%S",&t);
+  uint32_t adc=0;for(uint8_t n=0;n<10;++n)adc+=analogRead(4);
+  const String volts=adc?String(adc/10.0f*1.702f/1000.f,2):String("--");
+  GalaxyWeb::render(server_,GalaxyWebPages::pageStatus,{
+    {"connection",connected()?"Wi-Fi connected":"Local access point"},
+    {"navigation",GalaxyWeb::navigation("/"),true},
+    {"led_frequency",GalaxyWeb::led(hz,fm),true},{"band",st.bandName},{"mode",WebReceiver::modeName(st.modulation)},
+    {"stereo",fm&&st.stereo?"<SPAN CLASS=\"STEREO\">STEREO</SPAN>":"",true},
+    {"frequency_hz",String(hz)},{"volume",String(radio->volume())},
+    {"rssi",st.rssi<0?"—":String(st.rssi)},{"snr",st.snr<0?"—":String(st.snr)},
+    {"battery",volts},{"time",timeText},{"ssid",networkName()},{"ip",ipAddress()},
+    {"mac",WiFi.macAddress()},{"version",String(esp_app_get_description()->version)}
+  });
+  GalaxyWeb::flash(server_,GalaxyWeb::ledScript);
+  GalaxyWeb::end(server_);
+}
+void WifiClient::handleConfig(){
+  if(!webGuard()||!GalaxyWeb::start(server_,GalaxyWebPages::pageConfigTitle,"/config"))return;
+  GalaxyWeb::render(server_,GalaxyWebPages::pageConfig,{
+    {"title",GalaxyWebPages::pageConfigTitle},{"navigation",GalaxyWeb::navigation("/config"),true},
+    {"ssid1",ssid_[0]},{"ssid2",ssid_[1]},{"ssid3",ssid_[2]},
+    {"username",login_.user},{"weather_postal",weatherService_?weatherService_->postalCode():String("")},
+    {"scan_hidden",wifiScanHidden_?"checked":""},{"tcp_on",tcpRemoteEnabled_?"checked":""}
+  });
+  GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><SPAN CLASS=\"LABEL\">Setup Wi-Fi</SPAN><SPAN CLASS=\"VALUE\">GALAXY-OS-WEB · 10.1.1.1</SPAN><P><A HREF=\"http://galaxy-os.local\">galaxy-os.local</A></P><DIV ID=\"wifiState\">Loading…</DIV></SECTION><SCRIPT>async function wifiState(){try{const r=await fetch('/wifi/status',{cache:'no-store'});const j=await r.json();document.getElementById('wifiState').textContent=j.connected?'Router: '+j.ssid+' · '+j.sta_ip:(j.ap_active?'Setup WiFi · '+j.ap_ip:'Not connected')}catch(_){}}wifiState();setInterval(wifiState,3000)</SCRIPT>");
+  GalaxyWeb::end(server_);
+}
+void WifiClient::handleConfigSave(){
+  if(!webGuard(true))return;
+  if(webReceiver_&&webReceiver_->busy()){server_.send(409,"text/plain","Radio busy; retry.");return;}
+  if(!preferencesReady_){server_.send(503,"text/plain","Settings unavailable");return;}
+  for(uint8_t i=1;i<=NETWORK_COUNT;++i)if(server_.arg(String("ssid")+String(i)).length()>32||server_.arg(String("pass")+String(i)).length()>63){server_.send(400,"text/plain","Invalid Wi-Fi credentials");return;}
+  const String user=server_.arg("username"),pass=server_.arg("password"),postal=server_.arg("postal");
+  if(user.length()>32||pass.length()>63||user.indexOf(':')>=0){server_.send(400,"text/plain","Invalid login");return;}
+  Login next=login_;
+  if(server_.hasArg("clearlogin"))next=Login{};
+  else{
+    user.toCharArray(next.user,sizeof(next.user));if(pass.length())pass.toCharArray(next.password,sizeof(next.password));
+    if((!next.user[0])!=(!next.password[0])){server_.send(400,"text/plain","Provide both username and password or explicitly disable login.");return;}
+  }
+  if(postal.length()){
+    if(postal.length()!=5||strspn(postal.c_str(),"0123456789")!=5||!weatherService_||!weatherService_->setPostalCode(postal.c_str())){
+      server_.send(400,"text/plain","Invalid postal code or weather setting unavailable.");return;
+    }
+    weatherService_->requestRefresh();
+  }
+  if(memcmp(&login_,&next,sizeof(login_))&&preferences_.putBytes("web_auth",&next,sizeof(next))!=sizeof(next)){
+    server_.send(500,"text/plain","Could not save login");return;
+  }
+  login_=next;
+  handleSave();
+}
+void WifiClient::handleWebRds(){
+  if(!webGuard())return;if(!webReceiver_||!webReceiver_->radio()){server_.send(503);return;}
+  const auto& st=webReceiver_->snapshot();
+  String station=st.stationName,text=st.radioText,pty="";
+  if(st.modulation==RadioModulation::FM&&st.rdsAvailable)pty=RdsViewOptions::programType(st.pty,false);
+  if(station.isEmpty()&&webReceiver_->memories()){
+    for(uint8_t n=0;n<MemoryService::kSlotCount;++n){const auto& m=webReceiver_->memories()->entry(n);
+      if(m.frequencyKHz==st.frequencyKHz&&m.modulation==static_cast<uint8_t>(st.modulation)){station=m.name;break;}}
+  }
+  if(st.modulation!=RadioModulation::FM){text="";pty="";}
+  server_.sendHeader("Cache-Control","no-store");
+  server_.send(200,"application/json",String("{\"station\":\"")+GalaxyWeb::json(station)+"\",\"text\":\""+GalaxyWeb::json(text)+"\",\"pty\":\""+GalaxyWeb::json(pty)+"\"}");
+}
+void WifiClient::handleWebMemories(){
+  if(!webGuard())return;if(!webReceiver_||!webReceiver_->memories()){server_.send(503);return;}
+  server_.sendHeader("Cache-Control","no-store");server_.setContentLength(CONTENT_LENGTH_UNKNOWN);server_.send(200,"application/json","");
+  server_.sendContent("{\"memories\":[");bool first=true;
+  for(uint8_t n=0;n<MemoryService::kSlotCount&&server_.client().connected();++n){
+    const auto& m=webReceiver_->memories()->entry(n);if(!m.frequencyKHz||!m.name[0]||m.modulation>3)continue;
+    const auto mode=static_cast<RadioModulation>(m.modulation);const bool fm=mode==RadioModulation::FM;
+    String row=first?"{":",{";
+    row+="\"slot\":"+String(n)+",\"name\":\""+GalaxyWeb::json(m.name)+"\",\"freq\":"+String(m.frequencyKHz*1000UL)+",\"mode\":\""+WebReceiver::modeName(mode)+"\",\"displayFrequency\":\""+(fm?String(m.frequencyKHz/1000.f,2)+" MHz":String(m.frequencyKHz)+" kHz")+"\"}";
+    server_.sendContent(row);first=false;delay(1);
+  }
+  server_.sendContent("]}");server_.sendContent("",0);
+}
+void WifiClient::handleWebTuneStatus(){
+  if(!webGuard())return;if(!webReceiver_||!webReceiver_->radio()){server_.send(503);return;}
+  auto& r=*webReceiver_;char json[240];
+  snprintf(json,sizeof(json),"{\"request_id\":%lu,\"completed_id\":%lu,\"result\":%d,\"target_hz\":%lu,\"actual_hz\":%lu,\"target_mode\":%u,\"actual_mode\":%u,\"phase\":%u}",(unsigned long)r.requestId(),(unsigned long)r.completedId(),r.result(),(unsigned long)r.targetHz(),(unsigned long)r.actualHz(),r.targetMode(),WebReceiver::atsMode(r.snapshot().modulation),r.phase());
+  server_.sendHeader("Cache-Control","no-store");server_.send(200,"application/json",json);
+}
+void WifiClient::handleWebCommand(uint8_t kind){
+  if(!webGuard(true))return;
+  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"application/json","{\"message\":\"Receiver busy; close active menus or scans.\"}");return;}
+  auto& r=*webReceiver_;bool ok=false;uint32_t n=0;
+  if(kind==0){
+    const bool provided=server_.hasArg("mode");const String m=server_.arg("mode");
+    auto mode=r.snapshot().modulation;
+    if(provided){if(m=="FM")mode=RadioModulation::FM;else if(m=="AM")mode=RadioModulation::AM;else if(m=="USB")mode=RadioModulation::USB;else if(m=="LSB")mode=RadioModulation::LSB;else{server_.send(422,"application/json","{\"message\":\"Unsupported modulation\"}");return;}}
+    ok=GalaxyWeb::number(server_.arg("freq"),n)&&r.tune(n,mode,provided);
+  }else if(kind==1){const String dir=server_.arg("direction");ok=(dir=="up"||dir=="down")&&r.step(dir=="up"?1:-1);}
+  else if(kind==2)ok=GalaxyWeb::number(server_.arg("volume"),n)&&n<=63&&r.volume(n);
+  if(!ok){server_.send(422,"application/json","{\"message\":\"Invalid frequency, range or command; receiver unchanged.\"}");return;}
+  server_.send(202,"application/json",String("{\"message\":\"Command queued\",\"request_id\":")+r.requestId()+"}");
+}
+void WifiClient::handleWebSweep(bool fm,bool start){
+  if(!webGuard(start))return;
+  if(!webReceiver_){server_.send(503);return;}
+  auto& r=*webReceiver_;
+  if(start){
+    if(!r.canQueue()){server_.send(409,"application/json","{\"error\":\"Receiver busy\"}");return;}
+    uint32_t first=0,last=0,step=0;const String mode=server_.arg("mode");
+    bool valid=GalaxyWeb::number(server_.arg(fm?"start_hz":"start_khz"),first)&&GalaxyWeb::number(server_.arg(fm?"end_hz":"end_khz"),last)&&GalaxyWeb::number(server_.arg(fm?"step_hz":"step_khz"),step);
+    const auto modulation=mode=="FM"?RadioModulation::FM:mode=="AM"?RadioModulation::AM:mode=="USB"?RadioModulation::USB:RadioModulation::LSB;
+    valid=valid&&(fm?mode=="FM":mode=="AM"||mode=="USB"||mode=="LSB");
+    if(fm){valid=valid&&first%100000==0&&last%100000==0&&step==100000;first/=1000;last/=1000;step/=1000;}
+    if(!valid||step>1000||!r.scan(fm,first,last,step,modulation)){server_.send(422,"application/json","{\"error\":\"Range invalid, outside receiver region, or insufficient memory.\"}");return;}
+    server_.send(202,"application/json","{\"ready\":false}");return;
+  }
+  const auto& sweep=r.sweep(fm);server_.sendHeader("Cache-Control","no-store");
+  if(sweep.error){server_.send(409,"application/json","{\"ready\":false,\"error\":\"Sweep cancelled or measurement/restore failed.\"}");return;}
+  if(!sweep.ready||!sweep.points){server_.send(200,"application/json","{\"ready\":false}");return;}
+  server_.setContentLength(CONTENT_LENGTH_UNKNOWN);server_.send(200,"application/json","");
+  server_.sendContent(String("{\"ready\":true,\"fm\":")+(fm?"true":"false")+",\"mode\":\""+WebReceiver::modeName(sweep.mode)+"\",\"samples\":[");
+  bool first=true;
+  char row[85];
+  for(uint16_t i=0;i<sweep.count&&server_.client().connected();++i){const auto& p=sweep.points[i];if(p.rssi==255)continue;
+    snprintf(row,sizeof(row),"%s{\"f\":%lu,\"r\":%u,\"s\":%u}",first?"":",",(unsigned long)(fm?p.frequency/10:p.frequency),static_cast<unsigned>(p.rssi),static_cast<unsigned>(p.snr));server_.sendContent(row);first=false;delay(1);}
+  server_.sendContent("]}");server_.sendContent("",0);
+}
+void WifiClient::handleWebSection(const char* path){
+  if(!webGuard()||!GalaxyWeb::start(server_,"GALAXY OS",path))return;
+  server_.sendContent(GalaxyWeb::navigation(path));
+  if(!strcmp(path,"/update"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>FIRMWARE</H2><P>Use your dual-boot manager. Internal firmware updates and flash writes are intentionally disabled.</P></SECTION>");
+  else if(!strcmp(path,"/memory"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>MEMORIES</H2><P>Quick tuning is available on the Radio page. Full memory editor is being ported.</P></SECTION>");
+  else if(!strcmp(path,"/patches"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>PATCH SETS</H2><P>Use the receiver DSP PATCHES menu. Web patch upload is intentionally not enabled.</P></SECTION>");
+  else GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>WEB CONTROL LOG</H2><P>Browser diagnostic log</P><TEXTAREA ID=\"log\" STYLE=\"width:100%;min-height:50vh\" READONLY></TEXTAREA><P><BUTTON ID=\"refresh\">REFRESH</BUTTON> <BUTTON ID=\"export\">EXPORT / COPY</BUTTON> <BUTTON ID=\"clear\">CLEAR LOG</BUTTON></P></SECTION><SCRIPT>(()=>{const key='galaxyControlDebugLog',o=document.getElementById('log');function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}function render(){o.value=read().map(e=>e.time+' | '+e.type+' | '+e.message).join('\\n')}document.getElementById('refresh').onclick=render;document.getElementById('export').onclick=()=>{o.value=JSON.stringify(read(),null,2);o.focus();o.select();try{document.execCommand('copy')}catch(_){}};document.getElementById('clear').onclick=()=>{if(confirm('Clear browser log?')){localStorage.removeItem(key);render()}};render()})();</SCRIPT>");
+  GalaxyWeb::end(server_);
+}
 void WifiClient::handleSave() {
+  if(webReceiver_&&webReceiver_->busy()){server_.send(409,"text/plain","Radio busy; retry.");return;}
   for (uint8_t i = 0; i < NETWORK_COUNT; ++i) {
     const String ssidArg = server_.arg(String("ssid") + String(i + 1));
     const String passArg = server_.arg(String("pass") + String(i + 1));
@@ -405,7 +544,7 @@ void WifiClient::handleSave() {
     return;
   }
   server_.send(200, "text/html; charset=utf-8",
-    "<meta charset='utf-8'><meta http-equiv='refresh' content='5;url=/'><p>WLAN-Daten gespeichert. "
+    "<meta charset='utf-8'><meta http-equiv='refresh' content='5;url=/config'><p>WLAN-Daten gespeichert. "
     "Verbindungsaufbau läuft. Diese Seite lädt in fünf Sekunden neu.</p>");
   WiFi.disconnect(false, false);
   if (stationEnabled()) connectNextNetwork();
@@ -413,6 +552,7 @@ void WifiClient::handleSave() {
 
 
 void WifiClient::handleWeatherSave() {
+  if(webReceiver_&&webReceiver_->busy()){server_.send(409,"text/plain","Radio busy; retry.");return;}
   BootDiagnostics::write("[WEATHER] POST /weather/save received");
   if (!weatherService_) {
     BootDiagnostics::write("[WEATHER] ERROR: service pointer is null");
@@ -430,7 +570,7 @@ void WifiClient::handleWeatherSave() {
   }
   weatherService_->requestRefresh();
   server_.send(200, "text/html; charset=utf-8",
-    "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/'><p>Wetter-Standort gespeichert. Die Wetterdaten werden neu geladen.</p>");
+    "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/config'><p>Wetter-Standort gespeichert. Die Wetterdaten werden neu geladen.</p>");
 }
 
 void WifiClient::handleStatus() {

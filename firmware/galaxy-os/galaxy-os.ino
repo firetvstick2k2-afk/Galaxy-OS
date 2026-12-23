@@ -32,6 +32,7 @@
 #include "src/network/WifiClient.h"
 #include "src/network/NetworkWorkerCoordinator.h"
 #include "src/network/TcpRemoteService.h"
+#include "src/network/WebReceiver.h"
 #include "src/network/BleAdhocService.h"
 #include "src/network/BleHidService.h"
 #include "src/programmes/VfoService.h"
@@ -96,6 +97,7 @@ FtxUiState ftxUiState;
 FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
+WebReceiver webReceiver;
 bool usbRemoteEnabled = false;
 VfoAB::Service vfoAB;
 DualRx::Service dualRx;
@@ -1143,6 +1145,8 @@ void setup() {
   wifi.setNetworkWorkerCoordinator(&networkWorkers);
   tcpRemote.begin(&radio, &memories, &display, &settingsStore, &encoder);
   wifi.setTcpRemoteService(&tcpRemote);
+  webReceiver.begin(radio,memories,display,settingsStore);
+  wifi.setWebReceiver(&webReceiver);
   BootDiagnostics::printf("[BOOT][STAGE] before wifi.begin free_heap=%u max_block=%u", static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   wifi.begin();
   MemoryManager::logStage("WIFI_INIT_DONE");
@@ -1174,14 +1178,21 @@ void loop() {
     const auto reset=esp_reset_reason();
     if(reset==ESP_RST_PANIC||reset==ESP_RST_TASK_WDT||reset==ESP_RST_INT_WDT||reset==ESP_RST_WDT||reset==ESP_RST_BROWNOUT)vfoAB.skipStartup();
   }
-  if(!bootSplashActive&&vfoAB.startupPending()&&manualProgramAllowed()){
+  if(!bootSplashActive&&!webReceiver.busy()&&vfoAB.startupPending()&&manualProgramAllowed()){
     tcpRemote.setLocalSweepActive(true);
     if(vfoAB.beginStartup(radio)){menuOpen=true;menuPage=VfoAB::kPage;menuSelection=0;}
     else tcpRemote.setLocalSweepActive(false);
   }
-  const bool remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||manualRadioOwned()||cwTrainer.active();
+  bool remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||manualRadioOwned()||cwTrainer.active()||webReceiver.busy();
   tcpRemote.setReceiverBusy(remoteReceiverBusy);
   wifi.update(systemClock.synchronized());
+  const bool webAllowed=!bootSplashActive&&!menuOpen&&!quickMenuActive&&manualProgramAllowed()&&!manualRadioOwned()&&!rfSweep.active()&&!eibi.downloading()&&!eibiDownloadPending;
+  static bool webLock=false;
+  if(webReceiver.busy()&&!webLock&&webAllowed){tcpRemote.setLocalSweepActive(true);webLock=true;}
+  webReceiver.tick(webAllowed,wifi.cwTrainerNetworkAvailable());
+  if(webLock&&!webReceiver.busy()){tcpRemote.setLocalSweepActive(false);webLock=false;}
+  remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||manualRadioOwned()||cwTrainer.active()||webReceiver.busy();
+  tcpRemote.setReceiverBusy(remoteReceiverBusy);
   tcpRemote.updateUsb(usbRemoteEnabled,remoteReceiverBusy);
   if(bleModePending&&!bootSplashActive){
     if(bleMode==1&&bleHid.retired()){bleAdhoc.request(true);bleModePending=false;}
@@ -1218,7 +1229,7 @@ void loop() {
   struct tm utcNow{};
   const bool utcValid = systemClock.getUtc(utcNow);
   const bool eibiWasDownloading=eibi.downloading();
-  eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, rfSweep.ownsRadio()?rfSweep.originalFrequency():manualRadioOwned()?manualOriginalFrequency():radio.snapshot().frequencyKHz);
+  eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, webReceiver.owns()?webReceiver.originalFrequency():rfSweep.ownsRadio()?rfSweep.originalFrequency():manualRadioOwned()?manualOriginalFrequency():radio.snapshot().frequencyKHz);
   if(eibiWasDownloading&&!eibi.downloading())finishEibiNotice(eibi.progressPercent()==100&&eibi.onAirAvailable());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] eibi.update done");
   // WifiClient owns and services the local setup/status web server.
@@ -1236,6 +1247,7 @@ void loop() {
   while (encoder.poll(inputEvent)) {
     ++encoderEventCount;
     if(trainerClosedThisLoop)continue;
+    if(webReceiver.busy()){if(inputEvent.type==EncoderEventType::LongPress)webReceiver.cancel();continue;}
     if (bootSplashActive || bootSplashReleasedThisLoop) {
       if (bootSplashActive && inputEvent.type == EncoderEventType::ShortPress) {
         bootSplashActive = false;
@@ -2460,7 +2472,7 @@ void loop() {
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] before radio.update");
   // Native spectrum owns the tuner during point sampling; no competing regular RDS/RSQ polls.
-  if(!nativeSpectrum.sampling())radio.update();
+  if(!nativeSpectrum.sampling()&&!webReceiver.sampling())radio.update();
   if (pendingTuneDelta != 0 && millis() - pendingTuneChangedAtMs >= kEncoderTuneSettleMs) {
     const int32_t settledDelta = pendingTuneDelta;
     pendingTuneDelta = 0;
@@ -2552,8 +2564,8 @@ void loop() {
   if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeFmDx);}
   else if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){menuPage=48;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::RfMonitor,MiniOsMenu::MenuEntryId::RfSignalHistory);}
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] seeker.tick done");
-  if(!rfSweep.ownsRadio()&&!manualRadioOwned())updateLastFmFrequencyPersistence();
-  vfoAB.persistLive(radio,settingsStore,!menuOpen&&!rfSweep.ownsRadio()&&!manualRadioOwned()&&manualProgramAllowed());
+  if(!webReceiver.busy()&&!rfSweep.ownsRadio()&&!manualRadioOwned())updateLastFmFrequencyPersistence();
+  vfoAB.persistLive(radio,settingsStore,!webReceiver.busy()&&!menuOpen&&!rfSweep.ownsRadio()&&!manualRadioOwned()&&manualProgramAllowed());
   updateVolumePersistence();
   cwDecoder.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
@@ -2572,7 +2584,7 @@ void loop() {
   const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
   // Same independent subscriber; no sampling/FFT/decoder changes. It owns
   // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
-  const bool fmAudioFftSelected=!menuOpen&&!ftxDecoder.active()&&!cwDecoder.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
+  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwDecoder.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
   if (fmAudioFftSelected) {
     if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
       BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
@@ -2596,7 +2608,7 @@ void loop() {
       static_cast<unsigned>(currentSnapshot.piCode),
       static_cast<unsigned long>(currentSnapshot.frequencyKHz));
   }
-  if (!rfSweep.ownsRadio()&&!manualRadioOwned() && strcmp(logoCheckedKey, currentLogoKey) != 0) {
+  if (!webReceiver.busy()&&!rfSweep.ownsRadio()&&!manualRadioOwned() && strcmp(logoCheckedKey, currentLogoKey) != 0) {
     strncpy(logoCheckedKey, currentLogoKey, sizeof(logoCheckedKey) - 1);
     logoCheckedKey[sizeof(logoCheckedKey) - 1] = 0;
     currentLogoIsLocal = currentLogoKey[0] && stationLogoClient.hasLocalLogo(currentSnapshot);
@@ -2610,7 +2622,7 @@ void loop() {
   // A missing local logo must never activate the network by itself.
   networkWorkers.setWeatherDemand(menuOpen && menuPage == 18);
   networkWorkers.setBandDemand(menuOpen&&menuPage==BandOpeningService::kPage&&monitorAllowedNow&&!eibi.downloading()&&!eibiDownloadPending);
-  if (stationLogoLayoutActive && !menuOpen &&
+  if (stationLogoLayoutActive && !menuOpen && !webReceiver.busy() &&
       currentSnapshot.modulation == RadioModulation::FM && effectiveLayout==AtsLayouts::DAB) {
     networkWorkers.requestStationLogo(
       currentSnapshot, wifi.connected() && wifi.dataServicesAllowed());
@@ -2661,7 +2673,7 @@ void loop() {
   display.setFrequencyCursor(frequencyCursorActive?static_cast<uint8_t>(frequencyCursorPos|0x80U):100);
   const MoonCalendar::Snapshot currentMoon = MoonCalendar::calculate(time(nullptr));
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] before display.render");
-  RadioSnapshot displaySnapshot = radio.snapshot();
+  RadioSnapshot displaySnapshot = webReceiver.owns()?webReceiver.snapshot():radio.snapshot();
   if (pendingTuneDelta != 0 && radio.isReady()) {
     const uint32_t step = BandManager::currentStepKHz() ? BandManager::currentStepKHz() : 1;
     uint32_t minimum = displaySnapshot.bandMinimumKHz;

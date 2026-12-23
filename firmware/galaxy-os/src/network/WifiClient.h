@@ -10,6 +10,7 @@
 class NetworkWorkerCoordinator;
 
 class TcpRemoteService;
+class WebReceiver;
 namespace CwTrainer { class Service; }
 
 class WifiClient {
@@ -23,7 +24,7 @@ public:
   void startSavedModeAfterSplash();
   UiConnection uiConnection() const;
   bool mdnsActive() const { return mdnsStarted_; }
-  static const char* localHostName() { return "GalaxyOS.local"; }
+  static const char* localHostName() { return "galaxy-os.local"; }
   bool ensureStarted();
   void suspend();
   void suspendAndWait();
@@ -40,6 +41,7 @@ public:
   bool cwTrainerNetworkAvailable() const {return started_&&mode_!=Mode::OFF&&mode_!=Mode::SYNC_ONLY&&serverStarted_&&!modeChangePending_&&!suspendPending_&&(connected()||apActive_);}
   void setNetworkWorkerCoordinator(NetworkWorkerCoordinator* coordinator);
   void setTcpRemoteService(TcpRemoteService* service);
+  void setWebReceiver(WebReceiver* receiver){webReceiver_=receiver;}
   void update(bool timeSynchronized = false);
   bool connected() const;
   bool setupAccessPointActive() const { return apActive_; }
@@ -62,6 +64,8 @@ private:
   WeatherService* weatherService_ = nullptr;
   CwTrainer::Service* cwTrainer_ = nullptr;
   TcpRemoteService* tcpRemoteService_ = nullptr;
+  WebReceiver* webReceiver_=nullptr;
+  struct Login {char user[33]={};char password[65]={};} login_;
   uint8_t activeNetwork_ = 0;
   wl_status_t lastStatus_ = WL_IDLE_STATUS;
   uint32_t lastLogMs_ = 0;
@@ -104,6 +108,15 @@ private:
   void tryNextScannedNetwork();
   void startWebServer();
   void handleRoot();
+  bool webGuard(bool write=false);
+  void handleConfig();
+  void handleConfigSave();
+  void handleWebCommand(uint8_t kind);
+  void handleWebTuneStatus();
+  void handleWebRds();
+  void handleWebMemories();
+  void handleWebSweep(bool fm,bool start);
+  void handleWebSection(const char* path);
   void handleSave();
   void handleStatus();
   void handleWeatherSave();
