@@ -60,8 +60,8 @@ static const MenuEntryDefinition kProgrammesMenuEntries[] = {
   {MenuId::Programmes, MenuEntryId::ProgrammeCwTrainer, CommandId::OpenCwTrainer, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "CW TRAINER *"},
   // TODO(PORT): HF Bandmonitor portieren; nicht mit EiBi-Ladeliste gleichsetzen.
   {MenuId::Programmes, MenuEntryId::ProgrammeHfBandMonitor, CommandId::OpenHfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "HF BANDMONITOR *"},
-  // TODO(PORT): FM-DX Empfangs-/Adaptivfunktion separat portieren.
-  {MenuId::Programmes, MenuEntryId::ProgrammeFmDx, CommandId::OpenFmDx, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "FM-DX *"},
+  // FM-DX: existing public radio bandwidth API, cooperative adaptive filter.
+  {MenuId::Programmes, MenuEntryId::ProgrammeFmDx, CommandId::OpenFmDx, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FM-DX"},
   // TODO(PORT): EiBi ON AIR ist ein Stationsbrowser, nicht nur EiBi-Datei laden.
   {MenuId::Programmes, MenuEntryId::ProgrammeEibiOnAir, CommandId::OpenEibiOnAir, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "EiBi ON AIR *"},
   {MenuId::Programmes, MenuEntryId::ProgrammeWeather, CommandId::OpenWeather, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WETTERBERICHT"},
@@ -87,8 +87,8 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
 static const MenuEntryDefinition kRfMonitorMenuEntries[] = {
   // TODO(PORT): Eigenständigen RF-Waterfall portieren; FM-Panorama nicht als Ersatz deklarieren.
   {MenuId::RfMonitor, MenuEntryId::RfWaterfall, CommandId::OpenRfWaterfall, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "RF-WATERFALL *"},
-  // TODO(PORT): RF-Signalhistorie portieren.
-  {MenuId::RfMonitor, MenuEntryId::RfSignalHistory, CommandId::OpenRfSignalHistory, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SIGNALHISTORIE *"},
+  // Signal history: bounded PSRAM ring of actual RadioCore RSSI/SNR snapshots.
+  {MenuId::RfMonitor, MenuEntryId::RfSignalHistory, CommandId::OpenRfSignalHistory, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "SIGNALHISTORIE"},
   // TODO(PORT): RF-Bandmonitor portieren.
   {MenuId::RfMonitor, MenuEntryId::RfBandMonitor, CommandId::OpenRfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "BANDMONITOR *"},
   {MenuId::RfMonitor, MenuEntryId::RfMonitorBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Programmes, ViewKind::SpecialFlow, "ZURÜCK"}

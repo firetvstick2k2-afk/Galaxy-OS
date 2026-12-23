@@ -5,6 +5,7 @@
 #include <time.h>
 #include <math.h>
 #include "src/radio/RadioCore.h"
+#include "src/programmes/ProgrammeMonitors.h"
 #include "src/radio/BandManager.h"
 #include "src/radio/DecoderFrequencyList.h"
 #include "src/radio/MemoryService.h"
@@ -56,6 +57,7 @@ PerformanceManager performance;
 ClockService systemClock;
 EiBiService eibi;
 RadioCore radio;
+ProgrammeMonitors::Service programmeMonitors;
 MemoryService memories;
 ScanService scanner;
 SeekService seeker;
@@ -201,6 +203,8 @@ struct PendingFtxStartRequest {
   uint32_t requestedAtMs = 0;
 };
 PendingFtxStartRequest pendingFtxStart;
+// New monitors only use radio when existing owners are idle; no decoder changes.
+bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwDecoder.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
 uint32_t ftxStartRequestGeneration = 0;
 
 bool dateTimeMayChangeUtc() {
@@ -1149,6 +1153,11 @@ void loop() {
         const bool physLayout=AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::Phys1cs;
         const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive || physLayout) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
+        if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage) break;
+        if(menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){
+          if(programmeMonitorAllowed()&&radio.nextChannel(rotationDelta)){display.notifyTuning();programmeMonitors.resetHistory(radio.snapshot(),millis());}
+          break;
+        }
         if (quickMenuActive) {
           quickMenuRotate(rotationDelta);
           break;
@@ -1332,6 +1341,16 @@ void loop() {
       }
       case EncoderEventType::ShortPress:
         lastEncoderEvent = "SHORT";
+        if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){
+          if(programmeMonitorAllowed()){
+            if(programmeMonitors.dxActive())programmeMonitors.stopDx(radio);
+            else programmeMonitors.startDx(radio,millis());
+          }
+          ++menuSelection;break;
+        }
+        if(menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){
+          programmeMonitors.resetHistory(radio.snapshot(),millis());++menuSelection;break;
+        }
         if (quickMenuActive) {
           quickMenuSelect();
           break;
@@ -1685,6 +1704,9 @@ void loop() {
           else switch (entry->id) {
             case MiniOsMenu::MenuEntryId::ProgrammeDecoder: menuPage=47; menuSelection=0; break;
             case MiniOsMenu::MenuEntryId::ProgrammeRfMonitor: menuPage=48; menuSelection=0; break;
+            case MiniOsMenu::MenuEntryId::ProgrammeFmDx:
+              if(programmeMonitorAllowed()){menuPage=ProgrammeMonitors::kFmDxPage;menuSelection=0;programmeMonitors.startDx(radio,millis());}
+              break;
             case MiniOsMenu::MenuEntryId::ProgrammeWeather: menuPage=18; menuSelection=0; wifi.ensureStarted(); break;
             case MiniOsMenu::MenuEntryId::ProgrammeMoonCalendar: menuPage=20; menuSelection=0; break;
             case MiniOsMenu::MenuEntryId::ProgrammesBack:
@@ -1712,7 +1734,9 @@ void loop() {
           const auto* entry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::RfMonitor,menuSelection);
           if (entry && MiniOsMenu::isMenuEntryRoutable(*entry) && entry->id==MiniOsMenu::MenuEntryId::RfMonitorBack) {
             menuPage=46; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeRfMonitor);
-          } else Serial.println("[MENU] RF-MONITOR PortPending");
+          } else if(entry&&MiniOsMenu::isMenuEntryRoutable(*entry)&&entry->id==MiniOsMenu::MenuEntryId::RfSignalHistory&&programmeMonitorAllowed()){
+            programmeMonitors.openHistory(radio.snapshot(),millis());menuPage=ProgrammeMonitors::kHistoryPage;menuSelection=0;
+          } else Serial.println("[MENU] RF-MONITOR PortPending or radio busy");
         } else if (menuPage == 0) {
             const uint8_t selectedMainItem=menuSelection;
             const auto* entry=MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Main,selectedMainItem);
@@ -2013,6 +2037,14 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){
+          if(programmeMonitorAllowed())programmeMonitors.stopDx(radio);
+          menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeFmDx);break;
+        }
+        if(menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){
+          programmeMonitors.closeHistory();
+          menuPage=48;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::RfMonitor,MiniOsMenu::MenuEntryId::RfSignalHistory);break;
+        }
         if(!menuOpen&&physDigitEditing){physDigitEditing=false;break;}
         if (menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
           returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsDateTime));
@@ -2197,6 +2229,10 @@ void loop() {
   scanner.tick(radio);
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] scanner.tick done");
   seeker.tick(radio);
+  const bool monitorAllowedNow=programmeMonitorAllowed();
+  programmeMonitors.update(radio,menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage,menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage,monitorAllowedNow,millis());
+  if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeFmDx);}
+  else if(!monitorAllowedNow&&menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){menuPage=48;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::RfMonitor,MiniOsMenu::MenuEntryId::RfSignalHistory);}
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] seeker.tick done");
   updateLastFmFrequencyPersistence();
   updateVolumePersistence();
@@ -2354,8 +2390,9 @@ void loop() {
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
+  const auto programmeMonitorView=programmeMonitors.view(radio,millis());
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

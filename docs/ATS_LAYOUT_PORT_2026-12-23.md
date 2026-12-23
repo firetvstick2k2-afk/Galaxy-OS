@@ -59,3 +59,6 @@
 ## Reihenfolge Folgeaufträge (23.12., 06:29/06:33 MEZ)
 - [ ] Nach sieben Programmen/RF-Monitor: vier Einstellungen KALIBRIEREN, UPDATE FIRMWARE, USB PORT (nicht USB-Logging), BLUETOOTH (in Galaxy noch nicht vorhanden; echte neue Implementierung). Danach DUAL RX, VFO A/B, VHF SPEKTRUM, ALL BAND SPEKTRUM. Decoder erst zuletzt nach Andres gesonderter Anweisung; bis dahin unverändert.
 - [ ] Für jedes Paket: vorhandenes stabiles Galaxy-OS-Speicher-/Watchdog-/Ressourcenmanagement zuerst nachvollziehen und wiederverwenden. Allokation nur bei Bedarf, Release bei Exit/Abbruch/Fehler; keine dauerhaft unnötigen großen Buffer/Sprites, keine blockierenden langen Schleifen oder WDT-Deaktivierung; begrenzte Arbeit pro Loop und bestehende Ressourcen-Arbitration. Flash-Slotgröße, Heap/PSRAM, WDT-relevante Pfade dokumentieren. CI belegt keine Laufzeit-Stabilität auf Hardware. Keine Änderung geschützter Pfade ohne gesonderte Zustimmung. Stabilität vor Tempo.
+
+## CI-Abnahme #131
+- [x] Run #131, Entwicklungsbranch-Commit e299d3734a4ea5fd85d8e37f35793dfe92307517: Menüprüfung, Firmware-Kompilierung, DBFM-Slotprüfung und Release erfolgreich. Firmware 2.002.928 / 3.670.016 Byte. Andre benachrichtigt 06:43 MEZ; tatsächlicher Gerätetest bleibt offen. ATS-Referenz-HEAD unverändert. Folgepakete in `docs/ATS_PROGRAMME_PORT_2026-12-23.md`.
