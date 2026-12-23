@@ -1067,3 +1067,37 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Vollständiger Test der übrigen Legacy-Menüseiten und Langdruck-Kontextabhängigkeit.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+
+## 29. Bedienabläufe – Dateimanager und Namenseditor (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Prüfart:** Read-only-Quellcodeaudit; keine Firmwareänderung.
+
+### Geprüfte Abläufe
+
+- [x] Dateimanager-Aktionsmenü: „Zurück“ kehrt zur Dateiliste zurück.
+- [x] Löschen: separates JA/NEIN-Bestätigungsmenü; Kurzdruck bestätigt die aktuell angezeigte Auswahl. Langdruck fällt in den Abbruchpfad zurück.
+- [x] Kopieren/Verschieben: Zielordnerauswahl; Langdruck ist im Display ausdrücklich als „Zurück“ beschriftet und ruft `fmParent()` auf.
+- [x] Dateimanager-Hauptansicht: Langdruck beendet den Dateimanager; die Anzeige benennt diese Funktion.
+- [x] Datei- und Ordnernamenseditor: Drehen ändert das Zeichen, Kurzdruck geht zum nächsten Zeichen, Langdruck speichert. Das Display weist ausdrücklich „Lang: Speichern“ aus.
+- [x] Speicherplatz-Namenseditor (Memory-Slot): Kurzdruck geht zum nächsten Zeichen, Langdruck speichert den Namen; auch dies ist im Display ausdrücklich beschriftet.
+
+### Offener UX-Punkt – keine Änderung ohne Nutzerentscheidung
+
+- [ ] Die beiden Namenseditoren besitzen im geprüften Ablauf keinen eigenen Abbruchbefehl. Langdruck ist bewusst als Speichern belegt und darf daher nicht stillschweigend in „Abbrechen“ umgedeutet werden.
+- [ ] Zu entscheiden ist, ob ein zusätzlicher, klar sichtbarer Abbruchweg benötigt wird (z. B. eigener Menüpunkt oder definierte Zurück-Geste). Bis dahin bleibt das bestehende Verhalten unverändert.
+- [ ] Nach einer möglichen Entscheidung sind auch leere Namen, bereits vorhandene Zielnamen und ein fehlgeschlagener Speichervorgang am Gerät zu prüfen.
+
+### Geprüfte Dateien und Blob-SHAs
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `be5551404bbe62bde2348fb893f5354a7d65f81c` |
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `e6aa27daa139b1e9ee4dc56119730cf5688c844f` |
+| `firmware/galaxy-os/src/storage/FileManager.h` | `25dac7d14919e0fba809a59b73dc1833df4d23c1` |
+| `firmware/galaxy-os/src/storage/FileManager.cpp` | `54059dd1512fe502d04b09b64ba8f80c327bc14b` |
+
+**Verifikationsgrenze:** Statische Quelltextprüfung und Anzeige-/Handler-Abgleich. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
