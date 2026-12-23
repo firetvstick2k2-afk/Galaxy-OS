@@ -101,8 +101,8 @@ int main() {
   assert(radioOverlayPage(true,1,1,false,false)==0);
   assert(radioOverlayPage(false,0,0,false,true)==kQuickOverlayPage);
   assert(radioOverlayPage(false,0,0,false,false)==0);
-  const uint8_t directPages[]={7,8,9,10,16,17,27,kDirectLayoutPage,kSquelchPage,kAgcPage,kBfoPage,kSoftMutePage,kFmStereoPage,kFmRegionPage,kFrequencyLinePage};
-  for(uint8_t page:directPages) assert(radioOverlayPage(true,page,0,false,false)==page);
+  const uint8_t overlayPages[]={7,8,9,10,16,17,27,kDirectLayoutPage,kSquelchPage,kAgcPage,kBfoPage,kSoftMutePage,kFmStereoPage,kFmRegionPage,kFrequencyLinePage};
+  for(uint8_t page:overlayPages) assert(radioOverlayPage(true,page,0,false,false)==page);
   const uint8_t fullPages[]={0,4,6,18,19,20,21,22,23,24,26,28,41,42,43,44,45,46,47,48,49,kAboutPage,kWifiInfoPage};
   for(uint8_t page:fullPages) assert(radioOverlayPage(true,page,0,false,false)==0);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);

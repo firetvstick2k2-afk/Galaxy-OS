@@ -154,3 +154,7 @@ Ausgang Galaxy `cbe05ba2454e70f0aa095a671885258bd3456739`, ausschließlich `dev/
 - [x] Host-Testfälle für Overlay-Klassifizierung ergänzt; keine Ausführung von Build/Tests durch Assistenten. Vorhandene Prüfschritte laufen nur durch bestehenden automatischen GitHub-Workflow.
 - [ ] Automatisch ausgelösten Run prüfen und bei grün Andre Testversion melden. Gerät: Lautstärke ohne AUDIO-Zwischenmenü, sofortiges Verstellen, Bestätigung zurück zum Radio; Helligkeit dito; Quick-Menü bei Encoder still/bewegt, kein Frequenz-Durchscheinen, Cyan; WLAN beim Boot mit gespeicherten Modi OFF, Connect, WEB CTRL, WEB+Conn, Sync Only, Erfolg und Timeout; Hostname erreichbar nur bei mDNS; getestete übrige Menüs und Radio-Layouts unverändert.
 - [ ] Nach grün: weitere tatsächlich fehlende nicht-Decoder-Einstellungen in eigenem Paket. RDS-Flags/UI, lokale Zeitzonenwahl und sichere Adapter für bestehende USB/TCP-Funktionen prüfen. Kein Stern ohne tatsächliche Funktion entfernen; kein Eingriff in geschützte Decoder, DSP, Audio-Capture, Slot-Lifecycle, Radio-Core, Flash, Partition oder Pins. Firmwareupdate/BT/Kalibrierung nur bei sicheren vorhandenen Schnittstellen. 
+
+### CI-Korrektur Paket 5
+- [x] Run #124 (4335f88) rot im ersten Host-Test: neue Testtabelle `directPages` kollidierte im selben Scope mit vorhandener Tabelle. In `overlayPages` umbenannt; Testfälle unverändert, Firmware-Kompilierung hatte hier noch nicht begonnen. Kein manueller Run.
+- [ ] Automatisch folgenden Run prüfen.
