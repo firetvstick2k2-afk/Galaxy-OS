@@ -1210,3 +1210,54 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung und Remote-Leseprüfung der aufgeführten Dateien. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+## 32. Legacy-Menüs – Auswahlindizes und FM-Layout-Rücksprung (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Prüfart:** Statische Quelltextprüfung; zwei eng begrenzte Korrekturen an Menüadapter/-dokumentation.
+
+### Geprüfte Bereiche
+
+- [x] Hauptmenü: sichtbare Liste, Routing-Tabelle und typisiertes Menümodell stimmen mit 22 Einträgen überein; nicht portierte Funktionen bleiben als PortPending markiert.
+- [x] Radio-Untermenü: Modulation, Band, Bandbreite, Schrittweite, AGC/Soft-Mute, BFO und DSP-Patch besitzen passende Seiten-/Auswahlzuordnungen.
+- [x] Lautstärke-/Helligkeits-Popup: Live-Slider, Bestätigung und Pending-Speicherpfad abgeglichen.
+- [x] UI-Layouts: Gruppenmenü, FM- und AM/KW/MW-Unterseiten sowie Rücksprung zum aufrufenden Einstellungsmenü geprüft.
+- [x] Legacy-Einstellungsseite: WLAN, CPU-Profil, EiBi-Laden und Layout-Links gegen ihre Auswahlpositionen geprüft.
+- [x] BFO: Einstieg in den Einstellmodus und Speichern beim Beenden per Langdruck nachvollzogen.
+- [x] Wetter-/Mondseiten und Rücksprung ins PROGRAMME-Menü geprüft.
+
+### Korrektur 1 – FM-Layout-Auswahlindex
+
+- [x] Im Legacy-Pfad `menuPage == 5 && menuSelection == 6` wurde das aktive FM-Layout Live FFT Waterfall fälschlich auf Auswahlindex 5 gesetzt.
+- [x] Die FM-Layoutliste auf Seite 14 besitzt fünf Einträge mit gültigen Indizes 0 bis 4; der Eintrag Live FFT Waterfall liegt auf Index 4.
+- [x] Die Zuordnung ist jetzt identisch zum bereits korrekten neuen Einstellungsweg: Layout 5 -> Auswahl 4, Layout 4 -> Auswahl 3, Layout 2 -> Auswahl 2, sonst DAB Style -> Auswahl 1.
+- [x] Keine Änderung an Layout-IDs, Renderer, Audio-FFT oder Laufzeitumschaltung.
+
+### Korrektur 2 – Menümodell-Kommentar
+
+- [x] Kommentar von „23 entries“ auf „22 entries“ korrigiert.
+- [x] Die tatsächliche Arraygröße und der vorhandene Compile-time-Guard bestätigen beide 22 Einträge; Routing-Tabelle und sichtbare Hauptmenüliste haben ebenfalls 22 Positionen.
+
+### Geänderte Dateien und Blob-SHAs
+
+| Datei | Vorheriger Blob-SHA | Neuer Blob-SHA |
+|---|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `253abb044f4202abc80a9b4a8035a97c367bd6c4` | `3b2b6d56018675a12dddcde551a5732bc36ea366` |
+| `firmware/galaxy-os/src/menus/MenuModelDefinitions.h` | `cc86d9cd8af114bf0096b49440224908c414b540` | `ed9ea37d37c7525bb81f3792a4fc705a194d1089` |
+
+### Gelesene, unveränderte Datei
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `e6aa27daa139b1e9ee4dc56119730cf5688c844f` |
+
+### Offene Prüfungen
+
+- [ ] Am Gerät den Legacy-Einstellungsweg öffnen, FM-Layout Live FFT Waterfall kontrollieren und prüfen, dass Index 4 markiert wird.
+- [ ] FM- und AM/KW/MW-Layoutwechsel am Gerät prüfen.
+- [ ] Übrige Legacy-Untermenüs im vollständigen Hardwaredurchlauf kontrollieren.
+- [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
