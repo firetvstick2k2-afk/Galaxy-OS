@@ -495,18 +495,13 @@ bool TunerDriver::readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t&
   if(!radio_.spectrumTuneStatus(false,status)||!status.resp.STCINT)return false;
   const uint32_t actual=(static_cast<uint32_t>(status.resp.READFREQH)<<8)|status.resp.READFREQL;
   if((modulation_==RadioModulation::FM?actual*10:actual)!=frequencyKHz)return false;
-  // STC + READFREQ confirms this sample's tuning. For broadcast FM,
-  // query current signal quality separately, as ATS MiniDev does. Using
-  // TUNE_STATUS metrics alone can associate an earlier signal with this bin.
+  // STC + READFREQ confirms this sample's tuning. Read RSQ separately
+  // in all supported modes, matching ATS MiniDev. TUNE_STATUS metrics
+  // alone can associate an earlier signal with this bin.
   // Never reuse cached values if the RSQ transaction is incomplete.
-  if(modulation_==RadioModulation::FM){
-    si47x_rqs_status quality{};
-    if(!radio_.spectrumFmSignalQuality(quality)||quality.resp.RSSI>127||quality.resp.SNR>127)return false;
-    rssi=quality.resp.RSSI;snr=quality.resp.SNR;return true;
-  }
-  // AM/SSB path unchanged; retain real weak-channel noise floor.
-  if(status.resp.RSSI>127||status.resp.SNR>127)return false;
-  rssi=status.resp.RSSI;snr=status.resp.SNR;return true;
+  si47x_rqs_status quality{};
+  if(!radio_.spectrumSignalQuality(quality)||quality.resp.RSSI>127||quality.resp.SNR>127)return false;
+  rssi=quality.resp.RSSI;snr=quality.resp.SNR;return true;
 }
 
 uint32_t TunerDriver::frequencyKHz() const {

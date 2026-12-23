@@ -46,20 +46,22 @@ public:
     for(uint8_t n=0;n<8;++n){const int b=Wire.read();if(b<0)return false;status.raw[n]=static_cast<uint8_t>(b);}
     return status.resp.CTS&&!status.resp.ERR;
   }
-  // FM_TUNE_STATUS confirms the channel, but its metrics may lag behind
-  // the tuning operation. Match ATS MiniDev's distinct FM_RSQ_STATUS read.
+  // TUNE_STATUS confirms the channel, but its metrics may lag behind
+  // tuning. Match ATS MiniDev's separate RSQ read for FM and AM/SSB.
   // Keep the scanner's bounded polling/timeout: no library waitToSend loop.
-  bool spectrumFmSignalQuality(si47x_rqs_status& quality) {
-    if(currentTune!=FM_TUNE_FREQ)return false;
+  bool spectrumSignalQuality(si47x_rqs_status& quality) {
+    const bool fm=currentTune==FM_TUNE_FREQ;
+    if(!fm&&currentTune!=AM_TUNE_FREQ)return false;
+    const size_t responseSize=fm?8:6;
     if(Wire.requestFrom(static_cast<uint8_t>(deviceAddress),static_cast<size_t>(1))!=1)return false;
     const int ready=Wire.read();if(ready<0 || !(ready&0x80) || (ready&0x40))return false;
     Wire.beginTransmission(deviceAddress);
-    Wire.write(static_cast<uint8_t>(FM_RSQ_STATUS));
+    Wire.write(static_cast<uint8_t>(fm?FM_RSQ_STATUS:AM_RSQ_STATUS));
     Wire.write(static_cast<uint8_t>(0)); // preserve interrupts, including STC
     if(Wire.endTransmission()!=0)return false;
     delay(1);
-    if(Wire.requestFrom(static_cast<uint8_t>(deviceAddress),static_cast<size_t>(8))!=8)return false;
-    for(uint8_t n=0;n<8;++n){const int b=Wire.read();if(b<0)return false;quality.raw[n]=static_cast<uint8_t>(b);}
+    if(Wire.requestFrom(static_cast<uint8_t>(deviceAddress),responseSize)!=responseSize)return false;
+    for(size_t n=0;n<responseSize;++n){const int b=Wire.read();if(b<0)return false;quality.raw[n]=static_cast<uint8_t>(b);}
     return quality.resp.CTS&&!quality.resp.ERR;
   }
   void spectrumSetFrequency(uint16_t frequency){
