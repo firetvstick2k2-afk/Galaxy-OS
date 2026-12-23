@@ -73,7 +73,7 @@ static const MenuEntryDefinition kProgrammesMenuEntries[] = {
 static const MenuEntryDefinition kDecoderMenuEntries[] = {
   {MenuId::Decoder, MenuEntryId::DecoderBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Programmes, ViewKind::SpecialFlow, "ZURÜCK"},
   {MenuId::Decoder, MenuEntryId::DecoderFrequencies, CommandId::OpenDecoderFrequencies, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DECODER-FREQUENZEN"},
-  {MenuId::Decoder, MenuEntryId::DecoderCw, CommandId::OpenCwDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "CW-DECODER *"},
+  {MenuId::Decoder, MenuEntryId::DecoderCw, CommandId::OpenCwDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "CW-DECODER"},
   // TODO(PORT): RTTY-Decoder nach ATS portieren.
   {MenuId::Decoder, MenuEntryId::DecoderRtty, CommandId::OpenRttyDecoder, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "RTTY-DECODER *"},
   {MenuId::Decoder, MenuEntryId::DecoderFt8Original, CommandId::OpenFt8Original, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 ORIGINAL"},

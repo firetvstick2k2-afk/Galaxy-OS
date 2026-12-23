@@ -25,7 +25,7 @@
 #include "../network/WifiClient.h"
 #include "../weather/WeatherService.h"
 #include "../system/MoonCalendar.h"
-#include "../cw/CwDecoderService.h"
+#include "../cw/CwUi.h"
 #include <LittleFS.h>
 #include <math.h>
 #include <ctype.h>
@@ -918,7 +918,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     "EiBi ON AIR", "WETTERBERICHT", "MONDKALENDER", "ZURÜCK"
   };
   static const char* const decoderItems[] = {
-    "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER *", "RTTY-DECODER *",
+    "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER", "RTTY-DECODER *",
     "FT8 ORIGINAL", "FT8 FFT", "NAVTEX *"
   };
   static const char* const rfMonitorItems[] = {
@@ -1427,19 +1427,6 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
 }
 
-template <typename Canvas>
-void drawLegacyCWPage(Canvas& c,const RadioSnapshot& state,bool blocked,const char* decoded,bool signal) {
-  constexpr uint16_t navy=0x0008,blueA=0x0359,blueB=0x047D,frame=0xF800,green=0x07E0,red=0xF800;
-  c.fillScreen(navy);
-  if(blocked){c.drawRect(8,8,304,154,red);c.setTextDatum(MC_DATUM);c.setTextColor(red,navy);c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.drawString("PLEASE TURN WIFI/AP OFF",160,62);c.setTextColor(0xFFFF,navy);c.setFont(&lgfx::fonts::Font0);c.drawString("CW decoder needs Wi-Fi disabled",160,91);c.setTextColor(green,navy);c.drawString("CLICK ENCODER TO RETURN",160,125);return;}
-  c.fillRect(8,5,304,31,blueA);c.drawRect(8,5,304,31,frame);c.setTextDatum(ML_DATUM);c.setTextColor(0xFFFF,blueA);c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  char freq[40];if(state.modulation==RadioModulation::FM)snprintf(freq,sizeof(freq),"%.2f MHz  FM",state.frequencyKHz/1000.0f);else snprintf(freq,sizeof(freq),"%lu kHz  %s",static_cast<unsigned long>(state.frequencyKHz),state.modulation==RadioModulation::USB?"USB":state.modulation==RadioModulation::LSB?"LSB":"AM");c.drawString(freq,16,13);
-  const int panelY[4]={40,69,98,127};const size_t len=decoded?strlen(decoded):0;constexpr size_t charsPerLine=34;
-  for(int row=0;row<4;row++){const uint16_t panel=(row&1)?blueB:blueA;c.fillRect(8,panelY[row],304,25,panel);c.drawRect(8,panelY[row],304,25,0x04BF);size_t start=0,visibleLen=0;if(len>static_cast<size_t>(row*charsPerLine)){visibleLen=len-static_cast<size_t>(row*charsPerLine);if(visibleLen>charsPerLine)visibleLen=charsPerLine;if(len>=static_cast<size_t>((row+1)*charsPerLine))start=len-static_cast<size_t>((row+1)*charsPerLine);}if(visibleLen){char line[charsPerLine+1];memcpy(line,decoded+start,visibleLen);line[visibleLen]=0;c.setTextDatum(ML_DATUM);c.setTextColor(0xFFFF,panel);c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.drawString(line,14,panelY[row]+5);}}
-  const uint16_t led=signal?green:red;if((millis()/350)&1)c.fillCircle(296,20,5,led);else c.drawCircle(296,20,5,led);c.setTextDatum(MR_DATUM);c.setTextColor(signal?green:red,blueA);c.setFont(&lgfx::fonts::Font0);c.drawString(signal?"SIGNAL OK":"NO SIGNAL",284,20);c.setTextDatum(MC_DATUM);c.setTextColor(0xBDF7,navy);c.drawString("CLICK: EXIT  |  ROTATE: TUNE/BFO",160,163);
-}
-
-
 // ATS-compatible locator/country metadata for the ORIGINAL FT8 rows.
 bool ftxIsLocator(const char* token) {
   const size_t len=strlen(token);
@@ -1877,7 +1864,7 @@ void DisplayDriver::setLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView, const VfoAB::View* vfoView, const DualRx::View* dualView, const NativeSpectrum::View* spectrumView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, const CwSession::View* cwView, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView, const VfoAB::View* vfoView, const DualRx::View* dualView, const NativeSpectrum::View* spectrumView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1903,12 +1890,13 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // Redraw the file manager promptly while the encoder is moving; this also
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
-  const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
   // panel if it is already visible, then redraws the radio once on closing.
   if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
   if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  if(menuOpen&&menuPage==CwSession::kPage&&cwView&&!menuStateChanged&&now-lastDrawMs_<(cwView->spectrum?33UL:100UL))return;
   if(menuOpen&&menuPage==BleAdhocService::kStatusPage&&!menuStateChanged&&now-lastDrawMs_<250)return;
   if(menuOpen&&(menuPage==NativeSpectrum::kVhfPage||menuPage==NativeSpectrum::kAllPage)&&
     !menuStateChanged&&now-lastDrawMs_<250)return;
@@ -1986,7 +1974,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     }
     if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);}return;}
-    if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
+    if(menuPage==CwSession::kPage&&cwView){if(useSprite_){CwUi::draw(sprite_,*cwView);sprite_.pushSprite(0,0);}else CwUi::draw(device_,*cwView);return;}
     if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);}return;}
     if(menuPage==42){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActionsPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActionsPage(device_,ftxUiState);}return;}
     if(menuPage==43){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxPresetsPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxPresetsPage(device_,ftxUiState);}return;}
