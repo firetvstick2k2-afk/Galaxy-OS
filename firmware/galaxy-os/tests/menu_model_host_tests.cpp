@@ -1,11 +1,23 @@
 #include "../src/menus/MenuModelCatalog.h"
 #include "../src/display/GermanMenuGlyph.h"
 #include "../src/system/UtcDateTimeEditor.h"
+#include "../src/eibi/EiBiScheduleV2.h"
 #include <assert.h>
 #include <string.h>
 
 using namespace MiniOsMenu;
 int main() {
+  const auto* ei=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeEibiOnAir);
+  assert(ei&&isMenuEntryRoutable(*ei)&&strchr(ei->label,'*')==nullptr);
+  EiBiV2::Entry e{};
+  assert(EiBiV2::parse("6100;2300-0100;Mo;D;Test;E;EU",e));
+  assert(e.frequencyKHz==6100&&strcmp(e.lang,"E")==0&&strcmp(e.itu,"D")==0);
+  assert(EiBiV2::onAir(e,0,23*60+30)&&EiBiV2::onAir(e,1,30));
+  assert(!EiBiV2::onAir(e,0,30)&&!EiBiV2::onAir(e,1,60));
+  assert(EiBiV2::parse("7200;0000-2400;1234567;D;All day;G;EU",e));
+  assert(EiBiV2::onAir(e,6,1439));
+  assert(!EiBiV2::parse("7200;2300-2460;Mo;D;Bad;E;EU",e));
+  assert(!EiBiV2::parse("7200;2300-2401;Mo;D;Bad;E;EU",e));
   const auto* dx=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeFmDx);
   const auto* hist=findMenuEntry(MenuId::RfMonitor,MenuEntryId::RfSignalHistory);
   assert(dx&&isMenuEntryRoutable(*dx)&&strchr(dx->label,'*')==nullptr);

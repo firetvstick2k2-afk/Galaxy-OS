@@ -8,17 +8,24 @@
 #include "../storage/StorageDiscovery.h"
 
 namespace {
-constexpr uint16_t kMinimumScheduleFrequency = 100;
-constexpr uint16_t kMaximumScheduleFrequency = 60000;
-constexpr char kEiBiUrl[] = "http://eibispace.de/dx/eibi.txt";
-constexpr char kSchedulePath[] = "/schedules.bin";
-constexpr char kTempPath[] = "/schedules.tmp";
-constexpr char kBackupPath[] = "/schedules.bak";
+constexpr char kSchedulePath[] = "/schedules.bin"; // legacy only, never overwritten
+bool validV2(const char* path){File f=LittleFS.open(path,"r");if(!f)return false;size_t n=f.size();f.close();return n>0&&n%sizeof(EiBiV2::Entry)==0;}
 }
 
+void EiBiService::refreshAvailability(){
+  v2Available_=false;v2Backup_=false;available_=false;
+  if(!StorageDiscovery::ready())return;
+  v2Available_=validV2(EiBiV2::kSchedulePath);
+  if(!v2Available_&&validV2(EiBiV2::kBackupPath)){v2Available_=true;v2Backup_=true;}
+  available_=v2Available_||LittleFS.exists(kSchedulePath);
+}
 void EiBiService::begin() {
-  available_ = StorageDiscovery::ready() && LittleFS.exists(kSchedulePath);
-  if (available_) strncpy(statusText_, "EiBi schedule ready", sizeof(statusText_) - 1);
+  refreshAvailability();
+  if (available_) strncpy(statusText_, v2Available_?"EiBi CSV ready":"EiBi legacy cache ready", sizeof(statusText_) - 1);
+}
+File EiBiService::openOnAirFile() const {
+  if(!onAirAvailable())return File{};
+  return LittleFS.open(v2Backup_?EiBiV2::kBackupPath:EiBiV2::kSchedulePath,"r");
 }
 
 bool EiBiService::beginDownload(bool wifiConnected) {
@@ -34,7 +41,7 @@ bool EiBiService::beginDownload(bool wifiConnected) {
 
   http_.setTimeout(12000);
   http_.setConnectTimeout(12000);
-  if (!http_.begin(kEiBiUrl)) {
+  if (!http_.begin(EiBiV2::kSource)) {
     strncpy(statusText_, "EiBi: HTTP init failed", sizeof(statusText_) - 1);
     return false;
   }
@@ -45,7 +52,7 @@ bool EiBiService::beginDownload(bool wifiConnected) {
     return false;
   }
 
-  output_ = LittleFS.open(kTempPath, "w");
+  output_ = LittleFS.open(EiBiV2::kTempPath, "w");
   if (!output_) {
     http_.end();
     strncpy(statusText_, "EiBi: cannot create temp file", sizeof(statusText_) - 1);
@@ -57,11 +64,12 @@ bool EiBiService::beginDownload(bool wifiConnected) {
   entryCount_ = 0;
   progressPercent_ = 0;
   contentLength_ = http_.getSize();
-  streamFinished_ = false;
+  streamFinished_ = false;lineOverflow_=downloadFailed_=false;
+  lastWrittenFrequency_=0;lastReadMs_=millis();lookupPending_=false;
   downloading_ = true;
   strncpy(statusText_, "Downloading EiBi Schedules ...", sizeof(statusText_) - 1);
   statusText_[sizeof(statusText_) - 1] = '\0';
-  Serial.printf("[EIBI] download started: %s\n", kEiBiUrl);
+  Serial.printf("[EIBI] download started: %s\n", EiBiV2::kSource);
   return true;
 }
 
@@ -75,20 +83,23 @@ void EiBiService::update(bool wifiConnected, bool clockSynchronized, const struc
       while (stream && budget-- && stream->available()) {
         const int value = stream->read();
         if (value < 0) break;
-        ++bytesRead_;
+        ++bytesRead_;lastReadMs_=millis();
         const char c = static_cast<char>(value);
         if (c == '\n') {
           line_[lineLength_] = '\0';
-          processLine();
-          lineLength_ = 0;
-        } else if (lineLength_ < sizeof(line_) - 1) {
+          if(!lineOverflow_)processLine();
+          lineLength_ = 0;lineOverflow_=false;
+          if(downloadFailed_)break;
+        } else if (!lineOverflow_&&lineLength_ < sizeof(line_) - 1) {
           line_[lineLength_++] = c;
         } else {
-          // Reject an overlong/corrupt row rather than parse a truncated one.
-          lineLength_ = 0;
+          // Discard the whole overlong row, not just its prefix.
+          lineOverflow_=true;
         }
       }
 
+      if(downloadFailed_){finishDownload(false,"EiBi: invalid order/write failed");return;}
+      if(millis()-lastReadMs_>=12000){finishDownload(false,"EiBi: stream timeout");return;}
       if (contentLength_ > 0) {
         uint32_t calculatedPercent = (bytesRead_ * 100UL) / static_cast<uint32_t>(contentLength_);
         if (calculatedPercent > 99) calculatedPercent = 99;
@@ -105,12 +116,14 @@ void EiBiService::update(bool wifiConnected, bool clockSynchronized, const struc
         streamFinished_ = true;
 
       if (streamFinished_) {
-        if (lineLength_) {
+        if (lineLength_&&!lineOverflow_) {
           line_[lineLength_] = '\0';
           processLine();
           lineLength_ = 0;
         }
-        finishDownload(entryCount_ > 0, entryCount_ > 0 ? "EiBi schedule updated" : "EiBi: no valid entries");
+        const bool complete=contentLength_<0||bytesRead_>=static_cast<size_t>(contentLength_);
+        const bool okay=complete&&!downloadFailed_&&entryCount_>0;
+        finishDownload(okay,okay?"EiBi CSV updated":"EiBi: incomplete or invalid CSV");
       }
     }
   }
@@ -123,85 +136,52 @@ void EiBiService::update(bool wifiConnected, bool clockSynchronized, const struc
     if (minuteKey != lastLookupMinute_ || frequencyKHz != lastLookupFrequency_) {
       lastLookupMinute_ = minuteKey;
       lastLookupFrequency_ = frequencyKHz;
-      lookup(frequencyKHz, static_cast<uint8_t>(utc.tm_hour),
-             static_cast<uint8_t>(utc.tm_min));
-    }
+      lookupPending_=false;
+      if(v2Available_)lookupV2(frequencyKHz,static_cast<uint8_t>((utc.tm_wday+6)%7),static_cast<uint16_t>(utc.tm_hour*60+utc.tm_min),true);
+      else lookup(frequencyKHz, static_cast<uint8_t>(utc.tm_hour),static_cast<uint8_t>(utc.tm_min));
+    }else if(v2Available_&&lookupPending_)lookupV2(frequencyKHz,static_cast<uint8_t>((utc.tm_wday+6)%7),static_cast<uint16_t>(utc.tm_hour*60+utc.tm_min),false);
   }
   else if (!downloading_) {
     stationName_[0] = '\0';
     lastLookupMinute_ = UINT32_MAX;
-    lastLookupFrequency_ = UINT32_MAX;
+    lastLookupFrequency_ = UINT32_MAX;lookupPending_=false;
   }
 }
 
 void EiBiService::processLine() {
-  char* p = line_;
-  while (*p && static_cast<unsigned char>(*p) <= ' ') ++p;
-  if (!isdigit(static_cast<unsigned char>(*p))) return;
-  ScheduleEntry entry{};
-  if (!parseLine(p, entry)) return;
-  if (output_.write(reinterpret_cast<const uint8_t*>(&entry), sizeof(entry)) == sizeof(entry))
-    ++entryCount_;
+  const char* p=line_;
+  while(*p&&static_cast<unsigned char>(*p)<=' ')++p;
+  if(!isdigit(static_cast<unsigned char>(*p)))return;
+  EiBiV2::Entry e{};
+  if(!EiBiV2::parse(p,e))return;
+  // Binary lookup requires sorted frequencies, so keep the old cache if the source is unsorted.
+  if(entryCount_&&e.frequencyKHz<lastWrittenFrequency_){downloadFailed_=true;return;}
+  if(output_.write(reinterpret_cast<const uint8_t*>(&e),sizeof(e))!=sizeof(e)){downloadFailed_=true;return;}
+  ++entryCount_;lastWrittenFrequency_=e.frequencyKHz;
 }
 
-bool EiBiService::parseLine(const char* line, ScheduleEntry& entry) const {
-  char frequencyText[15] = {};
-  char timeText[10] = {};
-  char ignoredDays[12] = {};
-  char nameText[25] = {};
-  if (sscanf(line, "%14c%9c%11c%24c", frequencyText, timeText, ignoredDays, nameText) != 4)
-    return false;
-  frequencyText[14] = '\0';
-  timeText[9] = '\0';
-  nameText[24] = '\0';
-
-  const long frequency = static_cast<long>(atof(frequencyText));
-  if (frequency < kMinimumScheduleFrequency || frequency > kMaximumScheduleFrequency)
-    return false;
-
-  int sh = -1, sm = 0, eh = -1, em = 0;
-  if (sscanf(timeText, "%2d%2d-%2d%2d", &sh, &sm, &eh, &em) != 4 ||
-      sh < 0 || sh > 23 || eh < 0 || eh > 24 || (eh == 24 && em != 0) || sm < 0 || sm > 59 || em < 0 || em > 59)
-    return false;
-
-  if (strstr(nameText, "Jammer")) return false;
-  char* first = nameText;
-  while (*first == ' ' || *first == '\t') ++first;
-  char* end = first + strlen(first);
-  while (end > first && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r')) --end;
-  *end = '\0';
-  if (!*first) return false;
-
-  entry.frequencyKHz = static_cast<uint16_t>(frequency);
-  entry.startHour = static_cast<int8_t>(sh);
-  entry.startMinute = static_cast<int8_t>(sm);
-  entry.endHour = static_cast<int8_t>(eh);
-  entry.endMinute = static_cast<int8_t>(em);
-  size_t out = 0;
-  for (const unsigned char* q = reinterpret_cast<const unsigned char*>(first);
-       *q && out < sizeof(entry.name) - 1; ++q) {
-    entry.name[out++] = replaceAccent(static_cast<char>(*q));
+void EiBiService::lookupV2(uint32_t frequencyKHz,uint8_t day,uint16_t minute,bool reset){
+  if(reset){stationName_[0]=0;lookupPending_=false;lookupOffset_=0;}
+  File f=openOnAirFile();if(!f){lookupPending_=false;return;}
+  const size_t count=f.size()/sizeof(EiBiV2::Entry);
+  EiBiV2::Entry e{};
+  if(reset){
+    size_t low=0,high=count;
+    while(low<high){
+      const size_t mid=low+(high-low)/2;
+      if(!f.seek(mid*sizeof(e),SeekSet)||f.read(reinterpret_cast<uint8_t*>(&e),sizeof(e))!=sizeof(e)){f.close();return;}
+      if(e.frequencyKHz<frequencyKHz)low=mid+1;else high=mid;
+    }
+    lookupOffset_=low;lookupPending_=true;
   }
-  entry.name[out] = '\0';
-  return out > 0;
-}
-
-char EiBiService::replaceAccent(char c) {
-  switch (static_cast<uint8_t>(c)) {
-    case 0xE1: case 0xE0: case 0xE2: case 0xE3: case 0xE4: return 'a';
-    case 0xE9: case 0xE8: case 0xEA: case 0xEB: return 'e';
-    case 0xED: case 0xEC: case 0xEE: case 0xEF: return 'i';
-    case 0xF3: case 0xF2: case 0xF4: case 0xF5: case 0xF6: return 'o';
-    case 0xFA: case 0xF9: case 0xFB: case 0xFC: return 'u';
-    case 0xC1: case 0xC0: case 0xC2: case 0xC3: case 0xC4: return 'A';
-    case 0xC9: case 0xC8: case 0xCA: case 0xCB: return 'E';
-    case 0xCD: case 0xCC: case 0xCE: case 0xCF: return 'I';
-    case 0xD3: case 0xD2: case 0xD4: case 0xD5: case 0xD6: return 'O';
-    case 0xDA: case 0xD9: case 0xDB: case 0xDC: return 'U';
-    case 0xF1: return 'n'; case 0xD1: return 'N';
-    case 0xE7: return 'c'; case 0xC7: return 'C';
-    default: return c;
+  // At most 16 same-frequency records per call after the logarithmic lower bound.
+  if(!f.seek(lookupOffset_*sizeof(e),SeekSet)){lookupPending_=false;f.close();return;}
+  for(uint8_t budget=16;budget&&lookupOffset_<count;--budget,++lookupOffset_){
+    if(f.read(reinterpret_cast<uint8_t*>(&e),sizeof(e))!=sizeof(e)||e.frequencyKHz!=frequencyKHz){lookupPending_=false;break;}
+    if(EiBiV2::onAir(e,day,minute)){memcpy(stationName_,e.name,sizeof(stationName_));stationName_[sizeof(stationName_)-1]=0;lookupPending_=false;break;}
   }
+  if(lookupOffset_>=count)lookupPending_=false;
+  f.close();
 }
 
 bool EiBiService::entryIsNow(const ScheduleEntry& entry, int now) {
@@ -250,44 +230,31 @@ void EiBiService::lookup(uint32_t frequencyKHz, uint8_t hour, uint8_t minute) {
 }
 
 void EiBiService::finishDownload(bool success, const char* message) {
-  if (output_) {
-    output_.flush();
-    output_.close();
-  }
-  http_.end();
-  downloading_ = false;
-  if (success && entryCount_ > 0) {
-    LittleFS.remove(kBackupPath);
-    const bool hadOld = LittleFS.exists(kSchedulePath);
-    if (hadOld && !LittleFS.rename(kSchedulePath, kBackupPath)) {
-      LittleFS.remove(kTempPath);
-      strncpy(statusText_, "EiBi: cannot stage old file", sizeof(statusText_) - 1);
-      available_ = LittleFS.exists(kSchedulePath);
-      return;
+  if(output_){output_.flush();output_.close();}
+  http_.end();downloading_=false;lookupPending_=false;
+  success=success&&entryCount_>0&&validV2(EiBiV2::kTempPath);
+  if(success){
+    const bool hadValid=validV2(EiBiV2::kSchedulePath);
+    // Keep an existing valid backup if the primary is absent/invalid.
+    if(hadValid){
+      LittleFS.remove(EiBiV2::kBackupPath);
+      if(!LittleFS.rename(EiBiV2::kSchedulePath,EiBiV2::kBackupPath)){
+        LittleFS.remove(EiBiV2::kTempPath);refreshAvailability();
+        strncpy(statusText_,"EiBi: cannot stage old CSV",sizeof(statusText_)-1);return;
+      }
+    }else if(LittleFS.exists(EiBiV2::kSchedulePath))LittleFS.remove(EiBiV2::kSchedulePath);
+    if(!LittleFS.rename(EiBiV2::kTempPath,EiBiV2::kSchedulePath)){
+      if(hadValid) LittleFS.rename(EiBiV2::kBackupPath,EiBiV2::kSchedulePath);
+      LittleFS.remove(EiBiV2::kTempPath);refreshAvailability();
+      strncpy(statusText_,"EiBi: install failed",sizeof(statusText_)-1);return;
     }
-    if (!LittleFS.rename(kTempPath, kSchedulePath)) {
-      if (hadOld) LittleFS.rename(kBackupPath, kSchedulePath);
-      LittleFS.remove(kTempPath);
-      strncpy(statusText_, "EiBi: install failed", sizeof(statusText_) - 1);
-      available_ = LittleFS.exists(kSchedulePath);
-      return;
-    }
-    LittleFS.remove(kBackupPath);
-    available_ = true;
-    progressPercent_ = 100;
-    lastLookupFrequency_ = UINT32_MAX;
-    strncpy(statusText_, message, sizeof(statusText_) - 1);
-    Serial.printf("[EIBI] updated: %lu entries, %lu bytes\n",
-                  static_cast<unsigned long>(entryCount_),
-                  static_cast<unsigned long>(bytesRead_));
-  } else {
-    LittleFS.remove(kTempPath);
-    available_ = LittleFS.exists(kSchedulePath);
-    strncpy(statusText_, message, sizeof(statusText_) - 1);
-    Serial.printf("[EIBI] failed: %s (%lu bytes, %lu entries)\n", message,
-                  static_cast<unsigned long>(bytesRead_),
-                  static_cast<unsigned long>(entryCount_));
+    LittleFS.remove(EiBiV2::kBackupPath);progressPercent_=100;
+  }else{
+    LittleFS.remove(EiBiV2::kTempPath);
+    if(entryCount_&&strcmp(message,"EiBi CSV updated")==0)message="EiBi: invalid temporary file";
   }
-  statusText_[sizeof(statusText_) - 1] = '\0';
+  refreshAvailability();lastLookupFrequency_=UINT32_MAX;
+  strncpy(statusText_,message,sizeof(statusText_)-1);statusText_[sizeof(statusText_)-1]=0;
+  Serial.printf("[EIBI] %s: %lu entries, %lu bytes\n",success?"CSV updated":"CSV failed",
+    static_cast<unsigned long>(entryCount_),static_cast<unsigned long>(bytesRead_));
 }
-
