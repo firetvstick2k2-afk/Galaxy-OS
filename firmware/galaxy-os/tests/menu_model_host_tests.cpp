@@ -66,7 +66,17 @@ int main() {
   // Real bounded spectrum plan: exact endpoints, region, modulation and sample cap.
   auto vhfPlan=NativeSpectrum::plan(VfoRecord::fmBounds(0),88000,108000,100,true);
   assert(vhfPlan.count==201&&vhfPlan.frequency(200)==108000);
-  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(0),87500,108000,100,true).count);
+  const auto euPlan=NativeSpectrum::plan(VfoRecord::fmBounds(0),87500,108000,100,true);
+  assert(euPlan.count==206&&euPlan.frequency(205)==108000);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(0),87400,108000,100,true).count);
+  static_assert(FmRegionOptions::kDefault==3,"FULL VHF is the default");
+  const auto fullPlan=NativeSpectrum::plan(VfoRecord::fmBounds(FmRegionOptions::kDefault),64000,108000,100,true);
+  assert(fullPlan.count==441&&fullPlan.frequency(0)==64000&&fullPlan.frequency(440)==108000);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(3),63900,108000,100,true).count);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(3),64000,108100,100,true).count);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(3),64000,108000,50,true).count);
+  assert(FmRegionOptions::contains(3,64000)&&FmRegionOptions::contains(3,108000));
+  assert(!FmRegionOptions::contains(3,63990)&&!FmRegionOptions::contains(3,108010));
   assert(!NativeSpectrum::plan(VfoRecord::fmBounds(2),88000,108000,100,true).count);
   assert(NativeSpectrum::plan(VfoRecord::fmBounds(2),76000,95000,100,true).count==191);
   const auto amPlan=NativeSpectrum::plan(VfoRecord::allBounds(1),6100,7100,5,false);
@@ -209,6 +219,7 @@ int main() {
   assert(choiceList(kFmStereoPage).choices[2].value == 2); // Mono, not priority.
   assert(choiceList(kFmStereoPage).choices[3].value == 1); // Galaxy priority extension.
   assert(choiceList(kFmRegionPage).choices[3].value == 2); // Japan band remains selectable.
+  assert(choiceList(kFmRegionPage).count==5&&choiceList(kFmRegionPage).choices[4].value==FmRegionOptions::kDefault);
   assert(choiceList(kAgcPage).choices[10].value == 25 && choiceList(kAgcPage).choices[10].alternate);
   assert(currentChoiceIndex(kAgcPage, 25, true) != currentChoiceIndex(kAgcPage, 25, false));
   assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);

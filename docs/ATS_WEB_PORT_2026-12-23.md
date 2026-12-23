@@ -79,3 +79,8 @@ Paket 3 geänderte bisherige Blobs:
 - `firmware/galaxy-os/src/tuner/TunerDriver.cpp` – `7dbbe601839bf9b5a163ca613ab09e931cef8960`
 - `firmware/galaxy-os/src/tuner/TunerDriver.h` – `830b19b0d9b9ba8d139a30288e8689044d70e95a`
 Neu: `firmware/galaxy-os/src/radio/FmRegionOptions.h`
+
+### CI-Korrektur nach #148
+- [x] Run 51454677816 scheiterte vor Firmware-Kompilierung am alten Host-Test (Zeile 69): EU 87,5–108 MHz mit 206 Punkten sollte bisher wegen 201-Punkte-Limit abgelehnt werden. Nach Erweiterung ist das absichtlich gültig; den Test anpassen, nicht die Firmware zurücksetzen.
+- [x] Regressionstests für EU 206, FULL 441 inkl. beider Endpunkte, ungültige Grenzen, Schrittweite, Default und Menüauswahl ergänzt. AM-Limit 201 bleibt getestet und unverändert. Nur Testdatei (Blob 9d6ebd5d2dfbba7c21b4a109500c3a362795137f) und diese Dokumentation geändert. Basis dc7a9efe5ade08cbd928ef758838ed14a9f6c09a.
+- [ ] Automatisch ausgelöste CI erneut verifizieren; keine manuell gestarteten Builds oder Gerätetests.
