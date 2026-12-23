@@ -21,7 +21,7 @@ struct MenuEntryDefinition {
   const char *label;
 };
 
-// Main menu: exact ATS Mini Dev order (23 entries).
+// Main menu: exact ATS Mini Dev order (22 entries).
 static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainVolume, CommandId::OpenVolume, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "LAUTSTÄRKE"},
   {MenuId::Main, MenuEntryId::MainKeypad, CommandId::OpenKeypad, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "KEYPAD"},
