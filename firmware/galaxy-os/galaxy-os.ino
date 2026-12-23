@@ -50,6 +50,7 @@
 #include "src/audio/AudioCaptureService.h"
 #include "src/cw/CwDecoderService.h"
 #include "src/cw/CwSession.h"
+#include "src/digital/rtty/RttySession.h"
 #include "src/digital/ftx/FtxDecoderService.h"
 #include "src/digital/ftx/FtxLogService.h"
 
@@ -93,6 +94,8 @@ FrequencyKeypad frequencyKeypad;
 AudioCaptureService audioCapture;
 CwDecoderService cwDecoder;
 CwSession::Controller cwSession;
+RttyService rttyDecoder;
+RttySession::Controller rttySession;
 FtxDecoderService ftxDecoder;
 FtxLogService ftxLog;
 FtxUiState ftxUiState;
@@ -242,7 +245,7 @@ struct PendingFtxStartRequest {
 };
 PendingFtxStartRequest pendingFtxStart;
 // New monitors only use radio when existing owners are idle; no decoder changes.
-bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwSession.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
+bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
 bool manualRadioOwned(){return vfoAB.ownsRadio()||dualRx.ownsRadio()||nativeSpectrum.ownsRadio();}
 bool nativeSpectrumPage(){return menuOpen&&(menuPage==NativeSpectrum::kVhfPage||menuPage==NativeSpectrum::kAllPage);}
 bool manualProgramAllowed(){return programmeMonitorAllowed()&&!rfSweep.ownsRadio()&&!cwTrainer.active()&&
@@ -862,22 +865,39 @@ uint8_t ftxPresetIndexAt(uint8_t presetDecoder, uint8_t selection) {
 bool startCwSession(){
   // CW owns its separate 6 kHz capture only after the existing GPIO11
   // subscriber + network workers have retired. Never interrupt active FT8.
-  if(cwSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(cwSession.active()||rttySession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
   if(!suspendWifiForDecoder("CW start"))return false;
   if(fmAudioFft.active())fmAudioFft.exit();
   if(!cwSession.begin(radio,millis())){restoreWifiAfterDecoder();return false;}
   menuOpen=true;menuPage=CwSession::kPage;menuSelection=0;return true;
 }
+bool startRttySession(float baud=45.45f){
+  if(rttySession.active()||cwSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(!suspendWifiForDecoder("RTTY start"))return false;
+  if(fmAudioFft.active())fmAudioFft.exit();
+  if(!rttySession.begin(radio,millis(),baud)){restoreWifiAfterDecoder();return false;}
+  menuOpen=true;menuPage=RttySession::kPage;menuSelection=0;return true;
+}
+float currentRttyBaud(){
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){const auto& p=kDecoderFrequencyPresets[i];
+    if(p.decoder==DecoderKind::RTTY&&p.frequencyKHz==radio.snapshot().frequencyKHz)return p.recommendedBaud;}
+  return 45.45f;
+}
 bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Original) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
-  if(preset.decoder==DecoderKind::CW&&(ftxDecoder.active()||cwSession.active()||webReceiver.busy()))return false;
+  if((preset.decoder==DecoderKind::CW||preset.decoder==DecoderKind::RTTY)&&(ftxDecoder.active()||cwSession.active()||rttySession.active()||webReceiver.busy()))return false;
   if (lastDecoderPreviewSelection != static_cast<int16_t>(presetIndex + 1) && !tuneDecoderPreset(presetIndex)) return false;
   if (preset.decoder == DecoderKind::CW) {
     if(!startCwSession()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
     lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=CW queued",preset.label);
     return true;
+  }
+  if(preset.decoder==DecoderKind::RTTY){
+    if(!startRttySession(preset.recommendedBaud)){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
+    lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
+    BootDiagnostics::printf("[DECODER] preset=%s kind=RTTY queued",preset.label);return true;
   }
   if (preset.decoder == DecoderKind::FT8) {
     const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
@@ -1419,6 +1439,7 @@ void loop() {
           }
           else if(menuPage==22){if(memoryEditActive){if (inputEvent.buttonHeld) { memoryEditCursor = sizeof(memoryEditName)-1; break; } if (memoryEditCursor == sizeof(memoryEditName)-1) { memoryEditCursor = static_cast<uint8_t>(min(strlen(memoryEditName), sizeof(memoryEditName)-2)); break; } const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";const size_t n=strlen(chars);const char ch=memoryEditName[memoryEditCursor];const char* q=strchr(chars,ch?ch:'A');int pos=q?static_cast<int>(q-chars):0;pos=(pos+rotationDelta)%static_cast<int>(n);if(pos<0)pos+=static_cast<int>(n);memoryEditName[memoryEditCursor]=chars[pos];memoryEditName[memoryEditCursor+1]='\0';}else{int v=(int)selectedMemorySlot+rotationDelta;v%=(MemoryService::kSlotCount+1);if(v<0)v+=MemoryService::kSlotCount+1;selectedMemorySlot=(uint8_t)v;}}
           else if(menuPage==CwSession::kPage){cwSession.rotate(rotationDelta,radio,cwDecoder,millis());++menuSelection;display.notifyTuning();}
+          else if(menuPage==RttySession::kPage){rttySession.rotate(rotationDelta,radio,rttyDecoder,millis());++menuSelection;display.notifyTuning();}
           else if(menuPage==19){ frequencyKeypad.rotate(rotationDelta); }
           else if (menuPage == 6) {
             if (fmMode == 1) {
@@ -1805,6 +1826,8 @@ void loop() {
             wifi.isOff(), systemClock.synchronized());
         } else if (menuPage == CwSession::kPage) {
           cwSession.click(radio,cwDecoder);++menuSelection;
+        } else if (menuPage == RttySession::kPage) {
+          rttySession.click(radio,rttyDecoder,millis());++menuSelection;
         } else if (menuPage == 19) {
           const bool back = frequencyKeypad.view().index == 15;
           if (!frequencyKeypad.press(radio)) {
@@ -1958,6 +1981,7 @@ void loop() {
             menuPage=46; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeDecoder);
           } else if (entry->id==MiniOsMenu::MenuEntryId::DecoderFrequencies) { menuPage=26; menuSelection=0; }
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderCw){startCwSession();}
+          else if(entry->id==MiniOsMenu::MenuEntryId::DecoderRtty){startRttySession(currentRttyBaud());}
           else if (ft8) {
             // Existing two FT8 start paths remain unchanged.
             const FtxEngine selectedEngine=entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original?FtxEngine::Original:FtxEngine::Experimental;
@@ -2374,6 +2398,7 @@ void loop() {
           else if (menuPage == 23) { scanner.stop(radio); scanBackSelected = false; menuPage=0; menuSelection=7; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=6; }
           else if (menuPage == CwSession::kPage) {cwSession.close(radio,cwDecoder);++menuSelection;}
+          else if (menuPage == RttySession::kPage) {rttySession.close(radio,rttyDecoder);++menuSelection;}
           else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=19; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
           else if (menuPage == 43) {
@@ -2577,6 +2602,10 @@ void loop() {
     if(cwSession.tick(radio,cwDecoder,!fmAudioFft.active()&&!audioCapture.running()&&!ftxDecoder.active()&&networkWorkers.allRetired(),wifi.isOff(),millis())){
       restoreWifiAfterDecoder();closeMenuToRadio("CW decoder retired");display.notifyTuning();
     }else{menuOpen=true;menuPage=CwSession::kPage;}
+  }else if(rttySession.active()){
+    if(rttySession.tick(radio,rttyDecoder,!fmAudioFft.active()&&!audioCapture.running()&&!cwDecoder.running()&&!ftxDecoder.active()&&networkWorkers.allRetired(),wifi.isOff(),millis())){
+      restoreWifiAfterDecoder();closeMenuToRadio("RTTY decoder retired");display.notifyTuning();
+    }else{menuOpen=true;menuPage=RttySession::kPage;}
   }else updateVolumePersistence();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
   static uint32_t lastFtxUiUpdateMs = 0;
@@ -2594,7 +2623,7 @@ void loop() {
   const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
   // Same independent subscriber; no sampling/FFT/decoder changes. It owns
   // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
-  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
+  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
   if (fmAudioFftSelected) {
     if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
       BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
@@ -2603,7 +2632,7 @@ void loop() {
     fmAudioFft.exit();
   }
   const bool waterfallVisible = !menuOpen && (decoderWaterfallSelected || fmAudioFftSelected);
-  performance.setWaterfallActive(waterfallVisible||cwSession.spectrum());
+  performance.setWaterfallActive(waterfallVisible||cwSession.spectrum()||rttySession.spectrum());
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;
   static bool stationLogoLayoutActive = false;
@@ -2745,6 +2774,7 @@ void loop() {
   const auto programmeMonitorView=programmeMonitors.view(radio,millis());
   const auto cwTrainerView=cwTrainer.view(wifi.cwTrainerNetworkAvailable(),millis());
   const auto cwView=cwSession.view(radio,cwDecoder);
+  const auto rttyView=rttySession.view(radio,rttyDecoder);
   const auto bandMonitorView=menuOpen&&menuPage==BandOpeningService::kPage?bandMonitor.snapshot():BandOpeningService::Snapshot{};
   const auto rfSweepView=rfSweep.view();
   const auto vfoView=vfoAB.view();
@@ -2766,7 +2796,7 @@ void loop() {
   bleView.hidModel=static_cast<uint8_t>(hidView.model);
   memcpy(bleView.hidAddress,hidView.address,sizeof(bleView.hidAddress));
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, &cwView, selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView,&vfoView,&dualView,&spectrumView);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, &cwView, selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView,&vfoView,&dualView,&spectrumView,&rttyView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

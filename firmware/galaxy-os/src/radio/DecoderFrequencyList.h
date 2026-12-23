@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4 };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY };
 
 struct DecoderFrequencyPreset {
   const char* label;
@@ -13,6 +13,7 @@ struct DecoderFrequencyPreset {
   uint8_t bandwidthChoice;
   DecoderKind decoder = DecoderKind::None;
   int16_t bfoOffsetHz = 0;
+  float recommendedBaud = 45.45f;
 };
 
 static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
@@ -50,19 +51,19 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"FT4 10m", 28180, RadioModulation::USB, 4, DecoderKind::FT4},
 
   // RTTY
-  {"RTTY 80m", 3580, RadioModulation::USB, 4},
-  {"RTTY 40m", 7045, RadioModulation::USB, 4},
-  {"RTTY 20m", 14080, RadioModulation::USB, 4},
-  {"RTTY 15m", 21080, RadioModulation::USB, 4},
-  {"RTTY 10m", 28080, RadioModulation::USB, 4},
+  {"RTTY 80m", 3580, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 45.45f},
+  {"RTTY 40m", 7045, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 45.45f},
+  {"RTTY 20m", 14080, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 45.45f},
+  {"RTTY 15m", 21080, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 45.45f},
+  {"RTTY 10m", 28080, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 45.45f},
 
   // DWD Pinneberg: RTTY/weather data and weather fax
   {"PINNEBERG DDH 47", 147, RadioModulation::AM, 4},
-  {"PINNEBERG DDK 2", 4583, RadioModulation::USB, 4},
-  {"PINNEBERG DDH 7", 7646, RadioModulation::USB, 4},
-  {"PINNEBERG DDK 9", 10101, RadioModulation::USB, 4},
-  {"PINNEBERG DDH 9", 11039, RadioModulation::USB, 4},
-  {"PINNEBERG DDH 8", 14467, RadioModulation::USB, 4},
+  {"PINNEBERG DDK 2", 4583, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 50.0f},
+  {"PINNEBERG DDH 7", 7646, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 50.0f},
+  {"PINNEBERG DDK 9", 10101, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 50.0f},
+  {"PINNEBERG DDH 9", 11039, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 50.0f},
+  {"PINNEBERG DDH 8", 14467, RadioModulation::USB, 4, DecoderKind::RTTY, 0, 50.0f},
   {"DWD FAX 7.880", 7880, RadioModulation::USB, 4},
   {"DWD FAX 13.882", 13883, RadioModulation::USB, 4},
   {"DWD RTTY 3.855", 3855, RadioModulation::USB, 4},

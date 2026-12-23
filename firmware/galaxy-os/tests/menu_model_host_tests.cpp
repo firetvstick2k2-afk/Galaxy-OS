@@ -51,9 +51,38 @@ int run(){
 
 }
 
+
+// Synthetic 6 kHz ITA2 vectors for the exact ATS RTTY decoder, both polarities
+// and 45.45 Bd/170 Hz and 50 Bd/450 Hz. A RY preamble provides both tones
+// while the real tone-search FFT converges. No fabricated decoded text.
+#include "../src/digital/rtty/RttyDecoder.cpp"
+namespace RttyHostRegression {
+static void collect(void* ctx,char c){static_cast<std::string*>(ctx)->push_back(c);}
+static std::string runOne(int bitLen,int shift,bool reverse){
+  const float lo=2125.0f,hi=lo+shift;
+  std::vector<int16_t> pcm;float phase=0;
+  auto tone=[&](bool mark,int count){
+    const float hz=(mark!=reverse)?hi:lo;
+    for(int i=0;i<count;++i){phase+=6.28318530718f*hz/6000.0f;if(phase>6.28318530718f)phase-=6.28318530718f;pcm.push_back(static_cast<int16_t>(12000.0f*sinf(phase)));}
+  };
+  auto ch=[&](uint8_t code){tone(false,bitLen);for(int b=0;b<5;++b)tone((code&(1u<<b))!=0,bitLen);tone(true,bitLen+bitLen/2);};
+  tone(true,3*bitLen);
+  for(int n=0;n<12;++n){ch(10);ch(21);}
+  ch(31);ch(16);ch(1);ch(5);ch(16);tone(true,5*bitLen);
+  rtty::Decoder decoder;std::string decoded;decoder.ctx=&decoded;decoder.onChar=collect;
+  decoder.setReverse(reverse);decoder.configure(bitLen,lo,400,2900-shift,shift);decoder.reset();
+  for(size_t i=0;i<pcm.size();i+=30){const size_t count=pcm.size()-i<30?pcm.size()-i:30;decoder.process(pcm.data()+i,count);}
+  printf("RTTY %d/%d %s: %s\n",bitLen,shift,reverse?"REVERSE":"NORMAL",decoded.c_str());
+  assert(decoded.find("TEST")!=std::string::npos);
+  return decoded;
+}
+static void run(){runOne(132,170,false);runOne(132,170,true);runOne(120,450,false);runOne(120,450,true);}
+}
+
 using namespace MiniOsMenu;
 int main() {
   assert(CwHostRegression::run()==0);
+  RttyHostRegression::run();
   // Native transport parser: independent partial lines, bounded length, invalidation on busy.
   RemoteCommandLine tcp,usbLine;
   using Result=RemoteCommandLine::Result;
@@ -420,5 +449,6 @@ int main() {
   assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);
   const auto* cwEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderCw);
   assert(cwEntry&&isMenuEntryRoutable(*cwEntry)&&strchr(cwEntry->label,'*')==nullptr);
-  assert(!isMenuEntryRoutable(*findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty)));
+  const auto* rttyEntry=findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty);
+  assert(rttyEntry&&isMenuEntryRoutable(*rttyEntry)&&strchr(rttyEntry->label,'*')==nullptr);
 }
