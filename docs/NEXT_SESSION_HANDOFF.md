@@ -1006,3 +1006,33 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Gerätetest nach eigener Freigabe.
 
 **Verifikationsstatus:** Statische Quelltextprüfung und Git-Objekt-/Remote-Rückleseprüfung. Ein erfolgreicher Build oder Hardwaretest wird ausdrücklich nicht behauptet.
+
+
+## 27. Menü-Audit – Untermenü-Markierungen korrigiert (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Ausgangs-Blob DisplayDriver.cpp:** `cd77c0a62e52972b57aa9a4857274ff57b2d2c4a`
+
+### Erledigt
+
+- [x] Hauptmenü: Der Eintrag ZURÜCK erhält keinen irreführenden Untermenü-Pfeil mehr; PROGRAMME und EINSTELLUNGEN behalten den Pfeil.
+- [x] PROGRAMME: WETTERBERICHT und MONDKALENDER sind als navigierbare Ansichten markiert; DECODER und RF-MONITOR bleiben markiert.
+- [x] EINSTELLUNGEN: Die vier Kategorien SPEICHER, SYSTEM/LEISTUNG, VERBINDUNG und RADIOEMPFANG (Indizes 18–21) zeigen nun korrekt den Untermenü-Pfeil. Die vorherige Bedingung `item >= 22` konnte bei 22 Einträgen nie zutreffen.
+- [x] DECODER-Untermenü: Zurück und Frequenzkategorien sowie FT8 ORIGINAL / FT8 FFT geprüft; sichtbare Auswahlindizes und Routing passen zusammen.
+- [x] RF-MONITOR: Drei PortPending-Einträge bleiben bewusst inaktiv; ZURÜCK führt auf PROGRAMME > RF-MONITOR zurück.
+- [x] PROGRAMME: ZURÜCK führt auf Hauptmenü > PROGRAMME; Wetter und Mondkalender öffnen die vorgesehenen Ansichten.
+- [x] Keine Decoder-DSP-, Sampling-, Audio-Capture- oder Slot-Lifecycle-Änderung.
+
+### Geänderte Datei und Blob-SHA
+
+| Datei | Vorheriger Blob-SHA | Neuer Blob-SHA |
+|---|---|---|
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `cd77c0a62e52972b57aa9a4857274ff57b2d2c4a` | `e6aa27daa139b1e9ee4dc56119730cf5688c844f` |
+
+### Offene Prüfung
+
+- [ ] Noch ausstehend: kompletter UI-Durchlauf am Gerät für alle sichtbaren Menüpfeile, Kurz-/Langdruck und Rücksprünge.
+- [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
