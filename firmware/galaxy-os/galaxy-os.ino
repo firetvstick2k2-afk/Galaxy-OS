@@ -1895,6 +1895,7 @@ void loop() {
             menuOpen = false;
             menuPage = 0;
             menuSelection = 0;
+            atsSettingsReturnActive = false;
             Serial.println("[MENU] closed via long press");
           }
         } else if (!frequencyCursorActive) {
