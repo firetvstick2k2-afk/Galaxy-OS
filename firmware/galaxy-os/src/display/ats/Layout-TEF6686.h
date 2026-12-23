@@ -238,11 +238,8 @@ void drawLayoutTEF6686()
 
   // Compact EiBi download indicator in the free top area, between band and WiFi.
   // The generic status message is kept out of the main layout while EiBi is loading.
-  extern char statusLines[2][96];
-  if (strcmp(statusLines[0], "Loading EiBi Schedule") == 0 &&
-      strncmp(statusLines[1], "DONE!", 5) != 0 &&
-      strncmp(statusLines[1], "CANCELED!", 9) != 0 &&
-      strncmp(statusLines[1], "Failed", 6) != 0)
+  // Galaxy passes its existing EiBiService::downloading() snapshot.
+  if (ui.eibiDownloading)
   {
     spr.setFont(&lgfx::fonts::FreeSans9pt7b);
     spr.setTextDatum(TL_DATUM);

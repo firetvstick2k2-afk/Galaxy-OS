@@ -51,3 +51,11 @@
 - [ ] PROGRAMME: CW TRAINER, HF BANDMONITOR, FM-DX, EiBi ON AIR vollständig aus ATS referenzieren und portieren.
 - [ ] PROGRAMME / RF-MONITOR: RF-WATERFALL, SIGNALHISTORIE, BANDMONITOR vollständig portieren.
 - [ ] Stern nur bei echter implementierter Funktion entfernen; bestehende Decoder und geschützte Kern-/DSP-/Capture-Pfade unangetastet; Referenzrepo strikt nur lesen. Kohärente Pakete, Dokumentation und automatische Push-CI wie gehabt.
+
+## CI-Korrektur Run #130 – 23.12., 06:34 MEZ
+- [x] [Run #130](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51256379011): Menü-/WLAN-Test grün; vollständige Übersetzung bis zum Linker, Fehler `undefined reference to AtsLayouts::statusLines` im TEF6686-Renderer. Verbliebene Referenz auf ATS-globalen EiBi-Status ersetzt durch den tatsächlich schon im Galaxy-Displaypfad übergebenen Bool-Wert `eibiDownloading` aus `EiBiService::downloading()`. Kein zusätzlicher 192-Byte-Statuspuffer, keine neue Allokation/Tasks, kein Eingriff in EiBi-Downloadlogik oder geschützte Pfade. Grafik der Downloadanzeige bleibt unverändert. 
+- [ ] Automatisch folgenden Run prüfen (keine manuelle Auslösung).
+
+## Reihenfolge Folgeaufträge (23.12., 06:29/06:33 MEZ)
+- [ ] Nach sieben Programmen/RF-Monitor: vier Einstellungen KALIBRIEREN, UPDATE FIRMWARE, USB PORT (nicht USB-Logging), BLUETOOTH (in Galaxy noch nicht vorhanden; echte neue Implementierung). Danach DUAL RX, VFO A/B, VHF SPEKTRUM, ALL BAND SPEKTRUM. Decoder erst zuletzt nach Andres gesonderter Anweisung; bis dahin unverändert.
+- [ ] Für jedes Paket: vorhandenes stabiles Galaxy-OS-Speicher-/Watchdog-/Ressourcenmanagement zuerst nachvollziehen und wiederverwenden. Allokation nur bei Bedarf, Release bei Exit/Abbruch/Fehler; keine dauerhaft unnötigen großen Buffer/Sprites, keine blockierenden langen Schleifen oder WDT-Deaktivierung; begrenzte Arbeit pro Loop und bestehende Ressourcen-Arbitration. Flash-Slotgröße, Heap/PSRAM, WDT-relevante Pfade dokumentieren. CI belegt keine Laufzeit-Stabilität auf Hardware. Keine Änderung geschützter Pfade ohne gesonderte Zustimmung. Stabilität vor Tempo.

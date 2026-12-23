@@ -1961,6 +1961,7 @@ void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnect
   if (overlayOnly) { paintOverlay(device_); return; }
   AtsLayouts::State state=layoutState?*layoutState:AtsLayouts::State{};
   state.volume=volume;
+  state.eibiDownloading=eibiDownloading;
   const bool binsReady=layout_==AtsLayouts::NeonBars&&fmAudioFft_&&fmAudioFft_->copyLatestBins(latestAudioBins_);
   // Theme selection is a reversible preview until the user confirms.
   uint8_t previewTheme=themeIndex_;
