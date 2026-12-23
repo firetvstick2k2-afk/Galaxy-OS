@@ -25,5 +25,6 @@ struct Bounds {uint32_t low,high,quantum;};
 inline Bounds fmBounds(uint8_t region){
   return region==2?Bounds{76000,95000,10}:region==1?Bounds{87900,107900,10}:Bounds{87500,108000,10};
 }
+inline Bounds allBounds(uint8_t mode){return mode==1?Bounds{100,30000,1}:(mode==2||mode==3)?Bounds{1800,30000,1}:Bounds{0,0,0};}
 inline bool contains(Bounds b,uint32_t f){return b.quantum&&f>=b.low&&f<=b.high&&f%b.quantum==0;}
 }

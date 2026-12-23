@@ -43,15 +43,20 @@ template<class Canvas> void drawDual(Canvas& c,const DualRx::View& v){
       const bool selected=v.input.index==k;
       c.fillRoundRect(x,y,68,19,3,selected?cyan:dark);c.drawRoundRect(x,y,68,19,3,blue);
       c.setFont(&lgfx::fonts::Font2);c.setTextDatum(MC_DATUM);c.setTextColor(selected?0:cyan);
-      c.drawString(k==13?(v.fm?"MHz":"kHz"):FrequencyDigits::keys[k],x+34,y+10);
+      c.drawString(k==13?(a?"MODE":modeName(v.mode)):FrequencyDigits::keys[k],x+34,y+10);
     }
-    text(c,v.input.error?"FREQUENZ/ABSTAND FEHLER":"GLEICHES BAND / GLEICHER MODUS",14,151,v.input.error?red:cyan);return;
+    char hint[48];if(v.input.error)snprintf(hint,sizeof(hint),"FREQUENZ/ABSTAND FEHLER");else snprintf(hint,sizeof(hint),"GEMEINSAMER MODUS: %s",modeName(v.mode));
+    text(c,hint,14,151,v.input.error?red:cyan);return;
   }
   frame(c,"DUAL RX");
   char f[24],line[56];
   if(v.stage==Stage::Error||v.stage==Stage::RestoreError){
     text(c,v.stage==Stage::RestoreError?"RESTORE FEHLER":"START FEHLER",17,57,red,&lgfx::fonts::Font2);
     text(c,v.stage==Stage::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",17,140,cyan);return;
+  }
+  if(v.stage==Stage::Configuring||v.stage==Stage::Restoring){
+    text(c,v.stage==Stage::Configuring?"MODUS WIRD EINGESTELLT":"STELLE EMPFANG WIEDER HER",17,52,cyan,&lgfx::fonts::Font2);
+    text(c,"LANG: BACK",17,145,cyan);return;
   }
   for(uint8_t n=0;n<2;++n){
     const int y=38+42*n;freq(f,sizeof(f),v.freq[n],v.fm);

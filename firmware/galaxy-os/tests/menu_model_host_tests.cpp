@@ -11,6 +11,7 @@
 #include "../src/network/BleHidInput.h"
 #include "../src/programmes/VfoRecord.h"
 #include "../src/programmes/FrequencyDigits.h"
+#include "../src/programmes/SpectrumPlan.h"
 
 using namespace MiniOsMenu;
 int main() {
@@ -37,7 +38,7 @@ int main() {
   const auto* vfo=findMenuEntry(MenuId::Main,MenuEntryId::MainVfoAB);
   const auto* dual=findMenuEntry(MenuId::Main,MenuEntryId::MainDualRx);
   assert(vfo&&isMenuEntryRoutable(*vfo)&&mainTargetPage(vfo->id)==78&&strchr(vfo->label,'*')==nullptr);
-  assert(dual&&isMenuEntryRoutable(*dual)&&mainTargetPage(dual->id)==79&&strchr(dual->label,'*')!=nullptr);
+  assert(dual&&isMenuEntryRoutable(*dual)&&mainTargetPage(dual->id)==79&&strchr(dual->label,'*')==nullptr);
   VfoRecord::Store vfoRecord{};
   assert(!VfoRecord::validHeader(vfoRecord));
   vfoRecord.slot[0]={95400,0,0,2,0};vfoRecord.slot[1]={7100,12,2,1,4};
@@ -53,6 +54,30 @@ int main() {
   assert(!FrequencyDigits::parse("7100.2",false,enteredFrequency));
   assert(!FrequencyDigits::parse("99999999999",false,enteredFrequency));
   assert(!FrequencyDigits::parse("95.",true,enteredFrequency));
+  for(auto id:{MenuEntryId::MainVhfSpectrum,MenuEntryId::MainAllBandSpectrum}){
+    const auto* e=findMenuEntry(MenuId::Main,id);
+    assert(e&&isMenuEntryRoutable(*e)&&strchr(e->label,'*')==nullptr);
+    assert(mainTargetPage(id)==(id==MenuEntryId::MainVhfSpectrum?80:81));
+  }
+  // Agreed Dual RX: same modulation, broad ALL frequency range (MW/KW).
+  assert(VfoRecord::contains(VfoRecord::allBounds(1),810)&&VfoRecord::contains(VfoRecord::allBounds(1),6100));
+  assert(!VfoRecord::contains(VfoRecord::allBounds(2),810)&&VfoRecord::contains(VfoRecord::allBounds(2),6100));
+  assert(VfoRecord::contains(VfoRecord::allBounds(3),30000)&&!VfoRecord::contains(VfoRecord::allBounds(3),30001));
+  // Real bounded spectrum plan: exact endpoints, region, modulation and sample cap.
+  auto vhfPlan=NativeSpectrum::plan(VfoRecord::fmBounds(0),88000,108000,100,true);
+  assert(vhfPlan.count==201&&vhfPlan.frequency(200)==108000);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(0),87500,108000,100,true).count);
+  assert(!NativeSpectrum::plan(VfoRecord::fmBounds(2),88000,108000,100,true).count);
+  assert(NativeSpectrum::plan(VfoRecord::fmBounds(2),76000,95000,100,true).count==191);
+  const auto amPlan=NativeSpectrum::plan(VfoRecord::allBounds(1),6100,7100,5,false);
+  assert(amPlan.count==201&&amPlan.frequency(200)==7100);
+  assert(!NativeSpectrum::plan(VfoRecord::allBounds(1),6100,7101,5,false).count);
+  assert(!NativeSpectrum::plan(VfoRecord::allBounds(1),6100,7105,5,false).count);
+  assert(!NativeSpectrum::plan(VfoRecord::allBounds(2),1700,1800,5,false).count);
+  const NativeSpectrum::Point peaks[]={{1,2},{20,3},{2,2},{30,4},{1,1}};
+  assert(NativeSpectrum::peak(peaks,5,1,1)==3&&NativeSpectrum::peak(peaks,5,3,-1)==1);
+  const NativeSpectrum::Point missing[]={{NativeSpectrum::kMissing,NativeSpectrum::kMissing},{4,3},{NativeSpectrum::kMissing,NativeSpectrum::kMissing}};
+  assert(NativeSpectrum::midpoint(missing,3)==1&&NativeSpectrum::peak(missing,3,1,1)==1);
   const auto* bluetooth=findMenuEntry(MenuId::Settings,MenuEntryId::SettingsBluetooth);
   assert(bluetooth&&isMenuEntryRoutable(*bluetooth)&&strchr(bluetooth->label,'*')==nullptr);
   const auto bleChoices=choiceList(kBluetoothPage);

@@ -13,6 +13,13 @@ inline VfoRecord::Bounds bounds(uint8_t band,RadioModulation mode,uint8_t fmRegi
   if(ssb(mode)){if(low<1800)low=1800;if(high>30000)high=30000;}
   return {low,high,1};
 }
+inline uint8_t broadband(RadioModulation mode){
+  for(uint8_t n=0;n<BandManager::count();++n){
+    const auto type=BandManager::at(n).type;
+    if((mode==RadioModulation::FM&&type==RadioBandType::FM)||(mode!=RadioModulation::FM&&type==RadioBandType::ALL))return n;
+  }
+  return 255;
+}
 inline Slot capture(const RadioCore& radio){
   Slot s;s.frequency=radio.snapshot().frequencyKHz;s.band=radio.currentBandIndex();
   s.mode=static_cast<uint8_t>(radio.snapshot().modulation);
@@ -21,6 +28,15 @@ inline Slot capture(const RadioCore& radio){
 }
 inline bool valid(const Slot& p,const RadioCore& radio){
   return VfoRecord::validShape(p)&&VfoRecord::contains(bounds(p.band,static_cast<RadioModulation>(p.mode),radio.fmRegion()),p.frequency);
+}
+inline Slot broadbandPreset(const RadioCore& radio,RadioModulation mode,uint32_t frequency){
+  auto p=capture(radio);p.frequency=frequency;p.band=broadband(mode);
+  if(p.mode!=static_cast<uint8_t>(mode)){
+    p.mode=static_cast<uint8_t>(mode);
+    p.step=mode==RadioModulation::FM?(radio.fmRegion()==1?3:2):0;
+    p.bandwidth=mode==RadioModulation::FM?0:ssb(mode)?radio.ssbBandwidthChoice():4;
+  }
+  return p;
 }
 struct State {
   Slot slot{};int16_t bfo=0;uint8_t ssbBandwidth=0,patch=0;

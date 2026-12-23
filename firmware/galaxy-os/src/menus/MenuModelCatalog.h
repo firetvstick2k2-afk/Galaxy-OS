@@ -298,6 +298,8 @@ inline uint8_t mainTargetPage(MenuEntryId id) {
     case MenuEntryId::MainUiLayouts: return kDirectLayoutPage;
     case MenuEntryId::MainVfoAB: return 78;
     case MenuEntryId::MainDualRx: return 79;
+    case MenuEntryId::MainVhfSpectrum: return 80;
+    case MenuEntryId::MainAllBandSpectrum: return 81;
     case MenuEntryId::MainProgrammes: return 46;
     case MenuEntryId::MainSettings: return 49;
     default: return 255;
