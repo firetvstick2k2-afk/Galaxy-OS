@@ -1101,3 +1101,58 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 | `firmware/galaxy-os/src/storage/FileManager.cpp` | `54059dd1512fe502d04b09b64ba8f80c327bc14b` |
 
 **Verifikationsgrenze:** Statische Quelltextprüfung und Anzeige-/Handler-Abgleich. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+
+## 30. Bedienabläufe – Scanner, Sendersuche und Einstellungs-Kategorien (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`
+
+### Scanner und Sendersuche
+
+- [x] Spectrum Scan (Seite 23): Kurzdruck startet den Scan bzw. stoppt einen laufenden Scan. Nach vorhandenen Messdaten dient Drehen der Peak-Auswahl und Kurzdruck der Frequenzübernahme.
+- [x] Langdruck stoppt den Spectrum Scan und führt zu PROGRAMME > SCANNEN (Hauptmenüindex 7) zurück.
+- [x] Die maximale Scan-Punktzahl beträgt 256. Die UI-Auswahl ist `uint8_t` und kann die Indizes 0–255 vollständig abbilden.
+- [x] Sendersuche (Seite 24): Kurzdruck startet/stoppt die Suche; Langdruck stoppt sie und führt zu PROGRAMME > SUCHE (Hauptmenüindex 6) zurück.
+- [x] Regulär erfolglose Sendersuche stellt die Ausgangsfrequenz wieder her; ein gefundener Sender bleibt eingestellt.
+- [ ] UX-Entscheidung offen: Ein Langdruck-Abbruch während einer laufenden Sendersuche setzt den Zustand auf ABORTED, stellt aber – anders als NOT FOUND – die Ausgangsfrequenz nicht wieder her. Dadurch bleibt die zuletzt angefahrene Suchfrequenz aktiv. Das ist dokumentiert und wurde nicht verändert, weil es eine Empfangs-/Bedienentscheidung ist.
+
+### Einstellungs-Kategorien
+
+- [x] SPEICHER (Seite 50): DATEIMANAGER öffnet den Dateimanager; dessen Rückweg führt in die Speicherkategorie. ZURÜCK führt auf EINSTELLUNGEN, Index 18.
+- [x] SYSTEM/LEISTUNG (Seite 51): CPU-PROFIL öffnet die Profilauswahl und kehrt in die Kategorie zurück. SYSTEMINFO bleibt ausdrücklich PortPending. ZURÜCK führt auf EINSTELLUNGEN, Index 19.
+- [x] VERBINDUNG (Seite 52): WLAN-MODI und NTP öffnen die vorhandene WLAN-Auswahl mit Rückkehr zur jeweiligen Kategorieposition. ZURÜCK führt auf EINSTELLUNGEN, Index 20.
+- [x] RADIOEMPFANG (Seite 53): RSSI/SNR, Rauschsperren-Optionen und Dämpfung führen in die vorhandenen Empfänger-Einstellungspositionen zurück. ZURÜCK führt auf EINSTELLUNGEN, Index 21.
+- [x] Langdruck in einem verschachtelten Einstellungs-Untermenü beendet das Menü global. Dabei wird der gespeicherte Kategorie-Rücksprung jetzt ebenfalls gelöscht, damit kein veralteter Rücksprungzustand in eine spätere Menüsitzung übernommen wird.
+
+### Korrektur umgesetzt
+
+- [x] Im globalen Langdruck-Schließpfad wird nach dem Schließen des Menüs zusätzlich `atsSettingsReturnActive = false` gesetzt.
+- [x] Damit wird ein zuvor gesetzter Rücksprungkontext z. B. aus WLAN-, CPU-Profil- oder Empfänger-Untermenüs verworfen, wenn der Nutzer das Menü per Langdruck vollständig verlässt.
+- [x] Änderung ausschließlich am UI-Menüzustand. Keine Änderung an ScanService, SeekService, RadioCore, Empfangs-DSP, Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.
+
+### Geänderte Datei und Blob-SHAs
+
+| Datei | Vorheriger Blob-SHA | Neuer Blob-SHA |
+|---|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `be5551404bbe62bde2348fb893f5354a7d65f81c` | `253abb044f4202abc80a9b4a8035a97c367bd6c4` |
+
+### Gelesene, unveränderte Dateien
+
+| Datei | Blob-SHA |
+|---|---|
+| `firmware/galaxy-os/src/display/DisplayDriver.cpp` | `e6aa27daa139b1e9ee4dc56119730cf5688c844f` |
+| `firmware/galaxy-os/src/radio/ScanService.h` | `6f67d3f128a49ee7a831f650a4c162c57a40d8be` |
+| `firmware/galaxy-os/src/radio/ScanService.cpp` | `98ad5f4df4554211d86b38b19b1529a3212f1184` |
+| `firmware/galaxy-os/src/radio/SeekService.h` | `165d0183fe32eb2dcce5c6aa09af084f8b14c076` |
+| `firmware/galaxy-os/src/radio/SeekService.cpp` | `4e05a4fd7e5a738c41373173dc1c27a1737282fc` |
+
+### Offene Prüfungen
+
+- [ ] Am Gerät prüfen: Scan starten, stoppen, Peaks auswählen und per Langdruck verlassen.
+- [ ] Am Gerät prüfen: Sendersuche erfolgreich, erfolglos und per Langdruck abbrechen; Frequenzverhalten jeweils kontrollieren.
+- [ ] Verschachtelte Einstellungs-Untermenüs öffnen, per Langdruck schließen und anschließend eine andere Kategorie öffnen; kein alter Rücksprung darf greifen.
+- [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung und Remote-Rückleseprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
