@@ -7,9 +7,36 @@
 #include <string.h>
 
 #include "../src/programmes/RfSweepPlan.h"
+#include "../src/network/RemoteCommandLine.h"
 
 using namespace MiniOsMenu;
 int main() {
+  // Native transport parser: independent partial lines, bounded length, invalidation on busy.
+  RemoteCommandLine tcp,usbLine;
+  using Result=RemoteCommandLine::Result;
+  char command=0;
+  assert(usbLine.feed('F',false,command)==Result::None);
+  assert(usbLine.feed('9',false,command)==Result::None);
+  assert(tcp.feed('V',false,command)==Result::Single&&command=='V');
+  assert(usbLine.feed('5',false,command)==Result::None);
+  assert(usbLine.feed('\n',false,command)==Result::Line&&command=='F'&&strcmp(usbLine.data,"95")==0);
+  assert(usbLine.feed('#',false,command)==Result::None);
+  usbLine.invalidate();
+  assert(usbLine.feed('R',false,command)==Result::None);
+  assert(usbLine.feed('\r',false,command)==Result::Rejected);
+  assert(usbLine.feed('r',false,command)==Result::Single&&command=='r');
+  assert(usbLine.feed('F',true,command)==Result::None);
+  assert(usbLine.feed('V',false,command)==Result::None);
+  assert(usbLine.feed('\n',false,command)==Result::Rejected);
+  assert(usbLine.feed('F',false,command)==Result::None);
+  for(size_t n=0;n<RemoteCommandLine::Capacity+3;++n) assert(usbLine.feed('1',false,command)==Result::None);
+  assert(usbLine.feed('\n',false,command)==Result::Rejected);
+  const auto* usbPort=findMenuEntry(MenuId::Settings,MenuEntryId::SettingsUsbPort);
+  assert(usbPort&&isMenuEntryRoutable(*usbPort)&&strchr(usbPort->label,'*')==nullptr);
+  const auto usbChoices=choiceList(kUsbPortPage);
+  assert(usbChoices.count==3&&usbChoices.choices[1].value==0&&usbChoices.choices[2].value==1);
+  assert(currentChoiceIndex(kUsbPortPage,0)==1&&currentChoiceIndex(kUsbPortPage,1)==2);
+  assert(radioOverlayPage(true,kUsbPortPage,1,false,false)==kUsbPortPage);
   for(auto id:{MenuEntryId::RfWaterfall,MenuEntryId::RfBandMonitor}){
     const auto* entry=findMenuEntry(MenuId::RfMonitor,id);
     assert(entry&&isMenuEntryRoutable(*entry)&&strchr(entry->label,'*')==nullptr);

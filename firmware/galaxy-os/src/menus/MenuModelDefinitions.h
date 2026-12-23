@@ -122,7 +122,7 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   // TODO(PORT): Firmware-Updatepfad und Sicherheits-/Rollback-Verhalten separat prüfen.
   {MenuId::Settings, MenuEntryId::SettingsFirmwareUpdate, CommandId::UpdateFirmware, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "UPDATE FIRMWARE"},
   // TODO(PORT): USB-Port-Konfiguration prüfen und portieren.
-  {MenuId::Settings, MenuEntryId::SettingsUsbPort, CommandId::ConfigureUsbPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "USB PORT"},
+  {MenuId::Settings, MenuEntryId::SettingsUsbPort, CommandId::ConfigureUsbPort, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "USB PORT"},
   {MenuId::Settings, MenuEntryId::SettingsTcpPort, CommandId::ConfigureTcpPort, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "TCP PORT"},
   // TODO(PORT): Bluetooth-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsBluetooth, CommandId::ConfigureBluetooth, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "BLUETOOTH"},

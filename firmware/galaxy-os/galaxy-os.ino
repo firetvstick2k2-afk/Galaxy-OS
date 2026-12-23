@@ -91,6 +91,7 @@ FtxUiState ftxUiState;
 FmAudioFftService fmAudioFft;
 WifiClient wifi;
 TcpRemoteService tcpRemote;
+bool usbRemoteEnabled = false;
 bool wifiPausedForDecoder = false;
 TunerAudioOutputState ftxAudioOutputBefore{};
 bool ftxAudioOutputSnapshotValid = false;
@@ -1021,6 +1022,7 @@ void setup() {
   settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
+  usbRemoteEnabled=settingsStore.usbRemoteEnabled(false);
   MemoryManager::begin();
   MemoryManager::logStage("STORAGE_AND_SETTINGS_READY");
 
@@ -1131,7 +1133,11 @@ void loop() {
   MemoryManager::update();
   performance.update();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] performance.update done");
+  const bool remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||cwTrainer.active();
+  tcpRemote.setReceiverBusy(remoteReceiverBusy);
   wifi.update(systemClock.synchronized());
+  tcpRemote.updateUsb(usbRemoteEnabled,remoteReceiverBusy);
+  tcpRemote.servicePersistence(remoteReceiverBusy);
   if (eibiDownloadPending && wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
     const bool started = eibi.beginDownload(true);
     eibiDownloadPending = false;
@@ -1734,6 +1740,9 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsUtcOffset:
                 setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUtcOffsetPage;
                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,systemClock.localZoneCode()); break;
+              case MiniOsMenu::MenuEntryId::SettingsUsbPort:
+                 setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUsbPortPage;
+                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,usbRemoteEnabled?1:0); break;
               case MiniOsMenu::MenuEntryId::SettingsTcpPort:
                 setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kTcpPortPage;
                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,wifi.tcpRemoteEnabled()?1:0); break;
@@ -1943,6 +1952,10 @@ void loop() {
                 applied=systemClock.setLocalZoneCode(choice.value);
                 if(applied) saved=settingsStore.saveLocalZoneCode(choice.value);
                 break;
+              case MiniOsMenu::kUsbPortPage:
+                 saved=settingsStore.saveUsbRemoteEnabled(choice.value!=0);
+                 if(saved){usbRemoteEnabled=choice.value!=0;applied=true;}
+                 break;
               case MiniOsMenu::kTcpPortPage:
                 applied=wifi.setTcpRemoteEnabled(choice.value!=0);
                 saved=applied;

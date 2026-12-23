@@ -50,6 +50,8 @@ public:
   bool saveCpuProfile(uint8_t profile);
   bool usbLoggingEnabled(bool fallback = false);
   bool saveUsbLoggingEnabled(bool enabled);
+  bool usbRemoteEnabled(bool fallback = false);
+  bool saveUsbRemoteEnabled(bool enabled);
   uint8_t localZoneCode();
   bool saveLocalZoneCode(uint8_t code);
   uint8_t rdsViewMode();
@@ -85,6 +87,7 @@ private:
   static constexpr char kPatchProfileKey[] = "dsp_patch";
   static constexpr char kCpuProfileKey[] = "cpu_prof";
   static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
+  static constexpr char kUsbRemoteEnabledKey[] = "usb_remote";
   static constexpr char kLocalZoneKey[] = "clock_zone";
   static constexpr char kRdsViewKey[] = "disp_rds";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";

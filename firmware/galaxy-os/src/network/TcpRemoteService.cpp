@@ -44,20 +44,22 @@ void TcpRemoteService::setLocalSweepActive(bool active) {
     // Flush genuine remote changes before the first temporary scan tune.
     persistRadioState();persistPending_=false;persistDueMs_=0;
   }
-  if(lineCommand_)discardLine_=true;
+  tcpSession_.parser.invalidate();
+  usbSession_.parser.invalidate();
+  usbClean_=false;
   localSweepActive_=active;
 }
+void TcpRemoteService::setReceiverBusy(bool busy) {
+  if(busy!=receiverBusy_) {
+    tcpSession_.parser.invalidate();usbSession_.parser.invalidate();usbClean_=false;
+    receiverBusy_=busy;
+  }
+}
 void TcpRemoteService::stop() {
-  if (persistPending_ && !localSweepActive_) persistRadioState();
-  persistPending_ = false;
-  persistDueMs_ = 0;
   client_.stop();
   if (serverStarted_) server_.end();
   serverStarted_ = false;
-  remoteLogOn_ = false;
-  lineCommand_ = 0;
-  lineLength_ = 0;
-  discardLine_ = false;
+  tcpSession_ = Session{};
 }
 
 void TcpRemoteService::update(bool networkAvailable, bool enabled) {
@@ -85,46 +87,17 @@ void TcpRemoteService::update(bool networkAvailable, bool enabled) {
     WiFiClient incoming = server_.accept();
     if (incoming) {
       client_ = incoming;
-      lineCommand_ = 0;
-      lineLength_ = 0;
-      discardLine_ = false;
-      remoteLogOn_ = false;
-      remoteSequence_ = 0;
+      tcpSession_ = Session{};
       Serial.println("[TCP] remote controller connected");
     }
   }
 
   if (!client_.connected()) return;
-  while (client_.available()) {
-    const int raw = client_.read();
-    if (raw < 0) break;
-    const char value = static_cast<char>(raw);
-    if (lineCommand_) {
-      if (value == '\r' || value == '\n') {
-        if (!discardLine_) {
-          line_[lineLength_] = '\0';
-          processLineCommand(lineCommand_, line_);
-        } else {
-          sendError(localSweepActive_?"RF monitor owns receiver":"Command line rejected");
-        }
-        lineCommand_ = 0;
-        lineLength_ = 0;
-        discardLine_ = false;
-      } else if (!discardLine_) {
-        if (lineLength_ + 1 < sizeof(line_)) line_[lineLength_++] = value;
-        else discardLine_ = true;
-      }
-      continue;
-    }
-
-    if (value == '\n') continue;
-    if (value == 'F' || value == '#') {
-      lineCommand_ = value;
-      lineLength_ = 0;
-      discardLine_ = localSweepActive_;
-    } else {
-      processCommand(value);
-    }
+  session_ = &tcpSession_;
+  output_ = &client_;
+  for (uint8_t remaining=32; remaining && client_.available(); --remaining) {
+    const int raw=client_.read();
+    if(raw<0 || processByte(static_cast<char>(raw),localSweepActive_||receiverBusy_)) break;
   }
 
   if (client_.connected() && !client_.available() && client_.fd() >= 0) {
@@ -135,16 +108,104 @@ void TcpRemoteService::update(bool networkAvailable, bool enabled) {
     }
   }
 
-  if (!localSweepActive_ && client_.connected() && remoteLogOn_ && now - lastStatusMs_ >= 500) {
-    lastStatusMs_ = now;
-    ++remoteSequence_;
+  if (!localSweepActive_ && !receiverBusy_ && client_.connected() && tcpSession_.logOn && now-tcpSession_.lastStatusMs>=500) {
+    tcpSession_.lastStatusMs=now;
+    ++tcpSession_.sequence;
     printStatus();
   }
-  if (!localSweepActive_ && persistPending_ && now - persistDueMs_ >= 2000) {
-    persistRadioState();
-    persistPending_ = false;
-    persistDueMs_ = 0;
+  output_=nullptr;
+}
+
+size_t TcpRemoteService::UsbOutput::write(const uint8_t* bytes, size_t count) {
+  const size_t room=sizeof(data_)-used_;
+  if (count>room) count=room;
+  if(count){memcpy(data_+used_,bytes,count);used_+=count;}
+  return count;
+}
+
+void TcpRemoteService::UsbOutput::drain() {
+  if(!used_)return;
+  const int room=Serial.availableForWrite();
+  if(room<=0)return;
+  size_t count=used_;
+  if(count>64)count=64;
+  if(count>static_cast<size_t>(room))count=static_cast<size_t>(room);
+  const size_t written=Serial.write(data_,count);
+  if(written<=used_){used_-=written;if(used_&&written)memmove(data_,data_+written,used_);}
+}
+
+bool TcpRemoteService::processByte(char value,bool blocked) {
+  char cmd=0;
+  const auto result=session_->parser.feed(value,blocked,cmd);
+  using Result=RemoteCommandLine::Result;
+  if(result==Result::None)return false;
+  if(result==Result::Rejected)sendError(blocked?"Receiver busy":"Command line rejected");
+  else if(result==Result::Line)processLineCommand(cmd,session_->parser.data);
+  else if(blocked && cmd!='t' && cmd!='$')sendError("Receiver busy");
+  else processCommand(cmd);
+  return true; // at most one complete command per service call
+}
+
+void TcpRemoteService::servicePersistence(bool receiverBusy) {
+  if (receiverBusy || localSweepActive_) {
+    // Never persist tuning from a local scan, decoder preview or RF sweep.
+    // The RF takeover itself flushes pending authentic state before tuning.
+    if(receiverBusy && !localSweepActive_) {persistPending_=false;persistDueMs_=0;}
+    return;
   }
+  if(persistPending_ && millis()-persistDueMs_>=2000){
+    persistRadioState();persistPending_=false;persistDueMs_=0;
+  }
+}
+
+void TcpRemoteService::updateUsb(bool enabled,bool receiverBusy) {
+  // ESP32-S3 build uses hardware USB CDC. Stop waiting on host TX backpressure
+  // only while explicitly in Ad hoc mode (Arduino 3.3.12 HWCDC default: 100ms).
+  if(enabled!=usbEnabled_){
+#if defined(ARDUINO_USB_MODE) && ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
+    Serial.setTxTimeoutMs(enabled?0:100);
+#endif
+    usbEnabled_=enabled;usbSession_=Session{};usbOutput_.clear();usbClean_=false;
+  }
+  const bool blocked=receiverBusy || localSweepActive_ || !radio_ || !radio_->isReady();
+#if defined(ARDUINO_USB_MODE) && ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
+  const bool connected=Serial.isPlugged();
+#else
+  const bool connected=true;
+#endif
+  if(!enabled || !connected || blocked || usbBusy_!=blocked || !usbClean_) {
+    // Drop stale host bytes across all ownership/connection/mode transitions.
+    // A continuous sender cannot carry commands over a busy boundary.
+    usbSession_.listing=false;usbOutput_.clear();
+    if(!enabled||!connected){usbSession_.parser.reset();usbSession_.logOn=false;}
+    else usbSession_.parser.invalidate();
+    for(uint8_t n=0;n<32&&Serial.available()>0;++n){
+      const int raw=Serial.read();
+      if(raw<0)break;
+      if(enabled&&connected){char unused=0;usbSession_.parser.feed(static_cast<char>(raw),true,unused);}
+    }
+    usbBusy_=blocked;
+    usbClean_=enabled&&connected&&!blocked&&Serial.available()==0;
+    return;
+  }
+  usbOutput_.drain();
+  if(!usbOutput_.empty())return;
+  session_=&usbSession_;output_=&usbOutput_;
+  const uint32_t now=millis();
+  if(session_->listing) {
+    printMemory(session_->memoryNext++);
+    if(session_->memoryNext>=MemoryService::kSlotCount)session_->listing=false;
+  } else {
+    for(uint8_t n=0;n<32&&Serial.available()>0;++n){
+      const int raw=Serial.read();
+      if(raw<0||processByte(static_cast<char>(raw),false))break;
+    }
+    if(!session_->listing&&usbOutput_.empty()&&session_->logOn&&now-session_->lastStatusMs>=500){
+      session_->lastStatusMs=now;++session_->sequence;printStatus();
+    }
+  }
+  output_=nullptr;session_=&tcpSession_;
+  usbOutput_.drain();
 }
 
 const char* TcpRemoteService::modeName(RadioModulation mode) {
@@ -158,11 +219,11 @@ const char* TcpRemoteService::modeName(RadioModulation mode) {
 }
 
 void TcpRemoteService::printStatus() {
-  if (!client_ || !radio_) return;
+  if (!output_ || !radio_) return;
   const RadioSnapshot& state = radio_->snapshot();
   const uint32_t remoteFrequency = state.modulation == RadioModulation::FM
     ? state.frequencyKHz / 10U : state.frequencyKHz;
-  client_.printf("%u,%lu,%d,%d,%s,%s,%u,%u,%u,%u,%d,%d,%u,%.2f,%u\r\n",
+  output_->printf("%u,%lu,%d,%d,%s,%s,%u,%u,%u,%u,%d,%d,%u,%.2f,%u\r\n",
     0U,
     static_cast<unsigned long>(remoteFrequency),
     static_cast<int>(state.bfoOffsetHz),
@@ -179,27 +240,29 @@ void TcpRemoteService::printStatus() {
     static_cast<int>(state.snr),
     0U,
     0.0,
-    static_cast<unsigned>(remoteSequence_));
+    static_cast<unsigned>(session_->sequence));
 }
 
 void TcpRemoteService::printMemories() {
-  if (!client_ || !memories_) return;
-  for (uint8_t i = 0; i < MemoryService::kSlotCount; ++i) {
-    const MemoryService::Entry& entry = memories_->entry(i);
-    if (!entry.frequencyKHz || entry.bandIndex >= BandManager::count()) continue;
-    const RadioBandDefinition& band = BandManager::at(entry.bandIndex);
-    const RadioModulation mode = static_cast<RadioModulation>(entry.modulation);
-    const uint32_t remoteFrequency = mode == RadioModulation::FM
-      ? entry.frequencyKHz / 10U : entry.frequencyKHz;
-    client_.printf("#%02u,%s,%lu,%s", static_cast<unsigned>(i + 1),
-      band.name, static_cast<unsigned long>(remoteFrequency), modeName(mode));
-    if (entry.name[0]) client_.printf(",%s", entry.name);
-    client_.print("\r\n");
-  }
+  if (!output_ || !memories_) return;
+  if (session_==&usbSession_) { session_->memoryNext=0; session_->listing=true; return; }
+  for (uint8_t i=0; i<MemoryService::kSlotCount; ++i) printMemory(i);
+}
+
+void TcpRemoteService::printMemory(uint8_t i) {
+  if (!output_ || !memories_ || i>=MemoryService::kSlotCount) return;
+  const MemoryService::Entry& entry=memories_->entry(i);
+  if (!entry.frequencyKHz || entry.bandIndex>=BandManager::count()) return;
+  const RadioBandDefinition& band=BandManager::at(entry.bandIndex);
+  const RadioModulation mode=static_cast<RadioModulation>(entry.modulation);
+  const uint32_t remoteFrequency=mode==RadioModulation::FM?entry.frequencyKHz/10U:entry.frequencyKHz;
+  output_->printf("#%02u,%s,%lu,%s",static_cast<unsigned>(i+1),band.name,static_cast<unsigned long>(remoteFrequency),modeName(mode));
+  if(entry.name[0])output_->printf(",%s",entry.name);
+  output_->print("\r\n");
 }
 
 void TcpRemoteService::sendError(const char* message) {
-  if (client_) client_.printf("\r\nError: %s\r\n", message ? message : "Command failed");
+  if (output_) output_->printf("\r\nError: %s\r\n", message ? message : "Command failed");
 }
 
 void TcpRemoteService::persistRadioState() {
@@ -208,6 +271,7 @@ void TcpRemoteService::persistRadioState() {
   if (state.modulation == RadioModulation::FM)
     settings_->saveLastFmFrequencyKHz(state.frequencyKHz);
   settings_->saveVolume(radio_->volume());
+  if(display_) settings_->saveDisplayBrightness(display_->brightness());
   settings_->saveAgcAutomatic(radio_->agcAutomatic());
   settings_->saveAgcGainIndex(radio_->agcGainIndex());
   settings_->saveAttenuationIndex(radio_->attenuationIndex());
@@ -249,9 +313,9 @@ bool TcpRemoteService::setFrequency(const char* value) {
     sendError("BFO setting failed");
     return false;
   }
-  client_.print('F');
-  client_.print(value);
-  client_.print("\r\n");
+  output_->print('F');
+  output_->print(value);
+  output_->print("\r\n");
   persistPending_ = true;
   persistDueMs_ = millis();
   if (display_) display_->notifyTuning();
@@ -290,7 +354,7 @@ bool TcpRemoteService::setMemory(char* value) {
   if (!parseMode(modeText, mode)) { sendError("Unknown modulation"); return false; }
   if (frequencyKHz == 0) {
     if (!memories_->erase(slot)) { sendError("Could not clear memory slot"); return false; }
-    client_.printf("#%lu,%s,0,%s\r\n", static_cast<unsigned long>(slotNumber), bandText, modeText);
+    output_->printf("#%lu,%s,0,%s\r\n", static_cast<unsigned long>(slotNumber), bandText, modeText);
     return true;
   }
   // ATS-Mini-Dev's memory protocol uses 10-kHz units for FM, but kHz
@@ -323,9 +387,9 @@ bool TcpRemoteService::setMemory(char* value) {
     sendError("Could not save memory slot");
     return false;
   }
-  client_.print('#');
-  client_.print(echoed);
-  client_.print("\r\n");
+  output_->print('#');
+  output_->print(echoed);
+  output_->print("\r\n");
   return true;
 }
 
@@ -419,8 +483,8 @@ void TcpRemoteService::processCommand(char command) {
       break;
     }
     case 't':
-      remoteLogOn_ = !remoteLogOn_;
-      if (client_) client_.println(remoteLogOn_ ? "Remote status logging enabled" : "Remote status logging disabled");
+      session_->logOn = !session_->logOn;
+      if (output_) output_->println(session_->logOn ? "Remote status logging enabled" : "Remote status logging disabled");
       return;
     case '$':
       printMemories();
