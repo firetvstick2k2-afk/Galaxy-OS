@@ -37,3 +37,6 @@ Geänderte Dateien (vorherige Blob-SHAs):
 - `firmware/galaxy-os/src/radio/RadioCore.h` – `869ea1e45fe2102bf806e435cc22144b26e5db7c`
 - `firmware/galaxy-os/src/tuner/TunerDriver.cpp` – `5fdf5987283d739ac864363bd5ce57cb85954f3a`
 - `firmware/galaxy-os/src/tuner/TunerDriver.h` – `495976df7ac70a52bc509a61f7ba9d47b0d96d32`
+
+## CI-Nachtrag #144 (rot, 22:46 MEZ)
+- Menü-/WLAN-Katalogprüfung erfolgreich; Firmware-Kompilierung fehlgeschlagen: Bei beiden neu positionierten Wetter-Icons fehlte das Argument `code` (`drawWeatherIcon` benötigt Canvas, x, y, Wettercode, Skalierung). Die beiden Aufrufe übergeben jetzt wieder den tatsächlichen Wettercode, Position und Skalierung bleiben unverändert. Sonst keine Compilerfehler im verfügbaren Log. Folge-Push zur automatischen CI-Prüfung; kein manueller Build oder Flash.

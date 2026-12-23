@@ -428,7 +428,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
   if (page == 0) {
     // Fit the full icon between header and the metric cards (y=119).
     const uint8_t code=weather->weatherCode;
-    drawWeatherIcon(c,58,code<=2?83:68,2);
+    drawWeatherIcon(c,58,code<=2?83:68,code,2);
     char temperature[16];
     snprintf(temperature,sizeof(temperature),"%d",weather->temperatureC);
     c.setTextColor(WHITE_TEXT,PANEL);
@@ -465,7 +465,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       c.setFont(&lgfx::fonts::Font2); c.setTextDatum(MC_DATUM);
       drawFittedMenuText(c,weather->weekdays[i],x+2,x+cardW-2,top+3,WHITE_TEXT,&lgfx::fonts::Font2,MenuTextAlign::Center);
       const uint8_t code=weather->days[i].weatherCode;
-      drawWeatherIcon(c,x+cardW/2,top+(code<=2?45:31),1);
+      drawWeatherIcon(c,x+cardW/2,top+(code<=2?45:31),code,1);
       char value[12];
       snprintf(value,sizeof(value),"%d",weather->days[i].maximumC);
       c.setFont(&lgfx::fonts::Font4); c.drawCenterString(value,x+cardW/2,top+72);
