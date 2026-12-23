@@ -1486,6 +1486,10 @@ void loop() {
           else if (menuSelection == 8) { menuPage = 0; menuSelection = 19; }
           else Serial.printf("[MENU] PROGRAMME entry %u is marked PortPending\n", static_cast<unsigned>(menuSelection));
         } else if (menuPage == 47) {
+          // A pending FT8 start belongs to this menu choice. Leaving the FT8
+          // launch entries must cancel it so it cannot start after navigation.
+          if (pendingFtxStart.active && menuSelection != 4 && menuSelection != 5)
+            cancelPendingFtxStart("decoder menu navigation");
           // Existing decoder services are reused; CW/RTTY/NAVTEX remain blocked until ported.
           if (menuSelection == 0) { menuPage = 46; menuSelection = 0; }
           else if (menuSelection == 1) { menuPage = 26; menuSelection = 0; }
