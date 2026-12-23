@@ -39,6 +39,12 @@
 
 namespace {
 constexpr uint32_t SERIAL_BAUD = 115200;
+static_assert(static_cast<uint8_t>(WifiClient::Mode::OFF) == 0 &&
+  static_cast<uint8_t>(WifiClient::Mode::AP_ONLY) == 1 &&
+  static_cast<uint8_t>(WifiClient::Mode::AP_CONNECT) == 2 &&
+  static_cast<uint8_t>(WifiClient::Mode::CONNECT) == 3 &&
+  static_cast<uint8_t>(WifiClient::Mode::SYNC_ONLY) == 4,
+  "ATS Wi-Fi selector must preserve the existing WifiClient mode IDs");
 
 
 constexpr uint32_t DEFAULT_FM_FREQUENCY_KHZ = 95400;
@@ -1177,9 +1183,11 @@ void loop() {
               volumeChangedAtMs = millis();
               Serial.printf("[MENU] volume=%u/63\n", static_cast<unsigned>(radio.volume()));
             }
+          } else if (menuPage == MiniOsMenu::kAboutPage) {
+            menuSelection = static_cast<uint8_t>(constrain(static_cast<int>(menuSelection) + rotationDelta, 0, 1));
           } else {
-            const int16_t itemCount = menuPage == 0 ? 22 : menuPage == 49 ? 22 : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
-              menuPage == 2 ? 4 : menuPage == 4 ? 6 : menuPage == 5 ? 10 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
+            const int16_t itemCount = menuPage == 0 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kMainMenuEntries) : menuPage == 49 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries) : menuPage == 50 ? 2 : menuPage == 51 ? 3 : menuPage == 52 ? 3 : menuPage == 53 ? 4 : menuPage == 26 ? (kDecoderFrequencyCategoryCount + 1) : decoderCategoryForPage(menuPage) >= 0 ? (kDecoderFrequencyCategories[decoderCategoryForPage(menuPage)].presetCount + 1) : menuPage == 25 ? 19 : menuPage == 22 ? MemoryService::kSlotCount : menuPage == 18 ? 2 : menuPage == 20 ? 1 :
+              menuPage == 2 ? 4 : menuPage == 4 ? MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels) : menuPage == MiniOsMenu::kAboutPage ? 2 : menuPage == MiniOsMenu::kWifiInfoPage ? 1 : menuPage == 5 ? 10 : menuPage == 17 ? 5 : menuPage == 13 ? 3 :
               ((menuPage == 14) ? 5 : (menuPage == 15) ? 5 :
               menuPage == 10 ? 4 : menuPage == 11 ? 10 :
               menuPage == 3 ? 8 : menuPage == 28 ? 3 : menuPage == 41 ? 4 : menuPage == 46 ? 9 : menuPage == 47 ? 7 : menuPage == 48 ? 4 : menuPage == 27 ? 4 :
@@ -1413,41 +1421,34 @@ void loop() {
           }
         } else if ((menuPage==5 && menuSelection==4)) {fmOpen();
         } else if (menuPage == 49) {
-          static const MiniOsMenu::MenuEntryId settingsIds[] = {
-            MiniOsMenu::MenuEntryId::SettingsBrightness, MiniOsMenu::MenuEntryId::SettingsDateTime,
-            MiniOsMenu::MenuEntryId::SettingsUtcOffset, MiniOsMenu::MenuEntryId::SettingsThemes,
-            MiniOsMenu::MenuEntryId::SettingsUiDesigns, MiniOsMenu::MenuEntryId::SettingsRdsText,
-            MiniOsMenu::MenuEntryId::SettingsFmStereo, MiniOsMenu::MenuEntryId::SettingsFmRegion,
-            MiniOsMenu::MenuEntryId::SettingsCalibration, MiniOsMenu::MenuEntryId::SettingsDspPatches,
-            MiniOsMenu::MenuEntryId::SettingsLoadEibi, MiniOsMenu::MenuEntryId::SettingsFirmwareUpdate,
-            MiniOsMenu::MenuEntryId::SettingsUsbPort, MiniOsMenu::MenuEntryId::SettingsTcpPort,
-            MiniOsMenu::MenuEntryId::SettingsBluetooth, MiniOsMenu::MenuEntryId::SettingsWifi,
-            MiniOsMenu::MenuEntryId::SettingsAbout, MiniOsMenu::MenuEntryId::SettingsUsbLogging,
-            MiniOsMenu::MenuEntryId::SettingsCategoryStorage, MiniOsMenu::MenuEntryId::SettingsCategorySystem,
-            MiniOsMenu::MenuEntryId::SettingsCategoryConnection, MiniOsMenu::MenuEntryId::SettingsCategoryRadioReception
-          };
-          const MiniOsMenu::MenuEntryDefinition* entry = menuSelection < sizeof(settingsIds)/sizeof(settingsIds[0])
-            ? MiniOsMenu::findMenuEntry(MiniOsMenu::MenuId::Settings, settingsIds[menuSelection]) : nullptr;
+          const MiniOsMenu::MenuEntryDefinition* entry =
+            MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Settings, menuSelection);
           if (!entry || !MiniOsMenu::isMenuEntryRoutable(*entry)) {
             Serial.printf("[MENU] SETTINGS entry %u is pending or conditional\n", static_cast<unsigned>(menuSelection));
           } else {
             switch (entry->id) {
+              case MiniOsMenu::MenuEntryId::SettingsBack:
+                menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSettings);
+                atsSettingsReturnActive = false; break;
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
-                setAtsSettingsReturn(49, 0); menuPage = 2; menuSelection = 1; break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 2; menuSelection = 1;
+                sliderAdjustmentActive = true; break;
               case MiniOsMenu::MenuEntryId::SettingsThemes:
-                setAtsSettingsReturn(49, 3); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
               case MiniOsMenu::MenuEntryId::SettingsUiDesigns:
-                setAtsSettingsReturn(49, 4); menuPage = 13; menuSelection = 0; break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 13; menuSelection = 0; break;
               case MiniOsMenu::MenuEntryId::SettingsFmStereo:
-                setAtsSettingsReturn(49, 6); menuPage = 25; menuSelection = 16; break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 25; menuSelection = 16; break;
               case MiniOsMenu::MenuEntryId::SettingsFmRegion:
-                setAtsSettingsReturn(49, 7); menuPage = 25; menuSelection = 13; break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 25; menuSelection = 13; break;
               case MiniOsMenu::MenuEntryId::SettingsDspPatches:
-                setAtsSettingsReturn(49, 9); menuPage = 27; menuSelection = static_cast<uint8_t>(radio.patchProfile()+1); break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 27; menuSelection = static_cast<uint8_t>(radio.patchProfile()+1); break;
               case MiniOsMenu::MenuEntryId::SettingsLoadEibi:
                 menuPage = 5; menuSelection = 8; break;
               case MiniOsMenu::MenuEntryId::SettingsWifi:
-                wifi.ensureStarted(); setAtsSettingsReturn(49, 15); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode())+1; break;
+                setAtsSettingsReturn(49, menuSelection); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode()); break;
+              case MiniOsMenu::MenuEntryId::SettingsAbout:
+                setAtsSettingsReturn(49, menuSelection); menuPage = MiniOsMenu::kAboutPage; menuSelection = 0; break;
               case MiniOsMenu::MenuEntryId::SettingsUsbLogging: {
                 const bool nextEnabled = !BootDiagnostics::enabled();
                 if (settingsStore.saveUsbLoggingEnabled(nextEnabled)) { BootDiagnostics::setEnabled(nextEnabled); Serial.printf("[SETTINGS] USB-LOGGING %s\n", nextEnabled ? "EIN" : "AUS"); }
@@ -1463,20 +1464,20 @@ void loop() {
           }
         } else if (menuPage == 50) {
           if (menuSelection == 0) { setAtsSettingsReturn(50, 0); fmOpen(); }
-          else if (menuSelection == 1) { menuPage = 49; menuSelection = 18; atsSettingsReturnActive = false; }
+          else if (menuSelection == 1) { menuPage = 49; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsCategoryStorage); atsSettingsReturnActive = false; }
         } else if (menuPage == 51) {
           if (menuSelection == 0) { setAtsSettingsReturn(51, 0); menuPage = 17; menuSelection = static_cast<uint8_t>(performance.profile())+1; }
-          else if (menuSelection == 2) { menuPage = 49; menuSelection = 19; atsSettingsReturnActive = false; }
+          else if (menuSelection == 2) { menuPage = 49; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsCategorySystem); atsSettingsReturnActive = false; }
           else Serial.println("[MENU] SYSTEMINFO is still PortPending");
         } else if (menuPage == 52) {
-          if (menuSelection == 0) { wifi.ensureStarted(); setAtsSettingsReturn(52, 0); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode())+1; }
-          else if (menuSelection == 1) { wifi.ensureStarted(); setAtsSettingsReturn(52, 1); menuPage = 4; menuSelection = 5; }
-          else if (menuSelection == 2) { menuPage = 49; menuSelection = 20; atsSettingsReturnActive = false; }
+          if (menuSelection == 0) { setAtsSettingsReturn(52, 0); menuPage = 4; menuSelection = static_cast<uint8_t>(wifi.mode()); }
+          else if (menuSelection == 1) { setAtsSettingsReturn(52, 1); menuPage = 4; menuSelection = 4; }
+          else if (menuSelection == 2) { menuPage = 49; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsCategoryConnection); atsSettingsReturnActive = false; }
         } else if (menuPage == 53) {
           if (menuSelection <= 2) {
             static const uint8_t receiverTargets[] = {2, 1, 8};
             setAtsSettingsReturn(53, menuSelection); menuPage = 25; menuSelection = receiverTargets[menuSelection];
-          } else if (menuSelection == 3) { menuPage = 49; menuSelection = 21; atsSettingsReturnActive = false; }
+          } else if (menuSelection == 3) { menuPage = 49; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsCategoryRadioReception); atsSettingsReturnActive = false; }
         } else if (menuPage == 46) {
           // PROGRAMME follows the ATS order. Port-pending entries remain visible but inert.
           if (menuSelection == 0) { menuPage = 47; menuSelection = 0; }
@@ -1607,17 +1608,26 @@ void loop() {
             closeMenuToRadio("LW/MW/KW layout selected");
           }
         } else if (menuPage == 5 && menuSelection == 9) {
-          wifi.ensureStarted();
+          setAtsSettingsReturn(5, 9);
           menuPage = 4;
-          menuSelection = static_cast<uint8_t>(wifi.mode()) + 1;
-        } else if (menuPage == 4 && menuSelection == 0) {
-          returnFromAtsSettingsChild(5, 9);
-        } else if (menuPage == 4 && menuSelection > 0) {
-          const WifiClient::Mode selectedMode = static_cast<WifiClient::Mode>(menuSelection - 1);
-          if (wifi.setMode(selectedMode)) {
-            Serial.printf("[WIFI] operating mode change requested: %u (active=%u)\n", static_cast<unsigned>(selectedMode), static_cast<unsigned>(wifi.mode()));
-          } else {
-            Serial.println("[WIFI] operating mode could not be saved");
+          menuSelection = static_cast<uint8_t>(wifi.mode());
+        } else if (menuPage == MiniOsMenu::kAboutPage) {
+          returnFromAtsSettingsChild(49, MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsAbout));
+        } else if (menuPage == MiniOsMenu::kWifiInfoPage) {
+          menuPage = 4; menuSelection = MiniOsMenu::kWifiInfoIndex;
+        } else if (menuPage == 4) {
+          if (menuSelection == MiniOsMenu::kWifiInfoIndex) {
+            menuPage = MiniOsMenu::kWifiInfoPage; menuSelection = 0;
+          } else if (menuSelection == MiniOsMenu::kWifiBackIndex) {
+            returnFromAtsSettingsChild(49, MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings, MiniOsMenu::MenuEntryId::SettingsWifi));
+          } else if (menuSelection < MiniOsMenu::kWifiModeCount) {
+            const WifiClient::Mode selectedMode = static_cast<WifiClient::Mode>(menuSelection);
+            if (wifi.setMode(selectedMode)) {
+              Serial.printf("[WIFI] operating mode change requested: %u (active=%u)\n", static_cast<unsigned>(selectedMode), static_cast<unsigned>(wifi.mode()));
+              closeMenuToRadio("Wi-Fi mode selected");
+            } else {
+              Serial.println("[WIFI] operating mode could not be saved");
+            }
           }
         } else if (menuPage == 5 && menuSelection == 8) {
           wifi.ensureStarted();
@@ -1867,7 +1877,12 @@ void loop() {
             }
           }
           else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
-          else if (menuPage == 49) { menuPage = 0; menuSelection = 21; atsSettingsReturnActive = false; }
+          else if (menuPage == 49) { menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSettings); atsSettingsReturnActive = false; }
+          else if (menuPage == MiniOsMenu::kWifiInfoPage) { menuPage = 4; menuSelection = MiniOsMenu::kWifiInfoIndex; }
+          else if (menuPage == 4 || menuPage == MiniOsMenu::kAboutPage) {
+            returnFromAtsSettingsChild(49, MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,
+              menuPage == 4 ? MiniOsMenu::MenuEntryId::SettingsWifi : MiniOsMenu::MenuEntryId::SettingsAbout));
+          }
           else if (menuPage == 28) {
             if (ftxDecoder.active()) { menuPage = 42; menuSelection = ftxUiState.actionSelection; }
             else { menuPage = 0; menuSelection = 19; }
@@ -2036,7 +2051,7 @@ void loop() {
   static String currentWifiName;
   static String currentWifiIp;
   static uint32_t lastWifiDisplayRefreshMs = 0;
-  if (menuOpen && menuPage == 4 &&
+  if (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage) &&
       (!lastWifiDisplayRefreshMs || millis() - lastWifiDisplayRefreshMs >= 1000)) {
     currentWifiName = wifi.networkName();
     currentWifiIp = wifi.ipAddress();

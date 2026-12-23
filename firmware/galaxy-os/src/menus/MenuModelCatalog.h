@@ -47,6 +47,35 @@ inline const MenuEntryDefinition *findMenuEntry(MenuId parent, MenuEntryId id) {
   return nullptr;
 }
 
+// The same ordered catalog drives drawing, rotation, click and return selection.
+inline const MenuEntryDefinition *menuEntryAt(MenuId id, size_t index) {
+  const MenuDefinition *menu = findMenuDefinition(id);
+  return menu && index < menu->entryCount ? &menu->entries[index] : nullptr;
+}
+
+inline uint8_t menuEntryIndex(MenuId id, MenuEntryId entry) {
+  const MenuDefinition *menu = findMenuDefinition(id);
+  if (menu) {
+    for (size_t i = 0; i < menu->entryCount; ++i) {
+      if (menu->entries[i].id == entry) return static_cast<uint8_t>(i);
+    }
+  }
+  return 0; // Settings and other parent menus safely fall back to their first entry.
+}
+
+// Shared ATS Wi-Fi menu indices: 0..4 are the unchanged WifiClient::Mode values;
+// WLAN-Info does not change mode. BACK is a deliberate Galaxy UI requirement.
+static const char* const kWifiMenuLabels[] = {
+  "Off", "WEB CTRL", "WEB+Conn", "Connect", "Sync Only", "WLAN-Info", "BACK"
+};
+static constexpr uint8_t kWifiModeCount = 5;
+static constexpr uint8_t kWifiInfoIndex = kWifiModeCount;
+static constexpr uint8_t kWifiBackIndex = kWifiModeCount + 1;
+static constexpr uint8_t kAboutPage = 54;
+static constexpr uint8_t kWifiInfoPage = 57;
+static_assert(sizeof(kWifiMenuLabels)/sizeof(kWifiMenuLabels[0]) == kWifiModeCount + 2,
+  "Wi-Fi menu has five modes, information and explicit back");
+
 inline bool isMenuEntryAvailable(const MenuEntryDefinition &entry) {
   return entry.availability == AvailabilityId::Always ||
     entry.availability == AvailabilityId::Implemented;

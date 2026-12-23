@@ -24,6 +24,12 @@ jobs:
       - name: Checkout selected branch
         uses: actions/checkout@v4
 
+      - name: Check menu catalog and Wi-Fi selection mapping
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Wall -Wextra -pedantic firmware/galaxy-os/tests/menu_model_host_tests.cpp -o "$RUNNER_TEMP/menu-model-tests"
+          "$RUNNER_TEMP/menu-model-tests"
+
       - name: Free disk space for ESP32 platform packages
         run: |
           # ESP32 core installation unpacks libraries for several chip families.

@@ -127,9 +127,10 @@ static const MenuEntryDefinition kUiLayoutsAmKwMwLwEntries[] = {
   {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::UiLayouts, ViewKind::SpecialFlow, "ZURÜCK"}
 };
 
-// SETTINGS: first 22 entries are the exact ATS order. Mini_OS-only
+// SETTINGS: ATS ordering with explicit back, currently supported subset and Galaxy-specific
 // categories follow as a separate extension block and never enter the main menu.
 static const MenuEntryDefinition kSettingsMenuEntries[] = {
+  {MenuId::Settings, MenuEntryId::SettingsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::FullScreenList, "BACK"},
   {MenuId::Settings, MenuEntryId::SettingsBrightness, CommandId::SetBrightness, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "HELLIGKEIT"},
   // TODO(PORT): Manuellen Datum-/Zeit-Editor ergänzen; NTP allein ist nicht gleichwertig.
   {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
@@ -154,8 +155,7 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   // TODO(PORT): Bluetooth-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsBluetooth, CommandId::ConfigureBluetooth, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "BLUETOOTH"},
   {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "WLAN-VERBINDUNG"},
-  // TODO(PORT): ATS-About-/Versionsansicht ergänzen; keine Lizenz-/Claim-Logik verändern.
-  {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ÜBER"},
+  {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "ÜBER"},
   {MenuId::Settings, MenuEntryId::SettingsUsbLogging, CommandId::ToggleUsbLogging, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "USB-LOGGING"},
 
   // Mini_OS extension categories: appended after the complete ATS block.
@@ -199,7 +199,7 @@ static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
 static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
-static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 22, "Settings menu entry count");
+static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 23, "Settings menu entry count");
 
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {

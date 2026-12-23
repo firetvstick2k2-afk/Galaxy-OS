@@ -12,6 +12,8 @@
 #include "../radio/BandManager.h"
 #include "../radio/DecoderFrequencyList.h"
 #include "../menus/MenuSSB.h"
+#include "../menus/MenuModelCatalog.h"
+#include <WiFi.h>
 #include "../weather/WeatherService.h"
 #include "../system/MoonCalendar.h"
 #include "../cw/CwDecoderService.h"
@@ -105,7 +107,7 @@ void centered(Canvas& d,const char* s,int x,int y,uint16_t c,const lgfx::IFont* 
 template <typename Canvas>
 int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,const lgfx::IFont* font) {
   d.setFont(font);
-  d.setTextColor(color,BLACK);
+  d.setTextColor(color);
   d.setTextDatum(TL_DATUM);
   int cursor=x;
   while(value && *value) {
@@ -121,7 +123,7 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
         case 0xA4: ch='a'; umlaut=true; break;
         case 0xB6: ch='o'; umlaut=true; break;
         case 0xBC: ch='u'; umlaut=true; break;
-        case 0x9F: ch='S'; sharpS=true; break;
+        case 0x9F: ch='s'; sharpS=true; break;
         default: ch='?'; break;
       }
     }
@@ -130,20 +132,166 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
     d.drawString(glyph,cursor,y);
     d.drawString(glyph,cursor+1,y);
     if(sharpS) {
-      d.drawString("S",cursor+width,y);
-      d.drawString("S",cursor+width+1,y);
+      d.drawString("s",cursor+width,y);
+      d.drawString("s",cursor+width+1,y);
       cursor+=width*2;
       continue;
     }
     if(umlaut) {
       const int center=cursor+width/2;
-      d.fillCircle(center-3,y+2,1,color);
-      d.fillCircle(center+3,y+2,1,color);
+      d.fillCircle(center-3,y-2,1,color);
+      d.fillCircle(center+3,y-2,1,color);
     }
     cursor+=width;
   }
   return cursor-x;
 }
+
+// Use the same LovyanGFX font family as the ATS reference: Font0 6x8,
+// Font2 16px and Font4 26px. Measure explicit umlauts/expanded sharp-s.
+template <typename Canvas>
+int menuTextWidth(Canvas& d, const char* text, const lgfx::IFont* font) {
+  d.setFont(font);
+  int width = 0;
+  while (text && *text) {
+    char glyph[2] = {*text++, 0};
+    bool sharpS = false;
+    if (static_cast<uint8_t>(glyph[0]) == 0xC3 && *text) {
+      switch (static_cast<uint8_t>(*text++)) {
+        case 0x84: glyph[0] = 'A'; break;
+        case 0x96: glyph[0] = 'O'; break;
+        case 0x9C: glyph[0] = 'U'; break;
+        case 0xA4: glyph[0] = 'a'; break;
+        case 0xB6: glyph[0] = 'o'; break;
+        case 0xBC: glyph[0] = 'u'; break;
+        case 0x9F: glyph[0] = 's'; sharpS = true; break;
+        default: glyph[0] = '?'; break;
+      }
+    }
+    width += d.textWidth(glyph) * (sharpS ? 2 : 1);
+  }
+  return width + (width ? 1 : 0);
+}
+enum class MenuTextAlign { Left, Center, Right };
+template <typename Canvas>
+void drawFittedMenuText(Canvas& d, const char* value, int left, int right, int y,
+                        uint16_t color, const lgfx::IFont* font,
+                        MenuTextAlign align = MenuTextAlign::Left) {
+  if (!value || right <= left) return;
+  const int limit = right - left;
+  const lgfx::IFont* selected = font;
+  if (menuTextWidth(d, value, selected) > limit && selected == &lgfx::fonts::Font4)
+    selected = &lgfx::fonts::Font2;
+  if (menuTextWidth(d, value, selected) > limit) selected = &lgfx::fonts::Font0;
+  char fitted[120];
+  const char* rendered = value;
+  if (menuTextWidth(d, value, selected) > limit) {
+    size_t bytes = 0;
+    for (const char* q = value; *q;) {
+      const size_t glyphBytes = (static_cast<uint8_t>(*q) == 0xC3 && q[1]) ? 2 : 1;
+      if (bytes + glyphBytes + 4 >= sizeof(fitted)) break;
+      memcpy(fitted + bytes, q, glyphBytes);
+      memcpy(fitted + bytes + glyphBytes, "...", 4);
+      if (menuTextWidth(d, fitted, selected) > limit) break;
+      bytes += glyphBytes;
+      q += glyphBytes;
+    }
+    memcpy(fitted + bytes, "...", 4);
+    if (menuTextWidth(d, fitted, selected) > limit) return;
+    rendered = fitted;
+  }
+  const int width = menuTextWidth(d, rendered, selected);
+  const int x = align == MenuTextAlign::Center ? left + (limit - width) / 2 :
+    (align == MenuTextAlign::Right ? right - width : left);
+  drawMenuDigitalText(d, rendered, x, y, color, selected);
+}
+template <typename Canvas>
+void drawAtsPopupHeader(Canvas& d, const char* section, const char* label) {
+  char header[100], prefix[40];
+  snprintf(header, sizeof(header), "%s / %s", section, label);
+  const lgfx::IFont* font = &lgfx::fonts::Font2;
+  if (menuTextWidth(d, header, font) > 282) font = &lgfx::fonts::Font0;
+  snprintf(prefix, sizeof(prefix), "%s / ", section);
+  const int width = menuTextWidth(d, prefix, font);
+  drawFittedMenuText(d, prefix, 18, 300, 8, 0x07FF, font);
+  drawFittedMenuText(d, label, 18 + width, 302, 8, 0xFFFF, font);
+}
+template <typename Canvas>
+void drawAtsAbout(Canvas& d, uint8_t page) {
+  const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF, muted = 0xBDF7;
+  d.fillScreen(0x0000);
+  d.drawRoundRect(3, 3, 314, 164, 6, blue);
+  d.drawRoundRect(5, 5, 310, 160, 5, cyan);
+  drawFittedMenuText(d, "GALAXY OS RECEIVER", 12, 308, 8, white, &lgfx::fonts::Font2);
+  drawFittedMenuText(d, page == 0 ? "ALL BAND RECEIVER" : "OPEN-SOURCE PROJECT",
+    12, 268, 29, cyan, &lgfx::fonts::Font2);
+  d.drawFastHLine(12, 47, 296, blue);
+  d.drawCircle(277, 111, 27, blue);
+  d.drawCircle(277, 111, 25, cyan);
+  d.drawFastHLine(252, 111, 50, 0x039F);
+  d.drawFastHLine(257, 102, 40, 0x039F);
+  d.drawFastHLine(257, 120, 40, 0x039F);
+  d.drawLine(277, 63, 267, 91, white);
+  d.drawLine(277, 63, 287, 91, white);
+  d.drawFastHLine(270, 83, 14, cyan);
+  d.drawFastHLine(273, 75, 8, cyan);
+  if (page == 0) {
+    drawFittedMenuText(d, "Firmware:", 13, 84, 56, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "Development", 87, 247, 56, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "Build:", 13, 84, 76, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, __DATE__, 87, 247, 76, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "Device:", 13, 84, 96, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "ATS Mini Receiver", 87, 247, 96, cyan, &lgfx::fonts::Font2);
+    d.drawRoundRect(12, 121, 235, 28, 4, blue);
+    drawFittedMenuText(d, "github.com/firetvstick2k2-afk", 20, 244, 129, cyan, &lgfx::fonts::Font2);
+  } else {
+    drawFittedMenuText(d, "Original: ATS Mini / SI4732", 13, 247, 55, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "Max Arnold + team", 13, 247, 75, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, "Library: PU2CLR SI4735", 13, 247, 95, muted, &lgfx::fonts::Font2);
+    d.drawFastHLine(12, 119, 235, blue);
+    drawFittedMenuText(d, "Galaxy OS: Firetvstick2k2-afk", 13, 247, 128, cyan, &lgfx::fonts::Font2);
+  }
+  drawFittedMenuText(d, page == 0 ? "DREHEN: NÄCHSTE SEITE" : "DREHEN: VORHERIGE SEITE",
+    12, 220, 151, muted, &lgfx::fonts::Font0);
+  drawFittedMenuText(d, "KLICK: ZURÜCK", 220, 307, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+  drawFittedMenuText(d, page == 0 ? "1/2" : "2/2", 272, 307, 29, cyan, &lgfx::fonts::Font2, MenuTextAlign::Right);
+}
+template <typename Canvas>
+void drawAtsWifiInfo(Canvas& d, uint8_t wifiMode, bool connected, const char* ssid, const char* ip) {
+  const uint16_t blue = 0x001F, cyan = 0x07FF;
+  // Read only: displaying information cannot activate or change Wi-Fi.
+  const wifi_mode_t mode = WiFi.getMode();
+  const bool ap = mode == WIFI_AP || mode == WIFI_AP_STA;
+  const bool sta = mode == WIFI_STA || mode == WIFI_AP_STA;
+  const char* modeText = ap ? (sta ? "AP + CLIENT" : "ACCESS POINT") : (sta ? "CLIENT" : "OFF");
+  const char* status = connected ? (ap ? "CONNECTED / AP ACTIVE" : "CONNECTED") :
+    (ap ? "ACCESS POINT READY" : (sta ? "NOT CONNECTED" : "DISABLED"));
+  char lines[6][96];
+  snprintf(lines[0], sizeof(lines[0]), "MODE: %s", modeText);
+  snprintf(lines[1], sizeof(lines[1]), "STATUS: %s", status);
+  snprintf(lines[2], sizeof(lines[2]), "SSID: %s", ssid && *ssid ? ssid : "-");
+  snprintf(lines[3], sizeof(lines[3]), "IP: %s", ip && *ip ? ip : "-");
+  if (ap) {
+    const String apIp = WiFi.softAPIP().toString();
+    snprintf(lines[4], sizeof(lines[4]), "AP: %s CLIENTS: %u",
+      apIp.c_str(), static_cast<unsigned>(WiFi.softAPgetStationNum()));
+  } else if (connected) {
+    snprintf(lines[4], sizeof(lines[4]), "SIGNAL: %d dBm", static_cast<int>(WiFi.RSSI()));
+  } else {
+    snprintf(lines[4], sizeof(lines[4]), "LINK: -");
+  }
+  snprintf(lines[5], sizeof(lines[5]), "HOST: %s", ((ap || connected) && wifiMode != 4) ? "mini-os.local" : "-");
+  d.fillScreen(0x0000);
+  d.fillRoundRect(18, 15, 284, 136, 7, 0x0841);
+  d.drawRoundRect(18, 15, 284, 136, 7, cyan);
+  d.drawRoundRect(19, 16, 282, 134, 6, blue);
+  drawFittedMenuText(d, "WLAN INFORMATION", 30, 290, 22, cyan, &lgfx::fonts::Font2);
+  d.drawFastHLine(28, 42, 264, blue);
+  for (uint8_t i = 0; i < 6; ++i)
+    drawFittedMenuText(d, lines[i], 31, 289, 47 + i * 16, 0xFFFF, &lgfx::fonts::Font2);
+  drawFittedMenuText(d, "CLICK: BACK", 12, 308, 155, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+}
+
 
 bool getLogoDimensions(const uint8_t* data, size_t length, uint16_t& width, uint16_t& height) {
   width = height = 0;
@@ -522,8 +670,16 @@ template <typename Canvas>
 void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, uint8_t layoutMode, RadioModulation modulation, uint32_t frequencyKHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
   const int w = canvas.width();
   const int h = canvas.height();
+  const MiniOsMenu::MenuId catalogMenu = page == 0 ? MiniOsMenu::MenuId::Main :
+    page == 46 ? MiniOsMenu::MenuId::Programmes : page == 47 ? MiniOsMenu::MenuId::Decoder :
+    page == 48 ? MiniOsMenu::MenuId::RfMonitor : page == 49 ? MiniOsMenu::MenuId::Settings :
+    page == 50 ? MiniOsMenu::MenuId::SettingsStorage : page == 51 ? MiniOsMenu::MenuId::SettingsSystem :
+    page == 52 ? MiniOsMenu::MenuId::SettingsConnection : page == 53 ? MiniOsMenu::MenuId::SettingsRadioReception :
+    page == 13 ? MiniOsMenu::MenuId::UiLayouts : MiniOsMenu::MenuId::Invalid;
   if (page == 18) { drawWeatherScreen(canvas, weatherSnapshot, selection); return; }
   if (page == 20) { drawMoonScreen(canvas, moonSnapshot); return; }
+  if (page == MiniOsMenu::kAboutPage) { drawAtsAbout(canvas, selection); return; }
+  if (page == MiniOsMenu::kWifiInfoPage) { drawAtsWifiInfo(canvas, wifiMode, wifiConnected, wifiSsid, wifiIp); return; }
   // ATS Mini Dev main-menu order. Port-pending functions remain visible with a trailing '*'.
   static const char* const mainItems[] = {
     "LAUTSTÄRKE", "KEYPAD", "BAND", "MODULATION", "BFO", "STEPS", "SUCHE",
@@ -542,13 +698,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const rfMonitorItems[] = {
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
-  };
-  static const char* const settingsItems[] = {
-    "HELLIGKEIT", "DATUM-ZEIT", "UTC OFFSET", "THEMEN", "UI DESIGNS",
-    "RDS-RADIO TEXT", "UKW STEREO", "UKW REGION", "KALIBRIEREN", "DSP PATCHES",
-    "LADE EiBi", "UPDATE FIRMWARE", "USB PORT", "TCP PORT", "BLUETOOTH",
-    "WLAN-VERBINDUNG", "ÜBER", "USB-LOGGING", "SPEICHER", "SYSTEM/LEISTUNG",
-    "VERBINDUNG", "RADIOEMPFANG"
   };
   static const char* const settingsStorageItems[] = { "DATEIMANAGER", "ZURÜCK" };
   static const char* const settingsSystemItems[] = { "CPU-PROFIL", "SYSTEMINFO", "ZURÜCK" };
@@ -589,9 +738,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const themeItems[] = { "Zurück", "Classic", "TEF Blue", "Amber" };
   static const char* const fmStepItems[] = { "Zurück", "10 kHz (DX)", "50 kHz", "100 kHz", "200 kHz", "1 MHz" };
   static const char* const amStepItems[] = { "Zurück", "1 kHz", "5 kHz", "9 kHz", "10 kHz" };
-  static const char* const wifiItems[] = {
-    "Zurück", "AUS", "WEB", "WEB + WLAN", "WLAN", "NTP-SYNCHRONISATION"
-  };
   static const char* const cpuProfileItems[] = { "Zurück", "Auto", "80 MHz", "160 MHz", "240 MHz" };
   static const char* const systemItems[] = {
     "Zurück", "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
@@ -600,9 +746,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   const char* const* items = mainItems;
   uint8_t count = sizeof(mainItems) / sizeof(mainItems[0]);
-  const char* title = "HAUPTMENÜ";
+  const char* title = "MENÜ";
   switch (page) {
-    case 49: items=settingsItems; count=sizeof(settingsItems)/sizeof(settingsItems[0]); title="EINSTELLUNGEN"; break;
+    case 49: count=MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries); title="EINSTELLUNGEN"; break;
     case 50: items=settingsStorageItems; count=sizeof(settingsStorageItems)/sizeof(settingsStorageItems[0]); title="SPEICHER"; break;
     case 51: items=settingsSystemItems; count=sizeof(settingsSystemItems)/sizeof(settingsSystemItems[0]); title="SYSTEM / LEISTUNG"; break;
     case 52: items=settingsConnectionItems; count=sizeof(settingsConnectionItems)/sizeof(settingsConnectionItems[0]); title="VERBINDUNG"; break;
@@ -617,7 +763,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     case 14: items=fmLayoutItems; count=sizeof(fmLayoutItems)/sizeof(fmLayoutItems[0]); title="UKW / FM LAYOUTS"; break;
     case 15: items=amLayoutItems; count=sizeof(amLayoutItems)/sizeof(amLayoutItems[0]); title="KW / MW / LW LAYOUTS"; break;
     case 3: items=radioItems; count=sizeof(radioItems)/sizeof(radioItems[0]); title="RADIO"; break;
-    case 4: items=wifiItems; count=sizeof(wifiItems)/sizeof(wifiItems[0]); title="WLAN"; break;
+    case 4: items=MiniOsMenu::kWifiMenuLabels; count=MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels); title="WLAN-VERBINDUNG"; break;
     case 5: items=systemItems; count=sizeof(systemItems)/sizeof(systemItems[0]); title="EINSTELLUNGEN"; break;
     case 17: items=cpuProfileItems; count=sizeof(cpuProfileItems)/sizeof(cpuProfileItems[0]); title="CPU-PROFIL"; break;
     case 7:
@@ -642,61 +788,61 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     default: break;
   }
 
+  if (const auto* catalog = MiniOsMenu::findMenuDefinition(catalogMenu))
+    count = static_cast<uint8_t>(catalog->entryCount);
+
   // ATS-style parameter popups for the two live sliders.
   if ((page == 1 || page == 2) && selection == 1 && sliderAdjustmentActive) {
     const bool volumePopup = page == 1;
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
-    // Keep the radio layout rendered in the previous frame visible beneath this overlay.
-    canvas.fillRoundRect(20, 45, 280, 92, 8, 0x0008);
-    canvas.drawRoundRect(20, 45, 280, 92, 8, cyan);
+    // ATS uses a complete black slider screen, never a stale radio frame.
+    canvas.fillScreen(0x0000);
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawMenuDigitalText(canvas, volumePopup ? "MENÜ / LAUTSTÄRKE" : "EINSTELLUNGEN / HELLIGKEIT",
-      18, 8, white, &lgfx::fonts::FreeSansBold9pt7b);
+    drawFittedMenuText(canvas, volumePopup ? "MENÜ / LAUTSTÄRKE" : "EINSTELLUNGEN / HELLIGKEIT",
+      18, 306, 8, white, &lgfx::fonts::Font2);
     canvas.drawFastHLine(10, 34, 300, blue);
     canvas.fillRoundRect(24, 51, 272, 78, 8, 0x0821);
     canvas.drawRoundRect(24, 51, 272, 78, 8, cyan);
-    drawMenuDigitalText(canvas, volumePopup ? "LAUTSTÄRKE" : "HELLIGKEIT",
-      42, 62, white, &lgfx::fonts::FreeSansBold9pt7b);
+    drawMenuDigitalText(canvas, volumePopup ? "Lautstärke" : "Helligkeit",
+      42, 62, white, &lgfx::fonts::Font2);
     char valueText[8];
     snprintf(valueText, sizeof(valueText), "%u", static_cast<unsigned>(volumePopup ? volume : brightness));
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(white, BLACK);
-    canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-    canvas.drawString(valueText, 274, 62);
+    canvas.setFont(&lgfx::fonts::Font4);
+    canvas.drawString(valueText, 274, 56);
     canvas.fillRoundRect(42, 103, 236, 10, 5, 0x39E7);
     const int maximum = volumePopup ? 63 : 255;
     const int minimum = volumePopup ? 0 : 10;
     const int current = volumePopup ? volume : brightness;
     const int width = constrain(current - minimum, 0, maximum - minimum) * 236 / (maximum - minimum);
     if (width > 0) canvas.fillRoundRect(42, 103, width, 10, 5, white);
-    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 151, cyan, &lgfx::fonts::Font0);
-    canvas.setTextDatum(TR_DATUM);
-    canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::Font0);
-    canvas.drawString(volumePopup ? "KLICK: OK" : "KLICK: ZURÜCK", 308, 151);
+    drawFittedMenuText(canvas, "DREHEN: EINSTELLEN", 12, 160, 151, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(canvas, volumePopup ? "KLICK: BESTÄTIGEN" : "KLICK: ZURÜCK", 164, 308,
+      151, cyan, &lgfx::fonts::Font2, MenuTextAlign::Right);
     return;
   }
 
   // ATS Mini Dev full-screen lists use three visible rows, numbered entries,
   // an outline-only selection, and a narrow right-side scroll indicator.
   const bool fullScreenList = page == 0 || page == 5 || page == 13 || page == 14 ||
-    page == 15 || page == 26 || (page >= 46 && page <= 54);
+    page == 15 || page == 26 || (page >= 46 && page <= 53);
   if (fullScreenList) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     constexpr int visibleRows = 3;
     const int first = max(0, min(static_cast<int>(count) - visibleRows, static_cast<int>(selection) - 1));
-    canvas.fillScreen(BLACK);
+    canvas.fillScreen(0x0000);
     canvas.drawRect(8, 6, 304, 143, cyan);
     canvas.drawRect(9, 7, 302, 141, blue);
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawMenuDigitalText(canvas, title, 18, 10, white, &lgfx::fonts::FreeSansBold9pt7b);
-    drawMenuDigitalText(canvas, "ATS MINI", 164, 14, 0xBDF7, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, title, 18, 162, 10, white, &lgfx::fonts::Font2);
+    drawFittedMenuText(canvas, "ATS MINI", 164, 236, 14, 0xBDF7, &lgfx::fonts::Font0);
     char counter[16];
     snprintf(counter, sizeof(counter), "%02u / %02u",
       static_cast<unsigned>(selection + 1), static_cast<unsigned>(count));
     canvas.setTextDatum(TR_DATUM);
     canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::Font0);
+    canvas.setFont(&lgfx::fonts::Font2);
     canvas.drawString(counter, 308, 10);
     canvas.drawFastHLine(10, 34, 300, blue);
 
@@ -713,37 +859,44 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       }
       char number[5];
       snprintf(number, sizeof(number), "%02d", item + 1);
-      drawMenuDigitalText(canvas, number, 18, y + 8, active ? white : cyan, &lgfx::fonts::Font0);
-      const char* label = (items && item < count) ? items[item] : "";
-      // Decoder entries must keep the same readable row font. The old long
-      // "FT8 WATERFALL (AMBERWAVE)" label exceeded the width threshold and
-      // silently fell back to tiny Font0; use the concise EMBERWAVE label.
-      const lgfx::IFont* rowFont = &lgfx::fonts::FreeSansBold9pt7b;
-      if (page != 47 && canvas.textWidth(label, rowFont) > 238) {
-        rowFont = &lgfx::fonts::Font0;
+      drawMenuDigitalText(canvas, number, 18, y + 8, active ? white : cyan, &lgfx::fonts::Font2);
+      const MiniOsMenu::MenuEntryDefinition* setting = MiniOsMenu::menuEntryAt(catalogMenu, item);
+      const char* label = setting ? setting->label : ((items && item < count) ? items[item] : "");
+      char settingLabel[80];
+      if (setting && setting->availability == MiniOsMenu::AvailabilityId::PortPending && !strchr(label, '*')) {
+        snprintf(settingLabel, sizeof(settingLabel), "%s *", label);
+        label = settingLabel;
       }
-      drawMenuDigitalText(canvas, label, 52, y + 8, white, rowFont);
+      if (setting && setting->id == MiniOsMenu::MenuEntryId::SettingsUsbLogging) {
+        snprintf(settingLabel, sizeof(settingLabel), "USB-LOGGING: %s", usbLoggingEnabled ? "EIN" : "AUS");
+        label = settingLabel;
+      }
       const bool hasSubmenu = (page == 0 && (item == 19 || item == 20)) ||
-        (page == 46 && (item == 0 || item == 1 || item == 6 || item == 7)) ||
-        (page == 47 && item == 1) ||
-        (page == 49 && item >= 18 && item <= 21) ||
-        (page == 13 && item <= 1);
-      if (hasSubmenu) {
-        canvas.setTextDatum(TR_DATUM);
-        canvas.setTextColor(active ? white : cyan, BLACK);
-        canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-        canvas.drawString(">", 298, y + 8);
+        ((page == 49 || page == 13) && setting && setting->kind == MiniOsMenu::MenuEntryKind::Submenu);
+      char value[24] = "";
+      if (page == 0) {
+        switch (item) {
+          case 0: snprintf(value, sizeof(value), "%u", static_cast<unsigned>(volume)); break;
+          case 2: snprintf(value, sizeof(value), "%s", BandManager::current().name); break;
+          case 3: snprintf(value, sizeof(value), "%s", modulation == RadioModulation::FM ? "FM" :
+            (modulation == RadioModulation::LSB ? "LSB" : (modulation == RadioModulation::USB ? "USB" : "AM"))); break;
+          default: break;
+        }
       }
+      if (hasSubmenu) snprintf(value, sizeof(value), ">");
+      const int valueWidth = value[0] ? menuTextWidth(canvas, value, &lgfx::fonts::Font2) : 0;
+      const int labelRight = valueWidth ? max(90, 291 - valueWidth) : 302;
+      drawFittedMenuText(canvas, label, 52, labelRight, y + 8, white, &lgfx::fonts::Font2);
+      if (valueWidth)
+        drawFittedMenuText(canvas, value, labelRight + 3, 298, y + 8, active ? white : cyan,
+          &lgfx::fonts::Font2, MenuTextAlign::Right);
       canvas.drawFastHLine(52, y + 31, 255, blue);
     }
     canvas.drawFastVLine(313, 40, 105, blue);
     const int thumbY = 40 + (count > visibleRows ? static_cast<int>(selection) * 80 / (count - 1) : 0);
     canvas.fillRoundRect(311, thumbY, 5, 25, 2, cyan);
-    drawMenuDigitalText(canvas, "DREHEN: WÄHLEN", 12, 160, cyan, &lgfx::fonts::Font0);
-    canvas.setTextDatum(TR_DATUM);
-    canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::Font0);
-    canvas.drawString("KLICK: ÖFFNEN", 308, 160);
+    drawFittedMenuText(canvas, "DREHEN: WÄHLEN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, "KLICK: OK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
 
@@ -752,7 +905,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const bool radioPopupPage = (page == 7 || page == 8 || page == 9 ||
     page == 11 || page == 12 || page == 16 || page == 25);
   const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
-  if ((radioPopupPage || settingsPopupPage) && selection > 0 && selection < count) {
+  if ((radioPopupPage || settingsPopupPage) && (page == 4 || selection > 0) && selection < count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     const char* popupLabel = items[selection];
     char dynamicLabel[72];
@@ -760,27 +913,24 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
       snprintf(dynamicLabel, sizeof(dynamicLabel), "%s", band.name);
       popupLabel = dynamicLabel;
-    } else if (page == 4 && selection - 1 == wifiMode) {
-      snprintf(dynamicLabel, sizeof(dynamicLabel), "* %s", items[selection]);
-      popupLabel = dynamicLabel;
     } else if (page == 10 && selection - 1 == themeIndex) {
       snprintf(dynamicLabel, sizeof(dynamicLabel), "* %s", items[selection]);
       popupLabel = dynamicLabel;
     }
-    canvas.fillScreen(BLACK);
-    canvas.drawRect(8, 6, 304, 143, cyan);
-    canvas.drawRect(9, 7, 302, 141, blue);
+    canvas.fillScreen(0x0000);
+    if (!settingsPopupPage) {
+      canvas.drawRect(8, 6, 304, 143, cyan);
+      canvas.drawRect(9, 7, 302, 141, blue);
+    }
     canvas.fillRect(8, 7, 4, 22, cyan);
-    const char* section = settingsPopupPage ? "EINSTELLUNGEN" : "MENÜ";
-    drawMenuDigitalText(canvas, section, 18, 8, cyan, &lgfx::fonts::FreeSansBold9pt7b);
-    const int sectionWidth = canvas.textWidth(section, &lgfx::fonts::FreeSansBold9pt7b);
-    drawMenuDigitalText(canvas, " / ", 18 + sectionWidth, 8, cyan, &lgfx::fonts::Font0);
-    drawMenuDigitalText(canvas, title, 22 + sectionWidth, 8, white, &lgfx::fonts::Font0);
+    drawAtsPopupHeader(canvas, settingsPopupPage ? "EINSTELLUNGEN" : "MENÜ", title);
     canvas.drawFastHLine(10, 34, 300, blue);
+    if (settingsPopupPage) canvas.fillRoundRect(20, 48, 280, 88, 8, 0x0821);
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
-    drawMenuDigitalText(canvas, popupLabel, 160 - canvas.textWidth(popupLabel, &lgfx::fonts::FreeSansBold9pt7b) / 2,
-      60, 0xBDF7, &lgfx::fonts::FreeSansBold9pt7b);
+    // Draw the parameter name once and its selected value once.
+    drawFittedMenuText(canvas, title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
     if (page == 8) {
+      drawFittedMenuText(canvas, popupLabel, 28, 292, 78, white, &lgfx::fonts::Font2, MenuTextAlign::Center);
       const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
       char detail[56];
       if (band.maximumKHz >= 1000) {
@@ -798,15 +948,14 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       canvas.setFont(&lgfx::fonts::Font0);
       canvas.drawString(frequency, 160, 119);
     } else {
-      drawMenuDigitalText(canvas, popupLabel, 160 - canvas.textWidth(popupLabel, &lgfx::fonts::Orbitron_Light_24) / 2,
-        88, white, &lgfx::fonts::Orbitron_Light_24);
+      drawFittedMenuText(canvas, popupLabel, 28, 292, settingsPopupPage ? 88 : 91, white,
+        &lgfx::fonts::Font4, MenuTextAlign::Center);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawMenuDigitalText(canvas, "DREHEN: ÄNDERN", 12, 160, cyan, &lgfx::fonts::Font0);
-    canvas.setTextDatum(TR_DATUM);
-    canvas.setTextColor(cyan, BLACK);
-    canvas.setFont(&lgfx::fonts::Font0);
-    canvas.drawString("KLICK: OK", 308, 160);
+    drawFittedMenuText(canvas, page == 4 ? "DREHEN: ÄNDERN/BACK" : "DREHEN: ÄNDERN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, page == 4 && selection == MiniOsMenu::kWifiBackIndex ? "KLICK: BACK" :
+      (settingsPopupPage ? "KLICK: AUSWÄHLEN" : "KLICK: OK"), 164, 308,
+      151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
 
@@ -842,17 +991,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     if (displayLabel[i] >= 'a' && displayLabel[i] <= 'z')
       displayLabel[i] = static_cast<char>(displayLabel[i] - ('a' - 'A'));
   }
-  if (page == 49 && selection == 17) {
-    snprintf(displayLabel, sizeof(displayLabel), "USB-LOGGING: %s", usbLoggingEnabled ? "EIN" : "AUS");
-  }
   if (page == 8 && selection > 0) {
     const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection-1));
     snprintf(displayLabel, sizeof(displayLabel), "%s", band.name);
-  }
-  if (page == 4 && selection > 0 && selection - 1 == wifiMode) {
-    char marked[72];
-    snprintf(marked, sizeof(marked), "* %s", displayLabel);
-    snprintf(displayLabel, sizeof(displayLabel), "%s", marked);
   }
   if ((page == 14 || page == 15) && selection > 0) {
     // Keep the currently selected layout marked, as in the Dev menu.

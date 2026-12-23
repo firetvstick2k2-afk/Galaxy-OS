@@ -105,7 +105,8 @@ enum class MenuEntryId : uint16_t {
   UiLayoutsAmTefKwMwLw = 0x0623,
   UiLayoutsAmBack = 0x062F,
 
-  // ATS Settings: exact visible order, including all 22 entries.
+  // ATS Settings: stable semantic IDs, independent of visible order.
+  SettingsBack = 0x0700,
   SettingsBrightness = 0x0701,
   SettingsDateTime = 0x0702,
   SettingsUtcOffset = 0x0703,
