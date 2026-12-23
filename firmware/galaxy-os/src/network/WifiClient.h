@@ -115,6 +115,9 @@ private:
   void handleWebTuneStatus();
   void handleWebRds();
   void handleWebMemories();
+  void handleMemoryData();
+  void handleMemorySave();
+  void handleFtxLogs(bool download);
   void handleWebSweep(bool fm,bool start);
   void handleWebSection(const char* path);
   void handleSave();

@@ -20,6 +20,9 @@ public:
   bool erase(uint8_t slot);
   bool recall(uint8_t slot, RadioCore& radio) const;
   uint8_t count() const;
+  enum class ReplaceResult:uint8_t{Ok,Invalid,Conflict,WriteFailed,RollbackFailed};
+  uint32_t revision() const;
+  ReplaceResult replaceAll(const Entry* entries,size_t count,uint32_t expectedRevision);
 private:
   static constexpr uint32_t kMagic = 0x4D454D31;
   struct Store { uint32_t magic; Entry entries[kSlotCount]; };

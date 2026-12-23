@@ -28,3 +28,19 @@ Neue Dateien:
 - `firmware/galaxy-os/src/network/WebReceiver.h`
 - `firmware/galaxy-os/src/network/GalaxyWebPages.h`
 - `firmware/galaxy-os/src/network/GalaxyWebRender.h`
+
+
+## CI Paket 1 / Paket 2 – 23.12., 23:19 MEZ
+- [x] #146 tatsächlich vollständig grün: Commit fa44ab7bf3b87357cbe823255e964c7f06826742, Run 51449885275, Job 158988393095, BIN 2.425.648 / 3.670.016 Byte. Gerätetest weiterhin offen.
+- [x] Memory: originale ATS-Tabellen-CSS, Toolbar, kHz/MHz, Up/Down, Export/Import JSON und Save. Browser erzeugt 99 Zeilen aus gestreamtem /memory/data.json statt 99*Bandoptionen im ESP-Heap. Längere bestehende Galaxy-Namen bis 15 ASCII-Zeichen, Ganz-kHz-Speicher; FM 10-kHz-Raster. Export mit Bandname plus Index, Import mit Frequenz-/Modusauflösung (doppelte 15M-Bänder). 99-Slot-Limit; fehlerhaftes/inkompatibles Importfile verändert nichts am Receiver.
+- [x] POST /memory sendet ein kompaktes tab-/newline-getrenntes Formularfeld (max. 6000 Bytes) statt 396 einzelner Felder. FNV-Revision verhindert Überschreiben parallel lokal geänderter Memories; vollständige Validierung vor NVS-Writes, PSRAM-Kandidat nur während Save. Neue Replace-API bewahrt die drei bestehenden 33-Slot-NVS-Blöcke und schreibt nur geänderte Blöcke; Live-Store erst bei Erfolg ändern. Bei fehlgeschlagenem Write betroffene Blöcke aus unverändertem Live-Store zurückschreiben; unverifizierbaren Rollback explizit melden. Keine Behauptung vollständiger Stromausfall-Atomizität.
+- [x] Browser-Log-Tab mit FT8/FT4-Empfangslogs. Nur bereits vorhandener Galaxy-LittleFS-Pfad /FTX/FTX_YYYYMMDD_HHMMSS.log bzw. FTX_session.log. Paging 40 Dateien, read-only, strict filename whitelist, keine Pfadtraversierung / Löschung / Formatierung. Download speicherschonend in 768-B-Häppchen, mit Scheduler-Yield und Busy-Gate (kein aktiver Decoder/Scan); USB-Logging bleibt USB-only, keine neue persistente Logger-Task.
+- [ ] #147 nach automatischem Push prüfen. Gerätetest Memory-Import/-Export, Move, Save, Revisionskonflikt, ungültige Daten, FTX-Logs (Liste, Download), normaler Receiver-Betrieb.
+- [ ] Paket 3: vorhandene Theme-/UTC-Zonen, Uhr-Regeln, DSP-Auswahl, restliche sichere Konfiguration abgleichen. Geschützte Firmware-/Patch-Uploads / Bootbild nicht verändern.
+
+Paket 2 Quell-Blobs:
+- `firmware/galaxy-os/src/network/WifiClient.cpp` – `15ba8f5e03b5e877e950d78ec42848e26eda16a5`
+- `firmware/galaxy-os/src/network/WifiClient.h` – `dfedffa27089949e2425ec35cf68cd62be2aa0a3`
+- `firmware/galaxy-os/src/network/GalaxyWebPages.h` – `af7ecbdac84bf25905c5bc1a7b2f0b28ac394ed2`
+- `firmware/galaxy-os/src/radio/MemoryService.cpp` – `d51d7b08ed330e0341060cfdf5ced47e71efaa5a`
+- `firmware/galaxy-os/src/radio/MemoryService.h` – `d8b1559cde093d2963f75303c7fa0a708d56a5a3`

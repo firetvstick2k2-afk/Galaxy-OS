@@ -7,6 +7,8 @@
 #include "../display/RdsViewOptions.h"
 #include <esp_app_desc.h>
 #include <time.h>
+#include <LittleFS.h>
+#include "../storage/StorageDiscovery.h"
 #include <freertos/task.h>
 #include "NetworkWorkerCoordinator.h"
 #include "../programmes/CwTrainer.h"
@@ -311,7 +313,12 @@ void WifiClient::startWebServer() {
     server_.on("/spectrum.json",HTTP_GET,[this](){handleWebSweep(true,false);});
     server_.on("/all-spectrum/start",HTTP_POST,[this](){handleWebSweep(false,true);});
     server_.on("/all-spectrum.json",HTTP_GET,[this](){handleWebSweep(false,false);});
+    server_.on("/memory/data.json",HTTP_GET,[this](){handleMemoryData();});
     server_.on("/memory",HTTP_GET,[this](){handleWebSection("/memory");});
+    server_.on("/memory",HTTP_POST,[this](){handleMemorySave();});
+    server_.on("/radio/ft8-logs",HTTP_GET,[this](){handleFtxLogs(false);});
+    server_.on("/radio/ft8-log",HTTP_GET,[this](){handleFtxLogs(true);});
+    server_.on("/radio/diagnostics.log",HTTP_GET,[this](){if(webGuard())server_.send(404,"text/plain","Diagnostic output is USB-only in Galaxy OS.");});
     server_.on("/update",HTTP_GET,[this](){handleWebSection("/update");});
     server_.on("/patches",HTTP_GET,[this](){handleWebSection("/patches");});
     server_.on("/log",HTTP_GET,[this](){handleWebSection("/log");});
@@ -509,13 +516,132 @@ void WifiClient::handleWebSweep(bool fm,bool start){
     snprintf(row,sizeof(row),"%s{\"f\":%lu,\"r\":%u,\"s\":%u}",first?"":",",(unsigned long)(fm?p.frequency/10:p.frequency),static_cast<unsigned>(p.rssi),static_cast<unsigned>(p.snr));server_.sendContent(row);first=false;delay(1);}
   server_.sendContent("]}");server_.sendContent("",0);
 }
+void WifiClient::handleMemoryData(){
+  if(!webGuard())return;if(!webReceiver_||!webReceiver_->memories()){server_.send(503);return;}
+  auto& memory=*webReceiver_->memories();
+  server_.sendHeader("Cache-Control","no-store");server_.setContentLength(CONTENT_LENGTH_UNKNOWN);server_.send(200,"application/json","");
+  server_.sendContent(String("{\"revision\":")+memory.revision()+",\"bands\":[");
+  char row[220];
+  for(uint8_t i=0;i<BandManager::count()&&server_.client().connected();++i){
+    const auto& b=BandManager::at(i);
+    snprintf(row,sizeof(row),"%s{\"id\":%u,\"name\":\"%s\",\"label\":\"%s %lu–%lu\",\"min\":%lu,\"max\":%lu,\"fm\":%s}",i?",":"",static_cast<unsigned>(i),b.name,b.name,(unsigned long)b.minimumKHz,(unsigned long)b.maximumKHz,(unsigned long)b.minimumKHz,(unsigned long)b.maximumKHz,b.type==RadioBandType::FM?"true":"false");
+    server_.sendContent(row);delay(1);
+  }
+  server_.sendContent("],\"memories\":[");
+  for(uint8_t n=0;n<MemoryService::kSlotCount&&server_.client().connected();++n){
+    const auto& e=memory.entry(n);
+    String row=n?",{":"{";
+    row+="\"freq\":"+String(e.frequencyKHz*1000UL)+",\"bandIndex\":"+String(e.frequencyKHz?e.bandIndex:255)+",\"mode\":\""+(e.frequencyKHz&&e.modulation<4?WebReceiver::modeName(static_cast<RadioModulation>(e.modulation)):"")+"\",\"name\":\""+GalaxyWeb::json(e.name)+"\"}";
+    server_.sendContent(row);delay(1);
+  }
+  server_.sendContent("]}");server_.sendContent("",0);
+}
+namespace {
+bool spanNumber(const char* a,const char* b,uint32_t& result){
+  if(!a||!b||a>=b||b-a>10)return false;result=0;
+  while(a<b){const unsigned char c=*a++;if(c<'0'||c>'9'||result>(UINT32_MAX-(c-'0'))/10)return false;result=result*10+c-'0';}
+  return true;
+}
+bool spanEquals(const char* a,const char* b,const char* value){return b-a==strlen(value)&&!strncmp(a,value,b-a);}
+bool isFtxLogName(const String& name){
+  if(name=="FTX_session.log")return true;
+  if(name.length()!=23||!name.startsWith("FTX_")||!name.endsWith(".log")||name[12]!='_')return false;
+  for(uint8_t i=4;i<19;++i)if(i!=12&&(name[i]<'0'||name[i]>'9'))return false;
+  return true;
+}
+}
+void WifiClient::handleMemorySave(){
+  if(!webGuard(true))return;
+  if(!webReceiver_||!webReceiver_->canQueue()||!webReceiver_->memories()){server_.send(409,"application/json","{\"message\":\"Receiver busy; close active menus or scans.\"}");return;}
+  uint32_t revision=0;
+  const String rows=server_.arg("rows");
+  if(rows.length()>6000||!GalaxyWeb::number(server_.arg("revision"),revision)){server_.send(400,"application/json","{\"message\":\"Invalid memory payload\"}");return;}
+  auto& memory=*webReceiver_->memories();
+  if(revision!=memory.revision()){server_.send(409,"application/json","{\"message\":\"Memories changed at the receiver. Reload before editing.\"}");return;}
+  const size_t bytes=MemoryService::kSlotCount*sizeof(MemoryService::Entry);
+  auto* candidate=static_cast<MemoryService::Entry*>(MemoryManager::allocate(bytes,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT,"WebMemoryEdit"));
+  if(!candidate){server_.send(503,"application/json","{\"message\":\"Insufficient memory; nothing saved.\"}");return;}
+  for(uint8_t n=0;n<MemoryService::kSlotCount;++n)new(candidate+n)MemoryService::Entry{};
+  const char* at=rows.c_str();uint8_t slot=0;
+  for(;slot<MemoryService::kSlotCount;++slot){
+    const char* end=strchr(at,'\n');if(!end)end=at+strlen(at);
+    const char* t1=static_cast<const char*>(memchr(at,'\t',end-at));if(!t1)break;
+    const char* t2=static_cast<const char*>(memchr(t1+1,'\t',end-t1-1));if(!t2)break;
+    const char* t3=static_cast<const char*>(memchr(t2+1,'\t',end-t2-1));if(!t3)break;
+    uint32_t band=0,hz=0;
+    if(!spanNumber(at,t1,band)||!spanNumber(t1+1,t2,hz)||hz>108000000||hz%1000||end-t3-1>=sizeof(candidate[slot].name))break;
+    bool clean=true;for(const char* c=t3+1;c<end;++c)if(static_cast<unsigned char>(*c)<32||static_cast<unsigned char>(*c)>126){clean=false;break;}
+    if(!clean)break;
+    auto& e=candidate[slot];
+    if(hz){
+      uint8_t mode=255;
+      if(spanEquals(t2+1,t3,"FM"))mode=0;else if(spanEquals(t2+1,t3,"AM"))mode=1;else if(spanEquals(t2+1,t3,"LSB"))mode=2;else if(spanEquals(t2+1,t3,"USB"))mode=3;
+      if(mode>3||band>=BandManager::count())break;
+      e.frequencyKHz=hz/1000;e.modulation=mode;e.bandIndex=static_cast<uint8_t>(band);memcpy(e.name,t3+1,end-t3-1);
+    }
+    if(slot+1<MemoryService::kSlotCount){if(!*end)break;at=end+1;}
+    else if(*end)break;
+  }
+  if(slot!=MemoryService::kSlotCount){MemoryManager::deallocate(candidate);server_.send(400,"application/json",String("{\"message\":\"Invalid slot ")+static_cast<unsigned>(slot+1)+". Nothing saved.\"}");return;}
+  const auto result=memory.replaceAll(candidate,MemoryService::kSlotCount,revision);
+  MemoryManager::deallocate(candidate);
+  using Result=MemoryService::ReplaceResult;
+  if(result==Result::Ok){server_.send(200,"application/json",String("{\"revision\":")+memory.revision()+"}");return;}
+  if(result==Result::Conflict){server_.send(409,"application/json","{\"message\":\"Memories changed. Reload first.\"}");return;}
+  if(result==Result::Invalid){server_.send(422,"application/json","{\"message\":\"Unsupported band, mode or frequency. Nothing saved.\"}");return;}
+  server_.send(500,"application/json",result==Result::RollbackFailed?"{\"message\":\"Storage error; rollback could not be verified. Do not retry until checked.\"}":"{\"message\":\"Storage write failed; previous slots restored.\"}");
+}
+void WifiClient::handleFtxLogs(bool download){
+  if(!webGuard())return;
+  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"text/plain","Close active menus/decoder/scan before reading logs.");return;}
+  if(!StorageDiscovery::ready()){server_.send(503,"text/plain","Log storage unavailable");return;}
+  if(download){
+    const String name=server_.arg("name");if(!isFtxLogName(name)){server_.send(400,"text/plain","Invalid log filename");return;}
+    File f=LittleFS.open(String("/FTX/")+name,"r");if(!f||f.isDirectory()){if(f)f.close();server_.send(404,"text/plain","Log not found");return;}
+    server_.sendHeader("Cache-Control","no-store");server_.sendHeader("Content-Disposition",String("attachment; filename=")+name);
+    const size_t length=f.size();server_.setContentLength(length);server_.send(200,"text/plain; charset=utf-8","");
+    char buf[768];size_t remaining=length;
+    while(remaining&&server_.client().connected()){
+      const size_t n=f.read(reinterpret_cast<uint8_t*>(buf),remaining<sizeof(buf)?remaining:sizeof(buf));
+      if(!n)break;server_.sendContent(buf,n);remaining-=n;delay(1);
+    }
+    f.close();return;
+  }
+  if(!GalaxyWeb::start(server_,"GALAXY OS FT8 / FT4 Logs","/log"))return;
+  server_.sendContent(GalaxyWeb::navigation("/log"));GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>FT8 / FT4 reception logs</H2><UL>");
+  uint32_t offset=0;if(!GalaxyWeb::number(server_.arg("offset"),offset)||offset>1000)offset=0;
+  uint32_t seen=0,shown=0;bool more=false;
+  File dir=LittleFS.open("/FTX","r");
+  if(dir&&dir.isDirectory()){
+    File f=dir.openNextFile();
+    while(f&&server_.client().connected()){
+      String name=f.name();const int slash=name.lastIndexOf('/');if(slash>=0)name=name.substring(slash+1);
+      const bool valid=!f.isDirectory()&&isFtxLogName(name);
+      const size_t size=f.size();f.close();
+      if(valid&&seen++>=offset){
+        if(shown>=40){more=true;break;}
+        server_.sendContent(String("<LI><A HREF=\"/radio/ft8-log?name=")+name+"\">"+name+"</A> ("+size+" bytes)</LI>");++shown;
+      }
+      delay(1);f=dir.openNextFile();
+    }
+  }
+  if(dir)dir.close();
+  if(!shown)GalaxyWeb::flash(server_,"<LI>No reception log files found.</LI>");
+  GalaxyWeb::flash(server_,"</UL>");
+  if(offset)server_.sendContent(String("<A HREF=\"/radio/ft8-logs?offset=")+(offset>=40?offset-40:0)+"\">Previous</A> ");
+  if(more&&offset<1000)server_.sendContent(String("<A HREF=\"/radio/ft8-logs?offset=")+(offset+40)+"\">Next</A>");
+  GalaxyWeb::flash(server_,"<P><A HREF=\"/log\">Back to Web Control Log</A></P></SECTION>");GalaxyWeb::end(server_);
+}
 void WifiClient::handleWebSection(const char* path){
-  if(!webGuard()||!GalaxyWeb::start(server_,"GALAXY OS",path))return;
+  if(!webGuard()||!GalaxyWeb::start(server_,!strcmp(path,"/memory")?GalaxyWebPages::pageMemoryTitle:"GALAXY OS",path))return;
+  if(!strcmp(path,"/memory")){
+    GalaxyWeb::render(server_,GalaxyWebPages::pageMemory,{{"title",GalaxyWebPages::pageMemoryTitle},{"navigation",GalaxyWeb::navigation("/memory"),true}});
+    GalaxyWeb::end(server_);return;
+  }
   server_.sendContent(GalaxyWeb::navigation(path));
   if(!strcmp(path,"/update"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>FIRMWARE</H2><P>Use your dual-boot manager. Internal firmware updates and flash writes are intentionally disabled.</P></SECTION>");
-  else if(!strcmp(path,"/memory"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>MEMORIES</H2><P>Quick tuning is available on the Radio page. Full memory editor is being ported.</P></SECTION>");
   else if(!strcmp(path,"/patches"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>PATCH SETS</H2><P>Use the receiver DSP PATCHES menu. Web patch upload is intentionally not enabled.</P></SECTION>");
-  else GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>WEB CONTROL LOG</H2><P>Browser diagnostic log</P><TEXTAREA ID=\"log\" STYLE=\"width:100%;min-height:50vh\" READONLY></TEXTAREA><P><BUTTON ID=\"refresh\">REFRESH</BUTTON> <BUTTON ID=\"export\">EXPORT / COPY</BUTTON> <BUTTON ID=\"clear\">CLEAR LOG</BUTTON></P></SECTION><SCRIPT>(()=>{const key='galaxyControlDebugLog',o=document.getElementById('log');function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}function render(){o.value=read().map(e=>e.time+' | '+e.type+' | '+e.message).join('\\n')}document.getElementById('refresh').onclick=render;document.getElementById('export').onclick=()=>{o.value=JSON.stringify(read(),null,2);o.focus();o.select();try{document.execCommand('copy')}catch(_){}};document.getElementById('clear').onclick=()=>{if(confirm('Clear browser log?')){localStorage.removeItem(key);render()}};render()})();</SCRIPT>");
+  else GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>WEB CONTROL LOG</H2><P>Actions and errors observed by this browser. The log stays in this browser.</P><P><A HREF=\"/radio/ft8-logs\">FT8 / FT4 reception logs</A> · USB diagnostic output remains on the receiver.</P><TEXTAREA ID=\"log\" STYLE=\"width:100%;min-height:50vh\" READONLY></TEXTAREA><P><BUTTON ID=\"refresh\">REFRESH</BUTTON> <BUTTON ID=\"export\">EXPORT / COPY</BUTTON> <BUTTON ID=\"clear\">CLEAR LOG</BUTTON></P></SECTION><SCRIPT>(()=>{const key='galaxyControlDebugLog',o=document.getElementById('log');function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}function render(){o.value=read().map(e=>e.time+' | '+e.type+' | '+e.message).join('\\n')}document.getElementById('refresh').onclick=render;document.getElementById('export').onclick=()=>{o.value=JSON.stringify(read(),null,2);o.focus();o.select();try{document.execCommand('copy')}catch(_){}};document.getElementById('clear').onclick=()=>{if(confirm('Clear browser log?')){localStorage.removeItem(key);render()}};render()})();</SCRIPT>");
   GalaxyWeb::end(server_);
 }
 void WifiClient::handleSave() {
