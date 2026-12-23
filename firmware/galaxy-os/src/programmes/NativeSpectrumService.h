@@ -37,7 +37,7 @@ public:
     updateBounds();
     v_.step=vhf?100:kAllSteps[0];
     if(vhf){
-      v_.first=region_==0?88000:v_.bounds.low;
+      v_.first=v_.bounds.low;
       v_.last=v_.bounds.high;
     }else{v_.first=7100;v_.last=7600;}
     v_.input.reset(vhf);

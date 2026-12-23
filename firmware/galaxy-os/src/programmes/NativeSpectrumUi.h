@@ -39,7 +39,7 @@ template<class Canvas> void draw(Canvas& c,const NativeSpectrum::View& v){
     }
     char hint[48];
     if(v.busy)snprintf(hint,sizeof(hint),"RADIO BELEGT - OK ERNEUT");
-    else if(v.input.error)snprintf(hint,sizeof(hint),v.vhf?"BEREICH / 100 kHz / MAX 201":"BEREICH: MAX 1000 kHz");
+    else if(v.input.error)snprintf(hint,sizeof(hint),v.vhf?"BEREICH / 100 kHz / MAX 441":"BEREICH: MAX 1000 kHz");
     else snprintf(hint,sizeof(hint),"STEP: %u kHz",v.step);
     center(c,hint,160,151,v.input.error||v.busy?red:cyan,&lgfx::fonts::Font0);return;
   }
@@ -50,9 +50,9 @@ template<class Canvas> void draw(Canvas& c,const NativeSpectrum::View& v){
     center(c,v.stage==Stage::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",160,140,cyan,&lgfx::fonts::Font0,panel);return;
   }
   if(v.stage==Stage::Configuring||v.stage==Stage::Sweeping||v.stage==Stage::RestoringExit||
-     v.stage==Stage::RestoringGraph||v.stage==Stage::Accepting||v.stage==Stage::Previewing){
+     v.stage==Stage::RestoringGraph||v.stage==Stage::Accepting){
     const char* state=v.stage==Stage::Configuring?"EMPFANG WIRD EINGESTELLT":v.stage==Stage::Sweeping?"SPEKTRUM MESSEN":
-      v.stage==Stage::Previewing?"FREQUENZ-VORSCHAU":v.stage==Stage::Accepting?"FREQUENZ UEBERNEHMEN":"STELLE EMPFANG WIEDER HER";
+      v.stage==Stage::Accepting?"FREQUENZ UEBERNEHMEN":"STELLE EMPFANG WIEDER HER";
     center(c,state,160,30,cyan,&lgfx::fonts::Font2,panel);
     char a[24],b[24],range[56];
     frequency(a,sizeof(a),v.plan.first,v.vhf,false);frequency(b,sizeof(b),v.plan.last,v.vhf);
@@ -64,7 +64,9 @@ template<class Canvas> void draw(Canvas& c,const NativeSpectrum::View& v){
     if(v.plan.count&&v.count)c.fillRoundRect(32,112,256L*v.count/v.plan.count,7,3,cyan);
     center(c,v.stage==Stage::Sweeping?"KLICK: TEILERGEBNIS | LANG: BACK":"LANG: BACK",160,146,cyan,&lgfx::fonts::Font0,panel);return;
   }
-  if(v.stage!=Stage::Graph||!v.points||!v.count)return;
+  // A peak preview changes only the receiver, not the page. Keep measured
+  // points and the newly selected cursor visible during the staged tune.
+  if((v.stage!=Stage::Graph&&v.stage!=Stage::Previewing)||!v.points||!v.count)return;
   char label[56],f[24];frequency(f,sizeof(f),v.plan.frequency(v.selected),v.vhf);
   if(v.vhf)snprintf(label,sizeof(label),"%s",f);else snprintf(label,sizeof(label),"%s  %s  STEP %u",f,modeName(v.mode),v.step);
   center(c,label,160,25,green,&lgfx::fonts::FreeSansBold9pt7b,panel);

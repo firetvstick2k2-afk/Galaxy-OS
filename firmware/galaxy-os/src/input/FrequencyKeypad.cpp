@@ -23,6 +23,8 @@ RadioModulation toRadioMode(uint8_t mode) {
 }
 
 bool applyFrequency(RadioCore& radio, uint32_t frequencyKHz, RadioModulation mode) {
+  // Validate effective regional bounds before changing the current band.
+  if(mode==RadioModulation::FM&&!FmRegionOptions::contains(radio.fmRegion(),frequencyKHz))return false;
   if ((mode == RadioModulation::LSB || mode == RadioModulation::USB) && (frequencyKHz < 1800 || frequencyKHz > 30000)) return false;
   int8_t selectedBand = -1;
   // Prefer a band whose preset modulation already matches the requested mode.

@@ -19,6 +19,13 @@ void clearRdsSnapshot(RadioSnapshot& s) {
   s.radioText[0] = '\0';
 }
 
+void publishFmBounds(RadioSnapshot& snapshot,uint8_t region,uint16_t step) {
+  snapshot.fmRegion=region;
+  if(snapshot.modulation!=RadioModulation::FM)return;
+  const auto spec=FmRegionOptions::at(region);
+  snapshot.bandMinimumKHz=spec.lowKHz;snapshot.bandMaximumKHz=spec.highKHz;
+  snapshot.tuningStepKHz=step;BandManager::setCurrentStepKHz(step);
+}
 void publishBand(RadioSnapshot& snapshot, const RadioBandDefinition& band) {
   strncpy(snapshot.bandName, band.name, sizeof(snapshot.bandName) - 1);
   snapshot.bandName[sizeof(snapshot.bandName) - 1] = '\0';
@@ -35,12 +42,7 @@ bool RadioCore::begin(uint32_t initialFrequencyKHz) {
   if (!ready_) return false;
   const auto& band = BandManager::current();
   publishBand(snapshot_, band);
-  if (band.modulation == RadioModulation::FM) {
-    const uint8_t region = tuner_.fmRegion();
-    snapshot_.bandMinimumKHz = region == 2 ? 76000 : (region == 1 ? 87900 : 87500);
-    snapshot_.bandMaximumKHz = region == 2 ? 95000 : (region == 1 ? 107900 : 108000);
-    snapshot_.tuningStepKHz = region == 1 ? 200 : 100;
-  }
+  publishFmBounds(snapshot_,tuner_.fmRegion(),tuner_.stepKHz());
   tuner_.refreshSignalQuality();
   snapshot_.frequencyKHz = tuner_.frequencyKHz();
   snapshot_.bfoOffsetHz = tuner_.bfoOffsetHz();
@@ -92,6 +94,7 @@ void RadioCore::update() {
 bool RadioCore::tune(uint32_t frequencyKHz) {
   const auto& band = BandManager::current();
   if (!ready_ || !BandManager::contains(BandManager::currentIndex(), frequencyKHz) ||
+      (snapshot_.modulation==RadioModulation::FM&&!FmRegionOptions::contains(tuner_.fmRegion(),frequencyKHz)) ||
       ((snapshot_.modulation == RadioModulation::LSB || snapshot_.modulation == RadioModulation::USB) &&
        (frequencyKHz < 1800 || frequencyKHz > 30000)) ||
       !tuner_.tune(frequencyKHz, band)) return false;
@@ -118,6 +121,7 @@ bool RadioCore::selectBand(uint8_t index) {
   const auto& band = BandManager::at(index);
   if (!tuner_.setBand(band) || !BandManager::select(index)) return false;
   publishBand(snapshot_, band);
+  publishFmBounds(snapshot_,tuner_.fmRegion(),tuner_.stepKHz());
   snapshot_.frequencyKHz = tuner_.frequencyKHz();
   clearRdsSnapshot(snapshot_);
   snapshot_.generation = ++generation_;
@@ -188,6 +192,7 @@ bool RadioCore::setStepChoice(uint8_t choice) {
   if (!ready_ || choice >= (snapshot_.modulation == RadioModulation::FM ? 5 : 4)) return false;
   const uint16_t step = snapshot_.modulation == RadioModulation::FM ? fmSteps[choice] : amSteps[choice];
   if (!tuner_.setStepKHz(step) || !BandManager::setCurrentStepKHz(step)) return false;
+  snapshot_.tuningStepKHz=step;
   snapshot_.generation = ++generation_;
   Serial.printf("[RADIO] step=%u kHz mode=%u\n", static_cast<unsigned>(step), static_cast<unsigned>(snapshot_.modulation));
   return true;
@@ -197,7 +202,8 @@ bool RadioCore::nextChannel(int16_t acceleratedDelta) {
   if (!ready_ || acceleratedDelta == 0) return false;
   const auto& band = BandManager::current();
   const uint32_t step = BandManager::currentStepKHz() ? BandManager::currentStepKHz() : (band.stepKHz ? band.stepKHz : 1);
-  uint32_t minimum = band.minimumKHz, maximum = band.maximumKHz;
+  uint32_t minimum = snapshot_.modulation==RadioModulation::FM?snapshot_.bandMinimumKHz:band.minimumKHz;
+  uint32_t maximum = snapshot_.modulation==RadioModulation::FM?snapshot_.bandMaximumKHz:band.maximumKHz;
   if (snapshot_.modulation == RadioModulation::LSB || snapshot_.modulation == RadioModulation::USB) {
     if (minimum < 1800) minimum = 1800;
     if (maximum > 30000) maximum = 30000;
@@ -207,7 +213,9 @@ bool RadioCore::nextChannel(int16_t acceleratedDelta) {
   offset += static_cast<int64_t>(acceleratedDelta) * step;
   offset %= span;
   if (offset < 0) offset += span;
-  const uint32_t targetKHz = minimum + static_cast<uint32_t>(offset);
+  uint32_t targetKHz = minimum + static_cast<uint32_t>(offset);
+  if(snapshot_.modulation==RadioModulation::FM&&targetKHz>maximum)
+    targetKHz=acceleratedDelta>0?minimum:maximum;
 
   const bool tuned = tune(targetKHz);
   return tuned;
@@ -220,9 +228,8 @@ bool RadioCore::setSquelch(uint8_t threshold, bool useSnr) { return ready_ && tu
 bool RadioCore::setFmRegion(uint8_t region) {
   if (!ready_ || !tuner_.setFmRegion(region)) return false;
   snapshot_.frequencyKHz = tuner_.frequencyKHz();
-  snapshot_.bandMinimumKHz = region == 2 ? 76000 : (region == 1 ? 87900 : 87500);
-  snapshot_.bandMaximumKHz = region == 2 ? 95000 : (region == 1 ? 107900 : 108000);
-  snapshot_.tuningStepKHz = region == 1 ? 200 : 100;
+  publishFmBounds(snapshot_,region,tuner_.stepKHz());
+  clearRdsSnapshot(snapshot_);
   snapshot_.generation = ++generation_;
   return true;
 }
@@ -236,6 +243,7 @@ bool RadioCore::setPatchProfile(uint8_t profile) {
   configured.modulation = snapshot_.modulation;
   configured.startKHz = snapshot_.frequencyKHz;
   if (!tuner_.setBand(configured)) return false;
+  publishFmBounds(snapshot_,tuner_.fmRegion(),tuner_.stepKHz());
   snapshot_.frequencyKHz = tuner_.frequencyKHz();
   snapshot_.generation = ++generation_;
   Serial.printf("[RADIO] DSP patch profile=%u\n", static_cast<unsigned>(profile));

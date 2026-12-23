@@ -295,11 +295,13 @@ void WifiClient::startWebServer() {
   if (serverStarted_) return;
   BootDiagnostics::printf("[WIFI][WEB] preparing routes free_heap=%u", static_cast<unsigned>(ESP.getFreeHeap()));
   if (!routesRegistered_) {
-    const char* headers[]={"Origin"};
-    server_.collectHeaders(headers,1);
+    const char* headers[]={"Origin","Range"};
+    server_.collectHeaders(headers,2);
     server_.on("/", HTTP_GET, [this]() { handleRoot(); });
     server_.on("/config", HTTP_GET, [this]() { handleConfig(); });
     server_.on("/setconfig", HTTP_POST, [this]() { handleConfigSave(); });
+    server_.on("/config/display", HTTP_POST,[this](){handleDisplayConfigSave();});
+    server_.on("/splash.png", HTTP_GET,[this](){handleSplashPreview();});
     server_.on("/wifi/save", HTTP_POST, [this]() { if(webGuard(true))handleSave(); });
     server_.on("/wifi/status", HTTP_GET, [this]() { if(webGuard())handleStatus(); });
     server_.on("/weather/save", HTTP_POST, [this]() { if(webGuard(true))handleWeatherSave(); });
@@ -321,6 +323,7 @@ void WifiClient::startWebServer() {
     server_.on("/radio/diagnostics.log",HTTP_GET,[this](){if(webGuard())server_.send(404,"text/plain","Diagnostic output is USB-only in Galaxy OS.");});
     server_.on("/update",HTTP_GET,[this](){handleWebSection("/update");});
     server_.on("/patches",HTTP_GET,[this](){handleWebSection("/patches");});
+    server_.on("/patches",HTTP_POST,[this](){handlePatchSave();});
     server_.on("/log",HTTP_GET,[this](){handleWebSection("/log");});
     // The local trainer endpoints share the existing synchronous main-loop server.
     // No routes start Wi-Fi, add a worker, or serve training data unless the user opened the page.
@@ -392,6 +395,7 @@ void WifiClient::handleRoot(){
   const auto radio=webReceiver_->radio();
   const auto st=webReceiver_->snapshot();const bool fm=st.modulation==RadioModulation::FM;
   const uint32_t hz=webReceiver_->actualHz();
+  const auto fmBounds=VfoRecord::fmBounds(radio->fmRegion());
   char timeText[32]="Not synchronized";time_t now=time(nullptr);struct tm t{};
   if(now>1700000000&&localtime_r(&now,&t))strftime(timeText,sizeof(timeText),"%Y-%m-%d %H:%M:%S",&t);
   uint32_t adc=0;for(uint8_t n=0;n<10;++n)adc+=analogRead(4);
@@ -402,6 +406,8 @@ void WifiClient::handleRoot(){
     {"led_frequency",GalaxyWeb::led(hz,fm),true},{"band",st.bandName},{"mode",WebReceiver::modeName(st.modulation)},
     {"stereo",fm&&st.stereo?"<SPAN CLASS=\"STEREO\">STEREO</SPAN>":"",true},
     {"frequency_hz",String(hz)},{"volume",String(radio->volume())},
+    {"fm_min",String(fmBounds.low/1000.f,1)},{"fm_max",String(fmBounds.high/1000.f,1)},
+    {"fm_min_hz",String(fmBounds.low*1000UL)},{"fm_max_hz",String(fmBounds.high*1000UL)},
     {"rssi",st.rssi<0?"—":String(st.rssi)},{"snr",st.snr<0?"—":String(st.snr)},
     {"battery",volts},{"time",timeText},{"ssid",networkName()},{"ip",ipAddress()},
     {"mac",WiFi.macAddress()},{"version",String(esp_app_get_description()->version)}
@@ -411,14 +417,60 @@ void WifiClient::handleRoot(){
 }
 void WifiClient::handleConfig(){
   if(!webGuard()||!GalaxyWeb::start(server_,GalaxyWebPages::pageConfigTitle,"/config"))return;
+  const auto* clock=webReceiver_?webReceiver_->clock():nullptr;
+  const auto* display=webReceiver_?webReceiver_->display():nullptr;
+  const uint8_t zone=clock?clock->localZoneCode():0,theme=display?display->themeIndex():0;
+  char utc[32]="Not synchronized";struct tm t{};
+  if(clock&&clock->getUtc(t))strftime(utc,sizeof(utc),"%Y-%m-%d %H:%M:%S",&t);
+  String zones,themes;zones.reserve(3400);themes.reserve(800);
+  zones=String("<OPTION VALUE=\"0\"")+(zone==0?" SELECTED":"")+">Europe/Berlin (automatic CET/CEST)</OPTION>";
+  for(const int8_t q:ClockZoneOptions::kFixedQuarters){
+    const uint8_t code=q+ClockZoneOptions::kBias;const int n=q<0?-q:q;char option[112];
+    snprintf(option,sizeof(option),"<OPTION VALUE=\"%u\" DATA-MINUTES=\"%d\"%s>UTC%s%d:%02d</OPTION>",static_cast<unsigned>(code),static_cast<int>(q)*15,code==zone?" SELECTED":"",q<0?"-":"+",n/4,n%4*15);
+    zones+=option;
+  }
+  for(uint8_t n=0;n<ThemeManager::count();++n){
+    themes+="<OPTION VALUE=\""+String(n)+"\""+(n==theme?" SELECTED":"")+">"+GalaxyWeb::escape(ThemeManager::at(n).name)+"</OPTION>";
+  }
   GalaxyWeb::render(server_,GalaxyWebPages::pageConfig,{
     {"title",GalaxyWebPages::pageConfigTitle},{"navigation",GalaxyWeb::navigation("/config"),true},
     {"ssid1",ssid_[0]},{"ssid2",ssid_[1]},{"ssid3",ssid_[2]},
     {"username",login_.user},{"weather_postal",weatherService_?weatherService_->postalCode():String("")},
-    {"scan_hidden",wifiScanHidden_?"checked":""},{"tcp_on",tcpRemoteEnabled_?"checked":""}
+    {"scan_hidden",wifiScanHidden_?"checked":""},{"tcp_on",tcpRemoteEnabled_?"checked":""},
+    {"utc_time",utc},{"utc_options",zones,true},{"theme_options",themes,true},
+    {"splash",webReceiver_&&webReceiver_->splashLength()?"<IMG SRC=\"/splash.png\" ALT=\"Current splash screen\" STYLE=\"max-width:100%;height:auto;\">":"No image",true}
   });
   GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><SPAN CLASS=\"LABEL\">Setup Wi-Fi</SPAN><SPAN CLASS=\"VALUE\">GALAXY-OS-WEB · 10.1.1.1</SPAN><P><A HREF=\"http://galaxy-os.local\">galaxy-os.local</A></P><DIV ID=\"wifiState\">Loading…</DIV></SECTION><SCRIPT>async function wifiState(){try{const r=await fetch('/wifi/status',{cache:'no-store'});const j=await r.json();document.getElementById('wifiState').textContent=j.connected?'Router: '+j.ssid+' · '+j.sta_ip:(j.ap_active?'Setup WiFi · '+j.ap_ip:'Not connected')}catch(_){}}wifiState();setInterval(wifiState,3000)</SCRIPT>");
   GalaxyWeb::end(server_);
+}
+void WifiClient::handleDisplayConfigSave(){
+  if(!webGuard(true))return;
+  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"text/plain","Receiver busy. Close active menus/decoder/scan.");return;}
+  uint32_t theme=0,zone=0;
+  if(!GalaxyWeb::number(server_.arg("theme"),theme)||theme>=ThemeManager::count()||
+     !GalaxyWeb::number(server_.arg("zone"),zone)||zone>255||!ClockZoneOptions::valid(zone)){
+    server_.send(400,"text/plain","Invalid theme or time zone; settings unchanged.");return;
+  }
+  if(!webReceiver_->presentation(theme,zone)){server_.send(500,"text/plain","Could not apply or save settings. Check the receiver.");return;}
+  server_.sendHeader("Location","/config");server_.send(303);
+}
+void WifiClient::handleSplashPreview(){
+  if(!webGuard())return;
+  if(!webReceiver_||!webReceiver_->splash()||!webReceiver_->splashLength()){server_.send(404,"text/plain","No embedded splash image");return;}
+  if(!webReceiver_->canQueue()){server_.send(409,"text/plain","Receiver busy");return;}
+  const auto* data=reinterpret_cast<const char*>(webReceiver_->splash());
+  size_t remaining=webReceiver_->splashLength();
+  server_.setContentLength(remaining);server_.sendHeader("Cache-Control","no-store");server_.send(200,"image/png","");
+  GalaxyWeb::flash(server_,data,remaining);
+}
+void WifiClient::handlePatchSave(){
+  if(!webGuard(true))return;
+  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"application/json","{\"message\":\"Receiver busy; close active menus or scans.\"}");return;}
+  uint32_t n=0;
+  if(!GalaxyWeb::number(server_.arg("profile"),n)||n>2||!webReceiver_->patch(n)){
+    server_.send(422,"application/json","{\"message\":\"Invalid embedded patch profile\"}");return;
+  }
+  server_.send(202,"application/json",String("{\"request_id\":")+webReceiver_->requestId()+"}");
 }
 void WifiClient::handleConfigSave(){
   if(!webGuard(true))return;
@@ -473,8 +525,8 @@ void WifiClient::handleWebMemories(){
 }
 void WifiClient::handleWebTuneStatus(){
   if(!webGuard())return;if(!webReceiver_||!webReceiver_->radio()){server_.send(503);return;}
-  auto& r=*webReceiver_;char json[240];
-  snprintf(json,sizeof(json),"{\"request_id\":%lu,\"completed_id\":%lu,\"result\":%d,\"target_hz\":%lu,\"actual_hz\":%lu,\"target_mode\":%u,\"actual_mode\":%u,\"phase\":%u}",(unsigned long)r.requestId(),(unsigned long)r.completedId(),r.result(),(unsigned long)r.targetHz(),(unsigned long)r.actualHz(),r.targetMode(),WebReceiver::atsMode(r.snapshot().modulation),r.phase());
+  auto& r=*webReceiver_;char json[300];
+  snprintf(json,sizeof(json),"{\"request_id\":%lu,\"completed_id\":%lu,\"result\":%d,\"target_hz\":%lu,\"actual_hz\":%lu,\"target_mode\":%u,\"actual_mode\":%u,\"phase\":%u,\"actual_patch\":%u,\"target_patch\":%u}",(unsigned long)r.requestId(),(unsigned long)r.completedId(),r.result(),(unsigned long)r.targetHz(),(unsigned long)r.actualHz(),r.targetMode(),WebReceiver::atsMode(r.snapshot().modulation),r.phase(),r.radio()->patchProfile(),r.targetPatch());
   server_.sendHeader("Cache-Control","no-store");server_.send(200,"application/json",json);
 }
 void WifiClient::handleWebCommand(uint8_t kind){
@@ -598,9 +650,22 @@ void WifiClient::handleFtxLogs(bool download){
   if(download){
     const String name=server_.arg("name");if(!isFtxLogName(name)){server_.send(400,"text/plain","Invalid log filename");return;}
     File f=LittleFS.open(String("/FTX/")+name,"r");if(!f||f.isDirectory()){if(f)f.close();server_.send(404,"text/plain","Log not found");return;}
+    constexpr size_t maxPart=65536;
+    const size_t length=f.size();size_t first=0,last=length?length-1:0;const String range=server_.header("Range");bool partial=false;
+    if(range.length()){
+      const int dash=range.indexOf('-');uint32_t a=0,b=0;
+      if(!range.startsWith("bytes=")||dash<6||!GalaxyWeb::number(range.substring(6,dash),a)||!GalaxyWeb::number(range.substring(dash+1),b)||!length||a>=length||b<a||b-a>=maxPart){
+        f.close();server_.sendHeader("Content-Range",String("bytes */")+length);server_.send(416,"text/plain","Invalid or oversized log range");return;
+      }
+      first=a;last=b>=length?length-1:b;partial=true;
+      if(!f.seek(first,SeekSet)){f.close();server_.send(500,"text/plain","Seek failed");return;}
+    }else if(length>maxPart){f.close();server_.send(413,"text/plain","Large log: use Download on the reception log list.");return;}
+    const size_t part=length?last-first+1:0;
     server_.sendHeader("Cache-Control","no-store");server_.sendHeader("Content-Disposition",String("attachment; filename=")+name);
-    const size_t length=f.size();server_.setContentLength(length);server_.send(200,"text/plain; charset=utf-8","");
-    char buf[768];size_t remaining=length;
+    server_.sendHeader("Accept-Ranges","bytes");
+    if(partial)server_.sendHeader("Content-Range",String("bytes ")+first+"-"+last+"/"+length);
+    server_.setContentLength(part);server_.send(partial?206:200,"text/plain; charset=utf-8","");
+    char buf[768];size_t remaining=part;
     while(remaining&&server_.client().connected()){
       const size_t n=f.read(reinterpret_cast<uint8_t*>(buf),remaining<sizeof(buf)?remaining:sizeof(buf));
       if(!n)break;server_.sendContent(buf,n);remaining-=n;delay(1);
@@ -620,7 +685,7 @@ void WifiClient::handleFtxLogs(bool download){
       const size_t size=f.size();f.close();
       if(valid&&seen++>=offset){
         if(shown>=40){more=true;break;}
-        server_.sendContent(String("<LI><A HREF=\"/radio/ft8-log?name=")+name+"\">"+name+"</A> ("+size+" bytes)</LI>");++shown;
+        server_.sendContent(String("<LI><A CLASS=\"ftx-download\" DATA-SIZE=\"")+size+"\" DATA-NAME=\""+name+"\" HREF=\"/radio/ft8-log?name="+name+"\">"+name+"</A> ("+size+" bytes)</LI>");++shown;
       }
       delay(1);f=dir.openNextFile();
     }
@@ -630,18 +695,26 @@ void WifiClient::handleFtxLogs(bool download){
   GalaxyWeb::flash(server_,"</UL>");
   if(offset)server_.sendContent(String("<A HREF=\"/radio/ft8-logs?offset=")+(offset>=40?offset-40:0)+"\">Previous</A> ");
   if(more&&offset<1000)server_.sendContent(String("<A HREF=\"/radio/ft8-logs?offset=")+(offset+40)+"\">Next</A>");
-  GalaxyWeb::flash(server_,"<P><A HREF=\"/log\">Back to Web Control Log</A></P></SECTION>");GalaxyWeb::end(server_);
+  GalaxyWeb::flash(server_,R"HTML(<P ID="downloadStatus" CLASS="LABEL"></P><P><A HREF="/log">Back to Web Control Log</A></P></SECTION><SCRIPT>(()=>{const status=document.getElementById('downloadStatus');let busy=false;document.querySelectorAll('.ftx-download').forEach(a=>a.addEventListener('click',async e=>{e.preventDefault();if(busy)return;busy=true;const size=Number(a.dataset.size),chunks=[];status.textContent='Downloading…';try{for(let p=0;p<size;p+=32768){const end=Math.min(p+32767,size-1),r=await fetch(a.href,{headers:{Range:'bytes='+p+'-'+end},cache:'no-store'});if(r.status!==206)throw Error('Receiver busy or file unavailable.');const data=await r.arrayBuffer();if(data.byteLength!==end-p+1)throw Error('Incomplete file; retry.');chunks.push(data);status.textContent=Math.floor((end+1)*100/size)+'%';}const url=URL.createObjectURL(new Blob(chunks,{type:'text/plain'})),d=document.createElement('a');d.href=url;d.download=a.dataset.name;d.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status.textContent='Download ready.'}catch(e){status.textContent=e.message;}finally{busy=false}}))})();</SCRIPT>)HTML");GalaxyWeb::end(server_);
 }
 void WifiClient::handleWebSection(const char* path){
-  if(!webGuard()||!GalaxyWeb::start(server_,!strcmp(path,"/memory")?GalaxyWebPages::pageMemoryTitle:"GALAXY OS",path))return;
+  const char* title=!strcmp(path,"/memory")?GalaxyWebPages::pageMemoryTitle:!strcmp(path,"/patches")?GalaxyWebPages::pagePatchTitle:!strcmp(path,"/update")?GalaxyWebPages::pageUpdateTitle:"GALAXY OS Log";
+  if(!webGuard()||!GalaxyWeb::start(server_,title,path))return;
   if(!strcmp(path,"/memory")){
     GalaxyWeb::render(server_,GalaxyWebPages::pageMemory,{{"title",GalaxyWebPages::pageMemoryTitle},{"navigation",GalaxyWeb::navigation("/memory"),true}});
     GalaxyWeb::end(server_);return;
   }
+  if(!strcmp(path,"/update")){
+    GalaxyWeb::render(server_,GalaxyWebPages::pageUpdate,{{"title",title},{"navigation",GalaxyWeb::navigation(path),true},{"version",String(esp_app_get_description()->version)}});GalaxyWeb::end(server_);return;
+  }
+  if(!strcmp(path,"/patches")){
+    const uint8_t current=webReceiver_&&webReceiver_->radio()?webReceiver_->radio()->patchProfile():0;
+    const char* const names[]={"Standard","Experimental V1","Experimental V2"};String options;
+    for(uint8_t n=0;n<3;++n)options+="<OPTION VALUE=\""+String(n)+"\""+(current==n?" SELECTED":"")+">"+names[n]+"</OPTION>";
+    GalaxyWeb::render(server_,GalaxyWebPages::pagePatch,{{"title",title},{"navigation",GalaxyWeb::navigation(path),true},{"options",options,true},{"current",names[current<3?current:0]}});GalaxyWeb::end(server_);return;
+  }
   server_.sendContent(GalaxyWeb::navigation(path));
-  if(!strcmp(path,"/update"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>FIRMWARE</H2><P>Use your dual-boot manager. Internal firmware updates and flash writes are intentionally disabled.</P></SECTION>");
-  else if(!strcmp(path,"/patches"))GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>PATCH SETS</H2><P>Use the receiver DSP PATCHES menu. Web patch upload is intentionally not enabled.</P></SECTION>");
-  else GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>WEB CONTROL LOG</H2><P>Actions and errors observed by this browser. The log stays in this browser.</P><P><A HREF=\"/radio/ft8-logs\">FT8 / FT4 reception logs</A> · USB diagnostic output remains on the receiver.</P><TEXTAREA ID=\"log\" STYLE=\"width:100%;min-height:50vh\" READONLY></TEXTAREA><P><BUTTON ID=\"refresh\">REFRESH</BUTTON> <BUTTON ID=\"export\">EXPORT / COPY</BUTTON> <BUTTON ID=\"clear\">CLEAR LOG</BUTTON></P></SECTION><SCRIPT>(()=>{const key='galaxyControlDebugLog',o=document.getElementById('log');function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}function render(){o.value=read().map(e=>e.time+' | '+e.type+' | '+e.message).join('\\n')}document.getElementById('refresh').onclick=render;document.getElementById('export').onclick=()=>{o.value=JSON.stringify(read(),null,2);o.focus();o.select();try{document.execCommand('copy')}catch(_){}};document.getElementById('clear').onclick=()=>{if(confirm('Clear browser log?')){localStorage.removeItem(key);render()}};render()})();</SCRIPT>");
+  GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><H2>WEB CONTROL LOG</H2><P>Actions and errors observed by this browser. The log stays in this browser.</P><P><A HREF=\"/radio/ft8-logs\">FT8 / FT4 reception logs</A> · USB diagnostic output remains on the receiver.</P><TEXTAREA ID=\"log\" STYLE=\"width:100%;min-height:50vh\" READONLY></TEXTAREA><P><BUTTON ID=\"refresh\">REFRESH</BUTTON> <BUTTON ID=\"export\">EXPORT / COPY</BUTTON> <BUTTON ID=\"clear\">CLEAR LOG</BUTTON></P></SECTION><SCRIPT>(()=>{const key='galaxyControlDebugLog',o=document.getElementById('log');function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}function render(){o.value=read().map(e=>e.time+' | '+e.type+' | '+e.message).join('\\n')}document.getElementById('refresh').onclick=render;document.getElementById('export').onclick=()=>{o.value=JSON.stringify(read(),null,2);o.focus();o.select();try{document.execCommand('copy')}catch(_){}};document.getElementById('clear').onclick=()=>{if(confirm('Clear browser log?')){localStorage.removeItem(key);render()}};render()})();</SCRIPT>");
   GalaxyWeb::end(server_);
 }
 void WifiClient::handleSave() {

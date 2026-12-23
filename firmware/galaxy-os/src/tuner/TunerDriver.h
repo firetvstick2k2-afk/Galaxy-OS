@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <SI4735.h>
 #include "../radio/BandManager.h"
+#include "../radio/FmRegionOptions.h"
 
 // Thin adapter: PU2CLR keeps the individual RT buffer-clear helpers protected.
 class TunerSI4735 : public SI4735 {
@@ -201,7 +202,7 @@ private:
   uint8_t squelchThreshold_ = 0;
   bool squelchUseSnr_ = false;
   bool squelchMuted_ = false;
-  uint8_t fmRegion_ = 0;
+  uint8_t fmRegion_ = FmRegionOptions::kDefault;
   uint8_t fmStereoMode_ = 0;
   bool softMuteEnabled_ = true;
   uint8_t softMuteAttenuationDb_ = 8;
@@ -211,7 +212,7 @@ private:
   uint8_t bandwidthChoice_ = 0;
   uint16_t lastPiCode_ = 0;
   RadioModulation modulation_ = RadioModulation::FM;
-  uint32_t minimumFrequencyKHz_ = 87500;
+  uint32_t minimumFrequencyKHz_ = FmRegionOptions::at(FmRegionOptions::kDefault).lowKHz;
   uint32_t maximumFrequencyKHz_ = 108000;
   uint16_t stepKHz_ = 100;
 };

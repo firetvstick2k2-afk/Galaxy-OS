@@ -44,3 +44,38 @@ Paket 2 Quell-Blobs:
 - `firmware/galaxy-os/src/network/GalaxyWebPages.h` – `af7ecbdac84bf25905c5bc1a7b2f0b28ac394ed2`
 - `firmware/galaxy-os/src/radio/MemoryService.cpp` – `d51d7b08ed330e0341060cfdf5ced47e71efaa5a`
 - `firmware/galaxy-os/src/radio/MemoryService.h` – `d8b1559cde093d2963f75303c7fa0a708d56a5a3`
+
+
+## CI Paket 2 / Paket 3 – 23.12., 23:32 MEZ
+- [x] #147 tatsächlich vollständig grün: Commit 158e4a81a9194a78a4cd772b535f1f7f4bea348b, Run 51451880601, BIN 2.444.544 / 3.670.016 Byte. Gerätetest weiterhin offen.
+- [x] Web Config: originale Tabellenoptik, Zeitzone (alle 40 festen ATS-Zonen plus CET/CEST), Browser-Zeitzonenwahl und Theme (11 vorhandene), getrennt von WLAN-Save, keine Netzwerkunterbrechung für Anzeige-Einstellungen; UTC wird angezeigt, manuelles Setzen bleibt wegen bestehender Offline-Uhr-Regel am Radio bei WLAN aus. Kein UTC-Eingriff während Decoder/SNTP.
+- [x] Aktuelles eingebettetes Splash-Bild read-only aus bereits vorhandenem Flash-Pointer, keine zweite Kopie des Images, kein Upload/Delete/Boot-Change.
+- [x] ATS-artige Patches-Seite: drei vorhandene eingebettete Profile via vorhandene RadioCore-API, mit bestehendem Receiver-Lock, on-demand Worker-Retirement, Audio-Restore und tatsächlicher Request-/Completed-ID; keine Patch-Datenänderung, Upload oder Delete. Profilwahl nur bei freien Receiver-Ressourcen. Firmware-Update-Seite zeigt reale Version und externen Dualboot-Manager-Hinweis (OTA und Upload absichtlich nicht freigeschaltet).
+- [x] Browser-Log-Download in <=64-KiB-Range-Antworten, Browser setzt Teile selbst zusammen; jeweils 768-B-Lesehappen. Keine langen unbeschränkten Dateitransfers im Receiver-Loop.
+- [x] Web-Tune/Scan/Patch warten vor Start auf vorhandene FM-FFT- und Netzwerk-Worker-Retirement (max. 10 Sekunden), kein zusätzlicher Worker, keine Änderung der Decoder.
+- [x] Gerätetest #145: Andre bestätigt deutlich schnellere native VHF-Spektrum-Messung, Peaks gut. Beim Peak-Wechsel war die Zwischenansicht unerwünscht. Gemeinsamer NativeSpectrumUi-Renderer zeigt den Graphen jetzt auch im Previewing-Zustand, ohne den Radio-Tuning-/Restore-Pfad zu ändern. Allband-Bestätigung noch offen.
+- [x] Neuer Auftrag: FULL VHF 64–108 MHz als Standard. Bestehende EU/AU 87,5–108, US 87,9–107,9 und Japan 76–95 MHz weiterhin auswählbar. Gemeinsame FmRegionOptions-Tabelle, FULL ID 3, 100-kHz-Step, 50-µs-Deemphasis wie EU; neue NVS-Key fm_region_v2 (alte Schlüssel unverändert), alter EU-Standard/unset migriert einmalig auf FULL, US/Japan bleiben erhalten. Spätere bewusste Auswahl EU bleibt gespeichert. Bei AM/SSB Region für nächsten FM-Einstieg speichern ohne Moduswechsel.
+- [x] Region im FM-Layout, RadioSnapshot, Band-Pop-up, Dreh-/Step-Funktion, Keypad (vor Bandwechsel prüfen), VFO-Validierung und VHF-Spektren durchgängig synchronisiert. UKW REGION Popup zeigt Profilname und tatsächliche Grenzen groß. Native VHF-Sweep und Browser VHF-Sweep mit max. 441 Punkten (64–108 bei 100 kHz) in PSRAM, native FULL voreingestellt; ALL-Band weiterhin max. 201. Web-Range-Validator und Standardwerte aus aktueller Region, kein stilles Ausschneiden bei 87,5 MHz oder FULL-Band; Browser Poll-Timeout auf 210 s für Worst-case erhöht. Physische Seek-/Scan-Pfade nutzen das korrigierte Snapshot-Profil.
+- [ ] Automatische CI und Imagegröße überprüfen (max. 3,5 MiB). Gerätetest: Config-Themes, Zeitzone, Patch-Profilwechsel/Rollback, Splash-Preview, große FTX-Datei, FULL-VHF Default/Regionwechsel AM↔FM und Neustart, Keypad 64/108 und ungültige Werte, FM-Suchgrenzen. Native/Web VHF FULL von 64–108 MHz, tatsächliche Dauer, Peak-Wechsel und Rückkehr. ALL Band Graph ebenfalls auf Peak-Vorschau prüfen.
+- [ ] Bewusst außen vor / kein Fake: interne OTA/Firmware-Uploads, beliebige DSP-Patch-Dateien, Splash-Upload/Delete (Bootbild geschützt); manuelles UTC nur bei WLAN aus am Gerät; zuvor entfernte Zoom/Scroll/Schlaf/AVC und nicht vorhanden gewesener Half-Step-Encoder-Schalter bleiben unverändert. Kein Eingriff in Boot, Flash 8MB, Partitionsschema, Dualboot, Decoder-DSP/Audio-Capture/Slot-Lifecycle oder ATS MiniDev.
+
+Paket 3 geänderte bisherige Blobs:
+- `firmware/galaxy-os/galaxy-os.ino` – `aa792cb033894a175da17e75e9cd48c4937a25f1`
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp` – `180f4c20d6c3abb6d3779478ba3664fefde25938`
+- `firmware/galaxy-os/src/input/FrequencyKeypad.cpp` – `add1e1362bbf791ab6ddb4528ed9526815917188`
+- `firmware/galaxy-os/src/menus/MenuModelCatalog.h` – `3d086e9748328e1dc4c19c17379e89e108d64c10`
+- `firmware/galaxy-os/src/network/GalaxyWebPages.h` – `a1b6fcac4cc51919614b22db5a000ad7a07d1c85`
+- `firmware/galaxy-os/src/network/WebReceiver.h` – `62235b46575fcf1639f5d0510da60baf965b36f9`
+- `firmware/galaxy-os/src/network/WifiClient.cpp` – `8c2e46aaa4bbbed5b8d3b70bd7a592717b7048d7`
+- `firmware/galaxy-os/src/network/WifiClient.h` – `6b133f0a142a50ff0c24480c18bb4bdc7a620cd8`
+- `firmware/galaxy-os/src/programmes/NativeSpectrumService.h` – `95ed2f73487d3c75e07853c503597a2d94511d00`
+- `firmware/galaxy-os/src/programmes/NativeSpectrumUi.h` – `5b9826eca7681be943c15fe0d38586919e24debb`
+- `firmware/galaxy-os/src/programmes/SpectrumPlan.h` – `f9cbc06ea6e0e73c19235a80690983e38836e56a`
+- `firmware/galaxy-os/src/programmes/VfoRecord.h` – `fff8db390c16eb955654d6bb72df528d617f6c0c`
+- `firmware/galaxy-os/src/radio/RadioCore.cpp` – `9b6bff2491dbd7ce8161f18f1ac2b3506f6c5f28`
+- `firmware/galaxy-os/src/radio/RadioSnapshot.h` – `5406cc52365d4532f7a2a96213b5192fa48206af`
+- `firmware/galaxy-os/src/settings/SettingsStore.cpp` – `c3b5a19d7524f6453f65c8dd072db11d5249bcce`
+- `firmware/galaxy-os/src/settings/SettingsStore.h` – `2629a4e84027871e3e290dda7375cccedae76fc4`
+- `firmware/galaxy-os/src/tuner/TunerDriver.cpp` – `7dbbe601839bf9b5a163ca613ab09e931cef8960`
+- `firmware/galaxy-os/src/tuner/TunerDriver.h` – `830b19b0d9b9ba8d139a30288e8689044d70e95a`
+Neu: `firmware/galaxy-os/src/radio/FmRegionOptions.h`

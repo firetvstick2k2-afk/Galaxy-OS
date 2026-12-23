@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include "../programmes/VfoRecord.h"
+#include "../radio/FmRegionOptions.h"
 
 // Persistent settings owned by this module. Uses the same dedicated NVS
 // partition ("settings") as ats-mini-dev. The namespace remains unique to
@@ -37,7 +38,7 @@ public:
   bool saveSquelchThreshold(uint8_t threshold);
   bool squelchUsesSnr(bool fallback = false);
   bool saveSquelchUsesSnr(bool enabled);
-  uint8_t fmRegion(uint8_t fallback = 0);
+  uint8_t fmRegion(uint8_t fallback = FmRegionOptions::kDefault);
   bool saveFmRegion(uint8_t region);
   uint8_t fmStereoMode(uint8_t fallback = 0);
   bool saveFmStereoMode(uint8_t mode);
@@ -87,7 +88,8 @@ private:
   static constexpr char kAttenuationKey[] = "rx_att";
   static constexpr char kSquelchKey[] = "rx_sql";
   static constexpr char kSquelchSnrKey[] = "rx_sql_snr";
-  static constexpr char kFmRegionKey[] = "fm_region";
+  static constexpr char kFmRegionKey[] = "fm_region"; // legacy, retained for downgrade
+  static constexpr char kFmRegionV2Key[] = "fm_region_v2";
   static constexpr char kFmStereoKey[] = "fm_stereo";
   static constexpr char kSsbBandwidthKey[] = "ssb_bw";
   static constexpr char kBfoOffsetKey[] = "ssb_bfo";

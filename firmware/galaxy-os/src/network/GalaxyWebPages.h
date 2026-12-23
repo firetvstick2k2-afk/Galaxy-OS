@@ -192,12 +192,12 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
 </SECTION>
 <SECTION CLASS="SPECTRUM-PANEL">
   <DIV CLASS="PANEL-HEAD">
-    <DIV><DIV CLASS="EYEBROW">01 / RF ANALYSIS</DIV><H2>SPECTRUM SCAN</H2><DIV CLASS="SUB">FM spectrum scan · 64–108 MHz</DIV></DIV>
+    <DIV><DIV CLASS="EYEBROW">01 / RF ANALYSIS</DIV><H2>SPECTRUM SCAN</H2><DIV CLASS="SUB">FM spectrum scan · {{fm_min}}–{{fm_max}} MHz</DIV></DIV>
     <DIV CLASS="LIVE-MARK"><SPAN></SPAN> RECEIVER</DIV>
   </DIV>
     <FORM ID="spectrumRange" CLASS="RANGE-FORM">
-    <LABEL>START <SPAN ID="spectrumUnitStart">MHz</SPAN><INPUT ID="spectrumStartMHz" TYPE="number" INPUTMODE="decimal" MIN="64" MAX="108" STEP="0.1" VALUE="88.00" REQUIRED></LABEL>
-    <LABEL>STOP <SPAN ID="spectrumUnitEnd">MHz</SPAN><INPUT ID="spectrumEndMHz" TYPE="number" INPUTMODE="decimal" MIN="64" MAX="108" STEP="0.1" VALUE="108.00" REQUIRED></LABEL>
+    <LABEL>START <SPAN ID="spectrumUnitStart">MHz</SPAN><INPUT ID="spectrumStartMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_min}}" REQUIRED></LABEL>
+    <LABEL>STOP <SPAN ID="spectrumUnitEnd">MHz</SPAN><INPUT ID="spectrumEndMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_max}}" REQUIRED></LABEL>
     <LABEL>MODULATION<DIV STYLE="margin-top:6px;padding:10px 12px;border:1px solid #167bff;background:#102a55;color:#eaf0ff;font-weight:800;text-align:center">FM ONLY</DIV></LABEL>
     <LABEL>STEP<SELECT ID="spectrumStep" STYLE="width:100%;margin-top:6px"><OPTION VALUE="100000" SELECTED>100 kHz</OPTION></SELECT></LABEL>
     <BUTTON ID="spectrumStart" TYPE="submit">▶ SCAN RANGE</BUTTON>
@@ -508,11 +508,11 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const modeText=(document.querySelector('.HERO .MODE')?.textContent||'').trim();
    const currentModeMatch=modeText.match(/(?:^|[·\\s])(FM|AM|USB|LSB)(?:$|[·\\s])/);
    const currentMode=currentModeMatch?currentModeMatch[1]:'FM';
-   const minFrequency=currentMode==='FM'?64000000:150000;
-   const maxFrequency=currentMode==='FM'?108000000:30000000;
+   const minFrequency=currentMode==='FM'?{{fm_min_hz}}:(currentMode==='AM'?100000:1800000);
+   const maxFrequency=currentMode==='FM'?{{fm_max_hz}}:30000000;
    if(!Number.isFinite(frequency)||frequency<minFrequency||frequency>maxFrequency){
      controlStatus.textContent=currentMode==='FM'
-       ?'Invalid frequency for FM (64–108 MHz). Receiver frequency was not changed.'
+       ?'Invalid frequency for FM ({{fm_min}}–{{fm_max}} MHz). Receiver frequency was not changed.'
        :'Invalid frequency for '+currentMode+' (150 kHz–30 MHz). Receiver frequency was not changed.';
      return;
    }
@@ -559,8 +559,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
       return;
     }
     const hz=Math.round(value*(mode==='FM'?1000000:1000));
-    const minHz=mode==='FM'?64000000:150000;
-    const maxHz=mode==='FM'?108000000:30000000;
+    const minHz=mode==='FM'?{{fm_min_hz}}:(mode==='AM'?100000:1800000);
+    const maxHz=mode==='FM'?{{fm_max_hz}}:30000000;
     if(hz<minHz||hz>maxHz){
       manualTuneStatus.textContent=mode==='FM'
         ?'FM frequency must be between 64 and 108 MHz.'
@@ -667,16 +667,16 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    draw([]);
    const startValue=Number(startInput.value),endValue=Number(endInput.value);
    const fm=true;
-   const minValue=64,maxValue=108;
+   const minValue={{fm_min}},maxValue={{fm_max}};
    const stepHz=Number(stepInput.value);
    const startHz=Math.round(startValue*1000000);
    const endHz=Math.round(endValue*1000000);
    if(!Number.isFinite(startValue)||!Number.isFinite(endValue)||startValue<minValue||endValue>maxValue||endValue<=startValue){
-     status.textContent='Enter a valid FM range: 64–108 MHz.';
+     status.textContent='Enter a valid FM range: {{fm_min}}–{{fm_max}} MHz.';
      return;
    }
-   if(Math.floor((endHz-startHz)/stepHz)+1>256){
-     status.textContent='Range is too wide for 256 samples at this step. Choose a larger step or narrower range.';
+   if(Math.floor((endHz-startHz)/stepHz)+1>441){
+     status.textContent='Range is too wide for 441 samples at this step. Choose a narrower range.';
      return;
    }
    button.disabled=true;
@@ -689,7 +689,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
      const start=await fetch('/spectrum/start',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params,cache:'no-store'});
      if(window.atsDebugLog) window.atsDebugLog('SCAN RESPONSE','/spectrum/start HTTP '+start.status);
      if(!start.ok){const e=await start.json().catch(()=>({}));throw new Error((e.message||e.error||'Scan could not be started.')+' [HTTP '+start.status+']');}
-     for(let i=0;i<45;i++){
+     for(let i=0;i<210;i++){
        await new Promise(resolve=>setTimeout(resolve,1000));
        const response=await fetch('/spectrum.json',{cache:'no-store'});
        const data=await response.json();
@@ -714,19 +714,19 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  function updateSpectrumMode(restoreSaved=false){
    const fm=true;
    unitStart.textContent='MHz';unitEnd.textContent='MHz';
-   startInput.min='64';endInput.min='64';
-   startInput.max='108';endInput.max='108';
+   startInput.min='{{fm_min}}';endInput.min='{{fm_min}}';
+   startInput.max='{{fm_max}}';endInput.max='{{fm_max}}';
    startInput.step='0.1';endInput.step='0.1';
    let restoredRange=null;
    if(restoreSaved){try{restoredRange=JSON.parse(sessionStorage.getItem('atsSpectrumRangeV1')||'null');}catch(_){}}
    const savedMatches=restoredRange&&restoredRange.mode===modeInput.value;
    const startValue=savedMatches?Number(restoredRange.start):Number(startInput.value);
    const endValue=savedMatches?Number(restoredRange.end):Number(endInput.value);
-   const minValue=64,maxValue=108;
+   const minValue={{fm_min}},maxValue={{fm_max}};
    const valid=Number.isFinite(startValue)&&Number.isFinite(endValue)&&startValue>=minValue&&endValue<=maxValue&&endValue>startValue;
    if(valid){startInput.value=String(startValue);endInput.value=String(endValue);}
-   else if(fm){startInput.value='88.00';endInput.value='108.00';}
-   else {startInput.value='88.00';endInput.value='108.00';}
+   else if(fm){startInput.value='{{fm_min}}';endInput.value='{{fm_max}}';}
+   else {startInput.value='{{fm_min}}';endInput.value='{{fm_max}}';}
    if(savedMatches&&restoredRange.step)stepInput.value=restoredRange.step;
    else if(!valid)stepInput.value=fm?'100000':'5000';
    stepInput.value='100000';
@@ -868,7 +868,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
      const result=await response.json().catch(()=>({}));
      if(!response.ok)throw new Error(result.error||'ALL Band scan could not be started.');
      let completed=false;
-     for(let i=0;i<150;i++){
+     for(let i=0;i<210;i++){
        await new Promise(resolve=>setTimeout(resolve,1000));
        const res=await fetch('/all-spectrum.json',{cache:'no-store'});const data=await res.json();if(data.error)throw Error(data.error);
        if(data.ready&&Array.isArray(data.samples)&&data.samples.length){plotMode=data.mode||mode;draw(data.samples);status.textContent='ALL Band sweep complete · '+data.samples.length+' samples · '+plotMode+'. Tap a red peak to tune.';completed=true;break;}
@@ -934,7 +934,23 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save"></TH></TR>
   </TABLE>
 </FORM>
-
+<FORM ACTION="/config/display" METHOD="POST" CLASS="CONFIGFORM">
+ <TABLE COLUMNS="2">
+  <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
+  <TR><TD CLASS="LABEL">UTC Date/Time</TD><TD><INPUT TYPE="TEXT" VALUE="{{utc_time}}" READONLY><SMALL>UTC is synchronized by NTP with WLAN active. Manual UTC adjustment remains available on the receiver with WLAN off.</SMALL></TD></TR>
+  <TR><TD CLASS="LABEL">Use Browser Time Zone</TD><TD><BUTTON TYPE="button" ID="browserzone">USE BROWSER</BUTTON><SMALL ID="zonehint"></SMALL></TD></TR>
+  <TR><TD CLASS="LABEL">Time Zone</TD><TD><SELECT ID="utcoffset" NAME="zone">{{{utc_options}}}</SELECT></TD></TR>
+  <TR><TD CLASS="LABEL">Theme</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>
+  <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save Settings"></TH></TR>
+ </TABLE>
+</FORM>
+<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">Splash Screen</TH></TR>
+  <TR><TD CLASS="LABEL">Current Image</TD><TD>{{{splash}}}</TD></TR>
+  <TR><TD CLASS="LABEL">Boot image</TD><TD>Embedded in the firmware; upload or delete is disabled to keep the dual-boot setup unchanged.</TD></TR>
+</TABLE>
+<SCRIPT>
+document.getElementById('browserzone').onclick=()=>{const minutes=-new Date().getTimezoneOffset(),options=Array.from(document.getElementById('utcoffset').options),m=options.find(o=>o.dataset.minutes!==undefined&&Number(o.dataset.minutes)===minutes);if(m){document.getElementById('utcoffset').value=m.value;document.getElementById('zonehint').textContent='Browser UTC offset selected. Press Save Settings.'}else document.getElementById('zonehint').textContent='No matching fixed UTC offset; choose the time zone manually.'};
+</SCRIPT>
 )HTML";
 
 
@@ -1047,5 +1063,31 @@ form.onsubmit=async e=>{e.preventDefault();if(!loaded||busy||!form.reportValidit
 load();
 })();
 </SCRIPT>)HTML";
+
+static const char pagePatchTitle[] PROGMEM="GALAXY OS SI4732 Patches";
+static const char pagePatch[] PROGMEM=R"HTML(<H1>{{title}}</H1>
+{{{navigation}}}
+<SECTION CLASS="STAT"><DIV CLASS="EYEBROW">DSP patch sets</DIV>
+<P>Use one of the three firmware-embedded Galaxy OS profiles. Selecting a profile can reconfigure the receiver; stop active decoder and scanner sessions first.</P>
+<FORM ID="patchform" CLASS="CONFIGFORM">
+<TABLE COLUMNS="2"><TR><TD CLASS="LABEL">Active patch profile</TD><TD><SELECT ID="profile">{{{options}}}</SELECT></TD></TR>
+<TR><TH COLSPAN="2" CLASS="HEADING"><BUTTON TYPE="submit">Apply profile</BUTTON></TH></TR></TABLE>
+<P ID="patchStatus" CLASS="LABEL" ROLE="status">Current: {{current}}</P>
+</FORM></SECTION>
+<SECTION CLASS="STAT"><H2>Embedded patch sets</H2><TABLE><TR><TH>Profile</TH><TH>Installed</TH></TR><TR><TD>Standard</TD><TD>Stock AM / original SSB</TD></TR><TR><TD>Experimental V1</TD><TD>AM + SSB</TD></TR><TR><TD>Experimental V2</TD><TD>AM + SSB</TD></TR></TABLE><P>Upload and deletion of arbitrary patch binaries remain disabled. The existing tuner and DSP architecture is unchanged.</P></SECTION>
+<SCRIPT>
+(()=>{let form=document.getElementById('patchform'),button=form.querySelector('button'),status=document.getElementById('patchStatus');form.onsubmit=async e=>{e.preventDefault();button.disabled=true;const profile=Number(document.getElementById('profile').value);
+try{const r=await fetch('/patches',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({profile:String(profile)})});const j=await r.json();if(!r.ok)throw Error(j.message||'Patch request failed.');status.textContent='Applying receiver profile…';
+const deadline=Date.now()+20000;while(Date.now()<deadline){await new Promise(r=>setTimeout(r,300));const q=await fetch('/radio/tune-status.json',{cache:'no-store'});if(!q.ok)continue;const a=await q.json();if(Number(a.completed_id)!==Number(j.request_id))continue;if(Number(a.result)!==1||Number(a.actual_patch)!==profile)throw Error('Receiver profile change failed or was rolled back.');status.textContent='Profile confirmed and saved.';return;}throw Error('Receiver confirmation timed out. Check the radio before retrying.');}catch(e){status.textContent=e.message;}finally{button.disabled=false;}}})();
+</SCRIPT>)HTML";
+static const char pageUpdateTitle[] PROGMEM="GALAXY OS Update";
+static const char pageUpdate[] PROGMEM=R"HTML(<H1>{{title}}</H1>
+{{{navigation}}}
+<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">Firmware status</TH></TR>
+<TR><TD CLASS="LABEL">Current version</TD><TD>{{version}}</TD></TR>
+<TR><TD CLASS="LABEL">Update method</TD><TD>Dualboot Manager (external)</TD></TR>
+<TR><TD CLASS="LABEL">Firmware image limit</TD><TD>3.5 MiB</TD></TR>
+<TR><TH COLSPAN="2" CLASS="HEADING"><A HREF="https://github.com/firetvstick2k2-afk/Galaxy-OS/releases">Open Galaxy OS releases</A></TH></TR>
+</TABLE><P CLASS="SUB">Internal firmware uploads and OTA are intentionally disabled. Use the existing Dualboot Manager validation and fallback. No boot or partition settings are changed.</P>)HTML";
 
 }

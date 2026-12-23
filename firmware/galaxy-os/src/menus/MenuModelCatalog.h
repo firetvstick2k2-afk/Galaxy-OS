@@ -113,8 +113,8 @@ static const MenuChoice kStereoChoices[] = {
   {"Stereo Priorität", 1, false}
 };
 static const MenuChoice kRegionChoices[] = {
-  {"BACK", 0, false}, {"EU/AU", 0, false}, {"US", 1, false},
-  {"Japan", 2, false}
+  {"BACK", 0, false}, {"EU/AU 87,5-108", 0, false}, {"US 87,9-107,9", 1, false},
+  {"JAPAN 76-95", 2, false}, {"FULL VHF 64-108", 3, false}
 };
 // AGC automatic/manual and attenuation use separate existing tuner settings.
 // Encoded value: 0=automatic, 1+manual gain index. alternate=true is ATT.

@@ -713,8 +713,18 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
     if(selection && selection<=BandManager::count()) {
       const auto& band=BandManager::at(selection-1);
       shown=band.name;
-      snprintf(detail,sizeof(detail),"%lu - %lu kHz",static_cast<unsigned long>(band.minimumKHz),static_cast<unsigned long>(band.maximumKHz));
+      if(band.type==RadioBandType::FM){
+        const auto spec=FmRegionOptions::at(r.fmRegion);
+        snprintf(detail,sizeof(detail),"%.1f - %.1f MHz",spec.lowKHz/1000.f,spec.highKHz/1000.f);
+      }else snprintf(detail,sizeof(detail),"%lu - %lu kHz",static_cast<unsigned long>(band.minimumKHz),static_cast<unsigned long>(band.maximumKHz));
     } else shown="BACK";
+  } else if(page==MiniOsMenu::kFmRegionPage){
+    title="UKW REGION";
+    static const char* const names[]={"EU/AU","USA","JAPAN","FULL VHF"};
+    if(selection>0&&selection<=FmRegionOptions::kCount){
+      shown=names[selection-1];const auto spec=FmRegionOptions::at(selection-1);
+      snprintf(detail,sizeof(detail),"%.1f - %.1f MHz",spec.lowKHz/1000.f,spec.highKHz/1000.f);
+    }else shown="BACK";
   } else if (page==17 || page==27) {
     static const char* const cpu[]={"BACK","Auto","80 MHz","160 MHz","240 MHz"};
     static const char* const patches[]={"BACK","Standard","Experimental V1","Experimental V2"};
@@ -740,14 +750,14 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
   // through when the same panel is updated without a framebuffer.
   c.fillRect(x,y,w,h,bg);
   c.drawRoundRect(x,y,w,h,7,cyan);
-  if(page==8){
+  if(page==8||page==MiniOsMenu::kFmRegionPage){
     drawFittedMenuText(c,shown,x+8,x+w-8,y+12,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
     if(detail[0])drawFittedMenuText(c,detail,x+8,x+w-8,y+45,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
   }else{
     drawFittedMenuText(c,title,x+8,x+w-8,y+9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
     drawFittedMenuText(c,shown,x+8,x+w-8,y+31,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
   }
-  if(page==8) {}
+  if(page==8||page==MiniOsMenu::kFmRegionPage) {}
   else if(barMax>0) {
     c.fillRoundRect(x+18,y+66,w-36,8,4,0x39E7);
     const int width=constrain(barValue,0,barMax)*(w-36)/barMax;

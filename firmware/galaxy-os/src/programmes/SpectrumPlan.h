@@ -2,7 +2,7 @@
 #include "VfoRecord.h"
 #include <stddef.h>
 namespace NativeSpectrum {
-constexpr uint16_t kMaxPoints=201;
+constexpr uint16_t kMaxPoints=201,kMaxVhfPoints=441;
 constexpr uint8_t kMissing=255;
 constexpr uint16_t kAllSteps[]={5,10,25,50,100,250,500,1000};
 struct Plan {
@@ -15,7 +15,7 @@ inline Plan plan(VfoRecord::Bounds bounds,uint32_t first,uint32_t last,uint16_t 
      (last-first)%step||step%bounds.quantum||
      (vhf?step!=100:(last-first)>1000))return {};
   const uint32_t count=(last-first)/step+1;
-  if(count>kMaxPoints)return {};
+  if(count>(vhf?kMaxVhfPoints:kMaxPoints))return {};
   return {first,last,step,static_cast<uint16_t>(count)};
 }
 struct Point {uint8_t rssi=kMissing,snr=kMissing;};

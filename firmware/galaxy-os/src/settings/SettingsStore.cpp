@@ -144,11 +144,19 @@ bool SettingsStore::saveSquelchUsesSnr(bool enabled) {
 }
 uint8_t SettingsStore::fmRegion(uint8_t fallback) {
   if (!ready_) return fallback;
-  const uint8_t value = preferences_.getUChar(kFmRegionKey, fallback);
-  return value <= 2 ? value : fallback;
+  if(preferences_.isKey(kFmRegionV2Key)){
+    const uint8_t value=preferences_.getUChar(kFmRegionV2Key,fallback);
+    return FmRegionOptions::valid(value)?value:fallback;
+  }
+  // Existing default EU/AU and unset values migrate once to FULL; preserve
+  // deliberate US/Japan choices. A later selection of EU is stored in V2.
+  const uint8_t legacy=preferences_.getUChar(kFmRegionKey,fallback);
+  const uint8_t initial=(legacy==1||legacy==2)?legacy:FmRegionOptions::kDefault;
+  preferences_.putUChar(kFmRegionV2Key,initial);
+  return initial;
 }
 bool SettingsStore::saveFmRegion(uint8_t region) {
-  return ready_ && region <= 2 && preferences_.putUChar(kFmRegionKey, region) == sizeof(uint8_t);
+  return ready_ && FmRegionOptions::valid(region) && preferences_.putUChar(kFmRegionV2Key,region) == sizeof(uint8_t);
 }
 uint8_t SettingsStore::fmStereoMode(uint8_t fallback) {
   if (!ready_) return fallback;

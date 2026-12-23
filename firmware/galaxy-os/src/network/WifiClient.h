@@ -111,6 +111,9 @@ private:
   bool webGuard(bool write=false);
   void handleConfig();
   void handleConfigSave();
+  void handleDisplayConfigSave();
+  void handlePatchSave();
+  void handleSplashPreview();
   void handleWebCommand(uint8_t kind);
   void handleWebTuneStatus();
   void handleWebRds();

@@ -1117,7 +1117,7 @@ void setup() {
     const uint8_t attIndex = settingsStore.attenuationIndex(0);
     const uint8_t squelch = settingsStore.squelchThreshold(0);
     const bool squelchSnr = settingsStore.squelchUsesSnr(false);
-    const uint8_t fmRegion = settingsStore.fmRegion(0);
+    const uint8_t fmRegion = settingsStore.fmRegion(FmRegionOptions::kDefault);
     const uint8_t fmStereo = settingsStore.fmStereoMode(0);
     const uint8_t ssbBandwidth = settingsStore.ssbBandwidthChoice(4);
     const int16_t bfoOffset = settingsStore.bfoOffsetHz(0);
@@ -1145,7 +1145,8 @@ void setup() {
   wifi.setNetworkWorkerCoordinator(&networkWorkers);
   tcpRemote.begin(&radio, &memories, &display, &settingsStore, &encoder);
   wifi.setTcpRemoteService(&tcpRemote);
-  webReceiver.begin(radio,memories,display,settingsStore);
+  webReceiver.begin(radio,memories,display,settingsStore,systemClock);
+  webReceiver.setSplash(GALAXY_OS_BOOT_PNG,GALAXY_OS_BOOT_PNG_LEN);
   wifi.setWebReceiver(&webReceiver);
   BootDiagnostics::printf("[BOOT][STAGE] before wifi.begin free_heap=%u max_block=%u", static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   wifi.begin();
@@ -1189,7 +1190,7 @@ void loop() {
   const bool webAllowed=!bootSplashActive&&!menuOpen&&!quickMenuActive&&manualProgramAllowed()&&!manualRadioOwned()&&!rfSweep.active()&&!eibi.downloading()&&!eibiDownloadPending;
   static bool webLock=false;
   if(webReceiver.busy()&&!webLock&&webAllowed){tcpRemote.setLocalSweepActive(true);webLock=true;}
-  webReceiver.tick(webAllowed,wifi.cwTrainerNetworkAvailable());
+  webReceiver.tick(webAllowed,wifi.cwTrainerNetworkAvailable(),!fmAudioFft.active()&&networkWorkers.allRetired());
   if(webLock&&!webReceiver.busy()){tcpRemote.setLocalSweepActive(false);webLock=false;}
   remoteReceiverBusy=bootSplashActive||!programmeMonitorAllowed()||rfSweep.ownsRadio()||manualRadioOwned()||cwTrainer.active()||webReceiver.busy();
   tcpRemote.setReceiverBusy(remoteReceiverBusy);
@@ -2687,6 +2688,8 @@ void loop() {
     offset = (offset + static_cast<int64_t>(pendingTuneDelta) * step) % span;
     if (offset < 0) offset += span;
     displaySnapshot.frequencyKHz = minimum + static_cast<uint32_t>(offset);
+    if(displaySnapshot.modulation==RadioModulation::FM&&displaySnapshot.frequencyKHz>maximum)
+      displaySnapshot.frequencyKHz=pendingTuneDelta>0?minimum:maximum;
   }
   // The ATS layouts consume the actual separate PS/PI/PTY/RT/CT fields through
   // a read-only adapter. Raw radio state and all decoder services are unchanged.

@@ -149,21 +149,22 @@ bool TunerDriver::setSquelch(uint8_t threshold, bool useSnr) {
   return true;
 }
 bool TunerDriver::setFmRegion(uint8_t region) {
-  if (!ready_ || region > 2 || modulation_ != RadioModulation::FM) return false;
-  static const uint16_t low[] = {8750, 8790, 7600};
-  static const uint16_t high[] = {10800, 10790, 9500};
-  static const uint16_t spacing[] = {10, 20, 10};
+  if (!ready_ || !FmRegionOptions::valid(region)) return false;
+  if(modulation_!=RadioModulation::FM){fmRegion_=region;return true;} // Remember for the next FM selection.
+  const auto spec=FmRegionOptions::at(region);
+  const uint16_t low=spec.lowKHz/10,high=spec.highKHz/10,spacing=spec.stepKHz/10;
   uint16_t current = static_cast<uint16_t>(frequencyKHz() / 10UL);
-  if (current < low[region]) current = low[region];
-  if (current > high[region]) current = high[region];
+  if (current < low) current = low;
+  if (current > high) current = high;
   fmRegion_ = region;
-  minimumFrequencyKHz_ = static_cast<uint32_t>(low[region]) * 10UL;
-  maximumFrequencyKHz_ = static_cast<uint32_t>(high[region]) * 10UL;
-  stepKHz_ = static_cast<uint16_t>(spacing[region] * 10U);
-  radio_.setFM(low[region], high[region], current, spacing[region]);
-  radio_.setSeekFmLimits(low[region], high[region]);
-  radio_.setFMDeEmphasis(region == 1 ? 1 : 2);
+  minimumFrequencyKHz_ = spec.lowKHz;
+  maximumFrequencyKHz_ = spec.highKHz;
+  stepKHz_ = spec.stepKHz;
+  radio_.setFM(low, high, current, spacing);
+  radio_.setSeekFmLimits(low, high);
+  radio_.setFMDeEmphasis(spec.deEmphasis);
   radio_.setFmBandwidth(0);
+  bandwidthChoice_=0;
   radio_.RdsInit();
   radio_.setRdsConfig(1, 2, 2, 2, 2);
   setFmStereoMode(fmStereoMode_);
@@ -352,12 +353,10 @@ bool TunerDriver::setBand(const RadioBandDefinition& band) {
   radio_.clearRadioTextBuffers();
 
   if (band.modulation == RadioModulation::FM) {
-    static const uint16_t fmLow[] = {8750, 8790, 7600};
-    static const uint16_t fmHigh[] = {10800, 10790, 9500};
-    static const uint16_t fmSpacing[] = {10, 20, 10};
-    const uint16_t low = fmLow[fmRegion_];
-    const uint16_t high = fmHigh[fmRegion_];
-    const uint16_t spacing = fmSpacing[fmRegion_];
+    const auto spec=FmRegionOptions::at(fmRegion_);
+    const uint16_t low = spec.lowKHz/10;
+    const uint16_t high = spec.highKHz/10;
+    const uint16_t spacing = spec.stepKHz/10;
     const uint32_t fmTarget = constrain(target, static_cast<uint32_t>(low) * 10UL, static_cast<uint32_t>(high) * 10UL);
     minimumFrequencyKHz_ = static_cast<uint32_t>(low) * 10UL;
     maximumFrequencyKHz_ = static_cast<uint32_t>(high) * 10UL;
@@ -368,7 +367,7 @@ bool TunerDriver::setBand(const RadioBandDefinition& band) {
     radio_.setFM(low, high, static_cast<uint16_t>(fmTarget / 10UL), spacing);
     radio_.setTuneFrequencyAntennaCapacitor(1);
     radio_.setSeekFmLimits(low, high);
-    radio_.setFMDeEmphasis(fmRegion_ == 1 ? 1 : 2);
+    radio_.setFMDeEmphasis(spec.deEmphasis);
     setFmStereoMode(fmStereoMode_);
     radio_.setSeekFmRssiThreshold(0);
     radio_.setSeekFmSNRThreshold(1);
