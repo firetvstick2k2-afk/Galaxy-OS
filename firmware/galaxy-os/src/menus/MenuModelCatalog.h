@@ -78,6 +78,22 @@ static constexpr uint8_t kAgcPage = 11;
 static constexpr uint8_t kBfoPage = 61;
 static constexpr uint8_t kSoftMutePage = 62;
 static constexpr uint8_t kFrequencyLinePage = 63;
+
+// Only one-value editors use the radio overlay. Real menus (including WLAN,
+// information pages, file manager and all decoder pages) remain full-screen.
+static constexpr uint8_t kQuickOverlayPage = 255;
+inline uint8_t radioOverlayPage(bool menuOpen, uint8_t page, uint8_t selection,
+                                bool sliderActive, bool quickActive) {
+  if (!menuOpen) return quickActive ? kQuickOverlayPage : 0;
+  if (page == 1 || page == 2) return sliderActive && selection == 1 ? page : 0;
+  switch (page) {
+    case 7: case 8: case 9: case 10: case 16: case 17: case 27:
+    case kDirectLayoutPage: case kSquelchPage: case kAgcPage:
+    case kBfoPage: case kSoftMutePage: case kFmStereoPage: case kFmRegionPage:
+    case kFrequencyLinePage: return page;
+    default: return 0;
+  }
+}
 struct MenuChoice {
   const char* label;
   uint8_t value;

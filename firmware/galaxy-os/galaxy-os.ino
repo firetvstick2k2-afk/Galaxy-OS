@@ -1062,7 +1062,8 @@ void setup() {
 void loop() {
   static bool firstLoopDiagnostics = true;
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] entered first loop");
-  if (wifi.syncOnlyStartPending() && wifi.mode() == WifiClient::Mode::SYNC_ONLY && wifi.isOff()) {
+  if (!bootSplashActive) wifi.startSavedModeAfterSplash();
+  if (!bootSplashActive && wifi.syncOnlyStartPending() && wifi.mode() == WifiClient::Mode::SYNC_ONLY && wifi.isOff()) {
     BootDiagnostics::write("[LOOP][TRACE] explicit SYNC_ONLY mode requests Wi-Fi");
     wifi.ensureStarted();
   }
@@ -1113,7 +1114,7 @@ void loop() {
         lastEncoderEvent = inputEvent.type == EncoderEventType::RotateClockwise ? "CW" : "CCW";
         // Acceleration is reserved for live frequency tuning. Menus and BFO
         // adjustment always move one logical step per encoder detent.
-        const int16_t rotationDelta = (menuOpen || bfoAdjustmentActive || frequencyCursorActive) && !inputEvent.buttonHeld
+        const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
         if (quickMenuActive) {
           quickMenuRotate(rotationDelta);
@@ -1545,11 +1546,7 @@ void loop() {
             Serial.printf("[MENU] %s adjustment activated; turn to change, click to finish\n",
               menuPage == 1 ? "volume" : "brightness");
           } else {
-            if (menuPage == 2 && atsSettingsReturnActive) {
-              saveBrightnessIfPending();
-              sliderAdjustmentActive = false;
-              returnFromAtsSettingsChild(49, 1);
-            } else closeMenuToRadio("slider adjustment finished");
+            closeMenuToRadio("slider adjustment finished");
           }
         } else if ((menuPage==5 && menuSelection==4)) {fmOpen();
         } else if (menuPage == 49) {
@@ -1563,7 +1560,7 @@ void loop() {
                 menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSettings);
                 atsSettingsReturnActive = false; break;
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
-                setAtsSettingsReturn(49, menuSelection); menuPage = 2; menuSelection = 1;
+                menuPage = 2; menuSelection = 1;
                 sliderAdjustmentActive = true; break;
               case MiniOsMenu::MenuEntryId::SettingsThemes:
                 setAtsSettingsReturn(49, menuSelection); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
@@ -1657,13 +1654,13 @@ void loop() {
                 static_cast<unsigned>(selectedMainItem));
             } else {
               menuPage = targetPage;
+              if (menuPage == 18) { wifi.ensureStarted(); }
               if (entry->id == MiniOsMenu::MenuEntryId::MainVolume) {
-                // One click opens the live volume overlay; no extra AUDIO submenu.
+                // Keep this inside the exclusive dispatch chain: the final
+                // default must not reset selection 1 back to AUDIO/BACK.
                 menuSelection = 1;
                 sliderAdjustmentActive = true;
-              }
-              if (menuPage == 18) { wifi.ensureStarted(); }
-              if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
+              } else if (menuPage == 19) frequencyKeypad.open(radio.snapshot());
               else if (menuPage == 21) {
                 if (suspendWifiForDecoder("superseded by CW menu start")) {
                   const bool entered = cwDecoder.enter(audioCapture, wifi.isOff());
@@ -2205,8 +2202,21 @@ void loop() {
   static String currentWifiName;
   static String currentWifiIp;
   static uint32_t lastWifiDisplayRefreshMs = 0;
-  if (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage) &&
-      (!lastWifiDisplayRefreshMs || millis() - lastWifiDisplayRefreshMs >= 1000)) {
+  using WifiUi = WifiClient::UiConnection;
+  static WifiUi previousWifiUi = WifiUi::Idle;
+  static uint32_t wifiUiChangedAt = 0;
+  const WifiUi wifiUi = wifi.uiConnection();
+  const bool wifiUiChanged = wifiUi != previousWifiUi;
+  if (wifiUiChanged) {
+    previousWifiUi = wifiUi;
+    wifiUiChangedAt = millis();
+  }
+  // The actual connector controls the duration of Connecting; terminal status
+  // is visible for a short time and never holds the input or radio service.
+  const bool showWifiNotice = wifiUi == WifiUi::Connecting ||
+    (wifiUi != WifiUi::Idle && millis()-wifiUiChangedAt < 4000);
+  if ((showWifiNotice || (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage))) &&
+      (wifiUiChanged || !lastWifiDisplayRefreshMs || millis() - lastWifiDisplayRefreshMs >= 1000)) {
     currentWifiName = wifi.networkName();
     currentWifiIp = wifi.ipAddress();
     lastWifiDisplayRefreshMs = millis();
@@ -2230,11 +2240,18 @@ void loop() {
     if (offset < 0) offset += span;
     displaySnapshot.frequencyKHz = minimum + static_cast<uint32_t>(offset);
   }
+  WifiNoticeView wifiNotice;
+  if (showWifiNotice) {
+    wifiNotice.kind = static_cast<uint8_t>(wifiUi);
+    wifiNotice.mdns = wifi.mdnsActive();
+    wifiNotice.ssid = currentWifiName.c_str();
+    wifiNotice.ip = currentWifiIp.c_str();
+  }
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

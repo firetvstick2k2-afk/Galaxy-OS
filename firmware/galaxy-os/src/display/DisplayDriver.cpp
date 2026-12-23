@@ -15,6 +15,7 @@
 #include "../menus/MenuSSB.h"
 #include "../menus/MenuModelCatalog.h"
 #include <WiFi.h>
+#include "../network/WifiClient.h"
 #include "../weather/WeatherService.h"
 #include "../system/MoonCalendar.h"
 #include "../cw/CwDecoderService.h"
@@ -38,23 +39,24 @@ void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(i
 template <typename Canvas>
 void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
   static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
-  const ThemePalette& palette=ThemeManager::at(themeIndex);
+  (void)themeIndex;
+  constexpr uint16_t panelBg=0x0000, accent=0x07FF, line=0x001F, fg=0xFFFF;
   constexpr int panelW=224,panelH=162;
   const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
-  canvas.fillRoundRect(x,y,panelW,panelH,6,palette.background);
-  canvas.drawRoundRect(x,y,panelW,panelH,6,palette.accent);
-  canvas.setFont(&lgfx::fonts::Font2); canvas.setTextDatum(TL_DATUM); canvas.setTextColor(palette.accent,palette.background);
+  canvas.fillRect(x,y,panelW,panelH,panelBg);
+  canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
+  canvas.setFont(&lgfx::fonts::Font2); canvas.setTextDatum(TL_DATUM); canvas.setTextColor(accent,panelBg);
   canvas.drawString("SCHNELLMENÜ",x+10,y+8);
-  canvas.drawFastHLine(x+9,y+29,panelW-18,palette.secondary);
+  canvas.drawFastHLine(x+9,y+29,panelW-18,line);
   const int first=max(0,min(4,static_cast<int>(selection)-1));
   for (int row=0;row<3;++row) {
     const int i=first+row,rowY=y+35+row*32;
-    if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,palette.accent);
+    if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,accent);
     char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
-    canvas.setTextColor(palette.accent,palette.background); canvas.drawString(number,x+13,rowY+7);
-    canvas.setTextColor(palette.text,palette.background); canvas.drawString(labels[i],x+45,rowY+7);
+    canvas.setTextColor(accent,panelBg); canvas.drawString(number,x+13,rowY+7);
+    canvas.setTextColor(fg,panelBg); canvas.drawString(labels[i],x+45,rowY+7);
   }
-  canvas.setFont(&lgfx::fonts::Font0); canvas.setTextColor(palette.muted,palette.background);
+  canvas.setFont(&lgfx::fonts::Font0); canvas.setTextColor(accent,panelBg);
   canvas.drawString("DREHEN: WÄHLEN",x+10,y+146);
   canvas.setTextDatum(TR_DATUM); canvas.drawString(selection==6?"KLICK: BACK":"KLICK: OK",x+panelW-10,y+146);
   canvas.setTextDatum(TL_DATUM);
@@ -279,7 +281,7 @@ void drawAtsWifiInfo(Canvas& d, uint8_t wifiMode, bool connected, const char* ss
   } else {
     snprintf(lines[4], sizeof(lines[4]), "LINK: -");
   }
-  snprintf(lines[5], sizeof(lines[5]), "HOST: %s", ((ap || connected) && wifiMode != 4) ? "mini-os.local" : "-");
+  snprintf(lines[5], sizeof(lines[5]), "HOST: %s", ((ap || connected) && wifiMode != 4) ? WifiClient::localHostName() : "-");
   d.fillScreen(0x0000);
   d.fillRoundRect(18, 15, 284, 136, 7, 0x0841);
   d.drawRoundRect(18, 15, 284, 136, 7, cyan);
@@ -645,6 +647,128 @@ void drawFrequencyKeypad(Canvas& c, const FrequencyKeypad::View& view) {
     const char* label=i==13?(view.inputInMHz?"MHz":"kHz"):keys[i];
     c.drawString(label,x+btnW/2,y+btnH/2);
   }
+}
+
+// The notice is driven by the existing nonblocking Wi-Fi state machine.
+// It does not own timers, connections, decoder or audio resources.
+template <typename Canvas>
+void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
+  constexpr int w=272,h=100;
+  const int x=(c.width()-w)/2,y=(c.height()-h)/2;
+  constexpr uint16_t bg=0x0821,cyan=0x07FF,white=0xFFFF;
+  using State=WifiClient::UiConnection;
+  const auto state=static_cast<State>(n.kind);
+  const char* title="WLAN";
+  const char* message="";
+  switch(state) {
+    case State::Connecting: title="WLAN VERBINDUNG"; message="Verbindung wird aufgebaut..."; break;
+    case State::Connected: title="WLAN VERBUNDEN"; message=n.ssid; break;
+    case State::Setup: title="WLAN SETUP"; message=n.ssid; break;
+    case State::NoProfile: title="WLAN NICHT VERBUNDEN"; message="Kein Netzwerk gespeichert"; break;
+    case State::Failed: title="WLAN NICHT VERBUNDEN"; message="Verbindung fehlgeschlagen"; break;
+    default: return;
+  }
+  c.fillRect(x,y,w,h,bg);
+  c.drawRoundRect(x,y,w,h,7,cyan);
+  drawFittedMenuText(c,title,x+8,x+w-8,y+9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+  drawFittedMenuText(c,message,x+8,x+w-8,y+32,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+  if(state==State::Connected || state==State::Setup) {
+    drawFittedMenuText(c,n.ip,x+8,x+w-8,y+54,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    if(n.mdns) drawFittedMenuText(c,WifiClient::localHostName(),x+8,x+w-8,y+80,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  } else if(state==State::Connecting) {
+    drawFittedMenuText(c,"BITTE WARTEN",x+8,x+w-8,y+80,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  } else if(n.ip && n.ip[0]) {
+    drawFittedMenuText(c,"SETUP-WLAN VERFÜGBAR",x+8,x+w-8,y+64,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(c,n.ip,x+8,x+w-8,y+80,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  }
+  c.setTextDatum(TL_DATUM);
+}
+
+// Compact, opaque value panel on the current radio frame. Drawing into the
+// same canvas as the radio (before the transfer) avoids intermediate frames.
+template <typename Canvas>
+void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t volume,
+                           uint8_t brightness, const RadioSnapshot& r, uint8_t themeIndex) {
+  if (page == MiniOsMenu::kQuickOverlayPage) {
+    drawQuickMenuOverlay(c, themeIndex, selection);
+    return;
+  }
+  constexpr uint16_t bg=0x0821, cyan=0x07FF, blue=0x001F, white=0xFFFF;
+  constexpr int w=272,h=100;
+  const int x=(c.width()-w)/2, y=(c.height()-h)/2;
+  const char* title="RADIO";
+  char value[64]={}, detail[64]={};
+  const char* shown=value;
+  int barMax=0,barValue=0;
+  bool back=selection==0;
+  bool freqLine=false, squelch=false;
+  if (page==1 || page==2) {
+    title=page==1?"LAUTSTÄRKE":"HELLIGKEIT";
+    snprintf(value,sizeof(value),"%u",static_cast<unsigned>(page==1?volume:brightness));
+    barMax=page==1?63:245; barValue=page==1?volume:brightness-10;
+    back=false;
+  } else if (page==MiniOsMenu::kBfoPage) {
+    title="BFO"; snprintf(value,sizeof(value),"%+d Hz",static_cast<int>(r.bfoOffsetHz));
+    barMax=16000; barValue=abs(static_cast<int>(r.bfoOffsetHz)); back=false;
+  } else if (page==MiniOsMenu::kFrequencyLinePage) {
+    title="FREQUENZ-LINE"; freqLine=true; back=false;
+    const bool ssb=r.modulation==RadioModulation::USB || r.modulation==RadioModulation::LSB;
+    if(r.modulation==RadioModulation::FM) snprintf(value,sizeof(value),"%.3f MHz",r.frequencyKHz/1000.0f);
+    else if(ssb) snprintf(value,sizeof(value),"%.3f kHz",r.frequencyKHz+r.bfoOffsetHz/1000.0f);
+    else snprintf(value,sizeof(value),"%lu kHz",static_cast<unsigned long>(r.frequencyKHz));
+    snprintf(detail,sizeof(detail),"SCHRITT: %lu %s",static_cast<unsigned long>(MiniOsMenu::frequencyLineStep(selection,r.modulation==RadioModulation::AM)),ssb?"Hz":"kHz");
+  } else if (page==MiniOsMenu::kSquelchPage) {
+    title="RAUSCHSPERRE"; squelch=true;
+    if(back) shown="BACK";
+    else {
+      barMax=MiniOsMenu::kSquelchLimit; barValue=MiniOsMenu::squelchSelectionValue(selection);
+      const char* mode=MiniOsMenu::squelchSelectionSnr(selection)?"SNR":"RSSI";
+      if(barValue) snprintf(value,sizeof(value),"%u dB %s",static_cast<unsigned>(barValue),mode);
+      else snprintf(value,sizeof(value),"OFF (%s)",mode);
+    }
+  } else if (page==8) {
+    title="BAND";
+    if(selection && selection<=BandManager::count()) {
+      const auto& band=BandManager::at(selection-1);
+      shown=band.name;
+      snprintf(detail,sizeof(detail),"%lu - %lu kHz",static_cast<unsigned long>(band.minimumKHz),static_cast<unsigned long>(band.maximumKHz));
+    } else shown="BACK";
+  } else if (page==10 || page==17 || page==27) {
+    static const char* const themes[]={"BACK","Classic","TEF Blue","Amber"};
+    static const char* const cpu[]={"BACK","Auto","80 MHz","160 MHz","240 MHz"};
+    static const char* const patches[]={"BACK","Standard","Experimental V1","Experimental V2"};
+    if(page==10) { title="THEMEN"; shown=selection<4?themes[selection]:"BACK"; }
+    else if(page==17) { title="CPU-PROFIL"; shown=selection<5?cpu[selection]:"BACK"; }
+    else { title="DSP PATCHES"; shown=selection<4?patches[selection]:"BACK"; }
+  } else {
+    auto list=MiniOsMenu::choiceList(page);
+    if(!list.count) list=MiniOsMenu::radioChoiceList(page,BandManager::current().type==RadioBandType::FM,
+      r.modulation==RadioModulation::USB || r.modulation==RadioModulation::LSB,
+      r.frequencyKHz>=1800 && r.frequencyKHz<=30000);
+    if(list.count) {
+      title=list.title; shown=selection<list.count?list.choices[selection].label:"BACK";
+      if(page==MiniOsMenu::kSoftMutePage && selection>0 && selection<list.count) {
+        barMax=12; barValue=list.choices[selection].value;
+      }
+    }
+  }
+  // Fill the entire bounding rectangle: not even corner pixels leak the radio
+  // through when the same panel is updated without a framebuffer.
+  c.fillRect(x,y,w,h,bg);
+  c.drawRoundRect(x,y,w,h,7,cyan);
+  drawFittedMenuText(c,title,x+8,x+w-8,y+9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+  drawFittedMenuText(c,shown,x+8,x+w-8,y+31,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+  if(barMax>0) {
+    c.fillRoundRect(x+18,y+66,w-36,8,4,0x39E7);
+    const int width=constrain(barValue,0,barMax)*(w-36)/barMax;
+    if(width>0) c.fillRoundRect(x+18,y+66,width,8,4,white);
+  } else if(detail[0]) {
+    drawFittedMenuText(c,detail,x+8,x+w-8,y+62,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  } else c.drawFastHLine(x+12,y+75,w-24,blue);
+  drawFittedMenuText(c,freqLine?"HALTEN+ DREHEN: STELLE":"DREHEN: ÄNDERN",x+8,x+w/2+12,y+85,cyan,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,back?"KLICK: BACK":(squelch?"KLICK: OK / LANG: MODUS":"KLICK: OK"),
+    x+w/2+12,x+w-8,y+85,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  c.setTextDatum(TL_DATUM);
 }
 
 template <typename Canvas>
@@ -1738,10 +1862,20 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice) {
   if(!ready_)return;
   const uint32_t now=millis();
-  const bool returningToRadio = !menuOpen && lastMenuOpen_;
+  uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
+  constexpr uint8_t wifiOverlayPage=254;
+  if (!menuOpen && !overlayPage && wifiNotice && wifiNotice->kind) overlayPage=wifiOverlayPage;
+  const bool wifiNoticeChanged=overlayPage==wifiOverlayPage &&
+    (lastWifiNoticeKind_!=wifiNotice->kind || lastWifiNoticeMdns_!=wifiNotice->mdns);
+  lastWifiNoticeKind_=wifiNotice?wifiNotice->kind:0;
+  lastWifiNoticeMdns_=wifiNotice && wifiNotice->mdns;
+  const uint8_t overlaySelection=overlayPage==MiniOsMenu::kQuickOverlayPage?quickMenuSelection:menuSelection;
+  const bool overlayChanged=overlayPage!=lastOverlayPage_;
+  const bool overlayValueChanged=overlayPage && (s.frequencyKHz!=lastOverlayFrequency_ || s.bfoOffsetHz!=lastOverlayBfo_);
+  const bool returningToRadio = (!menuOpen && lastMenuOpen_) || (!overlayPage && lastOverlayPage_);
   const bool menuStateChanged = menuOpen != lastMenuOpen_ || menuPage != lastMenuPage_ ||
       menuSelection != lastMenuSelection_ || quickMenuActive != lastQuickMenuActive_ || quickMenuSelection != lastQuickMenuSelection_ || volume != lastMenuVolume_ || sliderAdjustmentActive != lastMenuSliderAdjustmentActive_ || usbLoggingEnabled != lastMenuUsbLoggingEnabled_ || (fmLayout_ + (amLayout_ << 1)) != lastMenuLayout_ || brightness_ != lastMenuBrightness_ || themeIndex_ != lastMenuTheme_;
   // Always force a complete redraw when leaving any menu. This is important
@@ -1752,7 +1886,15 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   const bool liveWaterfallLayout = (s.modulation == RadioModulation::FM && fmLayout_ == 5) ||
     (s.modulation != RadioModulation::FM && amLayout_ == 4);
   const uint32_t redrawInterval = menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
-  if(!returningToRadio && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  // A static overlay does not need the underlying layout drawn every 40 ms.
+  // Changes are composed as one frame; direct-render fallback only updates the
+  // panel if it is already visible, then redraws the radio once on closing.
+  if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
+  if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  const bool overlayOnly=overlayPage && !overlayChanged && !useSprite_;
+  lastOverlayPage_=overlayPage;
+  lastOverlayFrequency_=s.frequencyKHz;
+  lastOverlayBfo_=s.bfoOffsetHz;
   lastGeneration_=s.generation;
   lastDrawMs_=now;
   lastMenuOpen_=menuOpen;
@@ -1766,7 +1908,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastMenuUsbLoggingEnabled_=usbLoggingEnabled;
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
-  if (menuOpen) {
+  if (menuOpen && !overlayPage) {
     if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
@@ -1836,10 +1978,8 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   const bool logoSearching = useFmStandard && !logoLocked && logoClient && logoClient->isLookupPending(logoKey);
   draw(s,radioReady,wifiConnected,lastInputEvent,inputEventCount,
        logoLocked ? logoData : nullptr,logoLocked ? logoLength : 0,logoIsJpg,logoSearching,
-       radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading);
-  // Paint after the normal layout so signal, decoder, audio and waterfall paths stay untouched.
-  if (quickMenuActive && !menuOpen)
-    drawQuickMenuOverlay(device_, themeIndex_, quickMenuSelection);
+       radioTextOffset_, scrollRadioText, millis() < tuningUntilMs_, eibiStation, eibiStatus, eibiAvailable, eibiDownloading,
+       overlayPage, overlaySelection, volume, overlayOnly, wifiNotice);
   if (logoLocked) logoClient->unlockLogo();
 }
 
@@ -2085,58 +2225,35 @@ void drawTef6686FmVersion(Canvas& c, const RadioSnapshot& s, bool wifiConnected)
   }
 }
 
-void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading) {
-  // FM and AM/SSB keep independent layout selections. The established
-  // FM logo/RDS screen remains untouched as the DAB Style option.
-  if (s.modulation == RadioModulation::FM) {
-    if (fmLayout_ == 4) {
-      if (useSprite_) { sprite_.fillSprite(BLACK); SWLayouts::drawDecoder(sprite_, s, radioReady, wifiConnected); sprite_.pushSprite(0, 0); }
-      else { device_.fillScreen(BLACK); SWLayouts::drawDecoder(device_, s, radioReady, wifiConnected); }
-      return;
-    }
-    if (fmLayout_ == 5) {
-      if (fmAudioFft_) fmAudioFft_->copyWaterfall(fmFftBuffer_);
-      const bool fftAvailable = fmAudioFft_ && fmAudioFft_->available();
-      if (useSprite_) { sprite_.fillSprite(BLACK); FmAudioFftLayout::draw(sprite_, s, fmFftBuffer_, fftAvailable); sprite_.pushSprite(0, 0); }
-      else { device_.fillScreen(BLACK); FmAudioFftLayout::draw(device_, s, fmFftBuffer_, fftAvailable); }
-      return;
-    }
-    if (fmLayout_ == 2) {
-      if (useSprite_) { sprite_.fillSprite(BLACK); drawTef6686FmVersion(sprite_, s, wifiConnected); sprite_.pushSprite(0, 0); }
-      else { device_.fillScreen(BLACK); drawTef6686FmVersion(device_, s, wifiConnected); }
-      return;
-    }
-    if (fmLayout_ == 1) {
-      if (useSprite_) { sprite_.fillSprite(BLACK); drawHJBLayout(sprite_, s, radioReady, wifiConnected, frequencyCursor_); sprite_.pushSprite(0, 0); }
-      else { device_.fillScreen(BLACK); drawHJBLayout(device_, s, radioReady, wifiConnected, frequencyCursor_); }
-      return;
-    }
-  } else {
-    auto renderSw = [&](auto& canvas) {
-      switch (amLayout_) {
-        case 1: drawHJBLayout(canvas, s, radioReady, wifiConnected, frequencyCursor_); break;
-        case 4: SWLayouts::drawDecoder(canvas, s, radioReady, wifiConnected); break;
-        case 7: SWLayouts::drawTiny(canvas, s, radioReady, wifiConnected); break;
-        case 8: SWLayouts::drawTef6686SW(canvas, s, radioReady, wifiConnected, eibiStation, eibiStatus, eibiAvailable, eibiDownloading); break;
-        default: drawHJBLayout(canvas, s, radioReady, wifiConnected); break;
-      }
-    };
-    if (useSprite_) {
-      sprite_.fillSprite(BLACK);
-      renderSw(sprite_);
-      sprite_.pushSprite(0, 0);
+void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,uint8_t overlayPage,uint8_t overlaySelection,uint8_t volume,bool overlayOnly,const WifiNoticeView* wifiNotice) {
+  auto paintOverlay=[&](auto& canvas) {
+    if (overlayPage==254 && wifiNotice) drawWifiNoticeOverlay(canvas,*wifiNotice);
+    else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_);
+  };
+  if (overlayOnly) { paintOverlay(device_); return; }
+  // All existing radio layout renderers draw to one canvas. Before transferring
+  // the sprite, composite the opaque overlay onto it exactly once.
+  auto paintRadio=[&](auto& canvas) {
+    if (s.modulation==RadioModulation::FM) {
+      if (fmLayout_==4) SWLayouts::drawDecoder(canvas,s,radioReady,wifiConnected);
+      else if(fmLayout_==5) {
+        if(fmAudioFft_) fmAudioFft_->copyWaterfall(fmFftBuffer_);
+        const bool available=fmAudioFft_ && fmAudioFft_->available();
+        FmAudioFftLayout::draw(canvas,s,fmFftBuffer_,available);
+      } else if(fmLayout_==2) drawTef6686FmVersion(canvas,s,wifiConnected);
+      else if(fmLayout_==1) drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_);
+      else drawLayout(canvas,s,radioReady,wifiConnected,lastInputEvent,inputEventCount,logoData,logoLength,logoIsJpg,logoSearching,radioTextOffset,scrollRadioText,frequencyBlue,eibiStation,eibiStatus,eibiAvailable,eibiDownloading);
     } else {
-      device_.fillScreen(BLACK);
-      renderSw(device_);
+      switch(amLayout_) {
+        case 1: drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_); break;
+        case 4: SWLayouts::drawDecoder(canvas,s,radioReady,wifiConnected); break;
+        case 7: SWLayouts::drawTiny(canvas,s,radioReady,wifiConnected); break;
+        case 8: SWLayouts::drawTef6686SW(canvas,s,radioReady,wifiConnected,eibiStation,eibiStatus,eibiAvailable,eibiDownloading); break;
+        default: drawHJBLayout(canvas,s,radioReady,wifiConnected,frequencyCursor_); break;
+      }
     }
-    return;
-  }
-  if (useSprite_) {
-    sprite_.fillSprite(BLACK);
-    drawLayout(sprite_,s,radioReady,wifiConnected,lastInputEvent,inputEventCount,logoData,logoLength,logoIsJpg,logoSearching,radioTextOffset,scrollRadioText,frequencyBlue,eibiStation,eibiStatus,eibiAvailable,eibiDownloading);
-    sprite_.pushSprite(0,0);
-  } else {
-    device_.fillScreen(BLACK);
-    drawLayout(device_,s,radioReady,wifiConnected,lastInputEvent,inputEventCount,logoData,logoLength,logoIsJpg,logoSearching,radioTextOffset,scrollRadioText,frequencyBlue,eibiStation,eibiStatus,eibiAvailable,eibiDownloading);
-  }
+    paintOverlay(canvas);
+  };
+  if(useSprite_) { sprite_.fillSprite(BLACK); paintRadio(sprite_); sprite_.pushSprite(0,0); }
+  else { device_.fillScreen(BLACK); paintRadio(device_); }
 }

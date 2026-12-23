@@ -64,6 +64,7 @@ void WifiClient::begin() {
     mode_ = savedMode <= static_cast<uint8_t>(Mode::SYNC_ONLY)
       ? static_cast<Mode>(savedMode) : Mode::AP_CONNECT;
     requestedMode_ = mode_;
+    bootSavedModePending_ = preferences_.isKey("wmode") && mode_ != Mode::OFF;
   }
   if (preferencesReady_) {
     // Remove obsolete RSS/News settings left by older firmware versions.
@@ -75,8 +76,8 @@ void WifiClient::begin() {
       preferences_.remove(key);
     }
   }
-  // Keep the radio offline at boot. The saved operating mode is applied
-  // only when a layout or an online feature explicitly requests networking.
+  // Keep setup/splash offline. An explicitly saved active mode is applied
+  // after the radio screen opens; unsaved defaults remain on-demand.
   started_ = false;
   syncOnlyStartPending_ = mode_ == Mode::SYNC_ONLY;
   modeChangePending_ = false;
@@ -170,10 +171,10 @@ void WifiClient::updateMdns() {
   const uint32_t now = millis();
   if (mdnsRetryMs_ && now - mdnsRetryMs_ < 5000) return;
   mdnsRetryMs_ = now ? now : 1;
-  if (MDNS.begin("mini-os")) {
+  if (MDNS.begin("GalaxyOS")) {
     MDNS.addService("http", "tcp", 80);
     mdnsStarted_ = true;
-    BootDiagnostics::write("[WIFI][MDNS] mini-os.local HTTP service started");
+    BootDiagnostics::write("[WIFI][MDNS] GalaxyOS.local HTTP service started");
   } else {
     BootDiagnostics::write("[WIFI][MDNS] start failed; retry scheduled");
   }
@@ -628,6 +629,25 @@ void WifiClient::update(bool timeSynchronized) {
     Serial.printf("[WIFI] waiting for router; setup page http://10.1.1.1/ when AP mode is active (status=%d)\\n",
                   static_cast<int>(status));
   }
+}
+
+void WifiClient::startSavedModeAfterSplash() {
+  if (!bootSavedModePending_) return;
+  bootSavedModePending_ = false;
+  if (mode_ != Mode::OFF) ensureStarted();
+}
+
+WifiClient::UiConnection WifiClient::uiConnection() const {
+  if (suspendPending_) return UiConnection::Idle;
+  if (modeChangePending_) return requestedMode_ == Mode::OFF ? UiConnection::Idle : UiConnection::Connecting;
+  if (!started_ || mode_ == Mode::OFF) return UiConnection::Idle;
+  if (connected()) return UiConnection::Connected;
+  if (stationEnabled()) {
+    if (connectCycleActive_) return UiConnection::Connecting;
+    if (!ssid_[0][0] && !ssid_[1][0] && !ssid_[2][0]) return UiConnection::NoProfile;
+    return UiConnection::Failed;
+  }
+  return apActive_ ? UiConnection::Setup : UiConnection::Failed;
 }
 
 bool WifiClient::connected() const {

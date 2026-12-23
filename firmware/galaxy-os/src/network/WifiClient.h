@@ -15,7 +15,14 @@ class WifiClient {
 public:
   enum class Mode : uint8_t { OFF = 0, AP_ONLY = 1, AP_CONNECT = 2, CONNECT = 3, SYNC_ONLY = 4 };
 
+  enum class UiConnection : uint8_t { Idle, Connecting, Connected, Setup, NoProfile, Failed };
   void begin();
+  // Boot applies only an explicitly saved non-OFF mode, once the splash has
+  // been dismissed; do not change the default on-demand networking policy.
+  void startSavedModeAfterSplash();
+  UiConnection uiConnection() const;
+  bool mdnsActive() const { return mdnsStarted_; }
+  static const char* localHostName() { return "GalaxyOS.local"; }
   bool ensureStarted();
   void suspend();
   void suspendAndWait();
@@ -70,6 +77,7 @@ private:
   NetworkWorkerCoordinator* networkWorkers_ = nullptr;
   bool apActive_ = false;
   bool started_ = false;
+  bool bootSavedModePending_ = false;
   bool syncOnlyStartPending_ = false;
   bool modeChangePending_ = false;
   bool suspendPending_ = false;
