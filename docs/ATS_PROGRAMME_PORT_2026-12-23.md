@@ -36,3 +36,7 @@ Stand 23.12.2026, 06:43 MEZ. Ziel ausschließlich Galaxy-OS, `dev/first-build-pr
 - [x] Stern erst nach tatsächlichem Menü-Routing entfernt; Host-Menütest erweitert um CSV-Parser, 2400, Overnight und echtes Routability. Keine geschützten RadioCore/TunerDriver/Decoder/DSP/Capture/Slot/Boot/Flash/Partition/Pins geändert. Kein manueller Build/Test/Flash; CI prüft nur wenn automatisch ausgelöst.
 - [ ] Automatischen Run und Slotlimit prüfen. Gerätetest: alten Cache vor Laden, neue CSV explizit laden, WLAN-Ausfall/Neuversuch, UTC fehlt, verschiedene Filter und Mehrfach-Ein-/Austritt, tatsächliche Abstimmung, WDT/Heap/PSRAM. 
 - [ ] Danach HF BANDMONITOR, RF WATERFALL, RF BANDMONITOR. Vier Einstellungen und vier Hauptmenüpunkte folgen erst danach, Decoder erst bei gesondertem Auftrag.
+
+## CI-Korrektur #134 (23.12., 08:13 MEZ)
+- [x] [Run #134](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51272466413): Menü-/WLAN-Hostprüfung grün inkl. EiBi-Zeit-/Parser-Test; C++-Firmware-Kompilierung rot, 10 Meldungen wegen Namensmehrdeutigkeit der Instanz `eibiOnAir` im Sketch und der originalen reinen Hilfsfunktion `eibiOnAir(...)` in EiBiTime.h. Ausschließlich Sketch-Instanz + Referenzen zu `eibiOnAirUiService` umbenannt; keinerlei Funktions- oder Speicheränderung. 
+- [ ] Automatisch folgenden Run prüfen. Keine manuelle Auslösung.
