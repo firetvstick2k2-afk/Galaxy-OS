@@ -672,14 +672,35 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const int h = canvas.height();
   const MiniOsMenu::MenuId catalogMenu = page == 0 ? MiniOsMenu::MenuId::Main :
     page == 46 ? MiniOsMenu::MenuId::Programmes : page == 47 ? MiniOsMenu::MenuId::Decoder :
-    page == 48 ? MiniOsMenu::MenuId::RfMonitor : page == 49 ? MiniOsMenu::MenuId::Settings :
-    page == 50 ? MiniOsMenu::MenuId::SettingsStorage : page == 51 ? MiniOsMenu::MenuId::SettingsSystem :
-    page == 52 ? MiniOsMenu::MenuId::SettingsConnection : page == 53 ? MiniOsMenu::MenuId::SettingsRadioReception :
-    page == 13 ? MiniOsMenu::MenuId::UiLayouts : MiniOsMenu::MenuId::Invalid;
+    page == 48 ? MiniOsMenu::MenuId::RfMonitor : page == 49 ? MiniOsMenu::MenuId::Settings : MiniOsMenu::MenuId::Invalid;
   if (page == 18) { drawWeatherScreen(canvas, weatherSnapshot, selection); return; }
   if (page == 20) { drawMoonScreen(canvas, moonSnapshot); return; }
   if (page == MiniOsMenu::kAboutPage) { drawAtsAbout(canvas, selection); return; }
   if (page == MiniOsMenu::kWifiInfoPage) { drawAtsWifiInfo(canvas, wifiMode, wifiConnected, wifiSsid, wifiIp); return; }
+  // Use one direct value view for settings, UI design and the Squelch selector.
+  // Choice table controls both the encoder bounds and the applied values.
+  const auto choices = MiniOsMenu::choiceList(page);
+  if (choices.count) {
+    const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    canvas.fillScreen(0x0000);
+    if (!choices.settings) {
+      canvas.drawRect(8, 6, 304, 143, cyan);
+      canvas.drawRect(9, 7, 302, 141, blue);
+    }
+    canvas.fillRect(8, 7, 4, 22, cyan);
+    drawAtsPopupHeader(canvas, choices.settings ? "EINSTELLUNGEN" : "MENÜ", choices.title);
+    canvas.drawFastHLine(10, 34, 300, blue);
+    if (choices.settings) canvas.fillRoundRect(20, 48, 280, 88, 8, 0x0821);
+    canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
+    drawFittedMenuText(canvas, choices.title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
+    drawFittedMenuText(canvas, selection < choices.count ? choices.choices[selection].label : "BACK",
+      28, 292, 88, white, &lgfx::fonts::Font4, MenuTextAlign::Center);
+    canvas.drawFastHLine(10, 143, 300, blue);
+    drawFittedMenuText(canvas, "DREHEN: ÄNDERN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, selection == 0 ? "KLICK: BACK" : "KLICK: OK", 164, 308, 151, cyan,
+      &lgfx::fonts::Font0, MenuTextAlign::Right);
+    return;
+  }
   // ATS Mini Dev main-menu order. Port-pending functions remain visible with a trailing '*'.
   static const char* const mainItems[] = {
     "LAUTSTÄRKE", "KEYPAD", "BAND", "MODULATION", "BFO", "STEPS", "SUCHE",
@@ -699,17 +720,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const rfMonitorItems[] = {
     "RF-WATERFALL *", "SIGNALHISTORIE *", "BANDMONITOR *", "ZURÜCK"
   };
-  static const char* const settingsStorageItems[] = { "DATEIMANAGER", "ZURÜCK" };
-  static const char* const settingsSystemItems[] = { "CPU-PROFIL", "SYSTEMINFO", "ZURÜCK" };
-  static const char* const settingsConnectionItems[] = { "WLAN-MODI", "ZEITSYNCHRONISATION (NTP)", "ZURÜCK" };
-  static const char* const settingsRadioItems[] = { "RSSI/SNR", "RAUSCHSPERREN-OPTIONEN", "DÄMPFUNG", "ZURÜCK" };
   static const char* const volumeItems[] = {
     "Zurück", "Lautstärke", "Stumm (später)"
   };
   static const char* const displayItems[] = {
     "Zurück", "Display-Helligkeit", "Layout", "Farbschema"
   };
-  static const char* const layoutGroupItems[] = { "UKW / FM", "LW / MW / KW", "ZURÜCK" };
   static const char* const fmLayoutItems[] = { "Zurück", "DAB Style", "TEF6686 -FM Version", "Decoder", "Live FFT Waterfall" };
   static const char* const amLayoutItems[] = { "Zurück", "HJB", "Decoder / Wasserfall", "TinyRadio", "TEF6686 - KW/MW/LW" };
   static const char* const decoderCategoryItems[] = {
@@ -734,7 +750,6 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   static const char* const ssbBandwidthItems[] = { "Zurück", "0.5 kHz", "1.0 kHz", "1.2 kHz", "2.2 kHz", "3.0 kHz", "4.0 kHz" };
   static const char* const radioSettingsItems[] = { "Zurück", "AGC Auto", "AGC Manuell 0", "AGC Manuell 8", "AGC Manuell 16", "AGC Manuell 24", "Soft Mute 0 dB", "Soft Mute 4 dB", "Soft Mute 8 dB", "Soft Mute 12 dB" };
   // AVC menu options are intentionally disabled for now; retain the radio feature for possible later reactivation.
-  static const char* const receiverFeatureItems[] = { "Zurueck", "Squelch AUS", "RSSI 20", "RSSI 30", "RSSI 40", "SNR 10", "SNR 15", "SNR 20", "ATT Auto", "ATT 4", "ATT 8", "ATT 16", "ATT 24", "FM Region EU", "FM Region US", "FM Region Japan", "Stereo Auto", "Stereo Prioritaet", "Mono" };
   static const char* const themeItems[] = { "Zurück", "Classic", "TEF Blue", "Amber" };
   static const char* const fmStepItems[] = { "Zurück", "10 kHz (DX)", "50 kHz", "100 kHz", "200 kHz", "1 MHz" };
   static const char* const amStepItems[] = { "Zurück", "1 kHz", "5 kHz", "9 kHz", "10 kHz" };
@@ -749,17 +764,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const char* title = "MENÜ";
   switch (page) {
     case 49: count=MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries); title="EINSTELLUNGEN"; break;
-    case 50: items=settingsStorageItems; count=sizeof(settingsStorageItems)/sizeof(settingsStorageItems[0]); title="SPEICHER"; break;
-    case 51: items=settingsSystemItems; count=sizeof(settingsSystemItems)/sizeof(settingsSystemItems[0]); title="SYSTEM / LEISTUNG"; break;
-    case 52: items=settingsConnectionItems; count=sizeof(settingsConnectionItems)/sizeof(settingsConnectionItems[0]); title="VERBINDUNG"; break;
-    case 53: items=settingsRadioItems; count=sizeof(settingsRadioItems)/sizeof(settingsRadioItems[0]); title="RADIOEMPFANG"; break;
     case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title="PROGRAMME"; break;
     case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title="DECODER"; break;
     case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title="RF-MONITOR"; break;
     case 26: items=decoderCategoryItems; count=sizeof(decoderCategoryItems)/sizeof(decoderCategoryItems[0]); title="DECODER-KATEGORIEN"; break;
     case 1: items=volumeItems; count=sizeof(volumeItems)/sizeof(volumeItems[0]); title="AUDIO"; break;
     case 2: items=displayItems; count=sizeof(displayItems)/sizeof(displayItems[0]); title="ANZEIGE"; break;
-    case 13: items=layoutGroupItems; count=sizeof(layoutGroupItems)/sizeof(layoutGroupItems[0]); title="LAYOUT GRUPPE"; break;
     case 14: items=fmLayoutItems; count=sizeof(fmLayoutItems)/sizeof(fmLayoutItems[0]); title="UKW / FM LAYOUTS"; break;
     case 15: items=amLayoutItems; count=sizeof(amLayoutItems)/sizeof(amLayoutItems[0]); title="KW / MW / LW LAYOUTS"; break;
     case 3: items=radioItems; count=sizeof(radioItems)/sizeof(radioItems[0]); title="RADIO"; break;
@@ -773,14 +783,13 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       title="BANDBREITE"; break;
     case 8: count=static_cast<uint8_t>(BandManager::count()+1); title="BAND WÄHLEN"; break;
     case 11: items=radioSettingsItems; count=sizeof(radioSettingsItems)/sizeof(radioSettingsItems[0]); title="AGC / SOFT-MUTE"; break;
-    case 25: items=receiverFeatureItems; count=sizeof(receiverFeatureItems)/sizeof(receiverFeatureItems[0]); title="RX / FM OPTIONEN"; break;
     case 12: items=bfoItems; count=sizeof(bfoItems)/sizeof(bfoItems[0]); title="SSB / BFO"; break;
-    case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title="DSP PATCH"; break;
+    case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title="DSP PATCHES"; break;
     case 16:
       if (BandManager::current().type == RadioBandType::FM) { items=fmModulationItems; count=2; }
       else { items=amModulationItems; count=(frequencyKHz >= 1800 && frequencyKHz <= 30000) ? 4 : 2; }
       title="MODULATION"; break;
-    case 10: items=themeItems; count=sizeof(themeItems)/sizeof(themeItems[0]); title="FARBSCHEMA"; break;
+    case 10: items=themeItems; count=sizeof(themeItems)/sizeof(themeItems[0]); title="THEMEN"; break;
     case 9:
       if (modulation == RadioModulation::FM) { items=fmStepItems; count=sizeof(fmStepItems)/sizeof(fmStepItems[0]); }
       else { items=amStepItems; count=sizeof(amStepItems)/sizeof(amStepItems[0]); }
@@ -825,8 +834,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
 
   // ATS Mini Dev full-screen lists use three visible rows, numbered entries,
   // an outline-only selection, and a narrow right-side scroll indicator.
-  const bool fullScreenList = page == 0 || page == 5 || page == 13 || page == 14 ||
-    page == 15 || page == 26 || (page >= 46 && page <= 53);
+  const bool fullScreenList = page == 0 || page == 5 || page == 14 ||
+    page == 15 || page == 26 || (page >= 46 && page <= 49);
   if (fullScreenList) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     constexpr int visibleRows = 3;
@@ -872,7 +881,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         label = settingLabel;
       }
       const bool hasSubmenu = (page == 0 && (item == 19 || item == 20)) ||
-        ((page == 49 || page == 13) && setting && setting->kind == MiniOsMenu::MenuEntryKind::Submenu);
+        (page == 49 && setting && setting->kind == MiniOsMenu::MenuEntryKind::Submenu);
       char value[24] = "";
       if (page == 0) {
         switch (item) {
@@ -903,17 +912,18 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   // ATS-style RadioMenuPopup and SettingsPopup adapters. These remain full-screen
   // value dialogs; the compact in-radio RadioSidebar is a separate open task.
   const bool radioPopupPage = (page == 7 || page == 8 || page == 9 ||
-    page == 11 || page == 12 || page == 16 || page == 25);
+    page == 11 || page == 12 || page == 16);
   const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
-  if ((radioPopupPage || settingsPopupPage) && (page == 4 || selection > 0) && selection < count) {
+  if ((radioPopupPage || settingsPopupPage) && selection < count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
-    const char* popupLabel = items[selection];
+    const char* popupLabel = page == 8 ? "BACK" : items[selection];
+    if (page != 4 && selection == 0) popupLabel = "BACK";
     char dynamicLabel[72];
-    if (page == 8) {
+    if (page == 8 && selection > 0) {
       const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
       snprintf(dynamicLabel, sizeof(dynamicLabel), "%s", band.name);
       popupLabel = dynamicLabel;
-    } else if (page == 10 && selection - 1 == themeIndex) {
+    } else if (page == 10 && selection > 0 && selection - 1 == themeIndex) {
       snprintf(dynamicLabel, sizeof(dynamicLabel), "* %s", items[selection]);
       popupLabel = dynamicLabel;
     }
@@ -929,7 +939,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
     // Draw the parameter name once and its selected value once.
     drawFittedMenuText(canvas, title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
-    if (page == 8) {
+    if (page == 8 && selection > 0) {
       drawFittedMenuText(canvas, popupLabel, 28, 292, 78, white, &lgfx::fonts::Font2, MenuTextAlign::Center);
       const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
       char detail[56];
@@ -952,8 +962,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         &lgfx::fonts::Font4, MenuTextAlign::Center);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawFittedMenuText(canvas, page == 4 ? "DREHEN: ÄNDERN/BACK" : "DREHEN: ÄNDERN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(canvas, page == 4 && selection == MiniOsMenu::kWifiBackIndex ? "KLICK: BACK" :
+    drawFittedMenuText(canvas, "DREHEN: ÄNDERN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, ((page == 4 && selection == MiniOsMenu::kWifiBackIndex) || (page != 4 && selection == 0)) ? "KLICK: BACK" :
       (settingsPopupPage ? "KLICK: AUSWÄHLEN" : "KLICK: OK"), 164, 308,
       151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;

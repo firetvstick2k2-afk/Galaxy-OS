@@ -19,14 +19,7 @@ static const MenuDefinition kMenuCatalog[] = {
   {MenuId::Decoder, kDecoderMenuEntries, menuEntryCount(kDecoderMenuEntries)},
   {MenuId::RfMonitor, kRfMonitorMenuEntries, menuEntryCount(kRfMonitorMenuEntries)},
   {MenuId::Spectrum, kSpectrumMenuEntries, menuEntryCount(kSpectrumMenuEntries)},
-  {MenuId::UiLayouts, kUiLayoutsMenuEntries, menuEntryCount(kUiLayoutsMenuEntries)},
-  {MenuId::UiLayoutsFm, kUiLayoutsFmEntries, menuEntryCount(kUiLayoutsFmEntries)},
-  {MenuId::UiLayoutsAmKwMwLw, kUiLayoutsAmKwMwLwEntries, menuEntryCount(kUiLayoutsAmKwMwLwEntries)},
   {MenuId::Settings, kSettingsMenuEntries, menuEntryCount(kSettingsMenuEntries)},
-  {MenuId::SettingsStorage, kSettingsStorageEntries, menuEntryCount(kSettingsStorageEntries)},
-  {MenuId::SettingsSystem, kSettingsSystemEntries, menuEntryCount(kSettingsSystemEntries)},
-  {MenuId::SettingsConnection, kSettingsConnectionEntries, menuEntryCount(kSettingsConnectionEntries)},
-  {MenuId::SettingsRadioReception, kSettingsRadioReceptionEntries, menuEntryCount(kSettingsRadioReceptionEntries)},
 };
 
 inline const MenuDefinition *findMenuDefinition(MenuId id) {
@@ -73,6 +66,63 @@ static constexpr uint8_t kWifiInfoIndex = kWifiModeCount;
 static constexpr uint8_t kWifiBackIndex = kWifiModeCount + 1;
 static constexpr uint8_t kAboutPage = 54;
 static constexpr uint8_t kWifiInfoPage = 57;
+// Direct ATS value selectors: the displayed index is not a hardware value.
+// All lists include an explicit BACK at index zero. Galaxy-specific options
+// retain their existing IDs and may be selected without changing hardware on rotation.
+static constexpr uint8_t kFmStereoPage = 58;
+static constexpr uint8_t kFmRegionPage = 59;
+static constexpr uint8_t kAttenuationPage = 60;
+static constexpr uint8_t kDirectLayoutPage = 13;
+static constexpr uint8_t kSquelchPage = 25;
+struct MenuChoice {
+  const char* label;
+  uint8_t value;
+  bool alternate; // SNR vs RSSI, or AM/KW/MW/LW vs FM layout.
+};
+static const MenuChoice kStereoChoices[] = {
+  {"BACK", 0, false}, {"Auto", 0, false}, {"Mono", 2, false},
+  {"Stereo Priorität", 1, false}
+};
+static const MenuChoice kRegionChoices[] = {
+  {"BACK", 0, false}, {"EU/AU", 0, false}, {"US", 1, false},
+  {"Japan", 2, false}
+};
+static const MenuChoice kAttenuationChoices[] = {
+  {"BACK", 0, false}, {"Auto", 0, false}, {"4", 5, false}, {"8", 9, false},
+  {"16", 17, false}, {"24", 25, false}
+};
+static const MenuChoice kSquelchChoices[] = {
+  {"BACK", 0, false}, {"OFF", 0, false}, {"RSSI 20", 20, false},
+  {"RSSI 30", 30, false}, {"RSSI 40", 40, false}, {"SNR 10", 10, true},
+  {"SNR 15", 15, true}, {"SNR 20", 20, true}
+};
+static const MenuChoice kLayoutChoices[] = {
+  {"BACK", 0, false}, {"FM: DAB Style", 0, false},
+  {"FM: TEF6686", 2, false}, {"FM: Decoder", 4, false},
+  {"FM: Live FFT Waterfall", 5, false}, {"AM: HJB", 1, true},
+  {"AM: Decoder/Wasserfall", 4, true}, {"AM: TinyRadio", 7, true},
+  {"AM: TEF6686", 8, true}
+};
+struct ChoiceList { const char* title; const MenuChoice* choices; size_t count; bool settings; };
+inline ChoiceList choiceList(uint8_t page) {
+  switch (page) {
+    case kFmStereoPage: return {"UKW STEREO", kStereoChoices, menuEntryCount(kStereoChoices), true};
+    case kFmRegionPage: return {"UKW REGION", kRegionChoices, menuEntryCount(kRegionChoices), true};
+    case kAttenuationPage: return {"DÄMPFUNG", kAttenuationChoices, menuEntryCount(kAttenuationChoices), true};
+    case kSquelchPage: return {"RAUSCHSPERRE", kSquelchChoices, menuEntryCount(kSquelchChoices), false};
+    case kDirectLayoutPage: return {"UI DESIGNS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
+    default: return {nullptr, nullptr, 0, false};
+  }
+}
+inline uint8_t currentChoiceIndex(uint8_t page, uint8_t value, bool alternate = false) {
+  const auto list = choiceList(page);
+  for (size_t i = 1; i < list.count; ++i) {
+    if (list.choices[i].value == value && list.choices[i].alternate == alternate)
+      return static_cast<uint8_t>(i);
+  }
+  return 0; // No false current value; BACK is safe when no exact option exists.
+}
+
 static_assert(sizeof(kWifiMenuLabels)/sizeof(kWifiMenuLabels[0]) == kWifiModeCount + 2,
   "Wi-Fi menu has five modes, information and explicit back");
 

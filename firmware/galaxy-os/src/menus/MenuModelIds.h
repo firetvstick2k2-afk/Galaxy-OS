@@ -125,6 +125,9 @@ enum class MenuEntryId : uint16_t {
   SettingsWifi = 0x0714,
   SettingsAbout = 0x0715,
   SettingsUsbLogging = 0x0716,
+  SettingsFileManager = 0x0717,
+  SettingsCpuProfile = 0x0718,
+  SettingsAttenuation = 0x0719,
 
   // Mini_OS-only category entries are appended after the exact ATS Settings list.
   SettingsCategoryStorage = 0x0800,

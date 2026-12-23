@@ -5,14 +5,14 @@
 using namespace MiniOsMenu;
 int main() {
   const MenuDefinition* settings = findMenuDefinition(MenuId::Settings);
-  assert(settings && settings->entryCount == 23);
+  assert(settings && settings->entryCount == 22);
   assert(menuEntryAt(MenuId::Settings, 0)->id == MenuEntryId::SettingsBack);
   assert(strcmp(menuEntryAt(MenuId::Settings, 0)->label, "BACK") == 0);
   assert(isMenuEntryRoutable(*menuEntryAt(MenuId::Settings, 0)));
   assert(menuEntryAt(MenuId::Settings, 0)->targetMenu == MenuId::Main);
   assert(menuEntryAt(MenuId::Settings, 1)->id == MenuEntryId::SettingsBrightness);
   assert(menuEntryAt(MenuId::Settings, 2)->id == MenuEntryId::SettingsDateTime);
-  assert(menuEntryAt(MenuId::Settings, 23) == nullptr);
+  assert(menuEntryAt(MenuId::Settings, 22) == nullptr);
   assert(menuEntryAt(MenuId::Invalid, 0) == nullptr);
   assert(menuEntryAt(MenuId::Settings, menuEntryIndex(MenuId::Settings, MenuEntryId::SettingsWifi))->command == CommandId::OpenWifiSettings);
   const auto* about = findMenuEntry(MenuId::Settings, MenuEntryId::SettingsAbout);
@@ -27,6 +27,34 @@ int main() {
     assert(strstr(entry->label, "BOOT") == nullptr);
     assert(strstr(entry->label, "DIAGNOSE-LOG") == nullptr);
   }
+  // No invented category layer remains reachable; actual Galaxy features remain.
+  assert(!findMenuDefinition(MenuId::SettingsStorage));
+  assert(!findMenuDefinition(MenuId::SettingsSystem));
+  assert(!findMenuDefinition(MenuId::SettingsConnection));
+  assert(!findMenuDefinition(MenuId::SettingsRadioReception));
+  assert(!findMenuEntry(MenuId::Settings, MenuEntryId::SettingsCategoryConnection));
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsFileManager)));
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsCpuProfile)));
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsAttenuation)));
+  assert(findMenuEntry(MenuId::Main, MenuEntryId::MainUiLayouts)->view == ViewKind::ParameterPopup);
+  assert(findMenuEntry(MenuId::Settings, MenuEntryId::SettingsUiDesigns)->view == ViewKind::ParameterPopup);
+  const uint8_t directPages[] = {kFmStereoPage, kFmRegionPage, kAttenuationPage, kDirectLayoutPage, kSquelchPage};
+  for (auto page : directPages) {
+    const auto list = choiceList(page);
+    assert(list.count > 1 && strcmp(list.choices[0].label, "BACK") == 0);
+    for (size_t i = 1; i < list.count; ++i) {
+      const auto& c = list.choices[i];
+      assert(currentChoiceIndex(page, c.value, c.alternate) == i);
+    }
+    assert(currentChoiceIndex(page, 255) == 0);
+  }
+  assert(choiceList(kFmStereoPage).choices[2].value == 2); // Mono, not priority.
+  assert(choiceList(kFmStereoPage).choices[3].value == 1); // Galaxy priority extension.
+  assert(choiceList(kFmRegionPage).choices[3].value == 2); // Japan band remains selectable.
+  assert(choiceList(kAttenuationPage).choices[5].value == 25);
+  assert(choiceList(kDirectLayoutPage).count == 9); // eight existing layouts, plus back.
+  assert(currentChoiceIndex(kDirectLayoutPage, 4, false) != currentChoiceIndex(kDirectLayoutPage, 4, true));
+  assert(choiceList(kSquelchPage).choices[5].alternate);
   assert(kWifiModeCount == 5 && kWifiInfoIndex == 5 && kWifiBackIndex == 6);
   assert(strcmp(kWifiMenuLabels[0], "Off") == 0);
   assert(strcmp(kWifiMenuLabels[1], "WEB CTRL") == 0);

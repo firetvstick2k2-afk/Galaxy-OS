@@ -46,7 +46,7 @@ static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainVhfSpectrum, CommandId::OpenVhfSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "VHF SPEKTRUM"},
   // TODO(PORT): Gesamtes Bandspektrum separat portieren.
   {MenuId::Main, MenuEntryId::MainAllBandSpectrum, CommandId::OpenAllBandSpectrum, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "ALL BAND SPEKTRUM"},
-  {MenuId::Main, MenuEntryId::MainUiLayouts, CommandId::OpenUiLayouts, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayouts, ViewKind::FullScreenList, "UI LAYOUTS"},
+  {MenuId::Main, MenuEntryId::MainUiLayouts, CommandId::OpenUiLayouts, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UI LAYOUTS"},
   {MenuId::Main, MenuEntryId::MainProgrammes, CommandId::OpenProgrammes, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Programmes, ViewKind::FullScreenList, "PROGRAMME"},
   {MenuId::Main, MenuEntryId::MainSettings, CommandId::OpenSettings, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Settings, ViewKind::FullScreenList, "EINSTELLUNGEN"},
   {MenuId::Main, MenuEntryId::MainBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Invalid, ViewKind::SpecialFlow, "ZURÜCK"}
@@ -103,32 +103,8 @@ static const MenuEntryDefinition kSpectrumMenuEntries[] = {
 };
 
 // Mini_OS layout groups are retained behind the ATS UI LAYOUTS entry.
-static const MenuEntryDefinition kUiLayoutsMenuEntries[] = {
-  {MenuId::UiLayouts, MenuEntryId::UiLayoutsFm, CommandId::OpenUiDesigns, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayoutsFm, ViewKind::FullScreenList, "UKW / FM"},
-  {MenuId::UiLayouts, MenuEntryId::UiLayoutsAmKwMwLw, CommandId::OpenUiDesigns, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::UiLayoutsAmKwMwLw, ViewKind::FullScreenList, "LW / MW / KW"},
-  {MenuId::UiLayouts, MenuEntryId::UiLayoutsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::SpecialFlow, "ZURÜCK"}
-};
-
-// Existing Mini_OS layout choices are represented separately so later routing
-// can preserve the current page-14/page-15 selection behavior.
-static const MenuEntryDefinition kUiLayoutsFmEntries[] = {
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmDabStyle, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DAB STYLE"},
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmTefVersion, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "TEF6686 - FM VERSION"},
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmDecoder, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DECODER"},
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmLiveFft, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "LIVE FFT WATERFALL"},
-  {MenuId::UiLayoutsFm, MenuEntryId::UiLayoutsFmBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::UiLayouts, ViewKind::SpecialFlow, "ZURÜCK"}
-};
-
-static const MenuEntryDefinition kUiLayoutsAmKwMwLwEntries[] = {
-  {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmHjb, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "HJB"},
-  {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmDecoderWaterfall, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DECODER / WASSERFALL"},
-  {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmTinyRadio, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "TINYRADIO"},
-  {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmTefKwMwLw, CommandId::SelectUiLayout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "TEF6686 - KW/MW/LW"},
-  {MenuId::UiLayoutsAmKwMwLw, MenuEntryId::UiLayoutsAmBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::UiLayouts, ViewKind::SpecialFlow, "ZURÜCK"}
-};
-
 // SETTINGS: ATS ordering with explicit back, currently supported subset and Galaxy-specific
-// categories follow as a separate extension block and never enter the main menu.
+// functions follow directly as a separate extension block.
 static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::FullScreenList, "BACK"},
   {MenuId::Settings, MenuEntryId::SettingsBrightness, CommandId::SetBrightness, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "HELLIGKEIT"},
@@ -136,15 +112,15 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
   // TODO(PORT): Konfigurierbaren UTC-Offset statt festem Anzeigetext bereitstellen.
   {MenuId::Settings, MenuEntryId::SettingsUtcOffset, CommandId::SetUtcOffset, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "UTC OFFSET"},
-  {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "THEMEN"},
-  {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "UI DESIGNS"},
+  {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "THEMEN"},
+  {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UI DESIGNS"},
   // TODO(PORT): RDS-Radiotext-Anzeige prüfen und ergänzen.
   {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
   {MenuId::Settings, MenuEntryId::SettingsFmStereo, CommandId::SetFmStereo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW STEREO"},
   {MenuId::Settings, MenuEntryId::SettingsFmRegion, CommandId::SetFmRegion, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW REGION"},
   // TODO(PORT): Kalibrierung nur nach Abgleich der unterstützten Hardware-/DSP-Pfade portieren.
   {MenuId::Settings, MenuEntryId::SettingsCalibration, CommandId::Calibrate, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "KALIBRIEREN"},
-  {MenuId::Settings, MenuEntryId::SettingsDspPatches, CommandId::OpenDspPatches, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "DSP PATCHES"},
+  {MenuId::Settings, MenuEntryId::SettingsDspPatches, CommandId::OpenDspPatches, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DSP PATCHES"},
   {MenuId::Settings, MenuEntryId::SettingsLoadEibi, CommandId::LoadEibiSchedule, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "LADE EiBi"},
   // TODO(PORT): Firmware-Updatepfad und Sicherheits-/Rollback-Verhalten separat prüfen.
   {MenuId::Settings, MenuEntryId::SettingsFirmwareUpdate, CommandId::UpdateFirmware, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::SpecialFlow, "UPDATE FIRMWARE"},
@@ -154,44 +130,14 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsTcpPort, CommandId::ConfigureTcpPort, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "TCP PORT"},
   // TODO(PORT): Bluetooth-Konfiguration prüfen und portieren.
   {MenuId::Settings, MenuEntryId::SettingsBluetooth, CommandId::ConfigureBluetooth, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "BLUETOOTH"},
-  {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::FullScreenList, "WLAN-VERBINDUNG"},
+  {MenuId::Settings, MenuEntryId::SettingsWifi, CommandId::OpenWifiSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "WLAN-VERBINDUNG"},
   {MenuId::Settings, MenuEntryId::SettingsAbout, CommandId::OpenAbout, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "ÜBER"},
   {MenuId::Settings, MenuEntryId::SettingsUsbLogging, CommandId::ToggleUsbLogging, MenuEntryKind::Toggle, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "USB-LOGGING"},
 
-  // Mini_OS extension categories: appended after the complete ATS block.
-  {MenuId::Settings, MenuEntryId::SettingsCategoryStorage, CommandId::OpenSettingsStorage, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsStorage, ViewKind::FullScreenList, "SPEICHER"},
-  {MenuId::Settings, MenuEntryId::SettingsCategorySystem, CommandId::OpenSettingsSystem, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsSystem, ViewKind::FullScreenList, "SYSTEM/LEISTUNG"},
-  {MenuId::Settings, MenuEntryId::SettingsCategoryConnection, CommandId::OpenSettingsConnection, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsConnection, ViewKind::FullScreenList, "VERBINDUNG"},
-  {MenuId::Settings, MenuEntryId::SettingsCategoryRadioReception, CommandId::OpenSettingsRadioReception, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::SettingsRadioReception, ViewKind::FullScreenList, "RADIOEMPFANG"}
-};
-
-static const MenuEntryDefinition kSettingsStorageEntries[] = {
-  {MenuId::SettingsStorage, MenuEntryId::SettingsStorageFileManager, CommandId::OpenFileManager, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DATEIMANAGER"},
-  {MenuId::SettingsStorage, MenuEntryId::SettingsStorageBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
-
-};
-
-static const MenuEntryDefinition kSettingsSystemEntries[] = {
-  {MenuId::SettingsSystem, MenuEntryId::SettingsSystemCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
-  // TODO(PORT): Systeminfo erst nach Prüfung der vorhandenen Telemetrieansicht ergänzen.
-  {MenuId::SettingsSystem, MenuEntryId::SettingsSystemInfo, CommandId::OpenSystemInfo, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "SYSTEMINFO"},
-  {MenuId::SettingsSystem, MenuEntryId::SettingsSystemBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
-
-};
-
-static const MenuEntryDefinition kSettingsConnectionEntries[] = {
-  {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionWifiModes, CommandId::OpenWifiModes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "WLAN-MODI"},
-  {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionNtp, CommandId::OpenNtpSettings, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "ZEITSYNCHRONISATION (NTP)"},
-  {MenuId::SettingsConnection, MenuEntryId::SettingsConnectionBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
-
-};
-
-static const MenuEntryDefinition kSettingsRadioReceptionEntries[] = {
-  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioRssiSnr, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RSSI/SNR"},
-  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioSquelchExtras, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RAUSCHSPERREN-OPTIONEN"},
-  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioAttenuation, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DÄMPFUNG"},
-  {MenuId::SettingsRadioReception, MenuEntryId::SettingsRadioReceptionBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Settings, ViewKind::SpecialFlow, "ZURÜCK"}
-
+  // Only actual Galaxy extensions; no duplicate settings subcategories.
+  {MenuId::Settings, MenuEntryId::SettingsFileManager, CommandId::OpenFileManager, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DATEIMANAGER"},
+  {MenuId::Settings, MenuEntryId::SettingsCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
+  {MenuId::Settings, MenuEntryId::SettingsAttenuation, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DÄMPFUNG"}
 };
 
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
@@ -199,7 +145,7 @@ static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
 static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
-static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 23, "Settings menu entry count");
+static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 22, "Settings menu entry count");
 
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {
