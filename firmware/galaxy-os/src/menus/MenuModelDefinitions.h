@@ -58,8 +58,8 @@ static const MenuEntryDefinition kProgrammesMenuEntries[] = {
   {MenuId::Programmes, MenuEntryId::ProgrammeRfMonitor, CommandId::OpenRfMonitorMenu, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::RfMonitor, ViewKind::FullScreenList, "RF-MONITOR"},
   // CW Trainer: local WebServer page, encoder paddle and explicit BACK.
   {MenuId::Programmes, MenuEntryId::ProgrammeCwTrainer, CommandId::OpenCwTrainer, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "CW TRAINER"},
-  // TODO(PORT): HF Bandmonitor portieren; nicht mit EiBi-Ladeliste gleichsetzen.
-  {MenuId::Programmes, MenuEntryId::ProgrammeHfBandMonitor, CommandId::OpenHfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "HF BANDMONITOR *"},
+  // HF Bandmonitor: actual MapForHAM, WSPR and Skeds data via serialized network worker.
+  {MenuId::Programmes, MenuEntryId::ProgrammeHfBandMonitor, CommandId::OpenHfBandMonitor, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "HF BANDMONITOR"},
   // FM-DX: existing public radio bandwidth API, cooperative adaptive filter.
   {MenuId::Programmes, MenuEntryId::ProgrammeFmDx, CommandId::OpenFmDx, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FM-DX"},
   // EiBi ON AIR: actual UTC/Band/Language indexed schedule, user tune.

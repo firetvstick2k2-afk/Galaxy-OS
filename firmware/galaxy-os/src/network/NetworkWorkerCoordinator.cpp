@@ -1,13 +1,15 @@
 #include "NetworkWorkerCoordinator.h"
 
 #include "../weather/WeatherService.h"
+#include "../radio/BandOpeningService.h"
 #include "../logo/StationLogoClient.h"
 #include "../system/BootDiagnostics.h"
 #include <string.h>
 
-void NetworkWorkerCoordinator::attach(WeatherService* weather, StationLogoClient* stationLogo) {
+void NetworkWorkerCoordinator::attach(WeatherService* weather, StationLogoClient* stationLogo, BandOpeningService* bandMonitor) {
   weather_ = weather;
   stationLogo_ = stationLogo;
+  bandMonitor_ = bandMonitor;
 }
 
 void NetworkWorkerCoordinator::setWeatherDemand(bool active) {
@@ -42,6 +44,8 @@ void NetworkWorkerCoordinator::clearPendingLogoRequest() {
 
 void NetworkWorkerCoordinator::requestStopAll() {
   weatherDemand_ = false;
+  bandDemand_ = false;
+  if(bandMonitor_) bandMonitor_->requestStop();
   pendingLogo_ = false;
   if (weather_) weather_->requestStop();
   if (stationLogo_) stationLogo_->requestStop();
@@ -49,27 +53,39 @@ void NetworkWorkerCoordinator::requestStopAll() {
 
 bool NetworkWorkerCoordinator::allRetired() const {
   return (!weather_ || weather_->isIdle()) &&
-         (!stationLogo_ || stationLogo_->isIdle());
+         (!stationLogo_ || stationLogo_->isIdle()) &&
+         (!bandMonitor_ || bandMonitor_->isIdle());
 }
 
 bool NetworkWorkerCoordinator::anyWorkerActiveOrRetiring() const {
   return (weather_ && weather_->isActiveOrRetiring()) ||
-         (stationLogo_ && stationLogo_->isActiveOrRetiring());
+         (stationLogo_ && stationLogo_->isActiveOrRetiring()) ||
+         (bandMonitor_ && bandMonitor_->isActiveOrRetiring());
 }
 
 void NetworkWorkerCoordinator::update(bool dataServicesAvailable, bool allowStarts) {
   if (weather_) weather_->pollLifecycle();
   if (stationLogo_) stationLogo_->pollLifecycle();
+  if(bandMonitor_) {
+    bandMonitor_->pollLifecycle();
+    bandMonitor_->setAvailable(dataServicesAvailable && allowStarts);
+    if(!bandDemand_ || !dataServicesAvailable || !allowStarts || weatherDemand_) bandMonitor_->requestStop();
+  }
 
   if (!allowStarts) {
     if (weather_) weather_->requestStop();
     if (stationLogo_) stationLogo_->requestStop();
+    if(bandMonitor_) bandMonitor_->requestStop();
     return;
   }
 
   if (!dataServicesAvailable && weather_) weather_->requestStop();
   if (!dataServicesAvailable && stationLogo_ && stationLogo_->remoteLookupActive())
     stationLogo_->requestStop();
+
+  // A retiring HF task owns its temporary resources until it has really
+  // stopped. No new Weather/logo worker may enter during that interval.
+  if(bandMonitor_ && !bandMonitor_->isIdle()) return;
 
   // The visible Weather page has priority over a pending station-logo lookup.
   if (weatherDemand_ && dataServicesAvailable && weather_) {
@@ -91,6 +107,22 @@ void NetworkWorkerCoordinator::update(bool dataServicesAvailable, bool allowStar
 
   if (weather_ && !weather_->isIdle()) {
     weather_->requestStop();
+    return;
+  }
+
+  // The visible HF monitor shares the existing serialized network budget.
+  // Fetch only when due; don't keep an idle worker alive.
+  if(bandDemand_ && dataServicesAvailable && bandMonitor_) {
+    if(stationLogo_ && !stationLogo_->isIdle()) {
+      stationLogo_->requestStop();
+      return;
+    }
+    const uint32_t now=millis();
+    if(bandMonitor_->needsStart(now) &&
+       (!lastBandStartAttemptMs_ || now-lastBandStartAttemptMs_>=5000)) {
+      lastBandStartAttemptMs_=now?now:1;
+      if(!bandMonitor_->begin()) BootDiagnostics::write("[NETWORK][WORKERS] HF monitor start unavailable; retry delayed");
+    }
     return;
   }
 

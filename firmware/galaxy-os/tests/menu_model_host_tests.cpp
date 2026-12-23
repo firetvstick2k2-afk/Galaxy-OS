@@ -7,6 +7,8 @@
 
 using namespace MiniOsMenu;
 int main() {
+  const auto* hf=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeHfBandMonitor);
+  assert(hf&&isMenuEntryRoutable(*hf)&&strchr(hf->label,'*')==nullptr);
   const auto* ei=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeEibiOnAir);
   assert(ei&&isMenuEntryRoutable(*ei)&&strchr(ei->label,'*')==nullptr);
   EiBiV2::Entry e{};

@@ -5,13 +5,15 @@
 
 class WeatherService;
 class StationLogoClient;
+class BandOpeningService;
 
-// Serializes the two memory-heavy network workers. All lifecycle polling,
+// Serializes the memory-heavy network workers. All lifecycle polling,
 // task creation, and task deletion happen from the main loop.
 class NetworkWorkerCoordinator {
 public:
-  void attach(WeatherService* weather, StationLogoClient* stationLogo);
+  void attach(WeatherService* weather, StationLogoClient* stationLogo, BandOpeningService* bandMonitor = nullptr);
   void setWeatherDemand(bool active);
+  void setBandDemand(bool active) { bandDemand_ = active; }
   void requestStationLogo(const RadioSnapshot& snapshot, bool remoteAllowed);
   void clearPendingLogoRequest();
   void requestStopAll();
@@ -22,6 +24,9 @@ public:
 private:
   WeatherService* weather_ = nullptr;
   StationLogoClient* stationLogo_ = nullptr;
+  BandOpeningService* bandMonitor_ = nullptr;
+  bool bandDemand_ = false;
+  uint32_t lastBandStartAttemptMs_ = 0;
   RadioSnapshot pendingLogoSnapshot_{};
   bool weatherDemand_ = false;
   bool pendingLogo_ = false;
