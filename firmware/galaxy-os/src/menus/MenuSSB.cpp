@@ -1,7 +1,7 @@
 #include "MenuSSB.h"
 #include "../radio/RadioCore.h"
 const char* MenuSSB::itemLabel(uint8_t index) {
-  static const char* const labels[kItemCount] = {"Zurueck", "BFO -500 Hz", "BFO -100 Hz", "BFO -10 Hz", "BFO +10 Hz", "BFO +100 Hz", "BFO +500 Hz", "BFO Null"};
+  static const char* const labels[kItemCount] = {"Zurück", "BFO -500 Hz", "BFO -100 Hz", "BFO -10 Hz", "BFO +10 Hz", "BFO +100 Hz", "BFO +500 Hz", "BFO Null"};
   return index < kItemCount ? labels[index] : labels[0];
 }
 bool MenuSSB::apply(RadioCore& radio, uint8_t index) {

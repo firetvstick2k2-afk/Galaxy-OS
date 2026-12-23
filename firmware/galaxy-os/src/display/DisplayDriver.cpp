@@ -1,4 +1,5 @@
 #include "DisplayDriver.h"
+#include "GermanMenuGlyph.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/AmberwaveFtxFlags.h"
 #include "../digital/ftx/DecoderMenuUi.h"
@@ -36,57 +37,7 @@ uint16_t BLACK=0x0000, WHITE=0xFFFF, GREEN=0x07E0, CYAN=0x07FF, DARK_GREEN=0x032
 uint8_t ftxWaterfallBuffer[58 * 304];
 void applyThemePalette(uint8_t index) { const ThemePalette& p=ThemeManager::at(index); BLACK=p.background; WHITE=p.text; GREEN=p.accent; CYAN=p.secondary; DARK_GREEN=p.divider; YELLOW=p.warning; MUTED=p.muted; FREQ_COLOR=p.frequency; UNIT_COLOR=p.frequencyUnit; RDS_COLOR=p.radioText; }
 
-template <typename Canvas>
-void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
-  static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
-  (void)themeIndex;
-  constexpr uint16_t panelBg=0x0000, accent=0x07FF, line=0x001F, fg=0xFFFF;
-  constexpr int panelW=224,panelH=162;
-  const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
-  canvas.fillRect(x,y,panelW,panelH,panelBg);
-  canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
-  canvas.setFont(&lgfx::fonts::Font2); canvas.setTextDatum(TL_DATUM); canvas.setTextColor(accent,panelBg);
-  canvas.drawString("SCHNELLMENÜ",x+10,y+8);
-  canvas.drawFastHLine(x+9,y+29,panelW-18,line);
-  const int first=max(0,min(4,static_cast<int>(selection)-1));
-  for (int row=0;row<3;++row) {
-    const int i=first+row,rowY=y+35+row*32;
-    if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,accent);
-    char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
-    canvas.setTextColor(accent,panelBg); canvas.drawString(number,x+13,rowY+7);
-    canvas.setTextColor(fg,panelBg); canvas.drawString(labels[i],x+45,rowY+7);
-  }
-  canvas.setFont(&lgfx::fonts::Font0); canvas.setTextColor(accent,panelBg);
-  canvas.drawString("DREHEN: WÄHLEN",x+10,y+146);
-  canvas.setTextDatum(TR_DATUM); canvas.drawString(selection==6?"KLICK: BACK":"KLICK: OK",x+panelW-10,y+146);
-  canvas.setTextDatum(TL_DATUM);
-}
 
-void germanAscii(const char* input, char* output, size_t capacity) {
-  if (!output || !capacity) return;
-  size_t out=0;
-  if (!input) input="";
-  while (*input && out+1<capacity) {
-    const uint8_t first=static_cast<uint8_t>(*input++);
-    const char* replacement=nullptr;
-    if (first==0xC3 && *input) {
-      switch(static_cast<uint8_t>(*input)) {
-        case 0x84: replacement="AE"; break;
-        case 0x96: replacement="OE"; break;
-        case 0x9C: replacement="UE"; break;
-        case 0xA4: replacement="ae"; break;
-        case 0xB6: replacement="oe"; break;
-        case 0xBC: replacement="ue"; break;
-        case 0x9F: replacement="ss"; break;
-        default: break;
-      }
-      if (replacement) ++input;
-      else output[out++]=static_cast<char>(first);
-    } else output[out++]=static_cast<char>(first);
-    if (replacement) while (*replacement && out+1<capacity) output[out++]=*replacement++;
-  }
-  output[out]=0;
-}
 
 template <typename Canvas>
 void text(Canvas& d,const char* s,int x,int y,uint16_t c,const lgfx::IFont* f) {
@@ -112,38 +63,26 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
   d.setTextDatum(TL_DATUM);
   int cursor=x;
   while(value && *value) {
-    char glyph[2]={0,0};
-    bool umlaut=false, sharpS=false;
-    char ch=*value++;
-    if(static_cast<uint8_t>(ch)==0xC3 && *value) {
-      const uint8_t next=static_cast<uint8_t>(*value++);
-      switch(next) {
-        case 0x84: ch='A'; umlaut=true; break;
-        case 0x96: ch='O'; umlaut=true; break;
-        case 0x9C: ch='U'; umlaut=true; break;
-        case 0xA4: ch='a'; umlaut=true; break;
-        case 0xB6: ch='o'; umlaut=true; break;
-        case 0xBC: ch='u'; umlaut=true; break;
-        case 0x9F: ch='s'; sharpS=true; break;
-        default: ch='?'; break;
-      }
-    }
-    glyph[0]=ch;
+    const auto decoded=GermanMenuGlyph::next(value);
+    char glyph[2]={decoded.base,0};
     const int width=d.textWidth(glyph);
-    d.drawString(glyph,cursor,y);
-    d.drawString(glyph,cursor+1,y);
-    if(sharpS) {
-      d.drawString("s",cursor+width,y);
-      d.drawString("s",cursor+width+1,y);
-      cursor+=width*2;
-      continue;
+    for(uint8_t n=0;n<decoded.repeat;++n) {
+      d.drawString(glyph,cursor,y);
+      d.drawString(glyph,cursor+1,y);
+      if(decoded.umlaut) {
+        const int center=cursor+width/2;
+        // Real two-dot umlauts also at Font0 size; do not spill into neighbours.
+        if(width>=9) {
+          d.fillCircle(center-3,y-2,1,color);
+          d.fillCircle(center+3,y-2,1,color);
+        } else {
+          d.drawPixel(center-1,y-2,color);
+          d.drawPixel(center+1,y-2,color);
+        }
+      }
+      cursor+=width;
     }
-    if(umlaut) {
-      const int center=cursor+width/2;
-      d.fillCircle(center-3,y-2,1,color);
-      d.fillCircle(center+3,y-2,1,color);
-    }
-    cursor+=width;
+    value+=decoded.bytes;
   }
   return cursor-x;
 }
@@ -151,27 +90,16 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
 // Use the same LovyanGFX font family as the ATS reference: Font0 6x8,
 // Font2 16px and Font4 26px. Measure explicit umlauts/expanded sharp-s.
 template <typename Canvas>
-int menuTextWidth(Canvas& d, const char* text, const lgfx::IFont* font) {
+int menuTextWidth(Canvas& d,const char* text,const lgfx::IFont* font) {
   d.setFont(font);
-  int width = 0;
-  while (text && *text) {
-    char glyph[2] = {*text++, 0};
-    bool sharpS = false;
-    if (static_cast<uint8_t>(glyph[0]) == 0xC3 && *text) {
-      switch (static_cast<uint8_t>(*text++)) {
-        case 0x84: glyph[0] = 'A'; break;
-        case 0x96: glyph[0] = 'O'; break;
-        case 0x9C: glyph[0] = 'U'; break;
-        case 0xA4: glyph[0] = 'a'; break;
-        case 0xB6: glyph[0] = 'o'; break;
-        case 0xBC: glyph[0] = 'u'; break;
-        case 0x9F: glyph[0] = 's'; sharpS = true; break;
-        default: glyph[0] = '?'; break;
-      }
-    }
-    width += d.textWidth(glyph) * (sharpS ? 2 : 1);
+  int width=0;
+  while(text && *text) {
+    const auto decoded=GermanMenuGlyph::next(text);
+    char glyph[2]={decoded.base,0};
+    width+=d.textWidth(glyph)*decoded.repeat;
+    text+=decoded.bytes;
   }
-  return width + (width ? 1 : 0);
+  return width+(width?1:0);
 }
 enum class MenuTextAlign { Left, Center, Right };
 template <typename Canvas>
@@ -189,7 +117,7 @@ void drawFittedMenuText(Canvas& d, const char* value, int left, int right, int y
   if (menuTextWidth(d, value, selected) > limit) {
     size_t bytes = 0;
     for (const char* q = value; *q;) {
-      const size_t glyphBytes = (static_cast<uint8_t>(*q) == 0xC3 && q[1]) ? 2 : 1;
+      const size_t glyphBytes = GermanMenuGlyph::next(q).bytes;
       if (bytes + glyphBytes + 4 >= sizeof(fitted)) break;
       memcpy(fitted + bytes, q, glyphBytes);
       memcpy(fitted + bytes + glyphBytes, "...", 4);
@@ -206,6 +134,30 @@ void drawFittedMenuText(Canvas& d, const char* value, int left, int right, int y
     (align == MenuTextAlign::Right ? right - width : left);
   drawMenuDigitalText(d, rendered, x, y, color, selected);
 }
+template <typename Canvas>
+void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
+  static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
+  (void)themeIndex;
+  constexpr uint16_t panelBg=0x0000, accent=0x07FF, line=0x001F, fg=0xFFFF;
+  constexpr int panelW=224,panelH=162;
+  const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
+  canvas.fillRect(x,y,panelW,panelH,panelBg);
+  canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
+  drawFittedMenuText(canvas,"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
+  canvas.drawFastHLine(x+9,y+29,panelW-18,line);
+  const int first=max(0,min(4,static_cast<int>(selection)-1));
+  for (int row=0;row<3;++row) {
+    const int i=first+row,rowY=y+35+row*32;
+    if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,accent);
+    char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
+    drawFittedMenuText(canvas,number,x+13,x+41,rowY+7,accent,&lgfx::fonts::Font2);
+    drawFittedMenuText(canvas,labels[i],x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
+  }
+  drawFittedMenuText(canvas,"DREHEN: WÄHLEN",x+10,x+panelW/2,y+146,accent,&lgfx::fonts::Font0);
+  drawFittedMenuText(canvas,selection==6?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  canvas.setTextDatum(TL_DATUM);
+}
+
 template <typename Canvas>
 void drawAtsPopupHeader(Canvas& d, const char* section, const char* label) {
   char header[100], prefix[40];
@@ -456,9 +408,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
     drawFittedMenuText(c,"KLICK: BACK",164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
-  char displayLocation[sizeof(weather->location)*2+1];
-  germanAscii(weather->location,displayLocation,sizeof(displayLocation));
-  c.drawString(displayLocation,12,8);
+  drawFittedMenuText(c,weather->location,12,w-100,8,WHITE_TEXT,&lgfx::fonts::Font2);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,PANEL);
   c.drawRightString(weather->stale ? "LETZTE DATEN" : (page == 0 ? "AKTUELL 1/2" : "2/2"),w-12,12);
@@ -474,13 +424,10 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
     c.setFont(&lgfx::fonts::FreeSansBold18pt7b);
     c.drawString("C",235,48);
     c.drawCircle(229,48,3,WHITE_TEXT);
-    c.setFont(&lgfx::fonts::FreeSans9pt7b);
-    c.drawString(weather->description,126,83);
+    drawFittedMenuText(c,weather->description,126,w-10,83,WHITE_TEXT,&lgfx::fonts::Font2);
     char feels[32];
-    snprintf(feels,sizeof(feels),"Gefuehlt %d C",weather->feelsLikeC);
-    c.setFont(&lgfx::fonts::Font2);
-    c.setTextColor(MUTED_TEXT,PANEL);
-    c.drawString(feels,126,105);
+    snprintf(feels,sizeof(feels),"Gefühlt %d C",weather->feelsLikeC);
+    drawFittedMenuText(c,feels,126,w-10,105,MUTED_TEXT,&lgfx::fonts::Font2);
 
     const int x0=9, y=119, gap=4, boxW=(w-18-3*gap)/4, boxH=30;
     const char* labels[]={"FEUCHTE","WIND","REGEN","DRUCK"};
@@ -503,8 +450,7 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       const int x=left+i*(cardW+gap);
       c.drawRoundRect(x,top,cardW,cardH,3,FRAME);
       c.setFont(&lgfx::fonts::Font2); c.setTextDatum(MC_DATUM);
-      c.setTextColor(WHITE_TEXT,PANEL);
-      c.drawCenterString(weather->weekdays[i],x+cardW/2,top+7);
+      drawFittedMenuText(c,weather->weekdays[i],x+2,x+cardW-2,top+3,WHITE_TEXT,&lgfx::fonts::Font2,MenuTextAlign::Center);
       drawWeatherIcon(c,x+cardW/2,top+43,weather->days[i].weatherCode,1);
       char value[12];
       snprintf(value,sizeof(value),"%d",weather->days[i].maximumC);
@@ -536,7 +482,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   if (!moon || !moon->valid) {
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(MUTED_TEXT,BLACK);
-    c.drawString("Warte auf gueltige Uhrzeit",18,65);
+    drawFittedMenuText(c,"Warte auf gültige Uhrzeit",18,w-12,65,MUTED_TEXT,&lgfx::fonts::Font2);
     c.setFont(&lgfx::fonts::Font2);
     drawFittedMenuText(c,"WLAN-Zeitsynchronisation erforderlich",18,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
     drawFittedMenuText(c,"KLICK: BACK",164,w-12,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
@@ -575,13 +521,12 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
       strftime(dateText,sizeof(dateText),"%d.%m. %H:%M", &local);
     }
     c.setFont(&lgfx::fonts::Font0);
-    c.setTextColor(CYAN,BLACK);
-    c.drawString(label,12,y);
+    drawFittedMenuText(c,label,12,w-114,y,CYAN,&lgfx::fonts::Font0);
     c.setTextColor(WHITE_TEXT,BLACK);
     c.drawRightString(dateText,w-12,y);
   };
-  drawEvent("NAECHSTER VOLLMOND",moon->nextFullMoon,119);
-  drawEvent("NAECHSTER NEUMOND",moon->nextNewMoon,139);
+  drawEvent("NÄCHSTER VOLLMOND",moon->nextFullMoon,119);
+  drawEvent("NÄCHSTER NEUMOND",moon->nextNewMoon,139);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,BLACK);
   c.drawString("Zeiten: Lokalzeit",12,153);
@@ -1167,7 +1112,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   canvas.setTextDatum(TL_DATUM);
   canvas.drawString("ATS MINI OS", 12, 8);
-  const int titleWidth=canvas.textWidth(title,&lgfx::fonts::FreeSansBold9pt7b);
+  const int titleWidth=menuTextWidth(canvas,title,&lgfx::fonts::FreeSansBold9pt7b);
   drawMenuDigitalText(canvas,title,w-12-titleWidth,8,menuCyan,&lgfx::fonts::FreeSansBold9pt7b);
 
   char counter[16];
@@ -1185,7 +1130,11 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   char displayLabel[72];
   snprintf(displayLabel, sizeof(displayLabel), "%s", selectedLabel);
   for (size_t i=0; displayLabel[i]; ++i) {
-    if (displayLabel[i] >= 'a' && displayLabel[i] <= 'z')
+    if (static_cast<uint8_t>(displayLabel[i])==0xC3 && displayLabel[i+1]) {
+      const auto lower=static_cast<uint8_t>(displayLabel[i+1]);
+      if(lower==0xA4 || lower==0xB6 || lower==0xBC) displayLabel[i+1]=static_cast<char>(lower-0x20);
+      ++i;
+    } else if (displayLabel[i] >= 'a' && displayLabel[i] <= 'z')
       displayLabel[i] = static_cast<char>(displayLabel[i] - ('a' - 'A'));
   }
   if (page == 8 && selection > 0) {
@@ -1216,10 +1165,10 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const lgfx::IFont* menuFont = showBandRange
     ? &lgfx::fonts::Orbitron_Light_24
     : &lgfx::fonts::FreeSansBold9pt7b;
-  int labelWidth=canvas.textWidth(displayLabel,menuFont);
+  int labelWidth=menuTextWidth(canvas,displayLabel,menuFont);
   if(labelWidth>w-28) {
     menuFont=&lgfx::fonts::Font0;
-    labelWidth=canvas.textWidth(displayLabel,menuFont);
+    labelWidth=menuTextWidth(canvas,displayLabel,menuFont);
   }
   const bool showLevel = (page == 1 && selection == 1) || (page == 2 && selection == 1);
   const bool showWifiInfo = page == 4;
@@ -1325,12 +1274,13 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
       drawFittedMenuText(c, "KLICK: BACK OHNE SPEICHERN", 12, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
     } else if(memoryEditActive) {
       c.setTextColor(yellow,navy); c.drawString("NAME BEARBEITEN",160,88);
-      c.setTextColor(0xFFFF,navy); c.drawString(memoryEditName,160,112);
-      const int nameWidth=c.textWidth(memoryEditName);
+      drawFittedMenuText(c,memoryEditName,20,300,104,0xFFFF,&lgfx::fonts::Font2,MenuTextAlign::Center);
+      const int nameWidth=menuTextWidth(c,memoryEditName,&lgfx::fonts::Font2);
       char cursorPrefix[16] = {};
-      const size_t prefixLength=min(static_cast<size_t>(memoryEditCursor),sizeof(cursorPrefix)-1);
+      size_t prefixLength=min(static_cast<size_t>(memoryEditCursor),sizeof(cursorPrefix)-1);
+      while(prefixLength>0 && (static_cast<uint8_t>(memoryEditName[prefixLength])&0xC0)==0x80) --prefixLength;
       memcpy(cursorPrefix,memoryEditName,prefixLength);
-      const int cursorWidth=c.textWidth(cursorPrefix);
+      const int cursorWidth=menuTextWidth(c,cursorPrefix,&lgfx::fonts::Font2);
       c.drawFastHLine(160-nameWidth/2+cursorWidth,124,8,yellow);
       drawFittedMenuText(c, "GEDRÜCKT DREHEN: BACK", 12, 308, 134, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
       drawFittedMenuText(c, "DREHEN: ZEICHEN / KLICK: WEITER", 12, 188, 151, cyan, &lgfx::fonts::Font0);
@@ -1382,8 +1332,8 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     } else {
       c.setTextColor(0x7BEF,navy); c.drawString("NO SCAN DATA",160,88);
     }
-    const char* status=scanState==1?"SCAN LAEUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
-    c.setTextColor(scanState==4?red:(scanState==1?green:yellow),navy); c.drawString(status,160,150);
+    const char* status=scanState==1?"SCAN LÄUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
+    drawFittedMenuText(c,status,12,308,142,scanState==4?red:(scanState==1?green:yellow),&lgfx::fonts::Font2,MenuTextAlign::Center);
     drawFittedMenuText(c, scanBackSelected ? "BACK" : "DREHEN: WÄHLEN/BACK", 12, 160, 160, cyan, &lgfx::fonts::Font0);
     drawFittedMenuText(c, scanBackSelected ? "KLICK: BACK" : (scanCount>0 && scanState!=1 ? "KLICK: ÜBERNEHMEN" : "KLICK: START/STOPP"), 164, 308, 160, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   } else if(page==29) {
@@ -1397,12 +1347,12 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     } else {c.setTextColor(0x7BEF,navy);c.drawString("NO PANORAMA DATA",160,88);}
     c.fillTriangle(155,gy+1,165,gy+1,160,gy+10,red);
     snprintf(line,sizeof(line),"MITTE %.2f MHz",s.frequencyKHz/1000.0f); c.setTextColor(yellow,navy);c.drawString(line,160,137);
-    const char* status=scanState==1?"SCAN LAEUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
-    c.setTextColor(scanState==4?red:(scanState==1?green:yellow),navy);c.drawString(status,160,151);
-    c.setTextColor(cyan,navy);c.drawString(scanState==1?"KLICK: STOPP   LANG: ZURUECK":(scanCount?"DREHEN: FENSTER  KLICK: MITTE":"KLICK: SCAN STARTEN"),160,163);
+    const char* status=scanState==1?"SCAN LÄUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
+    drawFittedMenuText(c,status,12,308,145,scanState==4?red:(scanState==1?green:yellow),&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(c,scanState==1?"KLICK: STOPP   LANG: ZURÜCK":(scanCount?"DREHEN: FENSTER  KLICK: MITTE":"KLICK: SCAN STARTEN"),12,308,158,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
   } else {
-    const char* status=seekState==1?"SUCHE LAEUFT":seekState==2?"SENDER GEFUNDEN":seekState==3?"KEIN SENDER GEFUNDEN":seekState==4?"ABGEBROCHEN":seekState==5?"FEHLER":"BEREIT";
-    c.setTextColor(seekState==1?green:(seekState==5?red:yellow),navy); c.drawString(status,160,68);
+    const char* status=seekState==1?"SUCHE LÄUFT":seekState==2?"SENDER GEFUNDEN":seekState==3?"KEIN SENDER GEFUNDEN":seekState==4?"ABGEBROCHEN":seekState==5?"FEHLER":"BEREIT";
+    drawFittedMenuText(c,status,12,308,60,seekState==1?green:(seekState==5?red:yellow),&lgfx::fonts::Font2,MenuTextAlign::Center);
     if(s.modulation==RadioModulation::FM) snprintf(line,sizeof(line),"%.2f MHz",s.frequencyKHz/1000.0f);
     else snprintf(line,sizeof(line),"%lu kHz",static_cast<unsigned long>(s.frequencyKHz));
     c.setTextColor(0xFFFF,navy); c.drawString(line,160,96);

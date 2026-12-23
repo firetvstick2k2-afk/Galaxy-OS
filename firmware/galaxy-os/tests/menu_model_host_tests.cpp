@@ -1,4 +1,5 @@
 #include "../src/menus/MenuModelCatalog.h"
+#include "../src/display/GermanMenuGlyph.h"
 #include "../src/system/UtcDateTimeEditor.h"
 #include <assert.h>
 #include <string.h>
@@ -175,6 +176,21 @@ int main() {
   editor.blocked=true;UtcDateTimeEditor::adjust(editor,1);assert(editor.field==UtcDateTimeEditor::Field::Back);
   assert(radioOverlayPage(true,kRdsTextPage,1,false,false)==kRdsTextPage);
   assert(radioOverlayPage(true,kDateTimePage,0,false,false)==0);
+  // One UTF-8 glyph mapping for quick menu, measuring and rendering.
+  const char* german="ÄÖÜäöüß";
+  const char glyphBases[]={'A','O','U','a','o','u','s'};
+  for(size_t i=0;i<sizeof(glyphBases);++i) {
+    const auto glyph=GermanMenuGlyph::next(german);
+    assert(glyph.base==glyphBases[i] && glyph.bytes==2);
+    assert(glyph.umlaut==(i<6) && glyph.repeat==(i==6?2:1));
+    german+=glyph.bytes;
+  }
+  assert(GermanMenuGlyph::next(german).bytes==0);
+  const auto latin=GermanMenuGlyph::next("MÜNSTER");
+  assert(latin.base=='M'&&latin.bytes==1&&!latin.umlaut);
+  const auto unknownGlyph=GermanMenuGlyph::next("€");
+  assert(unknownGlyph.base=='?'&&unknownGlyph.bytes==3);
+  assert(GermanMenuGlyph::next("\xC3").bytes==1);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
   assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);
