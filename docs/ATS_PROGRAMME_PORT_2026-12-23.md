@@ -61,3 +61,5 @@ Stand 23.12.2026, 06:43 MEZ. Ziel ausschließlich Galaxy-OS, `dev/first-build-pr
 - [x] Menüeinträge routable/ohne Stern. Automatische Host-Assertions für Bandgrenzen, Frequenzeinheit, Punkt-Obergrenze, Cursor-/Pixel-Endpunkte. Statische Codeprüfung; noch kein tatsächlicher Firmware-/Gerätetest.
 - [ ] Automatischen Push-Run, Slot, RAM, Release prüfen. Gerätetest aller Sweep-Modi, Pause, Cursor, Exit, TUNE & EXIT, Fehler/WLAN/TCP, Mute-/Frequenz-Restore, PSRAM/Heap/Watchdog ausdrücklich Andre vorbehalten. 
 - [ ] Danach Einstellungen KALIBRIEREN, UPDATE FIRMWARE, USB PORT (nicht USB-Logging), BLUETOOTH; dann restliches Hauptmenü. Decoder CW/RTTY/NAVTEX erst nach Andres separater Anweisung.
+
+- #137 (51285330553) rot im Host-Menütest: alte Assertion erwartete RF-WATERFALL weiterhin PortPending; neue Plan-/Routable-Prüfungen waren bis dahin erfolgreich. Korrektur ausschließlich alte Assertion auf implementiert, keine Firmware-Logik geändert. Erneuten automatischen Run prüfen.
