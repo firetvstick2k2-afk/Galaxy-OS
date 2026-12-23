@@ -56,6 +56,8 @@ MemoryService memories;
 ScanService scanner;
 SeekService seeker;
 uint8_t selectedMemorySlot = 0;
+bool scanBackSelected = false;
+bool squelchMenuSnr = false;
 bool memoryEditActive = false;
 uint8_t memoryEditCursor = 0;
 char memoryEditName[16] = {};
@@ -1108,7 +1110,14 @@ void loop() {
           break;
         }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
-          if(menuPage==41) {
+          if (menuPage == MiniOsMenu::kBfoPage) {
+            const int16_t next = static_cast<int16_t>(constrain(static_cast<int32_t>(radio.bfoOffsetHz()) + rotationDelta * 10, -16000, 16000));
+            if (radio.setBfoOffsetHz(next)) bfoSavePending = true;
+          } else if (menuPage == MiniOsMenu::kSquelchPage) {
+            menuSelection = MiniOsMenu::rotateSquelchSelection(menuSelection, rotationDelta, squelchMenuSnr);
+          } else if (menuPage == 24) {
+            menuSelection = menuSelection ? 0 : 1;
+          } else if(menuPage==41) {
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % 4;
             if (next < 0) next += 4;
             menuSelection = static_cast<uint8_t>(next);
@@ -1150,10 +1159,19 @@ void loop() {
             if (index < 0) index += count;
             ftxUiState.qthLocator[pos] = chars[index];
           }
-          else if(menuPage==23 && scanner.state()!=ScanService::State::Running && scanner.count()>0) {
-            const uint16_t selected=nextSpectrumPeak(scanner,static_cast<uint16_t>(menuSelection),rotationDelta>0?1:-1);
-            menuSelection=static_cast<uint8_t>(selected);
-            if(scanner.point(selected).frequencyKHz && radio.tune(scanner.point(selected).frequencyKHz)) display.notifyTuning();
+          else if (menuPage == 23) {
+            if (scanner.state() == ScanService::State::Running || scanner.count() == 0) {
+              scanBackSelected = !scanBackSelected;
+            } else if (scanBackSelected) {
+              scanBackSelected = false;
+              menuSelection = static_cast<uint8_t>(nextSpectrumPeak(scanner, menuSelection, rotationDelta > 0 ? 1 : -1));
+            } else {
+              const uint16_t selected = nextSpectrumPeak(scanner, static_cast<uint16_t>(menuSelection), rotationDelta > 0 ? 1 : -1);
+              if ((rotationDelta > 0 && selected <= menuSelection) || (rotationDelta < 0 && selected >= menuSelection)) scanBackSelected = true;
+              else menuSelection = static_cast<uint8_t>(selected);
+            }
+            if (!scanBackSelected && scanner.state() != ScanService::State::Running && menuSelection < scanner.count() &&
+                scanner.point(menuSelection).frequencyKHz && radio.tune(scanner.point(menuSelection).frequencyKHz)) display.notifyTuning();
           }
           else if(menuPage==26) {
             int16_t next = (static_cast<int16_t>(menuSelection) + rotationDelta) % (kDecoderFrequencyCategoryCount + 1);
@@ -1177,7 +1195,7 @@ void loop() {
             }
             lastDecoderPreviewSelection = -1;
           }
-          else if(menuPage==22){if(memoryEditActive){const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";const size_t n=strlen(chars);const char ch=memoryEditName[memoryEditCursor];const char* q=strchr(chars,ch?ch:'A');int pos=q?static_cast<int>(q-chars):0;pos=(pos+rotationDelta)%static_cast<int>(n);if(pos<0)pos+=static_cast<int>(n);memoryEditName[memoryEditCursor]=chars[pos];memoryEditName[memoryEditCursor+1]='\0';}else{int v=(int)selectedMemorySlot+rotationDelta;v%=MemoryService::kSlotCount;if(v<0)v+=MemoryService::kSlotCount;selectedMemorySlot=(uint8_t)v;}}
+          else if(menuPage==22){if(memoryEditActive){if (inputEvent.buttonHeld) { memoryEditCursor = sizeof(memoryEditName)-1; break; } if (memoryEditCursor == sizeof(memoryEditName)-1) { memoryEditCursor = static_cast<uint8_t>(min(strlen(memoryEditName), sizeof(memoryEditName)-2)); break; } const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";const size_t n=strlen(chars);const char ch=memoryEditName[memoryEditCursor];const char* q=strchr(chars,ch?ch:'A');int pos=q?static_cast<int>(q-chars):0;pos=(pos+rotationDelta)%static_cast<int>(n);if(pos<0)pos+=static_cast<int>(n);memoryEditName[memoryEditCursor]=chars[pos];memoryEditName[memoryEditCursor+1]='\0';}else{int v=(int)selectedMemorySlot+rotationDelta;v%=(MemoryService::kSlotCount+1);if(v<0)v+=MemoryService::kSlotCount+1;selectedMemorySlot=(uint8_t)v;}}
           else if(menuPage==21){ if(radio.nextChannel(rotationDelta)) display.notifyTuning(); }
           else if(menuPage==19){ frequencyKeypad.rotate(rotationDelta); }
           else if(menuPage==6){ if(fmMode==1){int v=(int)fmActionSelection+rotationDelta;v%=6;if(v<0)v+=6;fmActionSelection=(uint8_t)v;} else if(fmMode==2)fmActionSelection=fmActionSelection?0:1; else if(fmMode==4){const char* chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.";size_t n=strlen(chars);char ch=fmEditName[fmEditCursor];const char* q=strchr(chars,ch?ch:65);int pos=q?(int)(q-chars):0;pos=(pos+rotationDelta)%(int)n;if(pos<0)pos+=(int)n;fmEditName[fmEditCursor]=chars[pos];fmEditName[fmEditCursor+1]=0;} else {uint8_t n=fmCount+(fmMode==3?1:3);int v=(int)fmSelection+rotationDelta;v%=n;if(v<0)v+=n;fmSelection=(uint8_t)v;} }
@@ -1297,15 +1315,21 @@ void loop() {
           }
         } else if (menuPage == 22) {
           if(memoryEditActive) {
-            if(memoryEditCursor < sizeof(memoryEditName)-2) {
+            if (memoryEditCursor == sizeof(memoryEditName)-1) memoryEditActive = false;
+            else if(memoryEditCursor < sizeof(memoryEditName)-2) {
               ++memoryEditCursor;
               if(memoryEditCursor >= strlen(memoryEditName)) { memoryEditName[memoryEditCursor]='A'; memoryEditName[memoryEditCursor+1]='\0'; }
-            }
+            } else memoryEditCursor = sizeof(memoryEditName)-1;
+          } else if (selectedMemorySlot == MemoryService::kSlotCount) {
+            menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainMemory);
           } else if (memories.entry(selectedMemorySlot).frequencyKHz) {
             if(memories.recall(selectedMemorySlot,radio)){display.notifyTuning();closeMenuToRadio("memory recalled");}
           } else if(memories.save(selectedMemorySlot,radio.snapshot(),radio.currentBandIndex())) Serial.printf("[MEMORY] saved slot %u\n",static_cast<unsigned>(selectedMemorySlot+1));
         } else if (menuPage == 23) {
-          if(scanner.state()==ScanService::State::Running) scanner.stop(radio);
+          if (scanBackSelected) {
+            scanner.stop(radio); scanBackSelected = false;
+            menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainScan);
+          } else if(scanner.state()==ScanService::State::Running) scanner.stop(radio);
           else if(scanner.count()>0 && scanner.state()!=ScanService::State::Idle) {
             const uint16_t selected=static_cast<uint16_t>(menuSelection);
             if(selected<scanner.count() && radio.tune(scanner.point(selected).frequencyKHz)) {
@@ -1316,7 +1340,10 @@ void loop() {
             scanner.start(radio);
           }
         } else if (menuPage == 24) {
-          if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
+          if (menuSelection == 1) {
+            seeker.stop(); menuPage = 0;
+            menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSeek);
+          } else if(seeker.state()==SeekService::State::Running) seeker.stop(); else seeker.start(radio,1,12);
          } else if (menuPage == 41) {
           ftxUiState.viewSelection = menuSelection;
           menuPage = 42;
@@ -1485,9 +1512,6 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsCpuProfile:
                 setAtsSettingsReturn(49, menuSelection); menuPage = 17;
                 menuSelection = static_cast<uint8_t>(performance.profile())+1; break;
-              case MiniOsMenu::MenuEntryId::SettingsAttenuation:
-                setAtsSettingsReturn(49, menuSelection); menuPage = MiniOsMenu::kAttenuationPage;
-                menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, radio.attenuationIndex()); break;
               default: Serial.printf("[MENU] SETTINGS command %u has no verified runtime adapter\n", static_cast<unsigned>(entry->command)); break;
             }
           }
@@ -1526,8 +1550,8 @@ void loop() {
         } else if (menuPage == 0) {
             // ATS Mini Dev main-menu order; targets are explicit legacy page adapters.
             static const uint8_t targetPages[22] = {
-              1, 19, 8, 16, 12, 9, 24, 23, 22, 25, 7, 255,
-              11, 11, 255, 255, 255, 255, 13, 46, 49, 255
+              1, 19, 8, 16, MiniOsMenu::kBfoPage, 9, 24, 23, 22, MiniOsMenu::kSquelchPage, 7, 255,
+              MiniOsMenu::kAgcPage, MiniOsMenu::kSoftMutePage, 255, 255, 255, 255, 13, 46, 49, 255
             };
             const uint8_t selectedMainItem = menuSelection;
             const uint8_t targetPage = targetPages[selectedMainItem];
@@ -1572,13 +1596,22 @@ void loop() {
                 menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, am ? display.amLayout() : display.fmLayout(), am);
               } else if (menuPage == MiniOsMenu::kSquelchPage) {
                 setAtsSettingsReturn(0, selectedMainItem);
-                menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, radio.squelchThreshold(), radio.squelchThreshold() != 0 && radio.squelchUsesSnr());
+                squelchMenuSnr = radio.squelchUsesSnr();
+                menuSelection = MiniOsMenu::squelchSelection(radio.squelchThreshold(), squelchMenuSnr);
               } else if (menuPage == 16) {
                 const RadioModulation currentModulation = radio.snapshot().modulation;
                 menuSelection = currentModulation == RadioModulation::USB ? 2 :
                   (currentModulation == RadioModulation::LSB ? 3 : 1);
-              } else if (menuPage == 11 && selectedMainItem == 12) menuSelection = 1;
-              else if (menuPage == 11 && selectedMainItem == 13) menuSelection = 6;
+              } else if (menuPage == MiniOsMenu::kAgcPage) {
+                setAtsSettingsReturn(0, selectedMainItem);
+                const uint8_t att = radio.attenuationIndex();
+                menuSelection = att ? MiniOsMenu::currentChoiceIndex(menuPage, att, true) :
+                  MiniOsMenu::currentChoiceIndex(menuPage, radio.agcAutomatic() ? 0 : radio.agcGainIndex()+1);
+              } else if (menuPage == MiniOsMenu::kSoftMutePage) {
+                setAtsSettingsReturn(0, selectedMainItem);
+                menuSelection = MiniOsMenu::currentChoiceIndex(menuPage, radio.softMuteAttenuationDb());
+              } else if (menuPage == MiniOsMenu::kBfoPage) { bfoSavePending = false; menuSelection = 0; }
+              else if (menuPage == 23) { scanBackSelected = false; menuSelection = 0; }
               else menuSelection = 0;
               Serial.printf("[MENU] opened selection page %u\n", static_cast<unsigned>(menuPage));
             }
@@ -1590,10 +1623,26 @@ void loop() {
           menuPage = 46;
           menuSelection = 7;
           Serial.println("[MOON] calendar closed");
+        } else if (menuPage == MiniOsMenu::kBfoPage) {
+          if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
+          bfoSavePending = false;
+          closeMenuToRadio("BFO parameter finished");
+        } else if (menuPage == MiniOsMenu::kSquelchPage) {
+          if (menuSelection == 0) returnFromAtsSettingsChild(0, 9);
+          else {
+            const auto threshold = MiniOsMenu::squelchSelectionValue(menuSelection);
+            const bool snr = MiniOsMenu::squelchSelectionSnr(menuSelection);
+            if (radio.setSquelch(threshold, snr)) {
+              const bool thresholdSaved = settingsStore.saveSquelchThreshold(threshold);
+              const bool modeSaved = settingsStore.saveSquelchUsesSnr(snr);
+              Serial.printf("[SETTINGS] Squelch=%u %s %s\n", threshold, snr ? "SNR" : "RSSI", thresholdSaved && modeSaved ? "saved" : "save failed");
+              closeMenuToRadio("squelch selected");
+            }
+          }
         } else if (MiniOsMenu::choiceList(menuPage).count) {
           const auto list = MiniOsMenu::choiceList(menuPage);
           if (menuSelection == 0) {
-            returnFromAtsSettingsChild(0, menuPage == MiniOsMenu::kSquelchPage ? 9 : 18);
+            returnFromAtsSettingsChild(0, menuPage == MiniOsMenu::kAgcPage ? 12 : (menuPage == MiniOsMenu::kSoftMutePage ? 13 : 18));
           } else if (menuSelection < list.count) {
             const auto& choice = list.choices[menuSelection];
             bool applied = false;
@@ -1617,17 +1666,28 @@ void loop() {
                 applied = radio.setFmRegion(choice.value);
                 if (applied) saved = settingsStore.saveFmRegion(choice.value);
                 break;
-              case MiniOsMenu::kAttenuationPage:
-                applied = radio.setAttenuationIndex(choice.value);
-                if (applied) saved = settingsStore.saveAttenuationIndex(choice.value);
-                break;
-              case MiniOsMenu::kSquelchPage:
-                applied = radio.setSquelch(choice.value, choice.alternate);
-                if (applied) {
-                  const bool thresholdSaved = settingsStore.saveSquelchThreshold(choice.value);
-                  const bool modeSaved = settingsStore.saveSquelchUsesSnr(choice.alternate);
-                  saved = thresholdSaved && modeSaved;
+              case MiniOsMenu::kAgcPage:
+                if (choice.alternate) {
+                  applied = radio.setAttenuationIndex(choice.value);
+                  if (applied) saved = settingsStore.saveAttenuationIndex(choice.value);
+                } else {
+                  // Explicit AGC selection clears the existing ATT override.
+                  applied = radio.setAttenuationIndex(0);
+                  if (applied) {
+                    const bool attSaved = settingsStore.saveAttenuationIndex(0);
+                    applied = choice.value == 0 ? radio.setAgcAutomatic(true) :
+                      radio.setAgcManualGain(static_cast<uint8_t>(choice.value - 1));
+                    if (applied) {
+                      const bool modeSaved = settingsStore.saveAgcAutomatic(choice.value == 0);
+                      const bool gainSaved = choice.value == 0 || settingsStore.saveAgcGainIndex(choice.value - 1);
+                      saved = attSaved && modeSaved && gainSaved;
+                    }
+                  }
                 }
+                break;
+              case MiniOsMenu::kSoftMutePage:
+                applied = radio.setSoftMuteAttenuation(choice.value);
+                if (applied) saved = settingsStore.saveSoftMuteAttenuationDb(choice.value);
                 break;
               default: break;
             }
@@ -1751,41 +1811,7 @@ void loop() {
         } else if (menuPage == 3 && menuSelection == 5) {
           menuPage = 11;
           menuSelection = 0;
-        } else if (menuPage == 11 && menuSelection == 0) {
-          menuPage = 0;
-          menuSelection = 12;
-        } else if (menuPage == 11 && menuSelection == 1) {
-          if (radio.setAgcAutomatic(true)) {
-            const bool saved = settingsStore.saveAgcAutomatic(true);
-            Serial.printf("[SETTINGS] AGC AUTO %s\n", saved ? "saved" : "save failed");
-            closeMenuToRadio("AGC AUTO selected");
-          }
-        } else if (menuPage == 11 && menuSelection >= 2 && menuSelection <= 5) {
-          static const uint8_t agcIndexes[] = {0, 8, 16, 24};
-          const uint8_t index = agcIndexes[menuSelection - 2];
-          if (radio.setAgcManualGain(index)) {
-            const bool modeSaved = settingsStore.saveAgcAutomatic(false);
-            const bool indexSaved = settingsStore.saveAgcGainIndex(index);
-            Serial.printf("[SETTINGS] AGC manual index=%u %s\n",
-              static_cast<unsigned>(index), modeSaved && indexSaved ? "saved" : "save failed");
-            closeMenuToRadio("AGC gain selected");          }
-        } else if (menuPage == 11 && menuSelection >= 6 && menuSelection <= 9) {
-          const uint8_t attenuation = static_cast<uint8_t>((menuSelection - 6) * 4);
-          if (radio.setSoftMuteAttenuation(attenuation)) {
-            const bool saved = settingsStore.saveSoftMuteAttenuationDb(attenuation);
-            Serial.printf("[SETTINGS] Soft Mute=%u dB %s\n",
-              static_cast<unsigned>(attenuation), saved ? "saved" : "save failed");
-            closeMenuToRadio("Soft Mute selected");          }
-        } // AVC selection temporarily disabled; retained for future reactivation.
-        // else if (menuPage == 11 && menuSelection >= 10 && menuSelection <= 13) {
-        //   static const uint8_t avcGains[] = {12, 30, 60, 90};
-        //   const uint8_t gain = avcGains[menuSelection - 10];
-        //   if (radio.setAvcGain(gain)) {
-        //     const bool saved = settingsStore.saveAvcGain(gain);
-        //     Serial.printf("[SETTINGS] AVC=%u %s\\n",
-        //       static_cast<unsigned>(gain), saved ? "saved" : "save failed");
-        //   }
-        // }
+        }
         else if (menuPage == 16 && menuSelection == 0) {
           menuPage = 0; menuSelection = 3;
         } else if (menuPage == 16 && menuSelection > 0) {
@@ -1860,9 +1886,13 @@ void loop() {
         } else if (menuOpen) {
           if (menuPage == 22) {
             if(memoryEditActive) {
-              const bool ok=memories.rename(selectedMemorySlot,memoryEditName);
-              Serial.printf("[MEMORY] rename slot %u %s\n",static_cast<unsigned>(selectedMemorySlot+1),ok?"saved":"failed");
+              if (memoryEditCursor != sizeof(memoryEditName)-1) {
+                const bool ok=memories.rename(selectedMemorySlot,memoryEditName);
+                Serial.printf("[MEMORY] rename slot %u %s\n",static_cast<unsigned>(selectedMemorySlot+1),ok?"saved":"failed");
+              }
               memoryEditActive=false;
+            } else if (selectedMemorySlot == MemoryService::kSlotCount) {
+              menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainMemory);
             } else if(memories.entry(selectedMemorySlot).frequencyKHz) {
               strncpy(memoryEditName,memories.entry(selectedMemorySlot).name,sizeof(memoryEditName)-1);
               memoryEditName[sizeof(memoryEditName)-1]='\0';
@@ -1870,7 +1900,7 @@ void loop() {
               memoryEditCursor=0; memoryEditActive=true;
             } else if(memories.save(selectedMemorySlot,radio.snapshot(),radio.currentBandIndex())) Serial.printf("[MEMORY] saved slot %u\n",static_cast<unsigned>(selectedMemorySlot+1));
           }
-          else if (menuPage == 23) { scanner.stop(radio); menuPage=0; menuSelection=7; }
+          else if (menuPage == 23) { scanner.stop(radio); scanBackSelected = false; menuPage=0; menuSelection=7; }
           else if (menuPage == 24) { seeker.stop(); menuPage=0; menuSelection=6; }
           else if (menuPage == 21) { cwDecoder.exit(); restoreWifiAfterDecoder(); menuPage=0; menuSelection=19; }
           else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=19; }
@@ -1886,8 +1916,16 @@ void loop() {
           else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
           else if (menuPage == 49) { menuPage = 0; menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main, MiniOsMenu::MenuEntryId::MainSettings); atsSettingsReturnActive = false; }
           else if (menuPage == MiniOsMenu::kWifiInfoPage) { menuPage = 4; menuSelection = MiniOsMenu::kWifiInfoIndex; }
+          else if (menuPage == MiniOsMenu::kBfoPage) {
+            if (bfoSavePending) settingsStore.saveBfoOffsetHz(radio.bfoOffsetHz());
+            bfoSavePending = false;
+            closeMenuToRadio("BFO parameter finished");
+          } else if (menuPage == MiniOsMenu::kSquelchPage) {
+            if (menuSelection == 0) returnFromAtsSettingsChild(0, 9);
+            else { squelchMenuSnr = !squelchMenuSnr; menuSelection = MiniOsMenu::squelchSelection(MiniOsMenu::squelchSelectionValue(menuSelection), squelchMenuSnr); }
+          }
           else if (MiniOsMenu::choiceList(menuPage).count) {
-             returnFromAtsSettingsChild(0, menuPage == MiniOsMenu::kSquelchPage ? 9 : 18);
+             returnFromAtsSettingsChild(0, menuPage == MiniOsMenu::kAgcPage ? 12 : (menuPage == MiniOsMenu::kSoftMutePage ? 13 : 18));
            }
            else if (menuPage == 4 || menuPage == MiniOsMenu::kAboutPage) {
             returnFromAtsSettingsChild(49, MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,
@@ -2090,7 +2128,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,fmActionSelection,(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

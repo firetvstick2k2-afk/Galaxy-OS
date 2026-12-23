@@ -32,12 +32,12 @@ static const MenuEntryDefinition kMainMenuEntries[] = {
   {MenuId::Main, MenuEntryId::MainSeek, CommandId::StartSeek, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SUCHE"},
   {MenuId::Main, MenuEntryId::MainScan, CommandId::OpenScanner, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SCANNEN"},
   {MenuId::Main, MenuEntryId::MainMemory, CommandId::OpenMemory, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "SPEICHER"},
-  {MenuId::Main, MenuEntryId::MainSquelch, CommandId::OpenSquelch, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "RAUSCHSPERRE"},
+  {MenuId::Main, MenuEntryId::MainSquelch, CommandId::OpenSquelch, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RAUSCHSPERRE"},
   {MenuId::Main, MenuEntryId::MainBandwidth, CommandId::OpenBandwidth, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "BANDBREITE"},
   // TODO(PORT): ATS-FREQUENZ-LINE ist nicht mit dem vorhandenen Keypad gleichzusetzen.
   {MenuId::Main, MenuEntryId::MainFrequencyLine, CommandId::OpenFrequencyLine, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "FREQUENZ-LINE"},
-  {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "AGC/DÄMPFUNG"},
-  {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::RadioSidebar, "SOFT-MUTE"},
+  {MenuId::Main, MenuEntryId::MainAgcAttenuation, CommandId::OpenAgcAttenuation, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "AGC/DÄMPFUNG"},
+  {MenuId::Main, MenuEntryId::MainSoftMute, CommandId::OpenSoftMute, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "SOFT-MUTE"},
   // TODO(PORT): DUAL RX separat portieren; bestehende Mini_OS-Platzhalter sind kein Funktionsnachweis.
   {MenuId::Main, MenuEntryId::MainDualRx, CommandId::OpenDualRx, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "DUAL RX"},
   // TODO(PORT): VFO A/B-Umschaltung samt Zustands-/Speicherverhalten abgleichen und portieren.
@@ -136,8 +136,7 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
 
   // Only actual Galaxy extensions; no duplicate settings subcategories.
   {MenuId::Settings, MenuEntryId::SettingsFileManager, CommandId::OpenFileManager, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::SpecialFlow, "DATEIMANAGER"},
-  {MenuId::Settings, MenuEntryId::SettingsCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"},
-  {MenuId::Settings, MenuEntryId::SettingsAttenuation, CommandId::OpenRadioReceptionExtras, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DÄMPFUNG"}
+  {MenuId::Settings, MenuEntryId::SettingsCpuProfile, CommandId::OpenCpuProfile, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "CPU-PROFIL"}
 };
 
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
@@ -145,7 +144,7 @@ static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
 static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 7, "ATS DECODER menu must retain 7 entries");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
-static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 22, "Settings menu entry count");
+static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 21, "Settings menu entry count");
 
 template <typename T, size_t N>
 inline size_t menuEntryCount(const T (&)[N]) {

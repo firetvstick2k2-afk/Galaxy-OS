@@ -76,10 +76,32 @@ Ausgang: Galaxy `615b2d86fde53cba3a296eb8197feaebe80ae15e`, grüner Run #120. AT
 - [x] Gemeinsame, typisierte Wertelisten für Stereo, Region, Dämpfung, Squelch und UI-Design treiben Auswahlgrenzen, Texte, reale IDs, Vorauswahl und Klick. Keine Auswirkung bei Drehen oder BACK; LongPress kehrt ebenfalls zum aufrufenden Menü zurück.
 - [x] Bestehende Werte-Popups zeichnen auch BACK im selben Stil, Band-Selector vermeidet das potenziell ungültige Indexieren der Hauptmenüliste.
 - [x] Host-Test um sämtliche neuen Wertemappings, BACK, eindeutige Indizes, acht vorhandene Layouts und Wegfall der Kategorien erweitert.
-- [ ] Automatischen Run dieses Pakets vollständig verifizieren, bei Fehler erst korrigieren.
+- [x] Run #121 zu `dff4f78ccff2a7233428800179bf79576e2c03d7` vollständig grün: Menü-Hosttests, Firmware-Compile, Slotlimit und Release erfolgreich ([Run](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51234419338)).
 - [ ] Gerätetest: jede Wahl mit Drehung abbrechen, bestätigte Wahl nach Neustart prüfen, FM/AM-Layouts getrennt, EiBi-Aufruf und WLAN-Wartepfad, Rücksprung Dateimanager/CPU. Kein Flash-/Gerätetest oder manuell gestarteter Build durch Assistenten.
 
 ### Nächste Schritte
 - [ ] Radio-Parameter einzeln nach ATS, insbesondere getrennte AGC/Dämpfung und Soft-Mute, Squelch-Werte/Modus, Band, Step, BFO, Such-/Scan-/Speicherführung, kompakte Sidebar. Dämpfung als temporäre Settings-Erweiterung nach sinnvoller Platzierung im Radio-Menü neu bewerten, nicht entfernen bevor der reale Pfad erhalten ist.
 - [ ] Noch verbleibende nicht vorhandene Settings-Funktionen DATUM-ZEIT, UTC OFFSET, RDS, Kalibrierung, USB/TCP/Bluetooth, Firmwareupdate sind echte PortPending und nicht als nutzbar behauptet; zunächst vorhandene Schnittstellen bzw. sichere Anzeige-/Adapterpfade prüfen. Geschützte Kern-/Hardware-/Lizenzbereiche bleiben tabu.
 - [ ] Alle Programm-/Decoder-Unteransichten, Speicherdialoge und Spezialansichten mit sichtbarem tatsächlichem BACK/EXIT. Kein DSP-/Audio-/FTX-Lifecycle-Eingriff.
+
+## Paket 3 – Radio-Parameter und Rückwege (23.12., 04:23 MEZ)
+
+Ausgangs-HEAD `dff4f78ccff2a7233428800179bf79576e2c03d7`, Run #121 grün. Referenz ATS ausschließlich gelesen (HEAD `f018c5181657a5199d897a88bc505a9ba48509d3`): `Menu_german.cpp.src` Zeilen 670–681 (Squelch-Klick), 874–924 (AGC, Modus, Squelch, Soft-Mute, Band), 1107–1127 (Hauptmenü), 2624–2710 (Parameter-Popups). Galaxy `TunerDriver.cpp` und `RadioCore` nur bezüglich vorhandener Grenzwerte und Adapter gelesen. Kein Eingriff in eigentliche Empfangs-, Tuner-, Decoder-, Audio- oder Speicherdienste.
+
+| Menü | Korrektur/Abweichung |
+|---|---|
+| AGC/DÄMPFUNG | Ein eigener direkter Wertepopup, mit bestehenden AGC-Auto-/vier Manualwerten und ATT-Aus-/vier Dämpfungswerten. Bisher gemeinsame AGC/Soft-Mute-Liste entfällt; Dämpfung ist jetzt am richtigen Hauptmenüpunkt, nicht doppelt in Einstellungen. Aktueller effektiver ATT bzw. AGC-Wert wird vorausgewählt. Bestehende ATT-Übersteuerung wird beim expliziten AGC-Bestätigen deaktiviert, sonst hätte der gewählte AGC-Wert keine Wirkung. Kein Tuner-Code geändert. Einzelwerte werden weiterhin mit bestehendem NVS-Adapter gespeichert. |
+| SOFT-MUTE | Eigenes direktes Wertepopup samt Balken, aktuell 0/4/8/12 dB und BACK. Galaxy-Tuner erlaubt genau diese vier Werte; ATS bietet 0–32, keine nicht unterstützten Werte vorgetäuscht. |
+| RAUSCHSPERRE | Eigener ATS-artiger Wert-/Balkenpopup mit vollständigem vorhandenen Tunerbereich 0–100 dB, statt sieben grober Presets. RSSI/SNR per Langdruck umschaltbar, Drehen ändert den Vorschauwert, Klick bestätigt, BACK auswählbar an beiden Enden des Bereichs. OFF ist je Modus vorhanden; keine Änderungen beim bloßen Drehen/Abbrechen. ATS geht bis 127, Galaxy-API endet tatsächlich bei 100; kein Kern-Eingriff. |
+| BFO | Hauptmenü öffnet direkt die sichtbare Wertanzeige (Hz und Balken), kein „BFO einstellen“-Zwischenmenü und kein unsichtbarer Einstellmodus. Bestehende 10-Hz-Schritte und ±16 kHz bleiben. Klick/LongPress speichern und EXIT zur Radioansicht. Alte interne Seite 12 nicht mit neuer Page 61 überlagert. |
+| SPEICHER | 99 Slots + separat auswählbarer BACK-Sentinel, weder Abruf noch Speichern bei BACK. Anzeige des tatsächlich gewählten gespeicherten Senders (Name/Frequenz) statt aktueller Radiofrequenz; leerer Slot klar gekennzeichnet. Namenseditor: explizite Abbruchauswahl am Ende, zusätzlich gedreht bei gedrücktem Encoder; Klick/LongPress bei BACK verwirft, normale LongPress-Speicherfunktion erhalten. |
+| SUCHE | Direkte Start/Stop-Ansicht plus separat auswählbares BACK, Klick auf BACK stoppt denselben Service wie bisheriger LongPress und kehrt zum gewählten Hauptmenüpunkt zurück. |
+| SCANNEN | BACK auch bei laufendem oder fertigem Scan über Drehwahl, bei Peak-Auswahl nach Umlauf oder bei nur einem Peak. Extra Bool statt reserviertem 8-Bit-Peakindex, alle 256 Messpunktindizes bleiben darstellbar. Klick auf BACK nutzt vorhandenen Stop- und Return-Pfad; Peak-Logik bleibt unverändert. |
+| Farben/Schriften | Neue und gemeinsam genutzte Radio-Parameteransichten verwenden Referenz-Formen und Font0/2/4, keine Legacy-Bold-Popups für AGC/Soft-Mute/BFO. Utilities mit Cyanrahmen, kompakterer Schrift, getrennten Bedienhinweisen. |
+
+- [x] Display-Tabelle, Auswahlgrenzen, aktueller Wert, Klick- und Rückwege für die obigen Adapter abgeglichen.
+- [x] Host-Test deckt alle 202 gültigen Squelch-Wert/Modus-Kombinationen sowie BACK-Wrap, AGC/ATT-Mapping und Soft-Mute-Werte ab.
+- [x] Einstellungsmenü jetzt 21 Einträge, da Dämpfung zum Hauptmenü zurückgeführt (Dateimanager/CPU als echte Galaxy-Erweiterungen bleiben).
+- [ ] Automatischen Firmware-Run zu Paket 3 vollständig prüfen. Keine manuell ausgelösten Builds oder Hardwaretests.
+- [ ] Gerätetest: Auswahl an/off, RSSI/SNR/Abbruch ohne Änderung und Persistenz; AGC nach ATT-Override; BFO im SSB-Empfang; leeren/gefüllten Speicherplatz abrufen/speichern/Name abbrechen; Scan/Suche starten, stoppen, BACK aus jedem Zustand. Kein Gerätetest als erfolgreich behauptet.
+- [ ] Rest: exakte Band-/Modulations-/Step-/Bandbreiten-Wertelisten, ATS Seek-Zeitplan vs bestehende Suche, kompakte Sidebar/Keypad, Programme/Decoder-Frequenzen, Wetter/Mond und Dateimanager-UI samt Back, echte PortPending-Settings prüfen. Nur bestehende unterstützte Dienste nutzen; später zu portierende Programme weiter mit Stern. Optische/Runtime-Parität weiterhin erst am Gerät abnehmbar.

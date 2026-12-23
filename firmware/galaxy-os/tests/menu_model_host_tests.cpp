@@ -5,14 +5,14 @@
 using namespace MiniOsMenu;
 int main() {
   const MenuDefinition* settings = findMenuDefinition(MenuId::Settings);
-  assert(settings && settings->entryCount == 22);
+  assert(settings && settings->entryCount == 21);
   assert(menuEntryAt(MenuId::Settings, 0)->id == MenuEntryId::SettingsBack);
   assert(strcmp(menuEntryAt(MenuId::Settings, 0)->label, "BACK") == 0);
   assert(isMenuEntryRoutable(*menuEntryAt(MenuId::Settings, 0)));
   assert(menuEntryAt(MenuId::Settings, 0)->targetMenu == MenuId::Main);
   assert(menuEntryAt(MenuId::Settings, 1)->id == MenuEntryId::SettingsBrightness);
   assert(menuEntryAt(MenuId::Settings, 2)->id == MenuEntryId::SettingsDateTime);
-  assert(menuEntryAt(MenuId::Settings, 22) == nullptr);
+  assert(menuEntryAt(MenuId::Settings, 21) == nullptr);
   assert(menuEntryAt(MenuId::Invalid, 0) == nullptr);
   assert(menuEntryAt(MenuId::Settings, menuEntryIndex(MenuId::Settings, MenuEntryId::SettingsWifi))->command == CommandId::OpenWifiSettings);
   const auto* about = findMenuEntry(MenuId::Settings, MenuEntryId::SettingsAbout);
@@ -35,10 +35,10 @@ int main() {
   assert(!findMenuEntry(MenuId::Settings, MenuEntryId::SettingsCategoryConnection));
   assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsFileManager)));
   assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsCpuProfile)));
-  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings, MenuEntryId::SettingsAttenuation)));
+  assert(!findMenuEntry(MenuId::Settings, MenuEntryId::SettingsAttenuation));
   assert(findMenuEntry(MenuId::Main, MenuEntryId::MainUiLayouts)->view == ViewKind::ParameterPopup);
   assert(findMenuEntry(MenuId::Settings, MenuEntryId::SettingsUiDesigns)->view == ViewKind::ParameterPopup);
-  const uint8_t directPages[] = {kFmStereoPage, kFmRegionPage, kAttenuationPage, kDirectLayoutPage, kSquelchPage};
+  const uint8_t directPages[] = {kFmStereoPage, kFmRegionPage, kAgcPage, kDirectLayoutPage, kSoftMutePage};
   for (auto page : directPages) {
     const auto list = choiceList(page);
     assert(list.count > 1 && strcmp(list.choices[0].label, "BACK") == 0);
@@ -51,10 +51,22 @@ int main() {
   assert(choiceList(kFmStereoPage).choices[2].value == 2); // Mono, not priority.
   assert(choiceList(kFmStereoPage).choices[3].value == 1); // Galaxy priority extension.
   assert(choiceList(kFmRegionPage).choices[3].value == 2); // Japan band remains selectable.
-  assert(choiceList(kAttenuationPage).choices[5].value == 25);
+  assert(choiceList(kAgcPage).choices[10].value == 25 && choiceList(kAgcPage).choices[10].alternate);
+  assert(currentChoiceIndex(kAgcPage, 25, true) != currentChoiceIndex(kAgcPage, 25, false));
+  assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);
   assert(choiceList(kDirectLayoutPage).count == 9); // eight existing layouts, plus back.
   assert(currentChoiceIndex(kDirectLayoutPage, 4, false) != currentChoiceIndex(kDirectLayoutPage, 4, true));
-  assert(choiceList(kSquelchPage).choices[5].alternate);
+  for (uint8_t v = 0; v <= kSquelchLimit; ++v) {
+    for (int mode = 0; mode < 2; ++mode) {
+      const bool snr = mode != 0;
+      auto selection = squelchSelection(v, snr);
+      assert(selection != 0 && squelchSelectionValue(selection) == v && squelchSelectionSnr(selection) == snr);
+      if (v == 0) assert(rotateSquelchSelection(selection, -1, snr) == 0);
+      if (v == kSquelchLimit) assert(rotateSquelchSelection(selection, 1, snr) == 0);
+      assert(rotateSquelchSelection(0, 1, snr) == squelchSelection(0, snr));
+      assert(rotateSquelchSelection(0, -1, snr) == squelchSelection(kSquelchLimit, snr));
+    }
+  }
   assert(kWifiModeCount == 5 && kWifiInfoIndex == 5 && kWifiBackIndex == 6);
   assert(strcmp(kWifiMenuLabels[0], "Off") == 0);
   assert(strcmp(kWifiMenuLabels[1], "WEB CTRL") == 0);

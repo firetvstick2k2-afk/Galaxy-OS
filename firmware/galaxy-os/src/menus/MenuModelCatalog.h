@@ -71,9 +71,12 @@ static constexpr uint8_t kWifiInfoPage = 57;
 // retain their existing IDs and may be selected without changing hardware on rotation.
 static constexpr uint8_t kFmStereoPage = 58;
 static constexpr uint8_t kFmRegionPage = 59;
-static constexpr uint8_t kAttenuationPage = 60;
+// Page 60 reserved (former separate attenuation setting).
 static constexpr uint8_t kDirectLayoutPage = 13;
 static constexpr uint8_t kSquelchPage = 25;
+static constexpr uint8_t kAgcPage = 11;
+static constexpr uint8_t kBfoPage = 61;
+static constexpr uint8_t kSoftMutePage = 62;
 struct MenuChoice {
   const char* label;
   uint8_t value;
@@ -87,15 +90,34 @@ static const MenuChoice kRegionChoices[] = {
   {"BACK", 0, false}, {"EU/AU", 0, false}, {"US", 1, false},
   {"Japan", 2, false}
 };
-static const MenuChoice kAttenuationChoices[] = {
-  {"BACK", 0, false}, {"Auto", 0, false}, {"4", 5, false}, {"8", 9, false},
-  {"16", 17, false}, {"24", 25, false}
+// AGC automatic/manual and attenuation use separate existing tuner settings.
+// Encoded value: 0=automatic, 1+manual gain index. alternate=true is ATT.
+static const MenuChoice kAgcChoices[] = {
+  {"BACK", 0, false}, {"AGC ON", 0, false}, {"AGC MANUAL 00", 1, false},
+  {"AGC MANUAL 08", 9, false}, {"AGC MANUAL 16", 17, false},
+  {"AGC MANUAL 24", 25, false}, {"ATT AUS", 0, true}, {"ATT 4", 5, true},
+  {"ATT 8", 9, true}, {"ATT 16", 17, true}, {"ATT 24", 25, true}
 };
-static const MenuChoice kSquelchChoices[] = {
-  {"BACK", 0, false}, {"OFF", 0, false}, {"RSSI 20", 20, false},
-  {"RSSI 30", 30, false}, {"RSSI 40", 40, false}, {"SNR 10", 10, true},
-  {"SNR 15", 15, true}, {"SNR 20", 20, true}
+static const MenuChoice kSoftMuteChoices[] = {
+  {"BACK", 0, false}, {"0 dB", 0, false}, {"4 dB", 4, false},
+  {"8 dB", 8, false}, {"12 dB", 12, false}
 };
+// Existing Galaxy TunerDriver accepts 0..100, not the ATS reference's 127.
+// Each mode has BACK plus all 101 values, including OFF. 203 total values fit uint8_t.
+static constexpr uint8_t kSquelchLimit = 100;
+static constexpr uint8_t kSquelchModeCount = kSquelchLimit + 1;
+inline uint8_t squelchSelection(uint8_t threshold, bool snr) {
+  return 1 + (threshold > kSquelchLimit ? kSquelchLimit : threshold) + (snr ? kSquelchModeCount : 0);
+}
+inline bool squelchSelectionSnr(uint8_t selection) { return selection > kSquelchModeCount; }
+inline uint8_t squelchSelectionValue(uint8_t selection) {
+  return selection ? static_cast<uint8_t>((selection - 1) % kSquelchModeCount) : 0;
+}
+inline uint8_t rotateSquelchSelection(uint8_t selection, int16_t delta, bool snr) {
+  int next = ((selection ? squelchSelectionValue(selection) + 1 : 0) + delta) % (kSquelchModeCount + 1);
+  if (next < 0) next += kSquelchModeCount + 1;
+  return next ? squelchSelection(static_cast<uint8_t>(next - 1), snr) : 0;
+}
 static const MenuChoice kLayoutChoices[] = {
   {"BACK", 0, false}, {"FM: DAB Style", 0, false},
   {"FM: TEF6686", 2, false}, {"FM: Decoder", 4, false},
@@ -108,8 +130,8 @@ inline ChoiceList choiceList(uint8_t page) {
   switch (page) {
     case kFmStereoPage: return {"UKW STEREO", kStereoChoices, menuEntryCount(kStereoChoices), true};
     case kFmRegionPage: return {"UKW REGION", kRegionChoices, menuEntryCount(kRegionChoices), true};
-    case kAttenuationPage: return {"DÄMPFUNG", kAttenuationChoices, menuEntryCount(kAttenuationChoices), true};
-    case kSquelchPage: return {"RAUSCHSPERRE", kSquelchChoices, menuEntryCount(kSquelchChoices), false};
+    case kAgcPage: return {"AGC/DÄMPFUNG", kAgcChoices, menuEntryCount(kAgcChoices), false};
+    case kSoftMutePage: return {"SOFT-MUTE", kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
     case kDirectLayoutPage: return {"UI DESIGNS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
     default: return {nullptr, nullptr, 0, false};
   }

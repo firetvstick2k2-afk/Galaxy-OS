@@ -10,6 +10,7 @@
 #include "DisplayLayoutFmAudioFft.h"
 #include "DisplayStatusBar.h"
 #include "../radio/BandManager.h"
+#include "../radio/MemoryService.h"
 #include "../radio/DecoderFrequencyList.h"
 #include "../menus/MenuSSB.h"
 #include "../menus/MenuModelCatalog.h"
@@ -667,7 +668,7 @@ void drawFrequencyKeypad(Canvas& c, const FrequencyKeypad::View& view) {
 }
 
 template <typename Canvas>
-void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, uint8_t layoutMode, RadioModulation modulation, uint32_t frequencyKHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
+void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, uint8_t layoutMode, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
   const int w = canvas.width();
   const int h = canvas.height();
   const MiniOsMenu::MenuId catalogMenu = page == 0 ? MiniOsMenu::MenuId::Main :
@@ -677,6 +678,41 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   if (page == 20) { drawMoonScreen(canvas, moonSnapshot); return; }
   if (page == MiniOsMenu::kAboutPage) { drawAtsAbout(canvas, selection); return; }
   if (page == MiniOsMenu::kWifiInfoPage) { drawAtsWifiInfo(canvas, wifiMode, wifiConnected, wifiSsid, wifiIp); return; }
+  if (page == MiniOsMenu::kBfoPage || page == MiniOsMenu::kSquelchPage) {
+    const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
+    const bool bfo = page == MiniOsMenu::kBfoPage;
+    const char* title = bfo ? "BFO" : "RAUSCHSPERRE";
+    canvas.fillScreen(0x0000);
+    canvas.drawRect(8, 6, 304, 143, cyan);
+    canvas.drawRect(9, 7, 302, 141, blue);
+    canvas.fillRect(8, 7, 4, 22, cyan);
+    drawAtsPopupHeader(canvas, "MENÜ", title);
+    canvas.drawFastHLine(10, 34, 300, blue);
+    canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
+    drawFittedMenuText(canvas, title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
+    char value[40];
+    int barValue = 0, barMax = bfo ? 16000 : MiniOsMenu::kSquelchLimit;
+    if (bfo) {
+      snprintf(value, sizeof(value), "%+d Hz", static_cast<int>(bfoOffsetHz));
+      barValue = abs(static_cast<int>(bfoOffsetHz));
+    } else if (selection == 0) snprintf(value, sizeof(value), "BACK");
+    else {
+      barValue = MiniOsMenu::squelchSelectionValue(selection);
+      const char* mode = MiniOsMenu::squelchSelectionSnr(selection) ? "SNR" : "RSSI";
+      if (barValue) snprintf(value, sizeof(value), "%u dB %s", static_cast<unsigned>(barValue), mode);
+      else snprintf(value, sizeof(value), "OFF (%s)", mode);
+    }
+    drawFittedMenuText(canvas, value, 28, 292, 86, white, &lgfx::fonts::Font4, MenuTextAlign::Center);
+    if (bfo || selection) {
+      canvas.fillRoundRect(42, 116, 236, 8, 4, 0x39E7);
+      const int barWidth = constrain(barValue, 0, barMax) * 236 / barMax;
+      if (barWidth) canvas.fillRoundRect(42, 116, barWidth, 8, 4, white);
+    }
+    canvas.drawFastHLine(10, 143, 300, blue);
+    drawFittedMenuText(canvas, bfo ? "DREHEN: ÄNDERN" : "DREHEN: WERT/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, bfo ? "KLICK: EXIT" : (selection ? "KLICK: OK / LANG: MODUS" : "KLICK: BACK"), 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    return;
+  }
   // Use one direct value view for settings, UI design and the Squelch selector.
   // Choice table controls both the encoder bounds and the applied values.
   const auto choices = MiniOsMenu::choiceList(page);
@@ -695,6 +731,11 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     drawFittedMenuText(canvas, choices.title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
     drawFittedMenuText(canvas, selection < choices.count ? choices.choices[selection].label : "BACK",
       28, 292, 88, white, &lgfx::fonts::Font4, MenuTextAlign::Center);
+    if (page == MiniOsMenu::kSoftMutePage && selection > 0 && selection < choices.count) {
+      canvas.fillRoundRect(42, 116, 236, 8, 4, 0x39E7);
+      const int width = choices.choices[selection].value * 236 / 12;
+      if (width > 0) canvas.fillRoundRect(42, 116, width, 8, 4, white);
+    }
     canvas.drawFastHLine(10, 143, 300, blue);
     drawFittedMenuText(canvas, "DREHEN: ÄNDERN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
     drawFittedMenuText(canvas, selection == 0 ? "KLICK: BACK" : "KLICK: OK", 164, 308, 151, cyan,
@@ -912,7 +953,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   // ATS-style RadioMenuPopup and SettingsPopup adapters. These remain full-screen
   // value dialogs; the compact in-radio RadioSidebar is a separate open task.
   const bool radioPopupPage = (page == 7 || page == 8 || page == 9 ||
-    page == 11 || page == 12 || page == 16);
+    page == 12 || page == 16);
   const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
   if ((radioPopupPage || settingsPopupPage) && selection < count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
@@ -1114,19 +1155,29 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
 template <typename Canvas>
 void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSnapshot& s,
                           uint8_t memorySlot,uint8_t memoryCount,bool memoryEditActive,const char* memoryEditName,uint8_t memoryEditCursor,uint16_t scanCount,
-                          uint16_t scanCapacity,uint8_t scanState,uint8_t seekState,const ScanService::Point* scanPoints) {
-  constexpr uint16_t navy=0x0008, blue=0x001F, cyan=0x07FF, green=0x07E0, yellow=0xFFE0, red=0xF800;
-  c.fillScreen(navy); c.drawRect(5,5,310,160,blue);
-  c.setTextDatum(MC_DATUM); c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
+                          uint16_t scanCapacity,uint8_t scanState,uint8_t seekState,const ScanService::Point* scanPoints,bool scanBackSelected,const MemoryService::Entry* memoryEntry) {
+  constexpr uint16_t navy=0x0000, blue=0x001F, cyan=0x07FF, green=0x07E0, yellow=0xFFE0, red=0xF800;
+  c.fillScreen(navy); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
+  c.setTextDatum(MC_DATUM); c.setFont(&lgfx::fonts::Font2);
   c.setTextColor(cyan,navy);
   const char* title=page==22?"SENDERSPEICHER":(page==23?"SPECTRUM SCAN":(page==29?"FM PANORAMA":"SEEK / SENDERSUCHE"));
   c.drawString(title,160,18);
-  c.setFont(&lgfx::fonts::FreeSans9pt7b); c.setTextColor(0xFFFF,navy);
+  c.drawFastHLine(10,34,300,blue);
+  c.setFont(&lgfx::fonts::Font2); c.setTextColor(0xFFFF,navy);
   char line[64];
+  if (page == 22 && memorySlot == MemoryService::kSlotCount) {
+    drawFittedMenuText(c, "BACK", 28, 292, 78, cyan, &lgfx::fonts::Font4, MenuTextAlign::Center);
+    drawFittedMenuText(c, "DREHEN: WÄHLEN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(c, "KLICK: BACK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    return;
+  }
   if(page==22) {
-    snprintf(line,sizeof(line),"SLOT %02u / 99",static_cast<unsigned>(memorySlot+1)); c.drawString(line,160,43);
+    snprintf(line,sizeof(line),"SLOT %02u / %02u",static_cast<unsigned>(memorySlot+1),static_cast<unsigned>(MemoryService::kSlotCount)); c.drawString(line,160,43);
     snprintf(line,sizeof(line),"BELEGT: %u",static_cast<unsigned>(memoryCount)); c.drawString(line,160,65);
-    if(memoryEditActive) {
+    if(memoryEditActive && memoryEditCursor == sizeof(MemoryService::Entry::name)-1) {
+      drawFittedMenuText(c, "BACK / ABBRUCH", 28, 292, 88, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
+      drawFittedMenuText(c, "KLICK: BACK OHNE SPEICHERN", 12, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+    } else if(memoryEditActive) {
       c.setTextColor(yellow,navy); c.drawString("NAME BEARBEITEN",160,88);
       c.setTextColor(0xFFFF,navy); c.drawString(memoryEditName,160,112);
       const int nameWidth=c.textWidth(memoryEditName);
@@ -1135,15 +1186,23 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
       memcpy(cursorPrefix,memoryEditName,prefixLength);
       const int cursorWidth=c.textWidth(cursorPrefix);
       c.drawFastHLine(160-nameWidth/2+cursorWidth,124,8,yellow);
-      c.setTextColor(green,navy); c.drawString("DREHEN: ZEICHEN / KLICK: WEITER",160,148);
-      c.setTextColor(yellow,navy); c.drawString("LANG: NAMEN SPEICHERN",160,162);
+      drawFittedMenuText(c, "GEDRÜCKT DREHEN: BACK", 12, 308, 134, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+      drawFittedMenuText(c, "DREHEN: ZEICHEN / KLICK: WEITER", 12, 188, 151, cyan, &lgfx::fonts::Font0);
+      drawFittedMenuText(c, "LANG: SPEICHERN", 190, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     } else {
-      snprintf(line,sizeof(line),"%s",s.stationName[0]?s.stationName:s.bandName); c.drawString(line,160,91);
-      if(s.modulation==RadioModulation::FM) snprintf(line,sizeof(line),"%.2f MHz",s.frequencyKHz/1000.0f);
-      else snprintf(line,sizeof(line),"%lu kHz",static_cast<unsigned long>(s.frequencyKHz));
-      c.drawString(line,160,115);
-      c.setTextColor(green,navy); c.drawString("KLICK: ABRUF / LEEREN SLOT SPEICHERN",160,145);
-      c.setTextColor(yellow,navy); c.drawString("LANG: SPEICHERN / NAME BEARBEITEN",160,162);
+      if (memoryEntry && memoryEntry->frequencyKHz) {
+        drawFittedMenuText(c, memoryEntry->name[0] ? memoryEntry->name : "GESPEICHERT", 20, 300, 81, 0xFFFF, &lgfx::fonts::Font2, MenuTextAlign::Center);
+        if (static_cast<RadioModulation>(memoryEntry->modulation) == RadioModulation::FM)
+          snprintf(line,sizeof(line),"%.2f MHz",memoryEntry->frequencyKHz/1000.0f);
+        else snprintf(line,sizeof(line),"%lu kHz",static_cast<unsigned long>(memoryEntry->frequencyKHz));
+        drawFittedMenuText(c, line, 20, 300, 106, 0xFFFF, &lgfx::fonts::Font2, MenuTextAlign::Center);
+      } else {
+        drawFittedMenuText(c, "LEER", 20, 300, 81, 0xFFFF, &lgfx::fonts::Font2, MenuTextAlign::Center);
+        drawFittedMenuText(c, "KLICK: AKTUELLEN SENDER SPEICHERN", 20, 300, 107, 0xFFFF, &lgfx::fonts::Font0, MenuTextAlign::Center);
+      }
+      drawFittedMenuText(c, "DREHEN: SLOT/BACK", 12, 308, 133, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+      drawFittedMenuText(c, "KLICK: ABRUF/SPEICHERN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+      drawFittedMenuText(c, "LANG: NAME/SPEICHERN", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     }
   } else if(page==23) {
     snprintf(line,sizeof(line),"MESSPUNKTE: %u / %u",scanCount,scanCapacity); c.drawString(line,160,43);
@@ -1179,7 +1238,8 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     }
     const char* status=scanState==1?"SCAN LAEUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
     c.setTextColor(scanState==4?red:(scanState==1?green:yellow),navy); c.drawString(status,160,150);
-    c.setTextColor(cyan,navy); c.drawString(scanCount>0 && scanState!=1?"DREHEN: PEAK  KLICK: UEBERNEHMEN":"KLICK: START / STOP   LANG: ABBRUCH",160,163);
+    drawFittedMenuText(c, scanBackSelected ? "BACK" : "DREHEN: WÄHLEN/BACK", 12, 160, 160, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(c, scanBackSelected ? "KLICK: BACK" : (scanCount>0 && scanState!=1 ? "KLICK: ÜBERNEHMEN" : "KLICK: START/STOPP"), 164, 308, 160, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   } else if(page==29) {
     const int gx=20,gy=54,gw=280,gh=72;
     c.drawRect(gx,gy,gw,gh,blue); c.drawFastHLine(gx+1,gy+gh-2,gw-2,0x4208); c.drawFastHLine(gx+1,gy+gh/2,gw-2,0x2104);
@@ -1200,7 +1260,9 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     if(s.modulation==RadioModulation::FM) snprintf(line,sizeof(line),"%.2f MHz",s.frequencyKHz/1000.0f);
     else snprintf(line,sizeof(line),"%lu kHz",static_cast<unsigned long>(s.frequencyKHz));
     c.setTextColor(0xFFFF,navy); c.drawString(line,160,96);
-    c.setTextColor(cyan,navy); c.drawString("KLICK: SUCHLAUF STARTEN / STOPPEN",160,151);
+    drawFittedMenuText(c, selection == 1 ? "BACK" : (seekState == 1 ? "STOPP" : "SUCHE STARTEN"), 28, 292, 114, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
+    drawFittedMenuText(c, "DREHEN: WÄHLEN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(c, selection == 1 ? "KLICK: BACK" : "KLICK: OK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   }
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
 }
@@ -1647,7 +1709,7 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry) {
   if(!ready_)return;
   const uint32_t now=millis();
   const bool returningToRadio = !menuOpen && lastMenuOpen_;
@@ -1677,7 +1739,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen) {
     if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
-    if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints);}return;}
+    if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}
     if(menuPage==28){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxSelectionPage(sprite_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxSelectionPage(device_,menuSelection,ftxService,ftxWifiOff,ftxUtcSynchronized,ftxUiState);}return;}
     if(menuPage==42){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActionsPage(sprite_,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActionsPage(device_,ftxUiState);}return;}
@@ -1691,11 +1753,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
       if (!liveSliderOverlay) sprite_.fillSprite(BLACK);
-      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
       sprite_.pushSprite(0,0);
     } else {
       if (!liveSliderOverlay) device_.fillScreen(BLACK);
-      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
+      drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation == RadioModulation::FM ? fmLayout_ : amLayout_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot);
     }
     return;
   }
