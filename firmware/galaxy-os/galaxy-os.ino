@@ -115,6 +115,9 @@ TunerAudioOutputState ftxAudioOutputBefore{};
 bool ftxAudioOutputSnapshotValid = false;
 bool eibiDownloadPending = false;
 uint32_t eibiDownloadRequestedAtMs = 0;
+uint32_t eibiNoticeResultAtMs=0;
+uint8_t eibiNoticeResult=0;
+const char* eibiNoticeError=nullptr;
 WeatherService weatherService;
 StationLogoClient stationLogoClient;
 NetworkWorkerCoordinator networkWorkers;
@@ -362,18 +365,20 @@ void closeMenuToRadio(const char* reason) {
   Serial.printf("[MENU] returned to radio: %s\n", reason);
 }
 
+void queueEibiDownload() {
+  if(eibi.downloading()||eibiDownloadPending)return;
+  eibiDownloadPending=true;
+  eibiDownloadRequestedAtMs=millis();
+  eibiNoticeResult=0;eibiNoticeError=nullptr;
+}
 void requestEibiMenuDownload() {
   wifi.ensureStarted();
-  eibiDownloadPending = true;
-  eibiDownloadRequestedAtMs = millis();
-  if (wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
-    const bool started = eibi.beginDownload(true);
-    eibiDownloadPending = false;
-    Serial.printf("[EIBI] download request %s: %s\n", started ? "accepted" : "waiting", eibi.statusText());
-  } else {
-    Serial.println("[EIBI] Wi-Fi started; waiting for router connection before download");
-  }
+  queueEibiDownload();
   closeMenuToRadio("EiBi schedule download");
+}
+void finishEibiNotice(bool success) {
+  eibiNoticeResult=success?WifiNoticeView::kEibiSuccess:WifiNoticeView::kEibiFailure;
+  eibiNoticeResultAtMs=millis();
 }
 
 static_assert(static_cast<uint8_t>(RadioModulation::FM)==0 && static_cast<uint8_t>(RadioModulation::AM)==1 &&
@@ -1192,13 +1197,16 @@ void loop() {
   bleHid.tick(bleAdhoc.frameworkReady(),bleAdhoc.frameworkFailed(),bleCanStart&&bleAdhoc.peripheralIdle(),remoteReceiverBusy,encoder);
   tcpRemote.updateBle(bleAdhoc,remoteReceiverBusy);
   tcpRemote.servicePersistence(remoteReceiverBusy);
-  if (eibiDownloadPending && wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
+  // Give the display a frame for the preparing notification before HTTP GET.
+  if (eibiDownloadPending && millis()-eibiDownloadRequestedAtMs>=150 && wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
     const bool started = eibi.beginDownload(true);
     eibiDownloadPending = false;
+    if(!started)finishEibiNotice(false);
     Serial.printf("[EIBI] deferred download %s after Wi-Fi connection\n", started ? "started" : "rejected");
   }
   if (eibiDownloadPending && millis() - eibiDownloadRequestedAtMs >= 60000) {
     eibiDownloadPending = false;
+    finishEibiNotice(false);eibiNoticeError="WLAN-Verbindung fehlt";
     Serial.println("[EIBI] download cancelled: Wi-Fi connection timeout");
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] wifi.update done");
@@ -1209,7 +1217,9 @@ void loop() {
   updatePendingFtxStart();
   struct tm utcNow{};
   const bool utcValid = systemClock.getUtc(utcNow);
+  const bool eibiWasDownloading=eibi.downloading();
   eibi.update(wifi.connected() && wifi.dataServicesAllowed(), utcValid, utcNow, rfSweep.ownsRadio()?rfSweep.originalFrequency():manualRadioOwned()?manualOriginalFrequency():radio.snapshot().frequencyKHz);
+  if(eibiWasDownloading&&!eibi.downloading())finishEibiNotice(eibi.progressPercent()==100&&eibi.onAirAvailable());
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] eibi.update done");
   // WifiClient owns and services the local setup/status web server.
   encoder.update();
@@ -1258,7 +1268,7 @@ void loop() {
           ++menuSelection;break;
         }
         if(menuOpen&&menuPage==BandOpeningService::kPage){
-          constexpr int pages=BandOpeningService::kPageCount+1;
+          constexpr int pages=BandOpeningService::kPageCount;
           int next=(static_cast<int>(bandMonitorPage)+rotationDelta)%pages;
           bandMonitorPage=static_cast<uint8_t>(next<0?next+pages:next);
           ++menuSelection;break;
@@ -1491,8 +1501,7 @@ void loop() {
           break;
         }
         if(menuOpen&&menuPage==BandOpeningService::kPage){
-          if(bandMonitorPage==BandOpeningService::kPageCount)closeBandMonitor();
-          else {bandMonitor.requestRefresh();++menuSelection;}
+          bandMonitor.requestRefresh();++menuSelection;
           break;
         }
         if(menuOpen&&menuPage==EiBiOnAir::kPage){
@@ -1904,7 +1913,10 @@ void loop() {
               }
               break;
             case MiniOsMenu::MenuEntryId::ProgrammeEibiOnAir:
-              if(programmeMonitorAllowed()){eibiOnAirUiService.open();menuPage=EiBiOnAir::kPage;menuSelection=0;}
+              if(programmeMonitorAllowed()){
+                eibiOnAirUiService.open();menuPage=EiBiOnAir::kPage;menuSelection=0;
+                if(!eibi.onAirAvailable()&&wifi.connected()&&wifi.dataServicesAllowed())queueEibiDownload();
+              }
               break;
             case MiniOsMenu::MenuEntryId::ProgrammeFmDx:
               if(programmeMonitorAllowed()){menuPage=ProgrammeMonitors::kFmDxPage;menuSelection=0;programmeMonitors.startDx(radio,millis());}
@@ -2447,7 +2459,8 @@ void loop() {
     }
   }
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] before radio.update");
-  radio.update();
+  // Native spectrum owns the tuner during point sampling; no competing regular RDS/RSQ polls.
+  if(!nativeSpectrum.sampling())radio.update();
   if (pendingTuneDelta != 0 && millis() - pendingTuneChangedAtMs >= kEncoderTuneSettleMs) {
     const int32_t settledDelta = pendingTuneDelta;
     pendingTuneDelta = 0;
@@ -2693,6 +2706,14 @@ void loop() {
     wifiNotice.mdns = noticeWifiMdns && wifi.mdnsActive();
     wifiNotice.ssid = noticeWifiName.c_str();
     wifiNotice.ip = noticeWifiIp.c_str();
+  }
+  if(!menuOpen||menuPage==EiBiOnAir::kPage){
+    if(eibiDownloadPending||eibi.downloading()||(eibiNoticeResult&&millis()-eibiNoticeResultAtMs<4000)){
+      wifiNotice.kind=eibiDownloadPending?WifiNoticeView::kEibiWaiting:eibi.downloading()?WifiNoticeView::kEibiDownloading:eibiNoticeResult;
+      wifiNotice.progress=eibi.progressPercent();
+      wifiNotice.ip=eibiNoticeError?eibiNoticeError:eibi.statusText();
+      wifiNotice.mdns=false;
+    }
   }
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();

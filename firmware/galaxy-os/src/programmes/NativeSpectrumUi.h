@@ -3,79 +3,117 @@
 #include "ManualTuningUi.h"
 #include <LovyanGFX.hpp>
 namespace NativeSpectrumUi {
-using ManualTuningUi::text;using ManualTuningUi::freq;using ManualTuningUi::modeName;
-using ManualTuningUi::cyan;using ManualTuningUi::blue;using ManualTuningUi::grey;using ManualTuningUi::white;
+using ManualTuningUi::text;using ManualTuningUi::modeName;
+using ManualTuningUi::cyan;using ManualTuningUi::blue;using ManualTuningUi::white;
 using ManualTuningUi::red;using ManualTuningUi::dark;
+constexpr uint16_t panel=0x0008,grid=0x000F,green=0x07E0,muted=0x4208;
+template<class C>void center(C& c,const char* s,int x,int y,uint16_t color,const lgfx::IFont* font=&lgfx::fonts::FreeSansBold9pt7b,uint16_t bg=0){
+  c.setTextDatum(TC_DATUM);c.setTextColor(color,bg);c.setFont(font);c.drawString(s,x,y);
+}
+inline void frequency(char* out,size_t n,uint32_t kHz,bool fm,bool unit=true){
+  if(fm)snprintf(out,n,"%lu.%02lu%s",static_cast<unsigned long>(kHz/1000),static_cast<unsigned long>((kHz%1000)/10),unit?" MHz":"");
+  else snprintf(out,n,"%lu%s",static_cast<unsigned long>(kHz),unit?" kHz":"");
+}
 template<class Canvas> void draw(Canvas& c,const NativeSpectrum::View& v){
   using namespace NativeSpectrum;
   const char* title=v.vhf?"VHF SPEKTRUM":"ALL BAND SPEKTRUM";
+  c.fillScreen(0);
   if(v.stage==Stage::InputStart||v.stage==Stage::InputEnd){
-    ManualTuningUi::frame(c,v.stage==Stage::InputStart?(v.vhf?"VHF: START (MHz)":"ALL BAND: START (kHz)"):(v.vhf?"VHF: ENDE (MHz)":"ALL BAND: ENDE (kHz)"));
+    c.fillRoundRect(6,2,308,166,4,0);c.drawRoundRect(6,2,308,166,4,blue);c.drawRoundRect(7,3,306,164,3,blue);
+    center(c,v.stage==Stage::InputStart?(v.vhf?"STARTFREQUENZ (MHz)":"ALL BAND: START (kHz)"):(v.vhf?"ENDFREQUENZ (MHz)":"ALL BAND: ENDE (kHz)"),160,5,cyan);
     char field[38];if(v.input.text[0])snprintf(field,sizeof(field),"%s %s",v.input.text,v.vhf?"MHz":"kHz");
-    else freq(field,sizeof(field),v.stage==Stage::InputStart?v.first:v.last,v.vhf);
-    c.drawRoundRect(14,36,v.vhf?292:211,23,3,v.input.error?red:blue);
-    text(c,field,20,40,v.input.error?red:cyan,&lgfx::fonts::Font2);
-    if(!v.vhf){
-      const bool selected=v.input.index==16;
-      c.fillRoundRect(230,36,76,23,3,selected?cyan:dark);c.drawRoundRect(230,36,76,23,3,blue);
-      text(c,modeName(v.mode),240,40,selected?0:cyan,&lgfx::fonts::Font2,selected?cyan:dark);
-    }
+    else frequency(field,sizeof(field),v.stage==Stage::InputStart?v.first:v.last,v.vhf);
+    c.drawRoundRect(14,28,210,23,2,v.input.error?red:blue);
+    c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(MC_DATUM);c.setTextColor(v.input.error?red:cyan);
+    c.drawString(field,119,39);
+    const bool modeSelected=!v.vhf&&v.input.index==16;
+    c.fillRoundRect(230,28,76,23,2,modeSelected?cyan:dark);c.drawRoundRect(230,28,76,23,2,modeSelected?white:blue);
+    c.setTextColor(modeSelected?0:cyan);c.drawString(modeName(v.mode),268,39);
     for(int k=0;k<16;++k){
-      if(k==14)continue;const int x=14+(k%4)*73,y=62+(k/4)*21;
+      if(k==14)continue;const int x=14+(k%4)*73,y=53+(k/4)*23;
       const bool selected=v.input.index==k;
-      c.fillRoundRect(x,y,68,19,3,selected?cyan:dark);c.drawRoundRect(x,y,68,19,3,blue);
-      c.setFont(&lgfx::fonts::Font2);c.setTextDatum(MC_DATUM);c.setTextColor(selected?0:cyan);
-      c.drawString(k==13?(v.vhf?"MHz":"STEP"):FrequencyDigits::keys[k],x+34,y+10);
+      c.fillRoundRect(x,y,68,21,3,selected?cyan:dark);c.drawRoundRect(x,y,68,21,3,selected?white:blue);
+      if(!selected)c.drawRoundRect(x+1,y+1,66,19,2,blue);
+      c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(MC_DATUM);c.setTextColor(selected?0:cyan);
+      c.drawString(k==13?(v.vhf?"MHz":"STEP"):k==15?"CLOSE":FrequencyDigits::keys[k],x+34,y+10);
     }
     char hint[48];
     if(v.busy)snprintf(hint,sizeof(hint),"RADIO BELEGT - OK ERNEUT");
-    else if(v.input.error)snprintf(hint,sizeof(hint),v.vhf?"BEREICH / 100 kHz / MAX 201":"BEREICH / MAX 1000 kHz / STEP");
-    else snprintf(hint,sizeof(hint),"STEP: %u kHz  MAX 201 PUNKTE",v.step);
-    text(c,hint,14,151,v.input.error||v.busy?red:cyan);return;
+    else if(v.input.error)snprintf(hint,sizeof(hint),v.vhf?"BEREICH / 100 kHz / MAX 201":"BEREICH: MAX 1000 kHz");
+    else snprintf(hint,sizeof(hint),"STEP: %u kHz",v.step);
+    center(c,hint,160,151,v.input.error||v.busy?red:cyan,&lgfx::fonts::Font0);return;
   }
-  ManualTuningUi::frame(c,title);
+  c.fillRoundRect(3,3,314,164,5,panel);c.drawRoundRect(3,3,314,164,5,blue);
+  center(c,title,160,7,cyan,&lgfx::fonts::FreeSansBold9pt7b,panel);
   if(v.stage==Stage::Error||v.stage==Stage::RestoreError){
-    text(c,v.stage==Stage::RestoreError?"RESTORE FEHLER":"MESSUNG NICHT MOEGLICH",17,56,red,&lgfx::fonts::Font2);
-    text(c,v.stage==Stage::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",17,140,cyan);return;
+    center(c,v.stage==Stage::RestoreError?"RESTORE FEHLER":"MESSUNG NICHT MOEGLICH",160,56,red,&lgfx::fonts::Font2,panel);
+    center(c,v.stage==Stage::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",160,140,cyan,&lgfx::fonts::Font0,panel);return;
   }
   if(v.stage==Stage::Configuring||v.stage==Stage::Sweeping||v.stage==Stage::RestoringExit||
      v.stage==Stage::RestoringGraph||v.stage==Stage::Accepting||v.stage==Stage::Previewing){
     const char* state=v.stage==Stage::Configuring?"EMPFANG WIRD EINGESTELLT":v.stage==Stage::Sweeping?"SPEKTRUM MESSEN":
       v.stage==Stage::Previewing?"FREQUENZ-VORSCHAU":v.stage==Stage::Accepting?"FREQUENZ UEBERNEHMEN":"STELLE EMPFANG WIEDER HER";
-    text(c,state,17,48,cyan,&lgfx::fonts::Font2);
+    center(c,state,160,30,cyan,&lgfx::fonts::Font2,panel);
+    char a[24],b[24],range[56];
+    frequency(a,sizeof(a),v.plan.first,v.vhf,false);frequency(b,sizeof(b),v.plan.last,v.vhf);
+    snprintf(range,sizeof(range),"%s - %s",a,b);
+    center(c,range,160,59,green,&lgfx::fonts::FreeSansBold9pt7b,panel);
     char progress[45];snprintf(progress,sizeof(progress),"%u / %u PUNKTE | %s",v.count,v.plan.count,modeName(v.mode));
-    text(c,progress,17,79,white,&lgfx::fonts::Font2);
-    c.drawRoundRect(17,103,286,13,3,blue);
-    if(v.plan.count&&v.count)c.fillRoundRect(19,105,282L*v.count/v.plan.count,9,3,cyan);
-    text(c,v.stage==Stage::Sweeping?"KLICK: TEILERGEBNIS | LANG: BACK":"LANG: BACK",17,139,cyan);return;
+    center(c,progress,160,87,white,&lgfx::fonts::Font2,panel);
+    c.drawRoundRect(30,110,260,11,3,blue);
+    if(v.plan.count&&v.count)c.fillRoundRect(32,112,256L*v.count/v.plan.count,7,3,cyan);
+    center(c,v.stage==Stage::Sweeping?"KLICK: TEILERGEBNIS | LANG: BACK":"LANG: BACK",160,146,cyan,&lgfx::fonts::Font0,panel);return;
   }
   if(v.stage!=Stage::Graph||!v.points||!v.count)return;
-  char label[56],f[24];freq(f,sizeof(f),v.plan.frequency(v.selected),v.vhf);
-  const auto point=v.points[v.selected];
-  snprintf(label,sizeof(label),"%s %s  RSSI %u",f,modeName(v.mode),point.rssi);
-  text(c,label,14,36,cyan,&lgfx::fonts::Font2);
-  constexpr int x0=12,y0=57,w=296,h=76;
+  char label[56],f[24];frequency(f,sizeof(f),v.plan.frequency(v.selected),v.vhf);
+  if(v.vhf)snprintf(label,sizeof(label),"%s",f);else snprintf(label,sizeof(label),"%s  %s  STEP %u",f,modeName(v.mode),v.step);
+  center(c,label,160,25,green,&lgfx::fonts::FreeSansBold9pt7b,panel);
+  const int x0=12,y0=v.vhf?48:43,w=296,h=v.vhf?91:86;
   c.drawRect(x0,y0,w,h,blue);
+  if(v.vhf){
+    for(int i=1;i<5;++i){const int y=y0+h*i/5;for(int x=x0+2;x<x0+w;x+=5)c.drawPixel(x,y,grid);}
+    for(int i=1;i<10;++i){const int x=x0+w*i/10;for(int y=y0+2;y<y0+h;y+=5)c.drawPixel(x,y,grid);}
+  }
   uint8_t low=kMissing,high=0;
   for(uint16_t j=0;j<v.count;++j)if(v.points[j].rssi!=kMissing){
     if(v.points[j].rssi<low)low=v.points[j].rssi;if(v.points[j].rssi>high)high=v.points[j].rssi;
   }
   if(low!=kMissing){
     const int spread=high>low?high-low:1;bool previous=false;int px=0,py=0;
+    auto xOf=[&](uint16_t j){return x0+1+(v.count>1?static_cast<long>(j)*(w-3)/(v.count-1):w/2);};
+    auto yOf=[&](uint8_t a){return y0+h-2-(static_cast<int>(a)-low)*(h-5)/spread;};
     for(uint16_t j=0;j<v.count;++j){
       const auto a=v.points[j].rssi;
       if(a==kMissing){previous=false;continue;}
-      const int x=x0+1+(v.count>1?static_cast<long>(j)*(w-3)/(v.count-1):w/2);
-      const int y=y0+h-2-(static_cast<int>(a)-low)*(h-4)/spread;
+      const int x=xOf(j),y=yOf(a);
       if(previous)c.drawLine(px,py,x,y,cyan);else c.drawPixel(x,y,cyan);
-      if(j==v.selected)c.fillCircle(x,y,3,red);
+      if(!v.vhf&&j==v.selected)c.fillCircle(x,constrain(y,y0+3,y0+h-4),3,red);
       px=x;py=y;previous=true;
     }
+    if(v.vhf){
+      const int threshold=low+(high-low)*12/100;
+      for(uint16_t j=1;j+1<v.count;++j){
+        const auto a=v.points[j].rssi,prev=v.points[j-1].rssi,next=v.points[j+1].rssi;
+        if(a!=kMissing&&prev!=kMissing&&next!=kMissing&&a>=threshold&&a>=prev&&a>next){
+          const int x=xOf(j),y=yOf(a);
+          c.drawFastVLine(x,y,max(3,y0+h-2-y),cyan);
+          c.fillCircle(x,constrain(y,y0+3,y0+h-4),3,red);
+        }
+      }
+      const int x=xOf(v.selected);
+      c.drawLine(x,y0+1,x,y0+h-1,green);c.fillTriangle(x-4,y0-1,x+4,y0-1,x,y0+5,green);
+    }
+  }else center(c,"KEINE MESSDATEN",160,83,muted,&lgfx::fonts::Font2,panel);
+  if(v.vhf){
+    char a[20],b[24],footer[64];frequency(a,sizeof(a),v.plan.first,true,false);frequency(b,sizeof(b),v.plan.frequency(v.count-1),true);
+    c.setFont(&lgfx::fonts::Font0);c.setTextColor(white,panel);c.setTextDatum(TL_DATUM);c.drawString(a,x0,143);
+    c.setTextDatum(TR_DATUM);c.drawString(b,x0+w,143);
+    snprintf(footer,sizeof(footer),"%u Punkte | %s | Klick: OK",v.count,v.partial?"Teilscan":"Drehen: Peak");
+    c.setTextDatum(BC_DATUM);c.setTextColor(muted,panel);c.drawString(footer,160,162);
+  }else{
+    text(c,"DREHEN: PEAK   KLICK: OK",12,136,cyan,&lgfx::fonts::Font0,panel);
+    text(c,v.partial?"TEILERGEBNIS | LANG: BACK":"MAX BREITE: 1000 kHz",12,150,cyan,&lgfx::fonts::Font0,panel);
   }
-  char info[57];
-  if(point.snr!=kMissing)snprintf(info,sizeof(info),"SNR %u dB  STEP %u kHz  %u/%u",point.snr,v.step,v.count,v.plan.count);
-  else snprintf(info,sizeof(info),"SNR --  STEP %u kHz  %u/%u",v.step,v.count,v.plan.count);
-  text(c,info,14,136,grey);
-  text(c,v.partial?"TEILERGEBNIS | PEAK / OK / BACK":"DREHEN: PEAK | KLICK: OK | LANG: BACK",14,151,cyan);
+  c.setTextDatum(TL_DATUM);
 }
 }

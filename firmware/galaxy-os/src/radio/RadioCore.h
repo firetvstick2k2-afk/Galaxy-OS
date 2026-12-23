@@ -8,6 +8,8 @@ public:
   bool begin(uint32_t initialFrequencyKHz = 95400);
   void update();
   bool tune(uint32_t frequencyKHz);
+  bool beginSpectrumPoint(uint32_t frequencyKHz);
+  bool readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t& snr);
   bool selectBand(uint8_t index);
   bool canUseModulation(RadioModulation modulation) const;
   bool setModulation(RadioModulation modulation);

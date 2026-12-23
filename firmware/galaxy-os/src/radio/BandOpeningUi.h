@@ -24,11 +24,7 @@ template<class C> void draw(C& c,const BandOpeningService::Snapshot& snap,uint8_
   c.drawRoundRect(3,3,314,164,5,blue);
   put(c,"HF BANDMONITOR",10,7,cyan,false,&lgfx::fonts::Font2);
   char t[64];
-  if(page==BandOpeningService::kPageCount) {
-    put(c,"BACK",118,70,cyan,false,&lgfx::fonts::Font2);
-    put(c,"KLICK: ZURUECK",9,151,cyan);
-    return;
-  }
+  if(page>=BandOpeningService::kPageCount)page=0;
   snprintf(t,sizeof(t),"%u / %u",page+1,BandOpeningService::kPageCount);
   put(c,t,310,10,cyan,true);
   c.drawFastHLine(8,27,304,blue);

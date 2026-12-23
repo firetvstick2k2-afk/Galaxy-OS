@@ -275,7 +275,9 @@ struct FtxUiState {
 };
 
 struct WifiNoticeView {
+  static constexpr uint8_t kEibiWaiting=100,kEibiDownloading=101,kEibiSuccess=102,kEibiFailure=103;
   uint8_t kind = 0;
+  uint8_t progress = 0;
   bool mdns = false;
   const char* ssid = "";
   const char* ip = "";
@@ -324,6 +326,7 @@ private:
   uint8_t lastQuickMenuSelection_ = 0xFF;
   uint8_t lastOverlayPage_ = 0;
   uint8_t lastWifiNoticeKind_ = 0;
+  uint8_t lastWifiNoticeProgress_ = 0;
   bool lastWifiNoticeMdns_ = false;
   uint32_t lastOverlayFrequency_ = 0;
   int16_t lastOverlayBfo_ = 0;

@@ -18,12 +18,13 @@ struct View {
   uint32_t first=0,last=0,original=0;
 };
 // Isolated native spectrum (not RF Waterfall, scan service or a Web scanner).
-// A sweep is a real set of samples from the normal RadioCore signal polling.
-// No raw tuner wait loops and no synthetic RSSI/SNR values.
+// A sweep uses the ATS tune-complete approach through a scoped RadioCore API.
+// One status poll per tick; missing/late samples remain gaps, never stale RSSI.
 class Service {
 public:
   bool active()const{return v_.stage!=Stage::Idle;}
   bool ownsRadio()const{return owned_;}
+  bool sampling()const{return owned_&&v_.stage==Stage::Sweeping;}
   bool accepted()const{return accepted_;}
   uint32_t originalFrequency()const{return v_.original;}
   bool vhf()const{return v_.vhf;}
@@ -131,15 +132,19 @@ public:
         radio.patchProfile()!=original_.patch){release();v_.stage=Stage::RestoreError;return false;}
       if(!waiting_){
         expected_=v_.plan.frequency(v_.count);
-        if(!radio.tune(expected_)||radio.snapshot().frequencyKHz!=expected_){beginRestore(radio,true,false);return false;}
-        tunedAt_=millis();waiting_=true;return false;
+        if(!radio.beginSpectrumPoint(expected_)||radio.snapshot().frequencyKHz!=expected_){beginRestore(radio,true,false);return false;}
+        tunedAt_=lastStatusAt_=millis();waiting_=true;return false;
       }
-      if(now-tunedAt_<560)return false;
-      const auto& s=radio.snapshot();
-      if(s.frequencyKHz!=expected_){beginRestore(radio,true,false);return false;}
+      if(now-lastStatusAt_<10)return false;
+      lastStatusAt_=now;
+      int16_t rssi=-1,snr=-1;
+      const bool measured=radio.readSpectrumPoint(expected_,rssi,snr);
+      if(!measured&&now-tunedAt_<350)return false;
       auto& point=points_[v_.count];
-      if(s.rssi>=0&&s.rssi<kMissing)point.rssi=static_cast<uint8_t>(s.rssi);
-      if(s.snr>=0&&s.snr<kMissing)point.snr=static_cast<uint8_t>(s.snr);
+      if(measured){
+        if(rssi>=0&&rssi<kMissing)point.rssi=static_cast<uint8_t>(rssi);
+        if(snr>=0&&snr<kMissing)point.snr=static_cast<uint8_t>(snr);
+      }
       waiting_=false;if(++v_.count>=v_.plan.count)finishSweep(radio);
       return false;
     }
@@ -171,7 +176,7 @@ private:
   ManualTuning::State original_{};Slot target_{};ManualTuning::Apply apply_;
   uint8_t region_=0,stepIndex_=0;
   bool owned_=false,waiting_=false,restoreAfterError_=false,accepted_=false;
-  uint32_t tunedAt_=0,expected_=0;
+  uint32_t tunedAt_=0,lastStatusAt_=0,expected_=0;
   void updateBounds(){v_.bounds=ManualTuning::bounds(ManualTuning::broadband(v_.mode),v_.mode,region_);}
   void release(){if(points_){MemoryManager::deallocate(points_);points_=nullptr;}}
   Slot selectionSlot(uint16_t n)const{auto p=target_;p.frequency=v_.plan.frequency(n);return p;}

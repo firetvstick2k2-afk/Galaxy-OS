@@ -393,8 +393,8 @@ void drawWeatherIcon(Canvas& c, int cx, int cy, uint8_t code, int scale) {
   } else if (snow) {
     for (int i=0;i<3;++i) c.drawCircle(cx-10*scale+i*10*scale,cy+19*scale,2*scale,WHITE);
   } else if (storm) {
-    c.fillTriangle(cx+1*scale,cy+10*scale,cx-7*scale,cy+25*scale,cx+1*scale,cy+25*scale,0xFFE0);
-    c.fillTriangle(cx+1*scale,cy+20*scale,cx+10*scale,cy+20*scale,cx-1*scale,cy+34*scale,0xFFE0);
+    c.fillTriangle(cx+1*scale,cy+10*scale,cx-7*scale,cy+18*scale,cx+1*scale,cy+18*scale,0xFFE0);
+    c.fillTriangle(cx+1*scale,cy+16*scale,cx+10*scale,cy+16*scale,cx-1*scale,cy+23*scale,0xFFE0);
   } else if (fog) {
     for (int i=0;i<3;++i) c.drawFastHLine(cx-18*scale,cy+14*scale+i*5*scale,36*scale,0x7BEF);
   }
@@ -426,7 +426,9 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
   c.drawFastHLine(10,27,w-20,FRAME);
 
   if (page == 0) {
-    drawWeatherIcon(c,58,78,weather->weatherCode,2);
+    // Fit the full icon between header and the metric cards (y=119).
+    const uint8_t code=weather->weatherCode;
+    drawWeatherIcon(c,58,code<=2?83:68,2);
     char temperature[16];
     snprintf(temperature,sizeof(temperature),"%d",weather->temperatureC);
     c.setTextColor(WHITE_TEXT,PANEL);
@@ -462,15 +464,16 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       c.drawRoundRect(x,top,cardW,cardH,3,FRAME);
       c.setFont(&lgfx::fonts::Font2); c.setTextDatum(MC_DATUM);
       drawFittedMenuText(c,weather->weekdays[i],x+2,x+cardW-2,top+3,WHITE_TEXT,&lgfx::fonts::Font2,MenuTextAlign::Center);
-      drawWeatherIcon(c,x+cardW/2,top+43,weather->days[i].weatherCode,1);
+      const uint8_t code=weather->days[i].weatherCode;
+      drawWeatherIcon(c,x+cardW/2,top+(code<=2?45:31),1);
       char value[12];
       snprintf(value,sizeof(value),"%d",weather->days[i].maximumC);
-      c.setFont(&lgfx::fonts::Font4); c.drawCenterString(value,x+cardW/2,top+65);
+      c.setFont(&lgfx::fonts::Font4); c.drawCenterString(value,x+cardW/2,top+72);
       snprintf(value,sizeof(value),"%d",weather->days[i].minimumC);
       c.setFont(&lgfx::fonts::Font2); c.setTextColor(MUTED_TEXT,PANEL);
-      c.drawCenterString(value,x+cardW/2,top+94);
+      c.drawCenterString(value,x+cardW/2,top+95);
       snprintf(value,sizeof(value),"%u%%",weather->days[i].precipitationChance);
-      c.setFont(&lgfx::fonts::Font0); c.drawCenterString(value,x+cardW/2,top+105);
+      c.setFont(&lgfx::fonts::Font0); c.drawCenterString(value,x+cardW/2,top+108);
       c.drawFastHLine(x+5,top+113,cardW-10,0x5DDF);
     }
   }
@@ -500,7 +503,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
     return;
   }
 
-  const int cx=66, cy=87, radius=34;
+  const int cx=63, cy=73, radius=34;
   c.fillCircle(cx,cy,radius,MOON_GOLD);
   const float phase=moon->phase;
   if (phase < 0.03f || phase > 0.97f) {
@@ -508,7 +511,12 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   } else if (!(phase > 0.47f && phase < 0.53f)) {
     const int offset=static_cast<int>(4.0f*radius*
       (phase < 0.5f ? -phase : (1.0f-phase)));
-    c.fillCircle(cx+offset,cy,radius,0x2104);
+    // Paint the shadow only inside the moon disc; never obscure adjacent text.
+    for(int dy=-radius;dy<=radius;++dy){
+      const int half=static_cast<int>(sqrtf(radius*radius-dy*dy));
+      const int l=max(cx-half,cx+offset-half), r=min(cx+half,cx+offset+half);
+      if(r>=l)c.drawFastHLine(l,cy+dy,r-l+1,0x2104);
+    }
   }
   c.drawCircle(cx,cy,radius,MOON_GOLD);
 
@@ -612,6 +620,24 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
   constexpr int w=272,h=100;
   const int x=(c.width()-w)/2,y=(c.height()-h)/2;
   constexpr uint16_t bg=0x0821,cyan=0x07FF,white=0xFFFF;
+  if(n.kind>=WifiNoticeView::kEibiWaiting&&n.kind<=WifiNoticeView::kEibiFailure){
+    c.fillRect(x,y,w,h,bg); c.drawRoundRect(x,y,w,h,7,cyan);
+    const char* title=n.kind==WifiNoticeView::kEibiSuccess?"EiBi AKTUALISIERT":n.kind==WifiNoticeView::kEibiFailure?"EiBi FEHLER":"EiBi FAHRPLAN";
+    drawFittedMenuText(c,title,x+8,x+w-8,y+10,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    const char* message=n.kind==WifiNoticeView::kEibiWaiting?"Download wird vorbereitet...":n.kind==WifiNoticeView::kEibiDownloading?"Fahrplan wird geladen":n.kind==WifiNoticeView::kEibiSuccess?"Download abgeschlossen":"Download fehlgeschlagen";
+    drawFittedMenuText(c,message,x+8,x+w-8,y+35,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    if(n.kind==WifiNoticeView::kEibiDownloading){
+      c.fillRoundRect(x+18,y+61,w-36,8,4,0x39E7);
+      const int filled=(w-36)*constrain(static_cast<int>(n.progress),0,100)/100;
+      if(filled>0)c.fillRoundRect(x+18,y+61,filled,8,4,white);
+      char pct[12];snprintf(pct,sizeof(pct),"%u%%",static_cast<unsigned>(n.progress));
+      if(n.progress)drawFittedMenuText(c,pct,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+      else drawFittedMenuText(c,"BITTE WARTEN",x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    }else if(n.kind==WifiNoticeView::kEibiFailure){
+      drawFittedMenuText(c,n.ip,x+8,x+w-8,y+67,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    }else drawFittedMenuText(c,n.kind==WifiNoticeView::kEibiWaiting?"BITTE WARTEN":"FAHRPLAN BEREIT",x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    c.setTextDatum(TL_DATUM);return;
+  }
   using State=WifiClient::UiConnection;
   const auto state=static_cast<State>(n.kind);
   const char* title="WLAN";
@@ -714,9 +740,15 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
   // through when the same panel is updated without a framebuffer.
   c.fillRect(x,y,w,h,bg);
   c.drawRoundRect(x,y,w,h,7,cyan);
-  drawFittedMenuText(c,title,x+8,x+w-8,y+9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
-  drawFittedMenuText(c,shown,x+8,x+w-8,y+31,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
-  if(barMax>0) {
+  if(page==8){
+    drawFittedMenuText(c,shown,x+8,x+w-8,y+12,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    if(detail[0])drawFittedMenuText(c,detail,x+8,x+w-8,y+45,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+  }else{
+    drawFittedMenuText(c,title,x+8,x+w-8,y+9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,shown,x+8,x+w-8,y+31,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+  }
+  if(page==8) {}
+  else if(barMax>0) {
     c.fillRoundRect(x+18,y+66,w-36,8,4,0x39E7);
     const int width=constrain(barValue,0,barMax)*(w-36)/barMax;
     if(width>0) c.fillRoundRect(x+18,y+66,width,8,4,white);
@@ -1841,10 +1873,14 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
   constexpr uint8_t wifiOverlayPage=254;
   if (!menuOpen && !overlayPage && wifiNotice && wifiNotice->kind) overlayPage=wifiOverlayPage;
-  const bool wifiNoticeChanged=overlayPage==wifiOverlayPage &&
-    (lastWifiNoticeKind_!=wifiNotice->kind || lastWifiNoticeMdns_!=wifiNotice->mdns);
+  const bool eibiNotice=wifiNotice&&wifiNotice->kind>=WifiNoticeView::kEibiWaiting&&wifiNotice->kind<=WifiNoticeView::kEibiFailure;
+  const bool hadEibiNotice=lastWifiNoticeKind_>=WifiNoticeView::kEibiWaiting&&lastWifiNoticeKind_<=WifiNoticeView::kEibiFailure;
+  const bool wifiNoticeChanged=(overlayPage==wifiOverlayPage || eibiNotice || hadEibiNotice) &&
+    (lastWifiNoticeKind_!=(wifiNotice?wifiNotice->kind:0) || lastWifiNoticeMdns_!=(wifiNotice&&wifiNotice->mdns) ||
+     lastWifiNoticeProgress_!=(wifiNotice?wifiNotice->progress:0));
   lastWifiNoticeKind_=wifiNotice?wifiNotice->kind:0;
   lastWifiNoticeMdns_=wifiNotice && wifiNotice->mdns;
+  lastWifiNoticeProgress_=wifiNotice?wifiNotice->progress:0;
   const uint8_t overlaySelection=overlayPage==MiniOsMenu::kQuickOverlayPage?quickMenuSelection:menuSelection;
   const bool overlayChanged=overlayPage!=lastOverlayPage_;
   const bool overlayValueChanged=overlayPage && (s.frequencyKHz!=lastOverlayFrequency_ || s.bfoOffsetHz!=lastOverlayBfo_);
@@ -1919,8 +1955,8 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       return;
     }
     if(menuPage==EiBiOnAir::kPage&&eibiOnAirView){
-      if(useSprite_){EiBiOnAir::render(sprite_,*eibiOnAirView);sprite_.pushSprite(0,0);}
-      else EiBiOnAir::render(device_,*eibiOnAirView);
+      if(useSprite_){EiBiOnAir::render(sprite_,*eibiOnAirView);if(eibiNotice)drawWifiNoticeOverlay(sprite_,*wifiNotice);sprite_.pushSprite(0,0);}
+      else {EiBiOnAir::render(device_,*eibiOnAirView);if(eibiNotice)drawWifiNoticeOverlay(device_,*wifiNotice);}
       return;
     }
     if(menuPage==CwTrainer::kPage&&cwTrainerView){

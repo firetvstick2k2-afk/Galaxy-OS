@@ -480,6 +480,28 @@ bool TunerDriver::tune(uint32_t frequencyKHz) {
   return true;
 }
 
+bool TunerDriver::beginSpectrumPoint(uint32_t frequencyKHz){
+  if(!ready_||frequencyKHz<minimumFrequencyKHz_||frequencyKHz>maximumFrequencyKHz_||
+     (modulation_==RadioModulation::FM&&frequencyKHz%10))return false;
+  si47x_response_status status{};
+  // Discard the previous tune-complete interrupt, then issue normal SI4735 tuning.
+  if(!radio_.spectrumTuneStatus(true,status))return false;
+  radio_.spectrumSetFrequency(static_cast<uint16_t>(modulation_==RadioModulation::FM?frequencyKHz/10:frequencyKHz));
+  radio_.clearRadioTextBuffers();lastPiCode_=0;
+  return true;
+}
+bool TunerDriver::readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t& snr){
+  if(!ready_)return false;
+  si47x_response_status status{};
+  if(!radio_.spectrumTuneStatus(false,status)||!status.resp.STCINT)return false;
+  const uint32_t actual=(static_cast<uint32_t>(status.resp.READFREQH)<<8)|status.resp.READFREQL;
+  if((modulation_==RadioModulation::FM?actual*10:actual)!=frequencyKHz)return false;
+  // TUNE_STATUS supplies the actual RSSI/SNR measured at tune completion.
+  // A weak channel may be flagged not VALID; retain its real noise-floor values.
+  if(status.resp.RSSI>127||status.resp.SNR>127)return false;
+  rssi=status.resp.RSSI;snr=status.resp.SNR;return true;
+}
+
 uint32_t TunerDriver::frequencyKHz() const {
   if (!ready_) return 0;
   const uint32_t raw = static_cast<uint32_t>(const_cast<TunerSI4735&>(radio_).getCurrentFrequency());

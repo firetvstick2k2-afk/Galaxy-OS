@@ -101,6 +101,18 @@ bool RadioCore::tune(uint32_t frequencyKHz) {
   return true;
 }
 
+bool RadioCore::beginSpectrumPoint(uint32_t frequencyKHz){
+  if(!ready_||!BandManager::contains(BandManager::currentIndex(),frequencyKHz)||
+     ((snapshot_.modulation==RadioModulation::USB||snapshot_.modulation==RadioModulation::LSB)&&
+      (frequencyKHz<1800||frequencyKHz>30000))||!tuner_.beginSpectrumPoint(frequencyKHz))return false;
+  snapshot_.frequencyKHz=tuner_.frequencyKHz();clearRdsSnapshot(snapshot_);
+  snapshot_.rssi=-1;snapshot_.snr=-1;snapshot_.generation=++generation_;return true;
+}
+bool RadioCore::readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t& snr){
+  if(!ready_||snapshot_.frequencyKHz!=frequencyKHz||!tuner_.readSpectrumPoint(frequencyKHz,rssi,snr))return false;
+  snapshot_.rssi=rssi;snapshot_.snr=snr;return true;
+}
+
 bool RadioCore::selectBand(uint8_t index) {
   if (!ready_ || index >= BandManager::count()) return false;
   const auto& band = BandManager::at(index);

@@ -31,6 +31,24 @@ public:
     return true;
   }
 
+  // Native spectrum only: a single, checked TUNE_STATUS transaction.
+  // Unlike the upstream getStatus() this never loops on an ERR response.
+  bool spectrumTuneStatus(bool acknowledge, si47x_response_status& status) {
+    if(Wire.requestFrom(static_cast<uint8_t>(deviceAddress),static_cast<size_t>(1))!=1)return false;
+    const int ready=Wire.read();if(ready<0 || !(ready&0x80) || (ready&0x40))return false;
+    Wire.beginTransmission(deviceAddress);
+    Wire.write(static_cast<uint8_t>(currentTune==FM_TUNE_FREQ?FM_TUNE_STATUS:AM_TUNE_STATUS));
+    Wire.write(static_cast<uint8_t>(acknowledge?1:0));
+    if(Wire.endTransmission()!=0)return false;
+    delay(1);
+    if(Wire.requestFrom(static_cast<uint8_t>(deviceAddress),static_cast<size_t>(8))!=8)return false;
+    for(uint8_t n=0;n<8;++n){const int b=Wire.read();if(b<0)return false;status.raw[n]=static_cast<uint8_t>(b);}
+    return status.resp.CTS&&!status.resp.ERR;
+  }
+  void spectrumSetFrequency(uint16_t frequency){
+    const uint16_t previous=maxDelaySetFrequency;
+    setMaxDelaySetFrequency(60);setFrequency(frequency);setMaxDelaySetFrequency(previous);
+  }
   void clearRadioTextBuffers() {
     clearRdsBuffer2A();
     clearRdsBuffer2B();
@@ -122,6 +140,8 @@ public:
   uint8_t patchProfile() const;
   bool setModulation(const RadioBandDefinition& band, RadioModulation modulation);
   bool tune(uint32_t frequencyKHz, const RadioBandDefinition& band);
+  bool beginSpectrumPoint(uint32_t frequencyKHz);
+  bool readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t& snr);
   RadioModulation modulation() const { return modulation_; }
   bool setVolume(uint8_t volume);
   bool captureAudioOutputState(TunerAudioOutputState& state) const;

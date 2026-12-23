@@ -127,25 +127,9 @@ class Renderer {
   uint16_t getRdsPiCode()const{return RdsViewOptions::flags(ui.rdsMode)&RdsViewOptions::kPi?snapshot.piCode:0;}
   bool drawStatus(int,int){return false;} // Galaxy composes the real WLAN notice above the radio frame
   void drawScanGraphs(uint32_t){} // existing Galaxy scan screen owns scan rendering
-  void drawSideBar(uint16_t cmd,int x,int y,int sx){
-    // Reference information sidebar. Actual menus/parameter overlays are
-    // composed by DisplayDriver, not drawn a second time on the TFT.
-    if(cmd!=CMD_NONE&&cmd!=CMD_FREQ)return;
-    spr.setTextDatum(ML_DATUM);spr.setTextColor(0x07E0);
-    spr.fillRoundRect(1+x,1+y,76+sx,110,4,TH.box_bg);
-    spr.drawRoundRect(1+x,1+y,76+sx,110,4,0xFCA0);
-    char text[16];
-    spr.drawString("Step:",6+x,16+y,FONT_SMALL);spr.drawString(ui.stepLabel,48+x,16+y,spr.textWidth(ui.stepLabel,FONT_SMALL)>30+sx?FONT_DEFAULT:FONT_SMALL);
-    spr.drawString("BW:",6+x,32+y,FONT_SMALL);spr.drawString(ui.bandwidthLabel,48+x,32+y,spr.textWidth(ui.bandwidthLabel,FONT_SMALL)>30+sx?FONT_DEFAULT:FONT_SMALL);
-    if(ui.agcAuto&&!ui.attenuation){spr.drawString("AGC:",6+x,48+y,FONT_SMALL);spr.drawString("On",48+x,48+y,FONT_SMALL);}
-    else{snprintf(text,sizeof(text),"%02u",static_cast<unsigned>(ui.attenuation?ui.attenuation:ui.agcGain));spr.drawString("Att:",6+x,48+y,FONT_SMALL);spr.drawString(text,48+x,48+y,FONT_SMALL);}
-    spr.drawString("Vol:",6+x,64+y,FONT_SMALL);
-    if(ui.muted){spr.setTextColor(0xF800);spr.drawString("Muted",48+x,64+y,FONT_SMALL);spr.setTextColor(0x07E0);}
-    else spr.drawNumber(volume,48+x,64+y,FONT_SMALL);
-    if(currentMode==FM&&getRdsPiCode()){snprintf(text,sizeof(text),"%04X",static_cast<unsigned>(getRdsPiCode()));spr.drawString("PI:",6+x,80+y,FONT_SMALL);spr.drawString(text,48+x,80+y,FONT_SMALL);}
-    else{if(currentMode==FM)snprintf(text,sizeof(text),"n/a");else snprintf(text,sizeof(text),"%02udB",static_cast<unsigned>(ui.avc));spr.drawString("AVC:",6+x,80+y,FONT_SMALL);spr.drawString(text,48+x,80+y,FONT_SMALL);}
-    if(const char* clock=clockGet()){spr.drawString("Time:",6+x,96+y,FONT_SMALL);spr.drawString(clock,48+x,96+y,FONT_SMALL);}
-  }
+  // Legacy green/yellow information overlay is obsolete in all ATS layouts.
+  // Retain the renderer hook without covering the frequency edit cursor.
+  void drawSideBar(uint16_t,int,int,int) {}
 #include "AtsSharedDrawing.h"
 #include "Layout-Default.h"
 #include "Layout-SMeter.h"
