@@ -161,7 +161,7 @@ bool EncoderInput::poll(EncoderEvent& event) {
   return true;
 }
 
-void EncoderInput::queueEvent(EncoderEventType type, int16_t delta) {
+void EncoderInput::queueEvent(EncoderEventType type,int16_t delta,bool held) {
   if (queueCount_ >= kEventQueueCapacity) {
     Serial.println("[INPUT] encoder event queue full; dropping newest event");
     return;
@@ -169,7 +169,7 @@ void EncoderInput::queueEvent(EncoderEventType type, int16_t delta) {
   eventQueue_[queueTail_].type = type;
   eventQueue_[queueTail_].delta = delta;
   eventQueue_[queueTail_].timestampMs = millis();
-  eventQueue_[queueTail_].buttonHeld = stableButtonPressed_;
+  eventQueue_[queueTail_].buttonHeld = held;
   queueTail_ = static_cast<uint8_t>((queueTail_ + 1) % kEventQueueCapacity);
   ++queueCount_;
 }

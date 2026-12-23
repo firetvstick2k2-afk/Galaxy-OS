@@ -25,11 +25,14 @@ public:
   // Read-only debounced state for the CW training paddle; no IRQ/pin changes.
   bool buttonPressed() const { return stableButtonPressed_; }
   void inject(EncoderEventType type, int16_t delta = 0) { queueEvent(type, delta); }
+  // Main-loop-only event adapter; no GPIO/ISR or physical button state mutation.
+  void injectHid(EncoderEventType type,int16_t delta,bool held) { queueEvent(type,delta,held||stableButtonPressed_); }
   void IRAM_ATTR handleEncoderInterrupt();
 
 private:
   static constexpr uint8_t kEventQueueCapacity = 8;
-  void queueEvent(EncoderEventType type, int16_t delta);
+  void queueEvent(EncoderEventType type,int16_t delta){queueEvent(type,delta,stableButtonPressed_);}
+  void queueEvent(EncoderEventType type,int16_t delta,bool held);
   int16_t acceleratedDelta(int8_t direction, uint32_t now);
   volatile uint8_t previousAB_ = 0;
   volatile int8_t transitionAccumulator_ = 0;

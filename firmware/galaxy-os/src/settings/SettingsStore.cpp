@@ -218,6 +218,15 @@ bool SettingsStore::saveBleAdhocEnabled(bool enabled) {
   return ready_&&preferences_.putBool(kBleAdhocKey,enabled)==sizeof(bool);
 }
 
+uint8_t SettingsStore::bleMode() {
+  if(!ready_)return 0;
+  const uint8_t mode=preferences_.getUChar(kBleModeKey,bleAdhocEnabled(false)?1:0);
+  return mode<=2?mode:0;
+}
+bool SettingsStore::saveBleMode(uint8_t mode) {
+  return ready_&&mode<=2&&preferences_.putUChar(kBleModeKey,mode)==sizeof(uint8_t);
+}
+
 // FT8 preferences are stored in the existing ATS Mini OS NVS namespace.
 bool SettingsStore::ftxOfflineSync(bool fallback) {
   return ready_ ? preferences_.getBool(kFtxOfflineSyncKey, fallback) : fallback;

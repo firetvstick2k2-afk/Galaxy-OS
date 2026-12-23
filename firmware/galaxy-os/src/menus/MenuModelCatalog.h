@@ -225,7 +225,7 @@ static const MenuChoice kUsbPortChoices[] = {
   {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}
 };
 static const MenuChoice kBluetoothChoices[] = {
-  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}, {"HID *",2,false}, {"Unpair All",3,false}
+  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}, {"HID",2,false}, {"Unpair All",3,false}
 };
 struct ChoiceList { const char* title; const MenuChoice* choices; size_t count; bool settings; };
 inline ChoiceList choiceList(uint8_t page) {

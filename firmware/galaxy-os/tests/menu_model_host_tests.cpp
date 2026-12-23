@@ -8,6 +8,7 @@
 
 #include "../src/programmes/RfSweepPlan.h"
 #include "../src/network/RemoteCommandLine.h"
+#include "../src/network/BleHidInput.h"
 
 using namespace MiniOsMenu;
 int main() {
@@ -32,12 +33,47 @@ int main() {
   for(size_t n=0;n<RemoteCommandLine::Capacity+3;++n) assert(usbLine.feed('1',false,command)==Result::None);
   assert(usbLine.feed('\n',false,command)==Result::Rejected);
   const auto* bluetooth=findMenuEntry(MenuId::Settings,MenuEntryId::SettingsBluetooth);
-  assert(bluetooth&&isMenuEntryRoutable(*bluetooth)&&strchr(bluetooth->label,'*')!=nullptr);
+  assert(bluetooth&&isMenuEntryRoutable(*bluetooth)&&strchr(bluetooth->label,'*')==nullptr);
   const auto bleChoices=choiceList(kBluetoothPage);
   assert(bleChoices.count==5&&bleChoices.choices[1].value==0&&bleChoices.choices[2].value==1);
-  assert(bleChoices.choices[3].value==2&&strchr(bleChoices.choices[3].label,'*')!=nullptr);
+  assert(bleChoices.choices[3].value==2&&strcmp(bleChoices.choices[3].label,"HID")==0);
   assert(bleChoices.choices[4].value==3&&currentChoiceIndex(kBluetoothPage,1)==2);
   assert(radioOverlayPage(true,kBluetoothPage,1,false,false)==kBluetoothPage);
+  // Reference consumer remotes, no generic/guessed HID report format.
+  using HidModel=BleHidInput::Model;
+  const uint8_t miniPnp[]={0x02,0xac,0x05,0x2c,0x02,0x1b,0x01};
+  const uint8_t volPnp[]={0x01,0xd7,0x07,0x00,0x00,0x10,0x01};
+  assert(BleHidInput::identify(miniPnp,7)==HidModel::MiniKeyboard);
+  assert(BleHidInput::identify(volPnp,7)==HidModel::Vol20);
+  assert(BleHidInput::identify(volPnp,6)==HidModel::None);
+  assert(BleHidInput::reportHandle(HidModel::MiniKeyboard)==50&&BleHidInput::reportHandle(HidModel::Vol20)==56);
+  uint8_t hidMask=0;
+  assert(BleHidInput::decode(HidModel::MiniKeyboard,0xe9,2,hidMask)&&hidMask==BleHidInput::Up);
+  assert(!BleHidInput::decode(HidModel::MiniKeyboard,0xe9,3,hidMask));
+  assert(BleHidInput::decode(HidModel::Vol20,(1<<3)|(1<<5),2,hidMask)&&hidMask==(BleHidInput::Prev|BleHidInput::Play));
+  BleHidInput::Mapper hidMapper;
+  auto hidEvent=hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Up,100);
+  assert(hidEvent.delta==1&&!hidEvent.held);
+  assert(!hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Up,110).delta);
+  hidMapper.feed(HidModel::MiniKeyboard,0,120);
+  hidEvent=hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Next,200);
+  assert(hidEvent.delta==1&&hidEvent.held);
+  hidMapper.reset();
+  hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Play,300);
+  hidEvent=hidMapper.feed(HidModel::MiniKeyboard,0,900);
+  assert(hidEvent.longPress&&!hidEvent.click);
+  hidMapper.reset();
+  hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Play,1000);
+  assert(!hidMapper.feed(HidModel::MiniKeyboard,0,1020).click);
+  hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Play,1100);
+  assert(hidMapper.feed(HidModel::MiniKeyboard,0,1120).longPress);
+  hidMapper.reset();
+  hidMapper.feed(HidModel::MiniKeyboard,BleHidInput::Play,2000);
+  assert(!hidMapper.feed(HidModel::MiniKeyboard,0,2020).click);
+  assert(!hidMapper.tick(2400).click&&hidMapper.tick(2420).click);
+  hidMapper.reset();
+  hidMapper.feed(HidModel::Vol20,BleHidInput::Play,3000);
+  assert(hidMapper.feed(HidModel::Vol20,0,3020).click);
   const auto* usbPort=findMenuEntry(MenuId::Settings,MenuEntryId::SettingsUsbPort);
   assert(usbPort&&isMenuEntryRoutable(*usbPort)&&strchr(usbPort->label,'*')==nullptr);
   const auto usbChoices=choiceList(kUsbPortPage);

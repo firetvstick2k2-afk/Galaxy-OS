@@ -33,6 +33,7 @@
 #include "src/network/NetworkWorkerCoordinator.h"
 #include "src/network/TcpRemoteService.h"
 #include "src/network/BleAdhocService.h"
+#include "src/network/BleHidService.h"
 #include "src/weather/WeatherService.h"
 #include "src/logo/StationLogoClient.h"
 #include "src/system/PartitionDiagnostics.h"
@@ -94,7 +95,14 @@ WifiClient wifi;
 TcpRemoteService tcpRemote;
 bool usbRemoteEnabled = false;
 BleAdhocService bleAdhoc;
-bool bleAdhocEnabled=false,bleBootPending=false,bleUnpairConfirm=false,bleHidPending=false;
+BleHidService bleHid;
+uint8_t bleMode=0;
+bool bleModePending=false,bleUnpairConfirm=false,bleUnpairPending=false;
+bool chooseBleMode(uint8_t mode){
+  if(!settingsStore.saveBleMode(mode))return false;
+  if(mode!=bleMode||mode==0){bleHid.request(false);bleAdhoc.request(false);}
+  bleMode=mode;bleModePending=true;bleUnpairPending=false;return true;
+}
 bool wifiPausedForDecoder = false;
 TunerAudioOutputState ftxAudioOutputBefore{};
 bool ftxAudioOutputSnapshotValid = false;
@@ -1026,14 +1034,14 @@ void setup() {
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
   usbRemoteEnabled=settingsStore.usbRemoteEnabled(false);
-  bleAdhocEnabled=settingsStore.bleAdhocEnabled(false);
+  bleMode=settingsStore.bleMode();
   const auto resetReason=esp_reset_reason();
-  if(bleAdhocEnabled&&(resetReason==ESP_RST_PANIC||resetReason==ESP_RST_INT_WDT||
+  if(bleMode&&(resetReason==ESP_RST_PANIC||resetReason==ESP_RST_INT_WDT||
      resetReason==ESP_RST_TASK_WDT||resetReason==ESP_RST_WDT||resetReason==ESP_RST_BROWNOUT)){
     // Do not repeatedly auto-start a new BLE stack after a fault/reset.
-    bleAdhocEnabled=false;settingsStore.saveBleAdhocEnabled(false);
+    bleMode=0;settingsStore.saveBleMode(0);
   }
-  bleBootPending=bleAdhocEnabled;
+  bleModePending=bleMode!=0;
   MemoryManager::begin();
   MemoryManager::logStage("STORAGE_AND_SETTINGS_READY");
 
@@ -1148,8 +1156,18 @@ void loop() {
   tcpRemote.setReceiverBusy(remoteReceiverBusy);
   wifi.update(systemClock.synchronized());
   tcpRemote.updateUsb(usbRemoteEnabled,remoteReceiverBusy);
-  if(bleBootPending&&!bootSplashActive){bleBootPending=false;bleAdhoc.request(true);}
-  bleAdhoc.tick(!remoteReceiverBusy&&networkWorkers.allRetired()&&!eibi.downloading()&&!eibiDownloadPending,remoteReceiverBusy);
+  if(bleModePending&&!bootSplashActive){
+    if(bleMode==1&&bleHid.retired()){bleAdhoc.request(true);bleModePending=false;}
+    else if(bleMode==2&&bleAdhoc.peripheralIdle()){
+      bleAdhoc.requestFramework();bleHid.request(true);bleModePending=false;
+    }else if(bleMode==0&&bleHid.retired()){
+      if(bleUnpairPending){bleAdhoc.requestUnpair();bleUnpairPending=false;}
+      bleModePending=false;
+    }
+  }
+  const bool bleCanStart=!remoteReceiverBusy&&networkWorkers.allRetired()&&!eibi.downloading()&&!eibiDownloadPending;
+  bleAdhoc.tick(bleCanStart,remoteReceiverBusy);
+  bleHid.tick(bleAdhoc.frameworkReady(),bleAdhoc.frameworkFailed(),bleCanStart&&bleAdhoc.peripheralIdle(),remoteReceiverBusy,encoder);
   tcpRemote.updateBle(bleAdhoc,remoteReceiverBusy);
   tcpRemote.servicePersistence(remoteReceiverBusy);
   if (eibiDownloadPending && wifi.connected() && wifi.dataServicesAllowed() && bandMonitor.isIdle()) {
@@ -1207,7 +1225,7 @@ void loop() {
         const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive || physLayout) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
         if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
-           if(bleUnpairConfirm) menuSelection=menuSelection?0:1;
+           if(bleUnpairConfirm||(bleMode==2&&bleHid.view().state==BleHidService::State::Confirm)) menuSelection=menuSelection?0:1;
            break;
          }
         if(rfSweepPage()){
@@ -1436,11 +1454,15 @@ void loop() {
         }
         if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
            if(bleUnpairConfirm&&menuSelection==1){
-             if(!settingsStore.saveBleAdhocEnabled(false))break;
-             bleAdhocEnabled=false;bleAdhoc.requestUnpair();
+             if(!chooseBleMode(0))break;
+             bleUnpairPending=true;
              bleUnpairConfirm=false;menuSelection=0;break;
            }
-           bleUnpairConfirm=false;bleHidPending=false;
+           if(bleMode==2&&bleHid.view().state==BleHidService::State::Confirm){
+             if(menuSelection==1){bleHid.confirm();menuSelection=0;break;}
+             if(!chooseBleMode(0))break;
+           }
+           bleUnpairConfirm=false;
            returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
            break;
          }
@@ -1770,7 +1792,7 @@ void loop() {
                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,systemClock.localZoneCode()); break;
               case MiniOsMenu::MenuEntryId::SettingsBluetooth:
                  setAtsSettingsReturn(49,menuSelection);menuPage=MiniOsMenu::kBluetoothPage;
-                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,bleAdhocEnabled?1:0);break;
+                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,bleMode);break;
               case MiniOsMenu::MenuEntryId::SettingsUsbPort:
                  setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUsbPortPage;
                  menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,usbRemoteEnabled?1:0); break;
@@ -1971,11 +1993,8 @@ void loop() {
            if(!menuSelection) returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
            else if(menuSelection<list.count){
              const uint8_t mode=list.choices[menuSelection].value;
-             bleUnpairConfirm=mode==3;bleHidPending=mode==2;
-             if(mode<=1){
-               if(!settingsStore.saveBleAdhocEnabled(mode==1))break;
-               bleAdhocEnabled=mode==1;bleBootPending=false;bleAdhoc.request(bleAdhocEnabled);
-             }
+             bleUnpairConfirm=mode==3;
+             if(mode<=2&&!chooseBleMode(mode))break;
              menuPage=BleAdhocService::kStatusPage;menuSelection=0;
            }
          } else if (MiniOsMenu::choiceList(menuPage).count) {
@@ -2187,7 +2206,8 @@ void loop() {
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
         if(menuOpen&&menuPage==BleAdhocService::kStatusPage){
-          bleUnpairConfirm=false;bleHidPending=false;
+          if(bleMode==2&&bleHid.view().state==BleHidService::State::Confirm&&!chooseBleMode(0))break;
+          bleUnpairConfirm=false;
           returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsBluetooth));
           break;
         }
@@ -2472,7 +2492,7 @@ void loop() {
     networkWorkers.clearPendingLogoRequest();
   }
   networkWorkers.update(wifi.connected() && wifi.dataServicesAllowed(),
-                        wifi.networkWorkerStartsAllowed()&&bleAdhoc.allowsNetworkWorkers());
+                        wifi.networkWorkerStartsAllowed()&&bleAdhoc.allowsNetworkWorkers()&&(!bleHid.wantsBudget()||remoteReceiverBusy));
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] stationLogoClient.update done");
   const WeatherService::Snapshot currentWeather = weatherService.snapshot();
   static String currentWifiName;
@@ -2569,10 +2589,20 @@ void loop() {
   const auto bandMonitorView=menuOpen&&menuPage==BandOpeningService::kPage?bandMonitor.snapshot():BandOpeningService::Snapshot{};
   const auto rfSweepView=rfSweep.view();
   auto bleView=bleAdhoc.view();
-  bleView.unpairConfirm=bleUnpairConfirm;bleView.confirmSelected=menuSelection==1;bleView.hidPending=bleHidPending;
+  const auto hidView=bleHid.view();
+  static auto previousHidState=BleHidService::State::Off;
   static auto previousBleState=BleAdhocService::State::Off;
-  if(menuOpen&&menuPage==BleAdhocService::kStatusPage&&!bleUnpairConfirm&&bleView.state!=previousBleState)++menuSelection;
-  previousBleState=bleView.state;
+  if(menuOpen&&menuPage==BleAdhocService::kStatusPage&&!bleUnpairConfirm){
+    if(bleMode==2&&hidView.state!=previousHidState){
+      if(hidView.state==BleHidService::State::Confirm)menuSelection=0;else ++menuSelection;
+    }else if(bleMode!=2&&bleView.state!=previousBleState)++menuSelection;
+  }
+  previousBleState=bleView.state;previousHidState=hidView.state;
+  bleView.unpairConfirm=bleUnpairConfirm;bleView.confirmSelected=menuSelection==1;
+  bleView.hidMode=bleMode==2;bleView.hidConfirm=hidView.state==BleHidService::State::Confirm;
+  bleView.hidState=static_cast<uint8_t>(bleModePending&&bleMode==2?BleHidService::State::Waiting:hidView.state);
+  bleView.hidModel=static_cast<uint8_t>(hidView.model);
+  memcpy(bleView.hidAddress,hidView.address,sizeof(bleView.hidAddress));
   if (!bootSplashActive) {
     display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView);
   }

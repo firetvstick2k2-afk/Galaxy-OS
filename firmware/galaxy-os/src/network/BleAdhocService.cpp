@@ -28,13 +28,13 @@ bool peerAuthenticated(uint16_t conn) {
 
 void BleAdhocService::request(bool on) {
   if(!on) {
-    wanted_=false;unpair_=false;
+    wanted_=false;unpair_=false;frameworkRequested_=false;
     stopRadio();
     if(!task_)state_=State::Off;
     return;
   }
   if(wanted_)return;
-  wanted_=true;unpair_=false;
+  wanted_=true;unpair_=false;frameworkRequested_=false;
   // Do not repeatedly initialize framework state after a failed/timeout init.
   if(failed_||timedOut_){state_=timedOut_?State::Timeout:State::Failed;return;}
   pin_=100000U+(esp_random()%900000U);
@@ -42,8 +42,15 @@ void BleAdhocService::request(bool on) {
   state_=State::Waiting;
 }
 
+void BleAdhocService::requestFramework() {
+  if(!initialised_&&!failed_&&!timedOut_){frameworkRequested_=true;state_=State::Waiting;}
+}
+bool BleAdhocService::peripheralIdle(){
+  portENTER_CRITICAL(&mux_);const bool noPeer=peer_==kNoPeer;portEXIT_CRITICAL(&mux_);
+  return !started_&&!unpair_&&noPeer&&(!initialised_||!BLEDevice::getAdvertising()->isAdvertising());
+}
 void BleAdhocService::requestUnpair() {
-  wanted_=false;
+  wanted_=false;frameworkRequested_=false;
   stopRadio();
   if(failed_||timedOut_){state_=timedOut_?State::Timeout:State::Failed;return;}
   unpair_=true;startedAt_=millis();state_=State::Waiting;
@@ -135,16 +142,16 @@ void BleAdhocService::tick(bool canStart,bool receiverBusy) {
       vTaskDelete(task_);task_=nullptr;
       initialised_=initSucceeded_;
       failed_=!initialised_;
-      if(!initialised_){wanted_=false;unpair_=false;state_=State::Failed;return;}
-      if(timedOut_){wanted_=false;unpair_=false;state_=State::Timeout;return;}
+      if(!initialised_){wanted_=false;unpair_=false;frameworkRequested_=false;state_=State::Failed;return;}
+      if(timedOut_){wanted_=false;unpair_=false;frameworkRequested_=false;state_=State::Timeout;return;}
     }else{
       if(millis()-startedAt_>=kInitTimeoutMs){
-        timedOut_=true;wanted_=false;unpair_=false;state_=State::Timeout;
+        timedOut_=true;wanted_=false;unpair_=false;frameworkRequested_=false;state_=State::Timeout;
       }
       return;
     }
   }
-  if(!wanted_&&!unpair_){
+  if(!wanted_&&!unpair_&&!frameworkRequested_){
     // Wrapper retries advertising after a failed connection; ensure Off stays Off.
     if(initialised_&&millis()-lastAdvertiseMs_>=1000){
       lastAdvertiseMs_=millis();
@@ -158,15 +165,16 @@ void BleAdhocService::tick(bool canStart,bool receiverBusy) {
     if(failed_||timedOut_)return;
     if(!canStart)return;
     if(!heapAllowsInit()){
-      wanted_=false;unpair_=false;state_=State::LowMemory;return;
+      wanted_=false;unpair_=false;frameworkRequested_=false;state_=State::LowMemory;return;
     }
     complete_.store(false);startedAt_=millis();
     if(xTaskCreatePinnedToCore(initEntry,"BleInitWorker",8192,this,1,&task_,0)!=pdPASS){
-      task_=nullptr;wanted_=false;unpair_=false;state_=State::LowMemory;return;
+      task_=nullptr;wanted_=false;unpair_=false;frameworkRequested_=false;state_=State::LowMemory;return;
     }
     state_=State::Starting;
     return;
   }
+  if(frameworkRequested_){frameworkRequested_=false;state_=State::Off;return;}
   if(unpair_) {
     // No pairing table changes while a remote connection is still retiring.
     portENTER_CRITICAL(&mux_);const bool disconnected=peer_==kNoPeer;portEXIT_CRITICAL(&mux_);
@@ -183,6 +191,9 @@ void BleAdhocService::tick(bool canStart,bool receiverBusy) {
     if(heap_caps_get_free_size(kCaps)<24U*1024U||!allocateMailbox()){
       wanted_=false;state_=State::LowMemory;return;
     }
+    BLESecurity::setCapability(ESP_IO_CAP_OUT);
+    BLESecurity::setAuthenticationMode(true,true,true);
+    BLESecurity::setForceAuthentication(true);
     BLESecurity::setPassKey(true,pin_);
     portENTER_CRITICAL(&mux_);accepting_=!receiverBusy;portEXIT_CRITICAL(&mux_);
     started_=true;lastAdvertiseMs_=millis()-1000;

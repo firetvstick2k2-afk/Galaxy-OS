@@ -16,11 +16,15 @@ class BleAdhocService final : private BLEServerCallbacks, private BLECharacteris
 public:
   static constexpr uint8_t kStatusPage=77;
   enum class State : uint8_t { Off, Waiting, Starting, Advertising, Pairing, Connected, LowMemory, Failed, Unpaired, Timeout };
-  struct View { State state=State::Off; uint32_t pin=0; bool unpairConfirm=false; bool confirmSelected=false; bool hidPending=false; };
+  struct View { State state=State::Off; uint32_t pin=0; bool unpairConfirm=false; bool confirmSelected=false; bool hidMode=false; bool hidConfirm=false; uint8_t hidState=0,hidModel=0; char hidAddress[18]={}; };
   void request(bool on);
   void requestUnpair();
+  void requestFramework();
+  bool frameworkReady() const { return initialised_&&!task_; }
+  bool frameworkFailed() const { return failed_||timedOut_||state_==State::LowMemory; }
+  bool peripheralIdle();
   void tick(bool canStart,bool receiverBusy);
-  bool waitingForInitialisation() const { return (wanted_||unpair_)&&!initialised_&&!failed_&&!timedOut_; }
+  bool waitingForInitialisation() const { return (wanted_||unpair_||frameworkRequested_)&&!initialised_&&!failed_&&!timedOut_; }
   bool initialising() const { return task_!=nullptr&&!timedOut_; }
   bool allowsNetworkWorkers() const;
   bool ready();
@@ -42,7 +46,7 @@ private:
   uint16_t peer_=kNoPeer;
   uint32_t epoch_=0;
   bool accepting_=false,subscribed_=false,overflow_=false;
-  bool wanted_=false,unpair_=false,initialised_=false,failed_=false,timedOut_=false;
+  bool wanted_=false,unpair_=false,frameworkRequested_=false,initialised_=false,failed_=false,timedOut_=false;
   bool advertising_=false,started_=false,busy_=false,retiringPeer_=false;
   uint32_t pin_=0,startedAt_=0,lastAdvertiseMs_=0,lastSendMs_=0,lastHeapCheckMs_=0;
   State state_=State::Off;
