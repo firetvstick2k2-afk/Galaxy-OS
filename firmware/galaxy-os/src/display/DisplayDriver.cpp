@@ -723,10 +723,10 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         rowFont = &lgfx::fonts::Font0;
       }
       drawMenuDigitalText(canvas, label, 52, y + 8, white, rowFont);
-      const bool hasSubmenu = (page == 0 && (item == 19 || item == 20 || item == 21)) ||
-        (page == 46 && (item == 0 || item == 1)) ||
+      const bool hasSubmenu = (page == 0 && (item == 19 || item == 20)) ||
+        (page == 46 && (item == 0 || item == 1 || item == 6 || item == 7)) ||
         (page == 47 && item == 1) ||
-        (page == 49 && item >= 22) ||
+        (page == 49 && item >= 18 && item <= 21) ||
         (page == 13 && item <= 1);
       if (hasSubmenu) {
         canvas.setTextDatum(TR_DATUM);
