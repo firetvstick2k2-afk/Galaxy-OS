@@ -1261,3 +1261,39 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+## 33. PROGRAMME- und Decoder-Menüpfade: Pending-FT8-Abbruch
+
+**Arbeitsbranch:** `dev/first-build-preparation`  
+**Status:** Codekorrektur committed; Remote-Inhalt anschließend zu verifizieren.  
+
+### Geprüfte Bereiche
+- PROGRAMME-Menü (Seite 46): 9 sichtbare Einträge; Rücksprung zum Hauptmenü und Wetter-/Mondseiten-Ziele stimmen mit den Auswahlindizes überein.
+- DECODER-Menü (Seite 47): 7 sichtbare Einträge; Frequenzkategorien und beide FT8-Engines sind den vorgesehenen Positionen zugeordnet.
+- RF-MONITOR (Seite 48): 4 sichtbare Einträge; Rücksprungposition stimmt.
+- CW-Decoder: Eintritt und beide Exit-Pfade rufen `cwDecoder.exit()` und `restoreWifiAfterDecoder()` auf.
+- FTX: aktiver Exit ruft `stopFtxDecoderSession()` auf; Audioausgabe und WLAN werden erst nach `ftxDecoder.exit()` wiederhergestellt.
+- Decoder-Frequenzvorschau: beim Verlassen wird der ursprüngliche Radiozustand über die vorhandene Snapshot-Logik zurückgesetzt.
+
+### Gefundener Fehler und Korrektur
+- **Problem:** Ein FT8-Direktstart aus Seite 47 kann wegen fehlender UTC-Synchronisation als `pendingFtxStart` warten. Bei Navigation zu „Zurück“ oder „DECODER-FREQUENZEN“ wurde dieser Auftrag bisher nicht abgebrochen. Dadurch konnte FT8 später starten, obwohl der Nutzer den Decoder-Menüpfad bereits verlassen hatte.
+- **Korrektur:** Vor der Navigation auf Seite 47 wird ein aktiver wartender FT8-Start abgebrochen, sobald eine andere Auswahl als die beiden FT8-Startoptionen (Index 4/5) gewählt wird.
+- **Schutzumfang:** Keine Änderung an Decoder-DSP, Sampling, Audio-Capture, Worker-Lifecycle oder FTX-Session-Implementierung.
+
+### Änderungen
+- [x] Statische Prüfung der Seiten 46–48 und ihrer sichtbaren Einträge.
+- [x] Pending-FT8-Abbruch bei Navigation aus dem Decoder-Menü ergänzt.
+- [x] Keine Builds, GitHub Actions, Flash-Vorgänge oder Hardwaretests gestartet.
+- [ ] Gerätetest: FT8 ohne UTC-Synchronisation starten, danach „Zurück“ wählen; Decoder darf nach späterer Zeitsynchronisation nicht mehr starten.
+- [ ] Gerätetest: gleicher Ablauf, aber Wechsel zu „DECODER-FREQUENZEN“.
+- [ ] Gerätetest: beide direkten FT8-Startoptionen weiterhin prüfen.
+
+### Offene Beobachtungen
+- Die übrigen sichtbaren PortPending-Einträge sind absichtlich noch nicht implementiert und bleiben in diesem Audit unverändert.
+- Decoder- und CW-Verhalten muss auf echter Hardware geprüft werden; die Prüfung hier war statische Codeanalyse.
+
+### Commit
+- Code: `9b45ccb79ed087872b916c9f5c776def7a8b6cb5`
+- Datei: `firmware/galaxy-os/galaxy-os.ino`
+- Neuer Blob-SHA: `1c30dd086a97249154019bbb1774c8ea13f00630`
