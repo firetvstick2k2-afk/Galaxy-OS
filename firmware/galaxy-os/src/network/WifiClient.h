@@ -10,6 +10,7 @@
 class NetworkWorkerCoordinator;
 
 class TcpRemoteService;
+namespace CwTrainer { class Service; }
 
 class WifiClient {
 public:
@@ -35,6 +36,8 @@ public:
   String networkName() const;
   String ipAddress() const;
   void setWeatherService(WeatherService* service);
+  void setCwTrainer(CwTrainer::Service* trainer){cwTrainer_=trainer;}
+  bool cwTrainerNetworkAvailable() const {return started_&&mode_!=Mode::OFF&&mode_!=Mode::SYNC_ONLY&&serverStarted_&&!modeChangePending_&&!suspendPending_&&(connected()||apActive_);}
   void setNetworkWorkerCoordinator(NetworkWorkerCoordinator* coordinator);
   void setTcpRemoteService(TcpRemoteService* service);
   void update(bool timeSynchronized = false);
@@ -57,6 +60,7 @@ private:
   char ssid_[NETWORK_COUNT][33] = {};
   char password_[NETWORK_COUNT][65] = {};
   WeatherService* weatherService_ = nullptr;
+  CwTrainer::Service* cwTrainer_ = nullptr;
   TcpRemoteService* tcpRemoteService_ = nullptr;
   uint8_t activeNetwork_ = 0;
   wl_status_t lastStatus_ = WL_IDLE_STATUS;

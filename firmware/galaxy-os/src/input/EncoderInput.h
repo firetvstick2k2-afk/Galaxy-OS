@@ -22,6 +22,8 @@ public:
   void begin();
   void update();
   bool poll(EncoderEvent& event);
+  // Read-only debounced state for the CW training paddle; no IRQ/pin changes.
+  bool buttonPressed() const { return stableButtonPressed_; }
   void inject(EncoderEventType type, int16_t delta = 0) { queueEvent(type, delta); }
   void IRAM_ATTR handleEncoderInterrupt();
 

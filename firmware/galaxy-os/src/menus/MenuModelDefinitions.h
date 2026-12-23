@@ -56,8 +56,8 @@ static const MenuEntryDefinition kMainMenuEntries[] = {
 static const MenuEntryDefinition kProgrammesMenuEntries[] = {
   {MenuId::Programmes, MenuEntryId::ProgrammeDecoder, CommandId::OpenDecoderMenu, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::Decoder, ViewKind::FullScreenList, "DECODER"},
   {MenuId::Programmes, MenuEntryId::ProgrammeRfMonitor, CommandId::OpenRfMonitorMenu, MenuEntryKind::Submenu, AvailabilityId::Implemented, MenuId::RfMonitor, ViewKind::FullScreenList, "RF-MONITOR"},
-  // TODO(PORT): CW Trainer (ATS Morse Remote) nach Mini_OS portieren; Stern markiert die offene Portierung.
-  {MenuId::Programmes, MenuEntryId::ProgrammeCwTrainer, CommandId::OpenCwTrainer, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "CW TRAINER *"},
+  // CW Trainer: local WebServer page, encoder paddle and explicit BACK.
+  {MenuId::Programmes, MenuEntryId::ProgrammeCwTrainer, CommandId::OpenCwTrainer, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "CW TRAINER"},
   // TODO(PORT): HF Bandmonitor portieren; nicht mit EiBi-Ladeliste gleichsetzen.
   {MenuId::Programmes, MenuEntryId::ProgrammeHfBandMonitor, CommandId::OpenHfBandMonitor, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ProgramScreen, "HF BANDMONITOR *"},
   // FM-DX: existing public radio bandwidth API, cooperative adaptive filter.

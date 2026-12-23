@@ -6,6 +6,7 @@
 #include <math.h>
 #include "src/radio/RadioCore.h"
 #include "src/programmes/ProgrammeMonitors.h"
+#include "src/programmes/CwTrainer.h"
 #include "src/radio/BandManager.h"
 #include "src/radio/DecoderFrequencyList.h"
 #include "src/radio/MemoryService.h"
@@ -58,6 +59,7 @@ ClockService systemClock;
 EiBiService eibi;
 RadioCore radio;
 ProgrammeMonitors::Service programmeMonitors;
+CwTrainer::Service cwTrainer;
 MemoryService memories;
 ScanService scanner;
 SeekService seeker;
@@ -121,6 +123,7 @@ uint8_t rdsViewMode=RdsViewOptions::kDefault;
 UtcDateTimeEditor::State dateTimeEditor;
 uint8_t menuPage = 0;
 uint8_t menuSelection = 0;
+void closeCwTrainer(){cwTrainer.close();menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeCwTrainer);}
 uint8_t atsSettingsReturnPage = 0;
 uint8_t atsSettingsReturnSelection = 0;
 bool atsSettingsReturnActive = false;
@@ -1076,6 +1079,7 @@ void setup() {
   }
   MemoryManager::logStage("RADIO_INIT_DONE");
   wifi.setWeatherService(&weatherService);
+  wifi.setCwTrainer(&cwTrainer);
   networkWorkers.attach(&weatherService, &stationLogoClient);
   wifi.setNetworkWorkerCoordinator(&networkWorkers);
   tcpRemote.begin(&radio, &memories, &display, &settingsStore, &encoder);
@@ -1128,11 +1132,19 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] eibi.update done");
   // WifiClient owns and services the local setup/status web server.
   encoder.update();
+  const bool cwTrainerNetwork=wifi.cwTrainerNetworkAvailable();
+  const bool trainerPage=menuOpen&&menuPage==CwTrainer::kPage;
+  bool trainerClosedThisLoop=false;
+  if(trainerPage&&(cwTrainer.closeRequested()||!programmeMonitorAllowed())){
+    closeCwTrainer();trainerClosedThisLoop=true;
+  }else if(trainerPage)cwTrainer.tick(encoder.buttonPressed(),cwTrainerNetwork,millis());
+  else if(cwTrainer.active())cwTrainer.close();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] encoder.update done");
   EncoderEvent inputEvent;
   bool bootSplashReleasedThisLoop = false;
   while (encoder.poll(inputEvent)) {
     ++encoderEventCount;
+    if(trainerClosedThisLoop)continue;
     if (bootSplashActive || bootSplashReleasedThisLoop) {
       if (bootSplashActive && inputEvent.type == EncoderEventType::ShortPress) {
         bootSplashActive = false;
@@ -1153,6 +1165,9 @@ void loop() {
         const bool physLayout=AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::Phys1cs;
         const int16_t rotationDelta = (menuOpen || quickMenuActive || bfoAdjustmentActive || frequencyCursorActive || physLayout) && !inputEvent.buttonHeld
           ? (inputEvent.delta > 0 ? 1 : -1) : inputEvent.delta;
+        if(menuOpen&&menuPage==CwTrainer::kPage){
+          cwTrainer.toggleBack();++menuSelection;break;
+        }
         if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage) break;
         if(menuOpen&&menuPage==ProgrammeMonitors::kHistoryPage){
           if(programmeMonitorAllowed()&&radio.nextChannel(rotationDelta)){display.notifyTuning();programmeMonitors.resetHistory(radio.snapshot(),millis());}
@@ -1341,6 +1356,10 @@ void loop() {
       }
       case EncoderEventType::ShortPress:
         lastEncoderEvent = "SHORT";
+        if(menuOpen&&menuPage==CwTrainer::kPage){
+          if(cwTrainer.backSelected())closeCwTrainer();
+          break;
+        }
         if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){
           if(programmeMonitorAllowed()){
             if(programmeMonitors.dxActive())programmeMonitors.stopDx(radio);
@@ -1704,6 +1723,11 @@ void loop() {
           else switch (entry->id) {
             case MiniOsMenu::MenuEntryId::ProgrammeDecoder: menuPage=47; menuSelection=0; break;
             case MiniOsMenu::MenuEntryId::ProgrammeRfMonitor: menuPage=48; menuSelection=0; break;
+            case MiniOsMenu::MenuEntryId::ProgrammeCwTrainer:
+              if(programmeMonitorAllowed()){
+                cwTrainer.open(wifi.cwTrainerNetworkAvailable());menuPage=CwTrainer::kPage;menuSelection=0;
+              }
+              break;
             case MiniOsMenu::MenuEntryId::ProgrammeFmDx:
               if(programmeMonitorAllowed()){menuPage=ProgrammeMonitors::kFmDxPage;menuSelection=0;programmeMonitors.startDx(radio,millis());}
               break;
@@ -2037,6 +2061,8 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        // Long holds are dashes, not menu exit. Turn to explicit BACK, then click.
+        if(menuOpen&&menuPage==CwTrainer::kPage)break;
         if(menuOpen&&menuPage==ProgrammeMonitors::kFmDxPage){
           if(programmeMonitorAllowed())programmeMonitors.stopDx(radio);
           menuPage=46;menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Programmes,MiniOsMenu::MenuEntryId::ProgrammeFmDx);break;
@@ -2326,7 +2352,7 @@ void loop() {
   // for four seconds without delaying input or the radio service.
   const bool showWifiNotice = noticeWifiUi==WifiUi::Connecting ||
     (noticeWifiUi!=WifiUi::Idle && millis()-wifiUiChangedAt<4000);
-  if ((showWifiNotice || (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage))) &&
+  if ((showWifiNotice || (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage || menuPage==CwTrainer::kPage))) &&
       (wifiUiChanged || !lastWifiDisplayRefreshMs || millis()-lastWifiDisplayRefreshMs>=1000)) {
     currentWifiName=wifi.networkName();
     currentWifiIp=wifi.ipAddress();
@@ -2391,8 +2417,9 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   const auto programmeMonitorView=programmeMonitors.view(radio,millis());
+  const auto cwTrainerView=cwTrainer.view(wifi.cwTrainerNetworkAvailable(),millis());
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

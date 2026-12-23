@@ -1,6 +1,7 @@
 #include "DisplayDriver.h"
 #include "ats/AtsLayoutRenderer.h"
 #include "../programmes/ProgrammeMonitorUi.h"
+#include "../programmes/CwTrainerUi.h"
 #include "GermanMenuGlyph.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/AmberwaveFtxFlags.h"
@@ -865,7 +866,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     "EINSTELLUNGEN", "ZURÜCK"
   };
   static const char* const programmesItems[] = {
-    "DECODER", "RF-MONITOR", "CW TRAINER *", "HF BANDMONITOR *", "FM-DX",
+    "DECODER", "RF-MONITOR", "CW TRAINER", "HF BANDMONITOR *", "FM-DX",
     "EiBi ON AIR *", "WETTERBERICHT", "MONDKALENDER", "ZURÜCK"
   };
   static const char* const decoderItems[] = {
@@ -1827,7 +1828,7 @@ void DisplayDriver::setLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1873,6 +1874,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen && !overlayPage) {
+    if(menuPage==CwTrainer::kPage&&cwTrainerView){
+      if(useSprite_){CwTrainer::draw(sprite_,*cwTrainerView,wifiIp);sprite_.pushSprite(0,0);}
+      else CwTrainer::draw(device_,*cwTrainerView,wifiIp);
+      return;
+    }
     if((menuPage==ProgrammeMonitors::kFmDxPage||menuPage==ProgrammeMonitors::kHistoryPage)&&programmeMonitorView){
       if(useSprite_){ProgrammeMonitors::draw(sprite_,menuPage,s,*programmeMonitorView);sprite_.pushSprite(0,0);}
       else ProgrammeMonitors::draw(device_,menuPage,s,*programmeMonitorView);

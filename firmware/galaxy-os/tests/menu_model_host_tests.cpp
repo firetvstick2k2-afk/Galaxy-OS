@@ -11,7 +11,8 @@ int main() {
   assert(dx&&isMenuEntryRoutable(*dx)&&strchr(dx->label,'*')==nullptr);
   assert(hist&&isMenuEntryRoutable(*hist)&&strchr(hist->label,'*')==nullptr);
   assert(!isMenuEntryRoutable(*findMenuEntry(MenuId::RfMonitor,MenuEntryId::RfWaterfall)));
-  assert(!isMenuEntryRoutable(*findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeCwTrainer)));
+  const auto* cwTrainer=findMenuEntry(MenuId::Programmes,MenuEntryId::ProgrammeCwTrainer);
+  assert(cwTrainer&&isMenuEntryRoutable(*cwTrainer)&&strchr(cwTrainer->label,'*')==nullptr);
   const MenuDefinition* settings = findMenuDefinition(MenuId::Settings);
   assert(settings && settings->entryCount == 21);
   assert(menuEntryAt(MenuId::Settings, 0)->id == MenuEntryId::SettingsBack);

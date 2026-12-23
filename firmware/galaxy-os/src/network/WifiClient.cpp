@@ -4,6 +4,8 @@
 #include "TcpRemoteService.h"
 #include <freertos/task.h>
 #include "NetworkWorkerCoordinator.h"
+#include "../programmes/CwTrainer.h"
+#include "../programmes/CwTrainerPage.h"
 
 namespace {
 constexpr char SETTINGS_NAMESPACE[] = "network";
@@ -288,6 +290,27 @@ void WifiClient::startWebServer() {
     server_.on("/wifi/save", HTTP_POST, [this]() { handleSave(); });
     server_.on("/wifi/status", HTTP_GET, [this]() { handleStatus(); });
     server_.on("/weather/save", HTTP_POST, [this]() { handleWeatherSave(); });
+    // The local trainer endpoints share the existing synchronous main-loop server.
+    // No routes start Wi-Fi, add a worker, or serve training data unless the user opened the page.
+    server_.on("/morse/paddle.json", HTTP_GET, [this]() {
+      server_.sendHeader("Cache-Control", "no-store");
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
+      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
+      cwTrainer_->poll(millis());
+      char json[48];snprintf(json,sizeof(json),"{\"connected\":true,\"event\":%u}",static_cast<unsigned>(cwTrainer_->take()));
+      server_.send(200,"application/json",json);
+    });
+    server_.on("/morse/exit", HTTP_POST, [this]() {
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
+      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
+      cwTrainer_->requestClose();server_.send(200,"text/plain","Trainer geschlossen");
+    });
+    server_.on("/morse", HTTP_GET, [this]() {
+      server_.sendHeader("Cache-Control","no-store");server_.sendHeader("Referrer-Policy","no-referrer");
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","CW TRAINER am Galaxy OS oeffnen");return;}
+      if(cwTrainer_->authenticated(server_.arg("key").c_str()))server_.send_P(200,"text/html; charset=utf-8",pageMorseRemote);
+      else server_.send_P(200,"text/html; charset=utf-8",pageMorseLogin);
+    });
     server_.onNotFound([this]() { server_.send(404, "text/plain", "Not found"); });
     routesRegistered_ = true;
   }
