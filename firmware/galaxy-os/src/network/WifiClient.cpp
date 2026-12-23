@@ -452,6 +452,7 @@ void WifiClient::handleDisplayConfigSave(){
     server_.send(400,"text/plain","Invalid theme or time zone; settings unchanged.");return;
   }
   if(!webReceiver_->presentation(theme,zone)){server_.send(500,"text/plain","Could not apply or save settings. Check the receiver.");return;}
+  if(server_.arg("ajax")=="1"){server_.send(200,"text/plain; charset=utf-8","Settings saved.");return;}
   server_.sendHeader("Location","/config");server_.send(303);
 }
 void WifiClient::handleSplashPreview(){
@@ -508,7 +509,12 @@ void WifiClient::handleWebRds(){
   }
   if(st.modulation!=RadioModulation::FM){text="";pty="";}
   server_.sendHeader("Cache-Control","no-store");
-  server_.send(200,"application/json",String("{\"station\":\"")+GalaxyWeb::json(station)+"\",\"text\":\""+GalaxyWeb::json(text)+"\",\"pty\":\""+GalaxyWeb::json(pty)+"\"}");
+  // Reuse the existing two-second RDS poll for small live receiver fields.
+  char live[160];
+  snprintf(live,sizeof(live),",\"actual_hz\":%lu,\"actual_mode\":%u,\"stereo\":%s,\"rssi\":%d,\"snr\":%d,\"volume\":%u}",
+    (unsigned long)webReceiver_->actualHz(),WebReceiver::atsMode(st.modulation),st.modulation==RadioModulation::FM&&st.stereo?"true":"false",
+    static_cast<int>(st.rssi),static_cast<int>(st.snr),static_cast<unsigned>(webReceiver_->radio()->volume()));
+  server_.send(200,"application/json",String("{\"station\":\"")+GalaxyWeb::json(station)+"\",\"text\":\""+GalaxyWeb::json(text)+"\",\"pty\":\""+GalaxyWeb::json(pty)+"\",\"band\":\""+GalaxyWeb::json(st.bandName)+"\""+live);
 }
 void WifiClient::handleWebMemories(){
   if(!webGuard())return;if(!webReceiver_||!webReceiver_->memories()){server_.send(503);return;}
@@ -742,7 +748,8 @@ void WifiClient::handleSave() {
     server_.send(500, "text/plain; charset=utf-8", "Die TCP-Fernsteuerung konnte nicht gespeichert werden.");
     return;
   }
-  server_.send(200, "text/html; charset=utf-8",
+  if(server_.arg("ajax")=="1")server_.send(200,"text/plain; charset=utf-8","Saved. Wi-Fi is reconnecting; reconnect manually if the address or login changes.");
+  else server_.send(200, "text/html; charset=utf-8",
     "<meta charset='utf-8'><meta http-equiv='refresh' content='5;url=/config'><p>WLAN-Daten gespeichert. "
     "Verbindungsaufbau läuft. Diese Seite lädt in fünf Sekunden neu.</p>");
   WiFi.disconnect(false, false);

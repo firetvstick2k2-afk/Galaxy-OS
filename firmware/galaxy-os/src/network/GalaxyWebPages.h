@@ -122,8 +122,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
 <SECTION CLASS="HERO" STYLE="padding:20px 14px 22px">
   <DIV ID="rdsStation" CLASS="FREQ LED-FREQ" STYLE="line-height:1.2;min-height:1.2em;overflow-wrap:anywhere;text-align:center"> </DIV>
   <DIV CLASS="EYEBROW" STYLE="margin:4px 0 8px">Now receiving</DIV>
-  <DIV CLASS="FREQ LED-FREQ">{{{led_frequency}}}</DIV>
-  <DIV CLASS="MODE">{{band}} &nbsp;·&nbsp; {{mode}} {{{stereo}}}</DIV>
+  <DIV ID="receiverFrequency" CLASS="FREQ LED-FREQ">{{{led_frequency}}}</DIV>
+  <DIV ID="receiverMode" CLASS="MODE">{{band}} &nbsp;·&nbsp; {{mode}} {{{stereo}}}</DIV>
   <DIV ID="rdsText" CLASS="FREQ LED-FREQ" STYLE="line-height:1.2;margin-top:12px;min-height:1.2em;overflow-wrap:anywhere;text-align:center"></DIV>
   <DIV ID="rdsPtyRow" STYLE="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;min-height:1.4em;color:#80a0ff;font-family:monospace;font-size:1rem;font-weight:700;letter-spacing:.06em;text-align:center;overflow-wrap:anywhere">
     <SPAN STYLE="opacity:.75">PTY</SPAN><SPAN ID="rdsPty"></SPAN>
@@ -227,8 +227,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
   <DIV ID="allBandStatus" CLASS="SCAN-STATUS" ROLE="status">Choose a shortwave range and modulation, then scan. Tap a red peak to tune the receiver.</DIV>
 </SECTION>
 <DIV CLASS="GRID">
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal strength</SPAN><SPAN CLASS="VALUE">{{rssi}} <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dBµV</SMALL></SPAN></DIV>
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal / noise</SPAN><SPAN CLASS="VALUE">{{snr}} <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dB</SMALL></SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal strength</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverRssi">{{rssi}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dBµV</SMALL></SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal / noise</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverSnr">{{snr}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dB</SMALL></SPAN></DIV>
   <DIV CLASS="STAT"><SPAN CLASS="LABEL">Battery</SPAN><SPAN CLASS="VALUE">{{battery}} V</SPAN></DIV>
   <DIV CLASS="STAT"><SPAN CLASS="LABEL">Receiver clock</SPAN><SPAN CLASS="VALUE">{{time}}</SPAN></DIV>
 </DIV>
@@ -308,8 +308,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
          memoryStatus.textContent='Tuning to '+memory.name+'…';
          memoryItems.querySelectorAll('button').forEach(item=>item.disabled=true);
          const ok=await postRadioCommand('/radio/tune',{freq:String(memory.freq),mode:memory.mode},memoryStatus);
-         if(ok){memoryStatus.textContent='Tuned to '+memory.name+'. Updating receiver display…';setTimeout(()=>location.reload(),700);}
-         else memoryItems.querySelectorAll('button').forEach(item=>item.disabled=false);
+         if(ok)memoryStatus.textContent='Tuned to '+memory.name+'.';
+         memoryItems.querySelectorAll('button').forEach(item=>item.disabled=false);
        });
        memoryItems.append(button);
      });
@@ -414,8 +414,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
        guideStatus.textContent='Tuning to '+(entry.freq>=1000000?(entry.freq/1000000).toFixed(4)+' MHz':(entry.freq/1000).toFixed(1)+' kHz')+' ('+entry.mode+')…';
        guideGroups.querySelectorAll('button').forEach(item=>item.disabled=true);
        const ok=await postRadioCommand('/radio/tune',{freq:String(entry.freq),mode:entry.mode},guideStatus);
-       if(ok){guideStatus.textContent='Tune command queued. Receiver display will update…';setTimeout(()=>location.reload(),900);}
-       else guideGroups.querySelectorAll('button').forEach(item=>item.disabled=false);
+       if(ok)guideStatus.textContent='Tuned to '+entry.name+'.';
+       guideGroups.querySelectorAll('button').forEach(item=>item.disabled=false);
      });
      items.append(button);
    });
@@ -430,6 +430,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  const frequencyStepHz=Number(tuneInput.step)||1000;
  const unitScale=unit=>unit==='mhz'?1000000:unit==='khz'?1000:1;
  let activeFrequencyUnit='hz'; // The template provides the canonical frequency in Hz.
+ let frequencyDraft=false,lastConfirmedHz=0;
+ tuneInput.addEventListener('input',()=>{frequencyDraft=true;});
  function inputFrequencyHz(){const raw=String(tuneInput.value).trim().replace(',','.');return raw!==''&&/^[0-9]+(?:\.[0-9]*)?$/.test(raw)?Number(raw)*unitScale(activeFrequencyUnit):NaN;}
  function setFrequencyUnit(nextUnit){
    const hz=inputFrequencyHz();
@@ -455,6 +457,19 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  const volumeInput=document.getElementById('radioVolume');
  const volumeValue=document.getElementById('radioVolumeValue');
  const volumeStatus=document.getElementById('radioVolumeStatus');
+ const receiverMode=document.getElementById('receiverMode');
+ const receiverRssi=document.getElementById('receiverRssi'),receiverSnr=document.getElementById('receiverSnr');
+ function updateReceiver(state,forceFrequency=false){
+   const hz=Number(state.actual_hz),mode=({0:'FM',1:'LSB',2:'USB',3:'AM'})[Number(state.actual_mode)];
+   if(!Number.isFinite(hz)||hz<=0||!mode)return;
+   lastConfirmedHz=hz;
+   if(window.galaxyRenderFrequency)window.galaxyRenderFrequency(hz,mode==='FM');
+   if(state.band!==undefined){const key=state.band+'|'+mode+'|'+Boolean(state.stereo);if(receiverMode.dataset.state!==key){receiverMode.dataset.state=key;receiverMode.textContent=state.band+' · '+mode;if(mode==='FM'&&state.stereo){const stereo=document.createElement('span');stereo.className='STEREO';stereo.textContent='STEREO';receiverMode.append(' ',stereo);}}}
+   if(forceFrequency||(!frequencyDraft&&document.activeElement!==tuneInput)){const value=(hz/unitScale(activeFrequencyUnit)).toFixed(activeFrequencyUnit==='mhz'?2:activeFrequencyUnit==='khz'?3:0);if(tuneInput.value!==value)tuneInput.value=value;}
+   if(state.rssi!==undefined)receiverRssi.textContent=state.rssi<0?'—':String(state.rssi);
+   if(state.snr!==undefined)receiverSnr.textContent=state.snr<0?'—':String(state.snr);
+   if(state.volume!==undefined&&!volumeTimer&&!volumeInput.disabled){volumeInput.value=String(state.volume);volumeValue.textContent=String(state.volume);}
+ }
  async function postRadioCommand(path,params,statusElement){
    try{
      if(window.atsDebugLog) window.atsDebugLog('REQUEST',path+' '+JSON.stringify(params));
@@ -483,6 +498,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
          const fmt=hz=>hz>=64000000?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(0)+' kHz';
          if(Number(state.result)===1){
            statusElement.textContent='Confirmed: '+fmt(actualHz)+' '+actualMode+'.';
+           updateReceiver(state);
+           refreshRds();
            if(window.atsDebugLog) window.atsDebugLog('CONFIRMED','/radio/tune '+JSON.stringify(state));
            return true;
          }
@@ -520,13 +537,12 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    button.disabled=true;
    const ok=await postRadioCommand('/radio/tune',{freq:String(Math.round(frequency))},controlStatus);
    button.disabled=false;
-   if(ok) setTimeout(()=>location.reload(),900);
+   if(ok){frequencyDraft=false;if(lastConfirmedHz)tuneInput.value=(lastConfirmedHz/unitScale(activeFrequencyUnit)).toFixed(activeFrequencyUnit==='mhz'?2:activeFrequencyUnit==='khz'?3:0);}
  });
  async function stepRadio(direction,button){
    button.disabled=true;
    const ok=await postRadioCommand('/radio/step',{direction},controlStatus);
-   if(ok) setTimeout(()=>location.reload(),700);
-   else button.disabled=false;
+   button.disabled=false;
  }
  stepDown.addEventListener('click',()=>stepRadio('down',stepDown));
  stepUp.addEventListener('click',()=>stepRadio('up',stepUp));
@@ -536,6 +552,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    volumeStatus.textContent='Setting volume to '+volumeInput.value+'…';
    clearTimeout(volumeTimer);
    volumeTimer=setTimeout(async()=>{
+     volumeTimer=0;
      volumeInput.disabled=true;
      await postRadioCommand('/radio/volume',{volume:volumeInput.value},volumeStatus);
      volumeInput.disabled=false;
@@ -573,7 +590,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
     manualTuneButton.disabled=false;
     if(ok){
       manualTuneStatus.textContent='Tuned to '+(mode==='FM'?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(1)+' kHz')+' '+mode+'.';
-      setTimeout(()=>location.reload(),700);
+
     }
   });
   const canvas=document.getElementById('spectrumCanvas');
@@ -592,16 +609,20 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  const rdsText=document.getElementById('rdsText');
  const rdsPty=document.getElementById('rdsPty');
  const rdsPtyRow=document.getElementById('rdsPtyRow');
+ let receiverRefreshBusy=false;
  async function refreshRds(){
+   if(receiverRefreshBusy)return;
+   receiverRefreshBusy=true;
    try{
      const response=await fetch('/rds.json',{cache:'no-store'});
      if(!response.ok)return;
      const data=await response.json();
+     updateReceiver(data);
      if(rdsStation)rdsStation.textContent=data.station||'';
      if(rdsText)rdsText.textContent=data.text||'';
      if(rdsPty)rdsPty.textContent=data.pty||'';
      if(rdsPtyRow)rdsPtyRow.style.display=data.pty?'flex':'none';
-   }catch(_){}
+   }catch(_){}finally{receiverRefreshBusy=false;}
  }
  refreshRds();
  setInterval(refreshRds,2000);
@@ -768,11 +789,9 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    if(ok){
      saveSpectrumRange();
      status.textContent='Receiver switched to '+selectedMode+' and tuned to '+startInput.value+' '+(selectedMode==='FM'?'MHz':'kHz')+'. Press SCAN RANGE to scan this range.';
-     setTimeout(()=>location.reload(),800);
-   }else{
-     modeSwitchBusy=false;
-     modeButtons.forEach(item=>item.disabled=false);
    }
+   modeSwitchBusy=false;
+   modeButtons.forEach(item=>item.disabled=false);
  }));
  spectrumForm.addEventListener('submit',start);
  canvas.addEventListener('click',async event=>{
@@ -787,7 +806,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const frequencyHz=Math.round(sample.f*(fmMode?10000:1000));
    status.textContent='Tuning to '+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'…';
    const ok=await postRadioCommand('/radio/tune',{freq:String(frequencyHz),mode:lastSpectrumMode},status);
-   if(ok){status.textContent='Tuned to '+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'. Updating receiver display…';setTimeout(()=>location.reload(),700);}
+   if(ok)status.textContent='Tuned to '+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'. Spectrum remains visible.';
  });
  
 // Separate ALL Band scanner UI and state. It uses its own API and result buffer.
@@ -911,7 +930,7 @@ static const char pageConfigTitle[] PROGMEM = "GALAXY OS Config";
 
 static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}
-<FORM ACTION="/setconfig" METHOD="POST"  CLASS="CONFIGFORM">
+<FORM ID="networkConfigForm" ACTION="/setconfig" METHOD="POST" CLASS="CONFIGFORM">
   <TABLE COLUMNS="2">
     <TR><TH COLSPAN="2" CLASS="HEADING">WiFi Network 1</TH></TR>
     <TR><TD CLASS="LABEL">SSID</TD><TD><INPUT TYPE="TEXT" NAME="ssid1" MAXLENGTH="32" VALUE="{{ssid1}}"></TD></TR>
@@ -931,17 +950,17 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TD CLASS="LABEL">Scan Hidden SSIDs</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifiscanhidden" VALUE="on" {{scan_hidden}}></TD></TR>
     <TR><TD CLASS="LABEL">TCP remote (60000)</TD><TD><INPUT TYPE="CHECKBOX" NAME="tcpon" VALUE="on" {{tcp_on}}></TD></TR>
     <TR><TD CLASS="LABEL">Disable Web UI login</TD><TD><INPUT TYPE="CHECKBOX" NAME="clearlogin" VALUE="on"> <SMALL>Only use on a trusted local network.</SMALL></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save"></TH></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save"><DIV ID="networkConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
   </TABLE>
 </FORM>
-<FORM ACTION="/config/display" METHOD="POST" CLASS="CONFIGFORM">
+<FORM ID="displayConfigForm" ACTION="/config/display" METHOD="POST" CLASS="CONFIGFORM">
  <TABLE COLUMNS="2">
   <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
   <TR><TD CLASS="LABEL">UTC Date/Time</TD><TD><INPUT TYPE="TEXT" VALUE="{{utc_time}}" READONLY><SMALL>UTC is synchronized by NTP with WLAN active. Manual UTC adjustment remains available on the receiver with WLAN off.</SMALL></TD></TR>
   <TR><TD CLASS="LABEL">Use Browser Time Zone</TD><TD><BUTTON TYPE="button" ID="browserzone">USE BROWSER</BUTTON><SMALL ID="zonehint"></SMALL></TD></TR>
   <TR><TD CLASS="LABEL">Time Zone</TD><TD><SELECT ID="utcoffset" NAME="zone">{{{utc_options}}}</SELECT></TD></TR>
   <TR><TD CLASS="LABEL">Theme</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>
-  <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save Settings"></TH></TR>
+  <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save Settings"><DIV ID="displayConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
  </TABLE>
 </FORM>
 <TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">Splash Screen</TH></TR>
@@ -949,6 +968,21 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
   <TR><TD CLASS="LABEL">Boot image</TD><TD>Embedded in the firmware; upload or delete is disabled to keep the dual-boot setup unchanged.</TD></TR>
 </TABLE>
 <SCRIPT>
+for(const [id,statusId,network] of [['networkConfigForm','networkConfigStatus',true],['displayConfigForm','displayConfigStatus',false]]){
+ const form=document.getElementById(id),status=document.getElementById(statusId),button=form.querySelector('input[type=submit]');
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();if(button.disabled)return;
+   const body=new URLSearchParams(new FormData(form));body.set('ajax','1');
+   button.disabled=true;status.textContent='Saving…';
+   try{
+     const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store'});
+     const message=await response.text();if(!response.ok)throw Error(message.slice(0,220)||'Save failed.');
+     status.textContent=message;
+     if(network){form.querySelectorAll('input[type=password]').forEach(x=>x.value='');if(form.elements.clearlogin.checked){form.elements.username.value='';form.elements.clearlogin.checked=false;}}
+   }catch(err){status.textContent=network?'Connection interrupted or save failed; check the radio before retrying.':String(err.message||'Save failed.');}
+   finally{button.disabled=false;}
+ });
+}
 document.getElementById('browserzone').onclick=()=>{const minutes=-new Date().getTimezoneOffset(),options=Array.from(document.getElementById('utcoffset').options),m=options.find(o=>o.dataset.minutes!==undefined&&Number(o.dataset.minutes)===minutes);if(m){document.getElementById('utcoffset').value=m.value;document.getElementById('zonehint').textContent='Browser UTC offset selected. Press Save Settings.'}else document.getElementById('zonehint').textContent='No matching fixed UTC offset; choose the time zone manually.'};
 </SCRIPT>
 )HTML";
