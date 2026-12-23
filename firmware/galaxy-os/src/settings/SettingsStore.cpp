@@ -1,4 +1,5 @@
 #include "SettingsStore.h"
+#include "../system/ClockZoneOptions.h"
 #include <string.h>
 
 bool SettingsStore::begin() {
@@ -251,4 +252,15 @@ bool SettingsStore::ftxQthLocator(char* output, size_t capacity, const char* fal
 bool SettingsStore::saveFtxQthLocator(const char* locator) {
   return ready_ && validFtxQthLocator(locator) &&
          preferences_.putString(kFtxQthLocatorKey, locator) == strlen(locator);
+}
+
+
+uint8_t SettingsStore::localZoneCode() {
+  if(!ready_) return ClockZoneOptions::kAutomatic;
+  const uint8_t code=preferences_.getUChar(kLocalZoneKey,ClockZoneOptions::kAutomatic);
+  return ClockZoneOptions::valid(code)?code:ClockZoneOptions::kAutomatic;
+}
+bool SettingsStore::saveLocalZoneCode(uint8_t code) {
+  return ready_ && ClockZoneOptions::valid(code) &&
+    preferences_.putUChar(kLocalZoneKey,code)==sizeof(uint8_t);
 }

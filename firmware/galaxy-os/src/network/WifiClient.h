@@ -28,6 +28,8 @@ public:
   void suspendAndWait();
   bool isOff() const { return !started_ || mode_ == Mode::OFF; }
   bool setMode(Mode mode);
+  bool tcpRemoteEnabled() const { return tcpRemoteEnabled_; }
+  bool setTcpRemoteEnabled(bool enabled);
   Mode mode() const { return mode_; }
   bool dataServicesAllowed() const { return started_ && (mode_ == Mode::AP_CONNECT || mode_ == Mode::CONNECT); }
   String networkName() const;

@@ -217,6 +217,14 @@ void WifiClient::applyMode() {
     stationEnabled() ? "ON" : "OFF");
 }
 
+bool WifiClient::setTcpRemoteEnabled(bool enabled) {
+  // Menu and web interface use the same persistent, explicitly chosen
+  // opt-in. The existing update() still owns the listener lifecycle.
+  if(!preferencesReady_ || preferences_.putBool("tcpon",enabled)!=sizeof(bool)) return false;
+  tcpRemoteEnabled_=enabled;
+  return true;
+}
+
 bool WifiClient::setMode(Mode mode) {
   if (suspendPending_ || modeChangePending_) return false;
   if (static_cast<uint8_t>(mode) > static_cast<uint8_t>(Mode::SYNC_ONLY)) return false;
@@ -369,8 +377,7 @@ void WifiClient::handleSave() {
     server_.send(500, "text/plain; charset=utf-8", "Die WLAN-Suchoption konnte nicht gespeichert werden.");
     return;
   }
-  tcpRemoteEnabled_ = server_.hasArg("tcpon");
-  if (preferences_.putBool("tcpon", tcpRemoteEnabled_) != sizeof(bool)) {
+  if (!setTcpRemoteEnabled(server_.hasArg("tcpon"))) {
     server_.send(500, "text/plain; charset=utf-8", "Die TCP-Fernsteuerung konnte nicht gespeichert werden.");
     return;
   }
@@ -638,7 +645,12 @@ void WifiClient::startSavedModeAfterSplash() {
 }
 
 WifiClient::UiConnection WifiClient::uiConnection() const {
-  if (suspendPending_) return UiConnection::Idle;
+  // SYNC_ONLY can finish and request suspension in the same update which
+  // first sees WL_CONNECTED; expose that terminal result for the notice.
+  if (suspendPending_) {
+    if(mode_==Mode::SYNC_ONLY && started_) return connected()?UiConnection::Connected:UiConnection::Failed;
+    return UiConnection::Idle;
+  }
   if (modeChangePending_) return requestedMode_ == Mode::OFF ? UiConnection::Idle : UiConnection::Connecting;
   if (!started_ || mode_ == Mode::OFF) return UiConnection::Idle;
   if (connected()) return UiConnection::Connected;

@@ -52,6 +52,8 @@ public:
   bool saveCpuProfile(uint8_t profile);
   bool usbLoggingEnabled(bool fallback = false);
   bool saveUsbLoggingEnabled(bool enabled);
+  uint8_t localZoneCode();
+  bool saveLocalZoneCode(uint8_t code);
   bool ftxOfflineSync(bool fallback = false);
   bool saveFtxOfflineSync(bool enabled);
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
@@ -81,6 +83,7 @@ private:
   static constexpr char kPatchProfileKey[] = "dsp_patch";
   static constexpr char kCpuProfileKey[] = "cpu_prof";
   static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
+  static constexpr char kLocalZoneKey[] = "clock_zone";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
   static constexpr char kFtxQthLocatorKey[] = "ftx_qth";
 

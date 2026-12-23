@@ -956,6 +956,7 @@ void setup() {
   systemClock.begin();
   const bool storageReady = StorageDiscovery::begin();
   const bool settingsReady = settingsStore.begin();
+  systemClock.setLocalZoneCode(settingsStore.localZoneCode());
   settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
@@ -1562,6 +1563,12 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
                 menuPage = 2; menuSelection = 1;
                 sliderAdjustmentActive = true; break;
+              case MiniOsMenu::MenuEntryId::SettingsUtcOffset:
+                setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUtcOffsetPage;
+                menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,systemClock.localZoneCode()); break;
+              case MiniOsMenu::MenuEntryId::SettingsTcpPort:
+                setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kTcpPortPage;
+                menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,wifi.tcpRemoteEnabled()?1:0); break;
               case MiniOsMenu::MenuEntryId::SettingsThemes:
                 setAtsSettingsReturn(49, menuSelection); menuPage = 10; menuSelection = static_cast<uint8_t>(display.themeIndex()+1); break;
               case MiniOsMenu::MenuEntryId::SettingsUiDesigns:
@@ -1738,6 +1745,14 @@ void loop() {
             bool applied = false;
             bool saved = false;
             switch (menuPage) {
+              case MiniOsMenu::kUtcOffsetPage:
+                applied=systemClock.setLocalZoneCode(choice.value);
+                if(applied) saved=settingsStore.saveLocalZoneCode(choice.value);
+                break;
+              case MiniOsMenu::kTcpPortPage:
+                applied=wifi.setTcpRemoteEnabled(choice.value!=0);
+                saved=applied;
+                break;
               case MiniOsMenu::kDirectLayoutPage:
                 if (choice.alternate) {
                   display.setAmLayout(choice.value);
@@ -2204,22 +2219,36 @@ void loop() {
   static uint32_t lastWifiDisplayRefreshMs = 0;
   using WifiUi = WifiClient::UiConnection;
   static WifiUi previousWifiUi = WifiUi::Idle;
+  static WifiUi noticeWifiUi = WifiUi::Idle;
+  static String noticeWifiName, noticeWifiIp;
+  static bool noticeWifiMdns = false;
   static uint32_t wifiUiChangedAt = 0;
   const WifiUi wifiUi = wifi.uiConnection();
   const bool wifiUiChanged = wifiUi != previousWifiUi;
   if (wifiUiChanged) {
     previousWifiUi = wifiUi;
-    wifiUiChangedAt = millis();
+    // Keep a terminal SYNC_ONLY result briefly after the radio turns WLAN off.
+    // Other transitions to Idle dismiss the notice immediately.
+    if(wifiUi!=WifiUi::Idle || wifi.mode()!=WifiClient::Mode::SYNC_ONLY ||
+       wifi.modeTransitionPending() || noticeWifiUi==WifiUi::Connecting) {
+      noticeWifiUi=wifiUi;
+      wifiUiChangedAt=millis();
+    }
   }
-  // The actual connector controls the duration of Connecting; terminal status
-  // is visible for a short time and never holds the input or radio service.
-  const bool showWifiNotice = wifiUi == WifiUi::Connecting ||
-    (wifiUi != WifiUi::Idle && millis()-wifiUiChangedAt < 4000);
+  // The actual connector controls Connecting; terminal status is visible
+  // for four seconds without delaying input or the radio service.
+  const bool showWifiNotice = noticeWifiUi==WifiUi::Connecting ||
+    (noticeWifiUi!=WifiUi::Idle && millis()-wifiUiChangedAt<4000);
   if ((showWifiNotice || (menuOpen && (menuPage == 4 || menuPage == MiniOsMenu::kWifiInfoPage))) &&
-      (wifiUiChanged || !lastWifiDisplayRefreshMs || millis() - lastWifiDisplayRefreshMs >= 1000)) {
-    currentWifiName = wifi.networkName();
-    currentWifiIp = wifi.ipAddress();
-    lastWifiDisplayRefreshMs = millis();
+      (wifiUiChanged || !lastWifiDisplayRefreshMs || millis()-lastWifiDisplayRefreshMs>=1000)) {
+    currentWifiName=wifi.networkName();
+    currentWifiIp=wifi.ipAddress();
+    lastWifiDisplayRefreshMs=millis();
+    if(wifiUi!=WifiUi::Idle) {
+      noticeWifiName=currentWifiName;
+      noticeWifiIp=currentWifiIp;
+      noticeWifiMdns=wifi.mdnsActive();
+    }
   }
   syncFrequencyCursor();
   display.setFrequencyCursor(frequencyCursorActive?static_cast<uint8_t>(frequencyCursorPos|0x80U):100);
@@ -2242,10 +2271,10 @@ void loop() {
   }
   WifiNoticeView wifiNotice;
   if (showWifiNotice) {
-    wifiNotice.kind = static_cast<uint8_t>(wifiUi);
-    wifiNotice.mdns = wifi.mdnsActive();
-    wifiNotice.ssid = currentWifiName.c_str();
-    wifiNotice.ip = currentWifiIp.c_str();
+    wifiNotice.kind = static_cast<uint8_t>(noticeWifiUi);
+    wifiNotice.mdns = noticeWifiMdns && wifi.mdnsActive();
+    wifiNotice.ssid = noticeWifiName.c_str();
+    wifiNotice.ip = noticeWifiIp.c_str();
   }
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.volume = radio.volume();

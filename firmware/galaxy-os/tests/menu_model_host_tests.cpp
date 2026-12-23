@@ -105,6 +105,33 @@ int main() {
   for(uint8_t page:overlayPages) assert(radioOverlayPage(true,page,0,false,false)==page);
   const uint8_t fullPages[]={0,4,6,18,19,20,21,22,23,24,26,28,41,42,43,44,45,46,47,48,49,kAboutPage,kWifiInfoPage};
   for(uint8_t page:fullPages) assert(radioOverlayPage(true,page,0,false,false)==0);
+  // New real settings: complete ATS quarter-hour table and explicit TCP opt-in.
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings,MenuEntryId::SettingsUtcOffset)));
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings,MenuEntryId::SettingsTcpPort)));
+  const auto timezoneList=choiceList(kUtcOffsetPage);
+  assert(timezoneList.count==2+sizeof(ClockZoneOptions::kFixedQuarters)/sizeof(int8_t));
+  assert(timezoneList.choices[1].value==ClockZoneOptions::kAutomatic);
+  assert(currentChoiceIndex(kUtcOffsetPage,ClockZoneOptions::kAutomatic)==1);
+  for(size_t i=2;i<timezoneList.count;++i) {
+    const auto code=timezoneList.choices[i].value;
+    assert(ClockZoneOptions::valid(code));
+    assert(currentChoiceIndex(kUtcOffsetPage,code)==i);
+    assert(ClockZoneOptions::quarterHours(code)==ClockZoneOptions::kFixedQuarters[i-2]);
+  }
+  assert(!ClockZoneOptions::valid(255));
+  char tzText[64];
+  assert(ClockZoneOptions::formatPosix(ClockZoneOptions::kAutomatic,tzText,sizeof(tzText)));
+  assert(strcmp(tzText,"CET-1CEST,M3.5.0/2,M10.5.0/3")==0);
+  assert(ClockZoneOptions::formatPosix(49+23,tzText,sizeof(tzText)) && strcmp(tzText,"UTC-5:45")==0);
+  assert(ClockZoneOptions::formatPosix(49-14,tzText,sizeof(tzText)) && strcmp(tzText,"UTC+3:30")==0);
+  assert(ClockZoneOptions::formatPosix(49,tzText,sizeof(tzText)) && strcmp(tzText,"UTC+0:00")==0);
+  assert(!ClockZoneOptions::formatPosix(255,tzText,sizeof(tzText)));
+  assert(!ClockZoneOptions::formatPosix(49,tzText,3));
+  const auto tcpChoices=choiceList(kTcpPortPage);
+  assert(tcpChoices.count==3 && tcpChoices.choices[1].value==0 && tcpChoices.choices[2].value==1);
+  assert(currentChoiceIndex(kTcpPortPage,0)==1 && currentChoiceIndex(kTcpPortPage,1)==2);
+  assert(radioOverlayPage(true,kUtcOffsetPage,1,false,false)==kUtcOffsetPage);
+  assert(radioOverlayPage(true,kTcpPortPage,1,false,false)==kTcpPortPage);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
   assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);

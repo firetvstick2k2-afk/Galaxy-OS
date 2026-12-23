@@ -2,6 +2,7 @@
 #define ATS_MINI_OS_MENU_MODEL_CATALOG_H
 
 #include "MenuModelDefinitions.h"
+#include "../system/ClockZoneOptions.h"
 
 namespace MiniOsMenu {
 
@@ -78,6 +79,8 @@ static constexpr uint8_t kAgcPage = 11;
 static constexpr uint8_t kBfoPage = 61;
 static constexpr uint8_t kSoftMutePage = 62;
 static constexpr uint8_t kFrequencyLinePage = 63;
+static constexpr uint8_t kUtcOffsetPage = 64;
+static constexpr uint8_t kTcpPortPage = 65;
 
 // Only one-value editors use the radio overlay. Real menus (including WLAN,
 // information pages, file manager and all decoder pages) remain full-screen.
@@ -90,7 +93,7 @@ inline uint8_t radioOverlayPage(bool menuOpen, uint8_t page, uint8_t selection,
     case 7: case 8: case 9: case 10: case 16: case 17: case 27:
     case kDirectLayoutPage: case kSquelchPage: case kAgcPage:
     case kBfoPage: case kSoftMutePage: case kFmStereoPage: case kFmRegionPage:
-    case kFrequencyLinePage: return page;
+    case kFrequencyLinePage: case kUtcOffsetPage: case kTcpPortPage: return page;
     default: return 0;
   }
 }
@@ -142,6 +145,52 @@ static const MenuChoice kLayoutChoices[] = {
   {"AM: Decoder/Wasserfall", 4, true}, {"AM: TinyRadio", 7, true},
   {"AM: TEF6686", 8, true}
 };
+static const MenuChoice kUtcOffsetChoices[] = {
+  {"BACK",255,false}, {"AUTO CET/CEST",ClockZoneOptions::kAutomatic,false},
+  {"UTC-12",1,false},
+  {"UTC-11",5,false},
+  {"UTC-10",9,false},
+  {"UTC-9:30",11,false},
+  {"UTC-9",13,false},
+  {"UTC-8",17,false},
+  {"UTC-7",21,false},
+  {"UTC-6",25,false},
+  {"UTC-5",29,false},
+  {"UTC-4",33,false},
+  {"UTC-3:30",35,false},
+  {"UTC-3",37,false},
+  {"UTC-2:30",39,false},
+  {"UTC-2",41,false},
+  {"UTC-1",45,false},
+  {"UTC+0",49,false},
+  {"UTC+1",53,false},
+  {"UTC+2",57,false},
+  {"UTC+3",61,false},
+  {"UTC+3:30",63,false},
+  {"UTC+4",65,false},
+  {"UTC+4:30",67,false},
+  {"UTC+5",69,false},
+  {"UTC+5:30",71,false},
+  {"UTC+5:45",72,false},
+  {"UTC+6",73,false},
+  {"UTC+6:30",75,false},
+  {"UTC+7",77,false},
+  {"UTC+8",81,false},
+  {"UTC+8:45",84,false},
+  {"UTC+9",85,false},
+  {"UTC+9:30",87,false},
+  {"UTC+10",89,false},
+  {"UTC+10:30",91,false},
+  {"UTC+11",93,false},
+  {"UTC+12",97,false},
+  {"UTC+12:45",100,false},
+  {"UTC+13",101,false},
+  {"UTC+13:45",104,false},
+  {"UTC+14",105,false}
+};
+static const MenuChoice kTcpPortChoices[] = {
+  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc (60000)",1,false}
+};
 struct ChoiceList { const char* title; const MenuChoice* choices; size_t count; bool settings; };
 inline ChoiceList choiceList(uint8_t page) {
   switch (page) {
@@ -150,6 +199,8 @@ inline ChoiceList choiceList(uint8_t page) {
     case kAgcPage: return {"AGC/DÄMPFUNG", kAgcChoices, menuEntryCount(kAgcChoices), false};
     case kSoftMutePage: return {"SOFT-MUTE", kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
     case kDirectLayoutPage: return {"UI DESIGNS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
+    case kUtcOffsetPage: return {"UTC OFFSET", kUtcOffsetChoices, menuEntryCount(kUtcOffsetChoices), true};
+    case kTcpPortPage: return {"TCP PORT", kTcpPortChoices, menuEntryCount(kTcpPortChoices), true};
     default: return {nullptr, nullptr, 0, false};
   }
 }

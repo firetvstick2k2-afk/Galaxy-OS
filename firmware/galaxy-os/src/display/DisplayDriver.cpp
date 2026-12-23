@@ -747,6 +747,10 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
       r.frequencyKHz>=1800 && r.frequencyKHz<=30000);
     if(list.count) {
       title=list.title; shown=selection<list.count?list.choices[selection].label:"BACK";
+      if(page==MiniOsMenu::kUtcOffsetPage && selection>0)
+        snprintf(detail,sizeof(detail),"Nur Ortszeit; UTC unverändert");
+      else if(page==MiniOsMenu::kTcpPortPage && selection==2)
+        snprintf(detail,sizeof(detail),"Nur vertrauenswürdiges WLAN");
       if(page==MiniOsMenu::kSoftMutePage && selection>0 && selection<list.count) {
         barMax=12; barValue=list.choices[selection].value;
       }
