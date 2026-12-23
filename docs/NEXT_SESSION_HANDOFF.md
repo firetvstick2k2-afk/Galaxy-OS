@@ -1266,7 +1266,7 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 ## 33. PROGRAMME- und Decoder-Menüpfade: Pending-FT8-Abbruch
 
 **Arbeitsbranch:** `dev/first-build-preparation`  
-**Status:** Codekorrektur committed; Remote-Inhalt anschließend zu verifizieren.  
+**Status:** Codekorrektur committed und Code sowie Dokumentation remote verifiziert.  
 
 ### Geprüfte Bereiche
 - PROGRAMME-Menü (Seite 46): 9 sichtbare Einträge; Rücksprung zum Hauptmenü und Wetter-/Mondseiten-Ziele stimmen mit den Auswahlindizes überein.
