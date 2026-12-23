@@ -1036,3 +1036,34 @@ Keine Decoderänderungen. ATS Mini Dev bleibt read-only. Keine Actions, Builds, 
 - [ ] Nutzer-Build und Hardwaretest; nicht durch den Assistenten gestartet.
 
 **Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
+
+
+## 28. Bedienabläufe – Decoder-Rücksprünge korrigiert (23.12.2026)
+
+**Repository:** `firetvstick2k2-afk/Galaxy-OS`  
+**Branch:** `dev/first-build-preparation`  
+**Ausgangs-Blob galaxy-os.ino:** `24e457e5143a8d08aa89317be58675781679d487`
+
+### Erledigt
+
+- [x] CW-Decoder: Kurz- und Langdruck-Beenden führen jetzt zurück zu Hauptmenü > PROGRAMME (Index 19). Der bisherige Index 23 lag außerhalb des Hauptmenüs mit 22 Einträgen.
+- [x] FT8-Laufzeitansicht: Langdruck-Beenden führt zurück zu Hauptmenü > PROGRAMME (Index 19), nicht mehr zu EINSTELLUNGEN.
+- [x] FT8-Aktionsmenü: Aktion „FTX exit“ führt ebenfalls zu Hauptmenü > PROGRAMME.
+- [x] FT8-Modusauswahl: Langdruck-Abbruch ohne aktive Sitzung führt zu Hauptmenü > PROGRAMME.
+- [x] FT8-Untermenüs 42–45 behalten ihre bestehenden Rücksprünge in die Laufzeit-/Aktionsansicht.
+- [x] Scanner und Suchlauf behalten ihre bereits passenden Hauptmenü-Rücksprungindizes 7 bzw. 6.
+- [x] Änderungen beschränken sich auf UI-Menüseiten und Auswahlindizes. Keine Änderungen an Decoder-DSP, Sampling, Audio-Capture oder Slot-Lifecycle.
+
+### Geänderte Datei und Blob-SHA
+
+| Datei | Vorheriger Blob-SHA | Neuer Blob-SHA |
+|---|---|---|
+| `firmware/galaxy-os/galaxy-os.ino` | `24e457e5143a8d08aa89317be58675781679d487` | `be5551404bbe62bde2348fb893f5354a7d65f81c` |
+
+### Offene Prüfung
+
+- [ ] Gerätetest: CW- und FT8-Sitzung öffnen, per Kurz-/Langdruck beenden und prüfen, dass PROGRAMME markiert ist.
+- [ ] Gerätetest: FT8-Aktionsmenü und Modusauswahl jeweils abbrechen; Rücksprung und aktive Decoder-Sitzung prüfen.
+- [ ] Vollständiger Test der übrigen Legacy-Menüseiten und Langdruck-Kontextabhängigkeit.
+
+**Verifikationsgrenze:** Statische Quelltextprüfung. Keine GitHub Actions, Builds, Flash-Vorgänge oder Hardwaretests gestartet.
