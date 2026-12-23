@@ -108,13 +108,11 @@ static const MenuEntryDefinition kSpectrumMenuEntries[] = {
 static const MenuEntryDefinition kSettingsMenuEntries[] = {
   {MenuId::Settings, MenuEntryId::SettingsBack, CommandId::Back, MenuEntryKind::Back, AvailabilityId::Always, MenuId::Main, ViewKind::FullScreenList, "BACK"},
   {MenuId::Settings, MenuEntryId::SettingsBrightness, CommandId::SetBrightness, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "HELLIGKEIT"},
-  // TODO(PORT): Manuellen Datum-/Zeit-Editor ergänzen; NTP allein ist nicht gleichwertig.
-  {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
+  {MenuId::Settings, MenuEntryId::SettingsDateTime, CommandId::OpenDateTime, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "DATUM-ZEIT"},
   {MenuId::Settings, MenuEntryId::SettingsUtcOffset, CommandId::SetUtcOffset, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UTC OFFSET"},
   {MenuId::Settings, MenuEntryId::SettingsThemes, CommandId::OpenThemes, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "THEMEN"},
   {MenuId::Settings, MenuEntryId::SettingsUiDesigns, CommandId::OpenUiDesigns, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UI DESIGNS"},
-  // TODO(PORT): RDS-Radiotext-Anzeige prüfen und ergänzen.
-  {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::PortPending, AvailabilityId::PortPending, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
+  {MenuId::Settings, MenuEntryId::SettingsRdsText, CommandId::SetRdsText, MenuEntryKind::Value, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "RDS-RADIO TEXT"},
   {MenuId::Settings, MenuEntryId::SettingsFmStereo, CommandId::SetFmStereo, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW STEREO"},
   {MenuId::Settings, MenuEntryId::SettingsFmRegion, CommandId::SetFmRegion, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ParameterPopup, "UKW REGION"},
   // TODO(PORT): Kalibrierung nur nach Abgleich der unterstützten Hardware-/DSP-Pfade portieren.

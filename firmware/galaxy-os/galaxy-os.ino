@@ -14,6 +14,8 @@
 #include "src/system/BootDiagnostics.h"
 #include "src/system/MemoryManager.h"
 #include "src/system/ClockService.h"
+#include "src/system/UtcDateTimeEditor.h"
+#include "src/display/RdsViewOptions.h"
 #include "src/system/MoonCalendar.h"
 #include "src/eibi/EiBiService.h"
 #include "src/display/DisplayDriver.h"
@@ -109,6 +111,8 @@ uint8_t frequencyCursorPos = 0;
 uint8_t cursorBandIndex = 0xFF;
 RadioModulation cursorModulation = static_cast<RadioModulation>(0xFF);
 uint16_t cursorStepKHz = 0;
+uint8_t rdsViewMode=RdsViewOptions::kDefault;
+UtcDateTimeEditor::State dateTimeEditor;
 uint8_t menuPage = 0;
 uint8_t menuSelection = 0;
 uint8_t atsSettingsReturnPage = 0;
@@ -194,6 +198,30 @@ struct PendingFtxStartRequest {
 };
 PendingFtxStartRequest pendingFtxStart;
 uint32_t ftxStartRequestGeneration = 0;
+
+bool dateTimeMayChangeUtc() {
+  // A deliberate offline radio setting, not a way to override SNTP or
+  // an active or pending digital decoder session.
+  return wifi.isOff() && !wifi.modeTransitionPending() && !wifi.syncOnlyStartPending() &&
+    !ftxDecoder.active() && !pendingFtxStart.active;
+}
+
+void openDateTimeEditor() {
+  dateTimeEditor=UtcDateTimeEditor::State{};
+  struct tm utc{};
+  if(systemClock.getUtc(utc) && utc.tm_year+1900>=UtcDateTimeEditor::kMinYear &&
+      utc.tm_year+1900<=UtcDateTimeEditor::kMaxYear) {
+    dateTimeEditor.year=static_cast<uint16_t>(utc.tm_year+1900);
+    dateTimeEditor.month=static_cast<uint8_t>(utc.tm_mon+1);
+    dateTimeEditor.day=static_cast<uint8_t>(utc.tm_mday);
+    dateTimeEditor.hour=static_cast<uint8_t>(utc.tm_hour);
+    dateTimeEditor.minute=static_cast<uint8_t>(utc.tm_min);
+    dateTimeEditor.second=static_cast<uint8_t>(utc.tm_sec);
+  }
+  dateTimeEditor.blocked=!dateTimeMayChangeUtc();
+  menuPage=MiniOsMenu::kDateTimePage;
+  menuSelection=0;
+}
 
 static int8_t decoderCategoryForPage(uint8_t page) {
   for (uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)
@@ -957,6 +985,7 @@ void setup() {
   const bool storageReady = StorageDiscovery::begin();
   const bool settingsReady = settingsStore.begin();
   systemClock.setLocalZoneCode(settingsStore.localZoneCode());
+  rdsViewMode=settingsStore.rdsViewMode();
   settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
@@ -1122,7 +1151,11 @@ void loop() {
           break;
         }
         if(inputEvent.buttonHeld&&!menuOpen&&!bfoAdjustmentActive){syncFrequencyCursor();frequencyCursorPos=static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,static_cast<int>(frequencyCursorMinimum()),static_cast<int>(frequencyCursorMaximum())));frequencyCursorActive=true;} else if (menuOpen) {
-          if (menuPage == MiniOsMenu::kFrequencyLinePage) {
+          if (menuPage == MiniOsMenu::kDateTimePage) {
+            dateTimeEditor.blocked=!dateTimeMayChangeUtc();
+            UtcDateTimeEditor::adjust(dateTimeEditor,rotationDelta);
+            ++menuSelection; // dirty value; not an array index for this editor
+          } else if (menuPage == MiniOsMenu::kFrequencyLinePage) {
             if (inputEvent.buttonHeld) {
               frequencyCursorPos = static_cast<uint8_t>(constrain(static_cast<int>(frequencyCursorPos)-rotationDelta,
                 static_cast<int>(frequencyCursorMinimum()), static_cast<int>(frequencyCursorMaximum())));
@@ -1289,6 +1322,21 @@ void loop() {
         lastEncoderEvent = "SHORT";
         if (quickMenuActive) {
           quickMenuSelect();
+          break;
+        }
+        if (menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
+          using Field=UtcDateTimeEditor::Field;
+          dateTimeEditor.blocked=!dateTimeMayChangeUtc();
+          if(dateTimeEditor.blocked || dateTimeEditor.field==Field::Back) {
+            returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsDateTime));
+          } else if(dateTimeEditor.field==Field::Save) {
+            int64_t epoch=0;
+            const bool valid=UtcDateTimeEditor::epoch(dateTimeEditor,epoch) &&
+              static_cast<int64_t>(static_cast<time_t>(epoch))==epoch;
+            if(valid && dateTimeMayChangeUtc() && systemClock.setUtcEpoch(static_cast<time_t>(epoch))) {
+              closeMenuToRadio("manual UTC date/time confirmed");
+            } else { dateTimeEditor.error=true; ++menuSelection; }
+          } else { UtcDateTimeEditor::next(dateTimeEditor); ++menuSelection; }
           break;
         }
         if (bfoAdjustmentActive) {
@@ -1563,6 +1611,11 @@ void loop() {
               case MiniOsMenu::MenuEntryId::SettingsBrightness:
                 menuPage = 2; menuSelection = 1;
                 sliderAdjustmentActive = true; break;
+              case MiniOsMenu::MenuEntryId::SettingsDateTime:
+                setAtsSettingsReturn(49,menuSelection); openDateTimeEditor(); break;
+              case MiniOsMenu::MenuEntryId::SettingsRdsText:
+                setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kRdsTextPage;
+                menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,rdsViewMode); break;
               case MiniOsMenu::MenuEntryId::SettingsUtcOffset:
                 setAtsSettingsReturn(49,menuSelection); menuPage=MiniOsMenu::kUtcOffsetPage;
                 menuSelection=MiniOsMenu::currentChoiceIndex(menuPage,systemClock.localZoneCode()); break;
@@ -1745,6 +1798,10 @@ void loop() {
             bool applied = false;
             bool saved = false;
             switch (menuPage) {
+              case MiniOsMenu::kRdsTextPage:
+                saved=settingsStore.saveRdsViewMode(choice.value);
+                if(saved) {rdsViewMode=choice.value; applied=true;}
+                break;
               case MiniOsMenu::kUtcOffsetPage:
                 applied=systemClock.setLocalZoneCode(choice.value);
                 if(applied) saved=settingsStore.saveLocalZoneCode(choice.value);
@@ -1969,6 +2026,10 @@ void loop() {
         break;
       case EncoderEventType::LongPress:
         lastEncoderEvent = "LONG";
+        if (menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
+          returnFromAtsSettingsChild(49,MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Settings,MiniOsMenu::MenuEntryId::SettingsDateTime));
+          break;
+        }
         if (pendingFtxStart.active)
           cancelPendingFtxStart("encoder long press");
         if (quickMenuActive) {
@@ -2269,6 +2330,20 @@ void loop() {
     if (offset < 0) offset += span;
     displaySnapshot.frequencyKHz = minimum + static_cast<uint32_t>(offset);
   }
+  // Filter only the copy sent to the radio renderer; station logos, TCP,
+  // RDS polling and all actual decoder/radio snapshots retain raw data.
+  if(displaySnapshot.modulation==RadioModulation::FM && rdsViewMode!=RdsViewOptions::kDefault) {
+    const uint8_t flags=RdsViewOptions::flags(rdsViewMode);
+    if(!(flags&RdsViewOptions::kCt)) displaySnapshot.rdsClockValid=false;
+    char shown[sizeof(displaySnapshot.radioText)]={};
+    RdsViewOptions::text(rdsViewMode,displaySnapshot.piCode,displaySnapshot.pty,
+      displaySnapshot.rdsAvailable,displaySnapshot.radioText,millis(),shown,sizeof(shown));
+    snprintf(displaySnapshot.radioText,sizeof(displaySnapshot.radioText),"%s",shown);
+  }
+  if(menuOpen && menuPage==MiniOsMenu::kDateTimePage) {
+    const bool blocked=!dateTimeMayChangeUtc();
+    if(blocked!=dateTimeEditor.blocked) {dateTimeEditor.blocked=blocked;++menuSelection;}
+  }
   WifiNoticeView wifiNotice;
   if (showWifiNotice) {
     wifiNotice.kind = static_cast<uint8_t>(noticeWifiUi);
@@ -2280,7 +2355,7 @@ void loop() {
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, cwDecoder.wifiBlocked(), cwDecoder.text(), cwDecoder.signal(), selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }

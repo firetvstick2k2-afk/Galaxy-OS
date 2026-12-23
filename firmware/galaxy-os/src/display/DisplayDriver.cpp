@@ -775,6 +775,41 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
   c.setTextDatum(TL_DATUM);
 }
 
+// Multi-field editor, not another synthetic radio menu. The only commit
+// action is a deliberate click on SPEICHERN; BACK/language hint is visible.
+template <typename Canvas>
+void drawUtcDateTime(Canvas& c,const UtcDateTimeEditor::State& e) {
+  constexpr uint16_t bg=0x0000,cyan=0x07FF,blue=0x001F,white=0xFFFF,yellow=0xFFE0;
+  using Field=UtcDateTimeEditor::Field;
+  c.fillScreen(bg); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
+  drawFittedMenuText(c,"DATUM-ZEIT (UTC)",12,308,9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+  c.drawFastHLine(10,34,300,blue);
+  if(e.blocked) {
+    drawFittedMenuText(c,"WLAN AUSSCHALTEN",18,302,55,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,"Kein aktiver Decoder",18,302,80,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,"BACK",18,302,118,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,"KLICK: BACK",12,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    return;
+  }
+  char date[16],time[16];
+  snprintf(date,sizeof(date),"%04u-%02u-%02u",static_cast<unsigned>(e.year),static_cast<unsigned>(e.month),static_cast<unsigned>(e.day));
+  snprintf(time,sizeof(time),"%02u:%02u:%02u",static_cast<unsigned>(e.hour),static_cast<unsigned>(e.minute),static_cast<unsigned>(e.second));
+  drawFittedMenuText(c,date,18,302,43,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+  drawFittedMenuText(c,time,18,302,75,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+  static const char* const fields[]={"JAHR","MONAT","TAG","STUNDE","MINUTE","SEKUNDE","SPEICHERN","BACK"};
+  const uint8_t field=static_cast<uint8_t>(e.field);
+  if(field<6) {
+    drawFittedMenuText(c,fields[field],18,302,110,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,"DREHEN: ÄNDERN",12,150,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(c,"KLICK: WEITER",154,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  } else {
+    drawFittedMenuText(c,e.field==Field::Save?"SPEICHERN":"BACK",18,302,110,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,"DREHEN: SPEICHERN/BACK",12,180,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(c,"KLICK: OK",184,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  }
+  drawFittedMenuText(c,e.error?"UNGÜLTIGE ZEIT":"UTC PRÜFEN (FT8) / LANG: BACK",12,308,135,e.error?yellow:cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+}
+
 template <typename Canvas>
 void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, uint8_t brightness, uint8_t layoutMode, RadioModulation modulation, uint32_t frequencyKHz, int16_t bfoOffsetHz, uint8_t themeIndex, bool sliderAdjustmentActive, uint8_t wifiMode, bool wifiConnected, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const MoonCalendar::Snapshot* moonSnapshot) {
   const int w = canvas.width();
@@ -1866,7 +1901,7 @@ void DisplayDriver::setAmLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, bool cwWifiBlocked, const char* cwText, bool cwSignal, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1913,6 +1948,11 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   lastQuickMenuActive_=quickMenuActive;
   lastQuickMenuSelection_=quickMenuSelection;
   if (menuOpen && !overlayPage) {
+    if(menuPage==MiniOsMenu::kDateTimePage && dateTimeView) {
+      if(useSprite_){sprite_.fillSprite(BLACK);drawUtcDateTime(sprite_,*dateTimeView);sprite_.pushSprite(0,0);}
+      else drawUtcDateTime(device_,*dateTimeView);
+      return;
+    }
     if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);}return;}
     if(menuPage==21){if(useSprite_){sprite_.fillSprite(BLACK);drawLegacyCWPage(sprite_,s,cwWifiBlocked,cwText,cwSignal);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawLegacyCWPage(device_,s,cwWifiBlocked,cwText,cwSignal);}return;}

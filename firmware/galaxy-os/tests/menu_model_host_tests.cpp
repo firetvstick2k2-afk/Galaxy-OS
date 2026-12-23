@@ -1,4 +1,5 @@
 #include "../src/menus/MenuModelCatalog.h"
+#include "../src/system/UtcDateTimeEditor.h"
 #include <assert.h>
 #include <string.h>
 
@@ -132,6 +133,48 @@ int main() {
   assert(currentChoiceIndex(kTcpPortPage,0)==1 && currentChoiceIndex(kTcpPortPage,1)==2);
   assert(radioOverlayPage(true,kUtcOffsetPage,1,false,false)==kUtcOffsetPage);
   assert(radioOverlayPage(true,kTcpPortPage,1,false,false)==kTcpPortPage);
+  // ATS RDS flags, EU/RBDS programme types and actual text selection.
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings,MenuEntryId::SettingsRdsText)));
+  const auto rdsList=choiceList(kRdsTextPage);
+  assert(rdsList.count==RdsViewOptions::kModeCount+1);
+  for(uint8_t mode=0;mode<RdsViewOptions::kModeCount;++mode)
+    assert(currentChoiceIndex(kRdsTextPage,mode)==mode+1);
+  assert(RdsViewOptions::flags(1)==RdsViewOptions::kPs);
+  assert(RdsViewOptions::flags(2)==(RdsViewOptions::kPs|RdsViewOptions::kCt));
+  assert(RdsViewOptions::flags(3)==(RdsViewOptions::kPs|RdsViewOptions::kPi));
+  assert(RdsViewOptions::flags(4)==(RdsViewOptions::kPs|RdsViewOptions::kPi|RdsViewOptions::kCt));
+  assert(!(RdsViewOptions::flags(5)&RdsViewOptions::kCt));
+  assert(RdsViewOptions::flags(6)&RdsViewOptions::kRbds);
+  assert(RdsViewOptions::flags(7)&RdsViewOptions::kCt);
+  assert((RdsViewOptions::flags(8)&(RdsViewOptions::kCt|RdsViewOptions::kRbds))==(RdsViewOptions::kCt|RdsViewOptions::kRbds));
+  assert(strcmp(RdsViewOptions::programType(4,false),"Sport")==0);
+  assert(strcmp(RdsViewOptions::programType(4,true),"Talk")==0);
+  assert(strcmp(RdsViewOptions::programType(27,true),"")==0);
+  char rdsText[65];
+  RdsViewOptions::text(1,0x1234,4,true,"RT",12000,rdsText,sizeof(rdsText)); assert(rdsText[0]=='\0');
+  RdsViewOptions::text(3,0x1234,4,true,"RT",0,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234")==0);
+  RdsViewOptions::text(7,0x1234,4,true,"RT",0,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"RT")==0);
+  RdsViewOptions::text(7,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234  Sport")==0);
+  RdsViewOptions::text(8,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234  Talk")==0);
+  RdsViewOptions::text(0,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"RT")==0);
+  // UTC editor stages changes, validates Gregorian dates and requires an explicit save in UI.
+  assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings,MenuEntryId::SettingsDateTime)));
+  UtcDateTimeEditor::State editor;
+  editor.year=2024; editor.month=2; editor.day=29;
+  int64_t epoch=0;
+  assert(UtcDateTimeEditor::epoch(editor,epoch)&&epoch==1709164800LL);
+  editor.field=UtcDateTimeEditor::Field::Year;
+  UtcDateTimeEditor::adjust(editor,1);
+  assert(editor.year==2025&&editor.day==28);
+  editor.day=29; assert(!UtcDateTimeEditor::epoch(editor,epoch));editor.day=28;
+  editor.field=UtcDateTimeEditor::Field::Month;UtcDateTimeEditor::adjust(editor,-2);
+  assert(editor.month==12);
+  editor.field=UtcDateTimeEditor::Field::Hour;UtcDateTimeEditor::adjust(editor,-1);assert(editor.hour==23);
+  editor.field=UtcDateTimeEditor::Field::Second;UtcDateTimeEditor::next(editor);assert(editor.field==UtcDateTimeEditor::Field::Save);
+  UtcDateTimeEditor::adjust(editor,1);assert(editor.field==UtcDateTimeEditor::Field::Back);
+  editor.blocked=true;UtcDateTimeEditor::adjust(editor,1);assert(editor.field==UtcDateTimeEditor::Field::Back);
+  assert(radioOverlayPage(true,kRdsTextPage,1,false,false)==kRdsTextPage);
+  assert(radioOverlayPage(true,kDateTimePage,0,false,false)==0);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
   assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);

@@ -54,6 +54,8 @@ public:
   bool saveUsbLoggingEnabled(bool enabled);
   uint8_t localZoneCode();
   bool saveLocalZoneCode(uint8_t code);
+  uint8_t rdsViewMode();
+  bool saveRdsViewMode(uint8_t mode);
   bool ftxOfflineSync(bool fallback = false);
   bool saveFtxOfflineSync(bool enabled);
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
@@ -84,6 +86,7 @@ private:
   static constexpr char kCpuProfileKey[] = "cpu_prof";
   static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
   static constexpr char kLocalZoneKey[] = "clock_zone";
+  static constexpr char kRdsViewKey[] = "disp_rds";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
   static constexpr char kFtxQthLocatorKey[] = "ftx_qth";
 

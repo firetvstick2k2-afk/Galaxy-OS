@@ -1,5 +1,6 @@
 #include "SettingsStore.h"
 #include "../system/ClockZoneOptions.h"
+#include "../display/RdsViewOptions.h"
 #include <string.h>
 
 bool SettingsStore::begin() {
@@ -263,4 +264,14 @@ uint8_t SettingsStore::localZoneCode() {
 bool SettingsStore::saveLocalZoneCode(uint8_t code) {
   return ready_ && ClockZoneOptions::valid(code) &&
     preferences_.putUChar(kLocalZoneKey,code)==sizeof(uint8_t);
+}
+
+
+uint8_t SettingsStore::rdsViewMode() {
+  if(!ready_)return RdsViewOptions::kDefault;
+  const uint8_t mode=preferences_.getUChar(kRdsViewKey,RdsViewOptions::kDefault);
+  return RdsViewOptions::valid(mode)?mode:RdsViewOptions::kDefault;
+}
+bool SettingsStore::saveRdsViewMode(uint8_t mode) {
+  return ready_&&RdsViewOptions::valid(mode)&&preferences_.putUChar(kRdsViewKey,mode)==sizeof(uint8_t);
 }
