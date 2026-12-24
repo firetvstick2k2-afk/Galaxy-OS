@@ -1,69 +1,185 @@
-# Galaxy OS
+<div align="center">
 
-Ein neues, modular geplantes OS-/Firmwareprojekt für den ATS Mini V4 und perspektivisch kompatible ESP32-basierte Radios.
+<img src="firmware/galaxy-os/assets/splash.png" alt="Galaxy OS Startbild" width="360">
 
-## Projektstatus
+# Galaxy OS 1.0
 
-**Phase:** Bestandsaufnahme und Architekturplanung  
-**Firmware-Code:** Erste modulare Scaffold-Dateien angelegt; Radio-/Displaybetrieb noch nicht implementiert  
-**Builds / GitHub Actions / Flashen:** Nicht freigegeben
+**Die ganze Welt des Radioempfangs in einem kleinen Gerät.**
 
-Dieses Repository ist ein neues, getrenntes Projekt. Bestehende Firmware-Repositories sowie die installierte Firmware in Slot A und DiamondRadio in Slot B bleiben unangetastet.
+Moderne, eigenständige Firmware für den **ATS Mini V4 mit ESP32-S3 und SI4732/4735**.
 
-## Dokumentation
+[![Version](https://img.shields.io/badge/Version-1.0%20in%20Vorbereitung-1479D6)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases)
+[![Plattform](https://img.shields.io/badge/Plattform-ESP32--S3-202A44)](docs/HARDWARE_INVENTORY.md)
+[![Build](https://img.shields.io/badge/Build-169%20bestanden-269C5B)](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51497714318)
 
-- [Firmware-Grundgerüst](firmware/galaxy-os/README.md)
-- [Vorbereitung bis zum ersten Build](docs/FIRST_BUILD_READINESS.md)
-- [Hardware-, Build- und Dual-Boot-Recherche für OSPI/QSPI](docs/HARDWARE_BUILD_DUALBOOT_RESEARCH.md)
+[**Firmware-Downloads**](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases) · [**Funktionsumfang**](#was-kann-galaxy-os) · [**Entwicklung**](#ein-blick-hinter-die-kulissen) · [**danke**](#danksagung)
 
-- [RadioDNS-Senderlogo: benötigte Daten und Diagnoseplan](docs/RADIODNS_LOGO_DATA_REQUIREMENTS.md)
-- [RadioDNS-Schnittstellen und Diagnose-Testlayout](docs/RADIODNS_INTERFACES_AND_TEST_LAYOUT.md)
+</div>
 
-- [Übergabeprotokoll](HANDOVER.md)
-- [Architekturentwurf](docs/ARCHITECTURE.md)
-- [Hardware-Inventar](docs/HARDWARE_INVENTORY.md)
-- [Partitionen und Boot-Kompatibilität](docs/PARTITIONS_AND_BOOT.md)
-- [Kompatibilitätsabgleich: GNBD DBFM v4.2.2 (DES)](docs/DBFM_4_2_2_COMPATIBILITY_CHECK.md)
-- [Modul- und Schnittstellenplan](docs/MODULES_AND_INTERFACES.md)
-- [Risiken und Prüfplan](docs/RISK_REGISTER_AND_CHECKLIST.md)
+---
 
-- [Repository-Sicherheitsregeln und Repo-Guard](docs/REPO_GUARD.md)
+## Willkommen bei Galaxy OS
 
-## Geplante Bereiche
+Ob Musik auf UKW, entfernte Rundfunkstationen auf Kurzwelle, die ersten Morsezeichen oder Wetterfaxbilder aus dem Äther: Galaxy OS macht aus dem kompakten ATS Mini einen vielseitigen tragbaren **Radioempfänger**.
 
-Die Verzeichnisse enthalten zunächst nur Beschreibungen und Platzhalter. Konkrete Implementierungen folgen erst nach Quellcode- und Hardwareprüfung sowie entsprechender Freigabe.
+Unser Ziel ist eine attraktive, übersichtliche Bedienoberfläche mit großen Ziffern, vielen wählbaren Designs und leistungsfähigen Empfangswerkzeugen. Alles lässt sich direkt am Radio bedienen. Für zusätzliche Funktionen steht eine eigene Weboberfläche zur Verfügung, die das Gerät selbst bereitstellt.
 
-- `app/` – Systemstart und Lebenszyklus
-- `hal/` – Hardware-Abstraktionsschnittstellen
-- `drivers/` – Display-, Speicher- und Tuner-Treiber
-- `radio/` – gemeinsamer Radio-Kern
-- `modules/` – Spectrum, Dual RX, Web Control und Wetter
-- `ui/` – Layouts und Bedienung
-- `services/` – Konfiguration, Logging, Performance- und Netzwerkdienste
-- `tests/` – spätere Testspezifikation
-- `tools/` – spätere, nicht destruktive Hilfswerkzeuge
+Entstanden aus Begeisterung für den Funkempfang, aus praktischen Tests am ATS Mini und mit viel Respekt vor der Arbeit der Entwickler, auf deren Ideen und Quellcode wir aufbauen.
 
-## Grundregeln
+## Was kann Galaxy OS?
 
-1. Keine Annahmen als bestätigte Hardwarefakten darstellen.
-2. Schnittstellen vor Implementierungen definieren.
-3. Hardwarefähigkeiten explizit prüfen, insbesondere bei Dual RX.
-4. OSPI und QSPI sind die einzigen vorgesehenen Speicherbus-Optionen im betrachteten Umfang.
-5. CPU-Leistungsprofile zentral verwalten; rechenintensive Ansichten wie Waterfall dürfen einen Performance-Modus anfordern.
-6. WLAN-Funktionen wie Wetter und optionale Bilddownloads modular und nicht-blockierend entwerfen; Offline-Radio muss weiter funktionieren.
-7. Vor jeglichen Builds oder Flash-Vorgängen müssen Slotgrößen, Imageformat, Bootpfad und Wiederherstellung geprüft und separat freigegeben werden.
+### 📻 Radioempfang
 
+- **UKW/FM (VHF):** wählbare Empfangsbereiche für Europa, USA, Japan und Full VHF (64–108 MHz als Standard). Auch die gewählte Region gilt für Tastatur und Spektrum.
+- **Langwelle, Mittelwelle und Kurzwelle:** AM-Gesamtbereich von 100 kHz bis 30 MHz, zahlreiche vordefinierte Rundfunk- und Amateurfunkbänder, CB-Bereich sowie USB/LSB (SSB) innerhalb der unterstützten Frequenzgrenzen.
+- **Präzise Bedienung:** Frequenz per Drehknopf, Ziffernauswahl oder Keypad einstellen; passende Schrittweite, Bandbreite, BFO, Rauschsperre, AGC/Dämpfung, Soft-Mute und UKW-Stereo/Mono wählen.
+- **Sendersuche und Speicher:** Frequenzen suchen, scannen und bis zu 99 Stationen mit Namen verwalten. Zwei unabhängig gespeicherte Abstimmzustände (VFO A/B) erleichtern das Wechseln zwischen Empfangsfrequenzen.
+- **Dual RX:** Zwei Frequenzen im gleichen Empfangsmodus abwechselnd überwachen. Der ATS Mini verwendet dafür einen einzigen Tuner, also keine zwei gleichzeitig arbeitenden Empfänger.
+- **RDS:** Sendername, Radiotext, Programminformationen, PI und RDS-Zeit, soweit der empfangene Sender diese Daten liefert. In passenden Layouts können auch verfügbare Senderlogos angezeigt werden.
 
-## Font-Plan für das Diagnose-Testlayout
+### 🌊 Robo Rocky Waterfall
 
-- Ausgewählter erster Kandidat: **DSEGstended 14-Segment Regular** (SIL Open Font License 1.1 laut Projekt).
-- Quelle: https://github.com/ZeusOfTheCrows/DSegstended
-- Geprüft werden deutsche Umlaute und `ß`, italienische Akzente, Buchstaben, Ziffern und passende Darstellungsgrößen für Frequenz, MHz, Sendername und RadioDNS-Diagnose.
-- Arabisch bleibt ein separater späterer Rendering-Test mit Noto Sans Arabic; RTL-/Shaping-Unterstützung muss nachgewiesen werden.
-- Fontdateien sind noch nicht integriert; keine Builds oder GitHub Actions gestartet.
+Ein besonderes Highlight und eine eigene Entwicklung für Galaxy OS: Das neue **Robo Rocky Waterfall**-Layout vereint eine große Frequenzanzeige, den UKW-Sendernamen und einen flüssigen Audio-Wasserfall.
 
-## Firmware scaffold status
+Der Wasserfall stellt echte Frequenzanteile des empfangenen Audiosignals als farbige, nach unten laufende Spuren dar. So kann man beispielsweise einen Morse-Ton beim Abstimmen auch sehen. Die Farben reichen von Dunkelblau über Cyan bis Gelb und Weiß für besonders ausgeprägte Anteile.
 
-The modular Galaxy OS bring-up scaffold is now under `firmware/galaxy-os/`. Each independent module uses its own `.h` and `.cpp` under `src/`; the sketch remains a thin entry point. A manual-only compile workflow is prepared at `.github/workflows/galaxy-os-first-compile.yml`, with OSPI and QSPI jobs. It has **not** been started.
+- 512-Punkt-FFT (Spektralanalyse) mit 256 Messspalten über 0–2 kHz Audiofrequenz.
+- Unmittelbare Frequenzabstimmung per Encoder, auch während die Anzeige läuft.
+- Ein eigener Quick-Menüpunkt mit **80, 160 oder 240 MHz** Prozessortakt. Die Auswahl wird gespeichert und gilt nur für dieses Layout.
+- Tatsächlich gemessene Zeilenrate statt einer fest eingeblendeten Geschwindigkeitsangabe.
 
-The first compile is intentionally compile-only. It must not flash a device or modify boot slots. The current partition CSV is a reference layout and is not approved as the final 16 MB dual-boot layout.
+Im Gerätetest wurden bei 160 MHz etwa 23–24 und bei 240 MHz etwa 31–32 Zeilen pro Sekunde erreicht. Die Geschwindigkeit hängt von der jeweiligen Last ab; die Audio-Abtastrate bleibt gleich.
+
+### 🎨 Zwölf Radio-Layouts
+
+Von vertrauten Analog- und Digitalanzeigen über besonders gut lesbare Frequenzziffern bis zu eigenen Spektrumdarstellungen: Wähle das Display, das zu deinem Geschmack passt.
+
+| Layout | Besonderheit |
+| --- | --- |
+| Original | Vertraute ATS-Anzeige mit Frequenz und Empfangsinformationen |
+| S-Meter | Großes Signalstärkeinstrument |
+| NewUI | Übersichtliche digitale Anzeige |
+| Waterfall | Kompakte laufende Signalvisualisierung |
+| Clean | Ruhiges Design mit Bandplanhinweisen |
+| TEF6686 | Klassisch inspirierte Funkempfängeranzeige |
+| TinyRadio | Kompakte, von TinyRadio inspirierte Anzeige |
+| HJB | Signalverlauf und umfangreiche Empfangsdaten |
+| DAB Style | UKW-Anzeige mit Senderlogo und Radiotext |
+| Neon Bars | Farbige Balken aus der gemessenen Audio-FFT |
+| Phys1cs | Großschrift, sieben Bedienbereiche; Standard bei Neuinstallationen |
+| Robo Rocky Waterfall | Echtzeit-Audio-Wasserfall mit großer Frequenz und RDS |
+
+Elf auswählbare Farbthemen bieten weitere Gestaltungsmöglichkeiten. Das Phys1cs-Layout behält seine charakteristische eigene Farbgestaltung. DAB Style ist ein **Anzeige-Design für FM**, kein DAB+-Empfang; TEF6686 ist ebenfalls ein Designname und kein anderer eingebauter Tuner.
+
+### 🔎 Empfangssignale entdecken
+
+- **VHF-Spektrum und All-Band-Spektrum:** Frequenzbereiche abtasten, echte Signalstärke grafisch sehen und ausgewählte Peaks direkt als Empfangsfrequenz übernehmen.
+- **RF-Waterfall und RF-Bandmonitor:** Verlauf echter Messungen über einen ausgewählten Frequenzbereich beobachten.
+- **Signalhistorie:** Signalstärke (RSSI) und Signal-Rausch-Abstand (SNR) über die Zeit verfolgen.
+- **FM-DX:** adaptive Filterbandbreite zur Unterstützung beim Empfang schwacher oder benachbarter UKW-Sender.
+
+Ein RF-Spektrum misst nacheinander Radiofrequenzen. Der Robo Rocky Waterfall analysiert dagegen das Audio des gerade eingestellten Senders. Beide Funktionen ergänzen sich.
+
+### 🔤 Digitale Decoder
+
+Viele interessante Funksignale bestehen nicht aus Sprache, sondern aus Tönen, die Nachrichten, Rufzeichen oder Bilder übertragen. Galaxy OS kann solche Signale direkt am Gerät auswerten.
+
+| Decoder | Was er anzeigt |
+| --- | --- |
+| **CW** | Morsezeichen als lesbaren Text, mit Geschwindigkeit und Frequenzhilfen |
+| **RTTY** | Radiotelex-Nachrichten |
+| **FT8 ORIGINAL** | Empfangene FT8-Kurzmeldungen aus dem Amateurfunk |
+| **FT8 FFT** | Zweiter FT8-Decoder mit FFT-Ansicht und eigener Darstellung |
+| **FT4** | Schnellere digitale Betriebsart mit zeitbasierter Synchronisation |
+| **NAVTEX** | Seefunk-Nachrichten und nautische Warnmeldungen |
+| **WEFAX** | Wetterfax-Bildzeilen aus empfangenen Funksignalen |
+
+Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisation. Decoder-Frequenzvorgaben, eigene Aktionsmenüs und Empfangsprotokolle erleichtern den Einstieg. FT4 benötigt eine gültige UTC-Zeit. Die tatsächliche Dekodierung hängt von Empfang, Antenne, Zeitabgleich und Signalqualität ab.
+
+**Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.**
+
+### 🌍 Mehr als Radio
+
+- **EiBi ON AIR:** zeigt geplante laufende Kurzwellensendungen nach Uhrzeit, Band und Sprache und erlaubt das direkte Abstimmen. Bei fehlendem Plan kann das Gerät ihn über WLAN laden. Ein Sendeplan-Treffer ist noch kein bestätigter Empfang.
+- **HF-Bandmonitor:** Ausbreitungsprognosen und aktuelle Aktivitätsdaten als Hilfe bei der Bandsuche.
+- **CW-Trainer:** Morsezeichen spielerisch lernen, mit Encoder und ergänzender lokaler Browseransicht.
+- **Wetterbericht:** aktuelle Wetterwerte und Vorschau für den eingestellten Ort, über WLAN.
+- **Mondkalender:** Mondphase, Beleuchtungsgrad sowie kommende Voll- und Neumondtermine.
+- **Dateimanager, Uhrzeit und Einstellungen:** lokale Dateien verwalten, UTC und Zeitzone einstellen, Helligkeit, Lautstärke, Designs und CPU-Profil speichern.
+
+### 🌐 Dein Radio im Browser
+
+Die Weboberfläche **GALAXY OS Controller** läuft direkt auf dem Empfänger. Ein Smartphone, Tablet oder PC im gleichen lokalen Netz genügt. Es ist kein Cloud-Konto erforderlich.
+
+Nach Einrichtung der WLAN-Verbindung kannst du die Oberfläche über [http://galaxy-os.local](http://galaxy-os.local) (falls mDNS verfügbar ist) oder die IP-Adresse des Radios öffnen. Das Setup-Netz heißt **GALAXY-OS-WEB**.
+
+- Radio abstimmen, Empfangsmodus und Lautstärke steuern, RDS und Empfangswerte live verfolgen.
+- VHF- und All-Band-Spektrum im Browser darstellen und Peaks auswählen, ohne bei jedem Klick an den Seitenanfang zurückzuspringen.
+- 99 Speicherplätze bearbeiten, sortieren, als JSON sichern und wieder importieren.
+- Empfangsprotokolle ansehen und vorhandene FT8/FT4-Logs herunterladen.
+- WLAN (bis zu drei Netzwerke), Theme, Uhrzeitoptionen und eingebettete DSP-Patch-Profile konfigurieren.
+- Statusinformationen zur Firmware anzeigen.
+
+Außerdem sind lokale Fernsteuerung über USB, TCP und Bluetooth Low Energy (Ad hoc) sowie die Unterstützung ausgewählter BLE-HID-Fernbedienungen integriert. Bluetooth-Audio, beliebige HID-Geräte und ein interner Firmware-Updater gehören nicht zum derzeitigen Funktionsumfang. Die lokale Weboberfläche nutzt HTTP; bitte nicht ungeschützt ins Internet freigeben.
+
+## Ein Blick hinter die Kulissen
+
+Galaxy OS ist modular in C++ für Arduino-ESP32 aufgebaut. Hinter der Oberfläche arbeiten spezialisierte Komponenten zusammen:
+
+| Codebereich | Aufgabe |
+| --- | --- |
+| [Radio und Tuner](firmware/galaxy-os/src/radio/) | Empfangszustand, Bandwahl, Speicher und Scansteuerung |
+| [Display und Layouts](firmware/galaxy-os/src/display/ats/) | Getrennte Renderpfade, skalierbare Schrift, Themen und Statusanzeigen |
+| [Audio-Visualisierung](firmware/galaxy-os/src/audio/) | Gemessene Audiodaten, FFT und speichersparende Wasserfall-Historie |
+| [Decoder](firmware/galaxy-os/src/digital/) und [CW](firmware/galaxy-os/src/cw/) | Verarbeitung digitaler Empfangssignale |
+| [Netzwerk](firmware/galaxy-os/src/network/) | WLAN, lokale Weboberfläche und Fernsteuerung |
+| [Programme](firmware/galaxy-os/src/programmes/) | Empfangswerkzeuge und Monitorfunktionen |
+| [Einstellungen](firmware/galaxy-os/src/settings/) und [System](firmware/galaxy-os/src/system/) | Gespeicherte Präferenzen, Diagnose und CPU-Verwaltung |
+| [Host-Tests](firmware/galaxy-os/tests/) | Automatisierte Prüfungen unter anderem für Menüs, Signale und Decoder |
+
+Stabilität ist ein eigenes Entwicklungsziel: Rechenintensive Funktionen belegen Speicher möglichst nur dann, wenn sie gebraucht werden. Größere Puffer liegen nach Möglichkeit im PSRAM. Netzwerkaufgaben, Scanner und Decoder werden koordiniert, damit sie sich nicht gegenseitig die Empfangsressourcen wegnehmen. Beim Verlassen einer Funktion werden ihre Ressourcen kontrolliert freigegeben.
+
+Weitere Einzelheiten stehen in der [Architektur](docs/ARCHITECTURE.md), der [Layout-Dokumentation](docs/ATS_LAYOUT_PORT_2026-12-23.md), der [Web-Dokumentation](docs/ATS_WEB_PORT_2026-12-23.md) und im [Entwicklungsstand](docs/GALAXY_OS_NEXT_FEATURES.md).
+
+## Download, Hardware und Release-Stand
+
+**Galaxy OS 1.0 ist in Vorbereitung.** Der aktuelle geprüfte Entwicklungsstand ist Build #169 vom 24. Dezember 2026 und wurde inhaltlich identisch auf `main` übernommen. Die Firmware-Kompilierung, die erforderlichen Menü-/Wasserfall-Prüfungen und die FT8-Testvektoren sind bestanden. Die FT4-Diagnose weist noch bekannte Fehler auf; weitere reale Empfangs- und Hardwaretests (insbesondere die drei Wasserfall-Taktstufen) gehören zur Release-Vorbereitung.
+
+[![Firmware herunterladen](https://img.shields.io/badge/Download-Galaxy%20OS%20Build%20%23169-1479D6?style=for-the-badge)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/download/galaxy-os-build-169/Galaxy-OS_.169.bin)
+
+| | |
+| --- | --- |
+| Referenzgerät | ATS Mini V4, ESP32-S3 mit OSPI-PSRAM |
+| Aktuelles Image | App-BIN, 2.514.352 Byte |
+| Buildprofil | OSPI-DE mit 8-MB-Flash-Einstellung |
+| Dual-Boot | Entwickelt für die vorhandene App-Slot-Umgebung; Bootloader und Partitionen bleiben unberührt |
+
+**Wichtig:** Das veröffentlichte BIN ist ein App-Image, kein vollständiges Flash-Image. Vor dem Installieren bitte Gerät, Speicherbus (OSPI/QSPI), vorhandenen Bootloader und zulässige App-Slot-Größe prüfen und eine Sicherung anlegen. Nicht blind auf andere ATS-Versionen übertragen oder an unbekannte Flash-Adressen schreiben. Ausschließlich ein passendes, bekanntes Installationsverfahren verwenden. Die Kompatibilität aller Hardwarevarianten ist nicht bestätigt.
+
+## Danksagung
+
+Galaxy OS lebt von der großartigen Arbeit vieler Radio-Enthusiasten und Entwickler. Ein großes, ehrliches Dankeschön an:
+
+- **[Phys1csGamez](https://github.com/phys1csgamez/phys1cs-radio)** ([phys1cs.com RADIO](https://www.phys1cs.com/radio.html)) für das ausdrucksstarke Phys1cs-Design und die grafische Grundlage aus r0.13. Das Layout wurde über ATS MiniDev angepasst und bleibt als eigenes Design erkennbar.
+- **[lsongdev / TinyRadio](https://github.com/lsongdev/tinyradio)** für die Inspiration zum TinyRadio-Layout. Unsere Darstellung orientiert sich an diesem Projekt und ist als eigenes ATS-Layout umgesetzt.
+- **[ESP32-SI4732 / ATS Mini](https://github.com/esp32-si4732/ats-mini)**, Max Arnold (R9UCL), Marat Fayzullin und allen Mitwirkenden für das Fundament der ATS-Mini-Firmware, sowie an die ATS MiniDev-Entwickler für die übernommenen und angepassten Menüs, Layouts, Decoder und Programme.
+- **[hoanb1 / Amberwave](https://github.com/hoanb1/amberwave)** für die Inspiration und Referenz der FFT-orientierten FT8-Oberfläche.
+- **[Kārlis Goba / ft8_lib](https://github.com/kgoba/ft8_lib)**, Mark Borgerding (KISS FFT), joaquimorg und die Decoder-Autoren für ihre Signalverarbeitungsarbeit.
+- **[PU2CLR SI4735](https://github.com/pu2clr/SI4735)**, **[LovyanGFX](https://github.com/lovyan03/LovyanGFX)**, **[ArduinoJson](https://github.com/bblanchon/ArduinoJson)** und den Roboto-Projektautoren für die Bibliotheken, Treiber und Schriften.
+- **EiBi**, Radio-Browser, den Anbietern von Senderlogos, Bright Sky/DWD, Open-Meteo (Geocoding), OpenPLZ, MapForHAM, WSPR.live und Skeds für die zugänglichen Datenquellen.
+
+Die jeweiligen Urheber- und Lizenzhinweise bleiben erhalten, beispielsweise [ATS-MIT-Lizenz](firmware/galaxy-os/src/display/ats/ATS-MiniDev.LICENSE.txt), [Roboto OFL](firmware/galaxy-os/src/display/ats/Phys1csFont.LICENSE.txt), [ft8_lib MIT](firmware/galaxy-os/src/digital/ftx/ft8_lib/LICENSE), [KISS FFT BSD-3-Clause](firmware/galaxy-os/src/digital/ftx/ft8_lib/fft/LICENSE-BSD-3-Clause.txt) und [RTTY MIT](firmware/galaxy-os/src/digital/rtty/LICENSE.md). Für Drittanbieterkomponenten gelten deren jeweilige Lizenzen.
+
+Galaxy OS ist ein unabhängiges Hobbyprojekt, keine offizielle Herstellerfirmware.
+
+---
+
+<div align="center">
+
+**Von Funkbegeisterten für Funkbegeisterte.**
+
+Entwicklung, Ideen und Gerätetests: [firetvstick2k2-afk](https://github.com/firetvstick2k2-afk) · KI-Unterstützung: Robo Rocky 🤖
+
+Viel Freude beim Entdecken des Äthers!
+
+</div>

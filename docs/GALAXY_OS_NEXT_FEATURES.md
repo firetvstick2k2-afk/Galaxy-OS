@@ -67,3 +67,12 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [x] #167 FM-Gerätefoto und Nutzerfeedback: links 107,90 MHz, RDS 1LIVE rechts, 23 R/S, optisch ausdrücklich bestätigt. #166 FM und MW zeigten 23–24 R/S bei 160 MHz. Weitere Bänder werden vom Nutzer getestet.
 - [x] Andre benennt das neue Layout **Robo Rocky Waterfall** offiziell, ohne Test-Zusatz. Ausschließlich sichtbares Menülabel und dazugehörige Host-Assertion ändern; Layout-ID 11 sowie gespeicherte Layout-Auswahl, Takt, FFT, Decoder und Main bleiben unverändert. Basis `493788ef03229c406f18a1f5ad5a369d6f89e613`; alte Blobs `firmware/galaxy-os/src/menus/MenuModelCatalog.h` da4a679dc71514f53f69903375113cbb6752016a; `firmware/galaxy-os/tests/menu_model_host_tests.cpp` bac0f4141ea243e74cf51b4da9b3d2bc60074c76; `docs/GALAXY_OS_NEXT_FEATURES.md` 22ec1b680c35a9d8b9f1bf9872e55dc92379353e.
 - [ ] CI und Gerätetest auf anderen Bändern, Quick-Menü-Takte aus #168 und endgültige Stabilität prüfen.
+
+
+## 24.12.2026 – Vorstellung Galaxy OS 1.0
+
+- [x] #169 erfolgreich: Run 51497714318, BIN 2.514.352 Byte; Dev `9214df372b320872cc0ac3c3646aea669662426e` und Main `7cfe9bced0ea2fc4b95d347e81f4669242a83db8` mit identischem Firmware-/Git-Tree `e7ed282b4e92e1a1149786adfc7e43bd3bb9ab83`. Main #163 ist in `backup/main-before-robo-rocky-169-2026-12-24` gesichert. Nutzer hat Main-Übernahme ausdrücklich freigegeben.
+- [x] Root-README auf Wunsch vollständig durch verständliche Projektvorstellung zur geplanten 1.0 ersetzt. Implementierte Menüs, Empfang, 12 Layouts, Robo Rocky Waterfall, Decoder, Web/Remote, Programme, Code-Module und tatsächlicher Buildstatus beschrieben. Kein Release-Tag erstellt, kein Firmware-Code, Partitionen oder Buildprofil geändert.
+- [x] Danksagung überprüft: Phys1csGamez r0.13 als tatsächliche Grafik-/Designquelle, lsongdev/tinyradio als Layout-Inspiration (keine Behauptung direkten Quellcodeports aus TinyRadio), ATS-/Amberwave-Quellen und vorhandene Lizenzhinweise separat verlinkt. Keine privaten Referenzdokumente oder Nutzerfotos veröffentlicht.
+- [ ] Spätere Idee vom Nutzer: separates Layout mit dem eigenen animierten Robo-Rocky-Roboterbild; begrenzte Frames, Takt und Speicherbedarf, Empfang/Encoder weiterhin priorisieren. Noch nicht umsetzen, bis ein konkreter Auftrag vorliegt.
+- Dokumentationsänderung: alte Blob-SHAs README.md `3f9ac0528814484968001e4a17dab150814445f6`, diese Datei `baa4795dd323dbdcdcb4d5e21e44418d54647f28`. Identischer Dokumentationsstand in Dev/Main; keine automatische Firmware-CI durch docs-only Änderungen erwartet.
