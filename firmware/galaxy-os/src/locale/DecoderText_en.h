@@ -290,4 +290,17 @@ inline constexpr const char* CountryPN = "PITCAIRN";
 inline constexpr const char* CountryNF = "NORFOLK ISLAND";
 inline constexpr const char* CountryCC = "COCOS ISLANDS";
 inline constexpr const char* CountryCX = "CHRISTMAS ISLAND";
+
+// PSK31 RX screen
+inline constexpr const char* PskStarting = "PSK31 STARTING";
+inline constexpr const char* PskStopping = "PSK31 STOPPING";
+inline constexpr const char* PskError = "PSK31 ERROR";
+inline constexpr const char* PskFreq = "PSK31 FREQUENCIES";
+inline constexpr const char* PskActions = "PSK31 ACTIONS";
+inline constexpr const char* ExitPsk = "EXIT PSK31";
+inline constexpr const char* WaitPsk = "WAITING FOR PSK31 SIGNAL...";
+inline constexpr const char* PskTuneUsb = "SELECT USB FREQUENCY";
+inline constexpr const char* PskTone = "RECEIVE TONE";
+inline constexpr const char* PskToneFooterFmt = "TONE %u Hz  CLICK: MENU  HOLD: EXIT";
+inline constexpr const char* PskPresetFailed = "PSK31 PRESET FAILED";
 }

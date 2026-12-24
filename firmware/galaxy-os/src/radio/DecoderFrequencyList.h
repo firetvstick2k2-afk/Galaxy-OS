@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31 };
 
 struct DecoderFrequencyPreset {
   const char* label;
@@ -142,6 +142,19 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"NAVTEX 518 kHz International", 517, RadioModulation::USB, 4, DecoderKind::NAVTEX},
   {"NAVTEX 490 kHz National", 489, RadioModulation::USB, 4, DecoderKind::NAVTEX},
   {"NAVTEX 4208.5 kHz HF", 4209, RadioModulation::USB, 4, DecoderKind::NAVTEX},
+  // PSK31 USB dial activity points; appended so all earlier preset IDs stay stable.
+  {"PSK31 160m", 1838, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 80m", 3580, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 40m 7040", 7040, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 40m 7070", 7070, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 40m R2", 7080, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 30m 10140", 10140, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 30m 10142", 10142, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 20m", 14070, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 17m", 18100, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 15m", 21070, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 12m", 24920, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  {"PSK31 10m", 28120, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -149,10 +162,28 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,57};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
+
+// Keep the new collection aligned with its Actions list. The original 102
+// preset IDs and 13 category/page IDs precede the appended PSK31 entries.
+inline constexpr uint8_t kPsk31PresetCount=12;
+constexpr bool psk31PresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<14||kDecoderFrequencyPresetCount<114||
+     sizeof(kDecoderFrequencyCategoryPages)/sizeof(kDecoderFrequencyCategoryPages[0])!=kDecoderFrequencyCategoryCount)return false;
+  const auto& group=kDecoderFrequencyCategories[13];
+  if(group.firstPreset!=102||group.presetCount!=kPsk31PresetCount||kDecoderFrequencyCategoryPages[13]!=57)return false;
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& preset=kDecoderFrequencyPresets[i];
+    const bool pskEntry=i>=102&&i<102+kPsk31PresetCount;
+    if((preset.decoder==DecoderKind::PSK31)!=pskEntry)return false;
+    if(pskEntry&&(preset.modulation!=RadioModulation::USB||preset.recommendedBaud!=31.25f||preset.bandwidthChoice!=4))return false;
+  }
+  return true;
+}
+static_assert(psk31PresetInvariant(),"PSK31 frequency collection and Actions invariants");

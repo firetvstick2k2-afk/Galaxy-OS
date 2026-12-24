@@ -290,4 +290,17 @@ inline constexpr const char* CountryPN = "О-ВА ПИТКЭРН";
 inline constexpr const char* CountryNF = "О-В НОРФОЛК";
 inline constexpr const char* CountryCC = "КОКОСОВЫЕ О-ВА";
 inline constexpr const char* CountryCX = "О-В РОЖДЕСТВА";
+
+// PSK31 RX screen
+inline constexpr const char* PskStarting = "ЗАПУСК PSK31";
+inline constexpr const char* PskStopping = "ОСТАНОВКА PSK31";
+inline constexpr const char* PskError = "ОШИБКА PSK31";
+inline constexpr const char* PskFreq = "ЧАСТОТЫ PSK31";
+inline constexpr const char* PskActions = "ДЕЙСТВИЯ PSK31";
+inline constexpr const char* ExitPsk = "ВЫХОД ИЗ PSK31";
+inline constexpr const char* WaitPsk = "ОЖИДАНИЕ СИГНАЛА PSK31...";
+inline constexpr const char* PskTuneUsb = "ВЫБЕРИТЕ ЧАСТОТУ USB";
+inline constexpr const char* PskTone = "ТОН ПРИЁМА";
+inline constexpr const char* PskToneFooterFmt = "ТОН %u Hz  НАЖАТИЕ: МЕНЮ  ДОЛГО: ВЫХОД";
+inline constexpr const char* PskPresetFailed = "ОШИБКА ЧАСТОТЫ PSK31";
 }
