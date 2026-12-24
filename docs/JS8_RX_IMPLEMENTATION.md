@@ -147,3 +147,12 @@ Basis 3ab4171e0751eb2443596fb65829b85b2ad26d5e; vorhandene Blob-SHAs sind gegen 
 - [ ] CI, TURBO, ULTRA (experimentell), AUTO, gemeinsamer Hardwaretest. Main unverändert.
 
 Basis 780f5e6c00bce462b49c6bf5c26b4c2ed4179a5f; alle bearbeiteten Blob-SHAs gegen Git-Baum geprüft.
+
+## Elftes Paket: JS8 TURBO (JS8 40)
+
+- [x] #181 Run 51618639205 grün, FAST umgerechnete offizielle E-Referenz: ein Kandidat, ein vollständig verifizierter Frame, CRC 3660 und `KN4CRD: TEST`; NORMAL/SLOW und FT8-Pflichtprüfungen erfolgreich (FT4-Diagnose separat nicht blockierend), BIN 2546448 Byte.
+- [x] TURBO 6 s, 200 Samples/Symbol, 20 Hz Tonabstand laut [offizieller Beschreibung](https://js8call.com/downloads/JS8Call_User_Guide.pdf#page=29), 1024-Punkt-FFT, 50-Sample-Hop, 10-Hz-Coarse-Raster. Gleiche dokumentierte modifizierte Pilotfolgen wie SLOW/FAST, gemeinsame FEC/CRC/JSC. Keine zusätzlichen Puffer oder Worker, vorhandene Modi unverändert. MODE und README aktualisiert.
+- [x] Test-only umgerechnete E_1_1-Referenz (6,4-fach beschleunigt, 1000 Hz Basis); exakt gleiche 75 Nutzbits, CRC 3660 und Text `KN4CRD: TEST` werden verlangt. Keine native TURBO-Aufnahme; Geräte- und echte Funk-Empfangstests gemeinsam am Ende. Stille-/Abbruchprüfung und vollständige frühere Regressionen. Kein TX.
+- [ ] CI, ULTRA/JS8 60 (experimentell; Versionsvariante und Parameter verifizieren), AUTO mit begrenzter Last. Main unverändert.
+
+Basis 00c33b8cdc696dbbfac3c402362b3dc98a345c15; bestehende Blob-SHAs gegen Git-Baum geprüft.

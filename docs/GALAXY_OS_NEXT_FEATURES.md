@@ -120,3 +120,5 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 - [x] #180 SLOW CI grün (KN4CRD: TEST), FAST als dritter Modus vorbereitet. Hardwaretests aller JS8-Modi gemeinsam am Ende.
 - [ ] Präzisierung Nutzerwunsch 24.12.2026 16:43–16:45 MEZ: statt separater DE/EN/IT-Builds bevorzugt **eine** mehrsprachige Firmware, sofern DBFM-3,5-MiB-Grenze eingehalten: Sprachwahl bei erstem Start, danach jederzeit Einstellungen → Sprache, persistente Auswahl. Zentrale Text-IDs und je Sprache eigene Übersetzungsdatei, neue Sprachen leicht ergänzbar; Umfang weiterer Sprachen mit Nutzer entscheiden. Keine Empfangs-/Decoderlogik verändern, Zeichenumfang/Schrift und UI-Textbreiten prüfen. Erst nach JS8 beginnen.
+
+- [x] #181 FAST CI grün (umgerechnete SLOW-Referenz), TURBO als vierter Modus im nächsten Paket. Gemeinsame RX-Ressourcen, keine Partitionsänderung.

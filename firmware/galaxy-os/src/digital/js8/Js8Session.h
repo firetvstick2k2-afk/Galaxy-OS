@@ -114,7 +114,7 @@ public:
      preset_=wrap(preset_,delta,Js8Presets::count+1);
      previewPending_=preset_<Js8Presets::count;previewAt_=now;return;
    }
-   if(modeMenu_){modeChoice_=wrap(modeChoice_,delta,4);return;}
+   if(modeMenu_){modeChoice_=wrap(modeChoice_,delta,5);return;}
    if(volumeEdit_){int v=int(radio.volume())+delta;radio.setVolume(static_cast<uint8_t>(v<0?0:v>63?63:v));return;}
    if(actions_){action_=wrap(action_,delta,kActions);return;}
    if(status_.count)history_=wrap(history_,delta,status_.count);
@@ -133,7 +133,7 @@ public:
       startPresetSwitch(radio,service,Js8Presets::entries[preset_].kHz,false,true,now);return;
     }
     if(modeMenu_){
-      modeMenu_=false;if(modeChoice_>=3)return;
+      modeMenu_=false;if(modeChoice_>=4)return;
       const auto next=static_cast<Js8Mode::Mode>(modeChoice_);
       if(next!=mode_){mode_=next;service.pauseCapture();retune_=false;clearOnTune_=true;stage_=Stage::Restarting;started_=now;actions_=false;}
       return;
