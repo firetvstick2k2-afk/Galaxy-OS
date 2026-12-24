@@ -72,6 +72,63 @@ Vorgesehene Verantwortlichkeiten:
 
 - Das Testlayout soll Frequenz oben links groß zeigen; der Encoder stimmt über den Radio Core ab.
 - RDS-/RadioDNS-Zwischenschritte und Logo-Status werden separat dargestellt.
-- **Oxanium** ist als digitale Schrift für den lateinischen Diagnosetext vorgesehen; die Google-Fonts-Metadaten führen `latin` und `latin-ext` sowie OFL. Die tatsächliche Datei muss auf `Ä Ö Ü ä ö ü ß` und italienische Akzente getestet werden.
+- **DSEGstended 14-Segment Regular** ist der ausgewählte erste Digitalschriften-Kandidat. Die konkrete Fontdatei muss auf `Ä Ö Ü ä ö ü ß`, italienische Akzente, Zahlen und Renderer-Kompatibilität geprüft werden. Projekt und Lizenz: https://github.com/ZeusOfTheCrows/DSegstended (SIL OFL 1.1 laut Upstream). Noch nicht integriert.
 - **Noto Sans Arabic** ist für einen separaten arabischen Rendering-Test vorgemerkt. Ohne verifizierte RTL-/Shaping-Unterstützung darf Arabisch nicht als korrekt unterstützt gelten.
 - Siehe [RadioDNS-Schnittstellen und Diagnose-Testlayout](RADIODNS_INTERFACES_AND_TEST_LAYOUT.md).
+
+
+## Verbindlicher Dateiaufbau
+
+Für jedes unabhängige Modul gilt: **eigene Header- und Implementierungsdatei**. Beispiel:
+
+```text
+firmware/ats-mini-os/
+  ats-mini-os.ino              # nur Einstiegspunkt / setup / loop
+  src/
+    system/
+      PerformanceManager.h
+      PerformanceManager.cpp
+    radio/
+      RadioCore.h
+      RadioCore.cpp
+    tuner/
+      TunerDriver.h
+      TunerDriver.cpp
+    display/
+      DisplayDriver.h
+      DisplayDriver.cpp
+    input/
+      EncoderInput.h
+      EncoderInput.cpp
+    services/
+      RadioDnsService.h
+      RadioDnsService.cpp
+```
+
+Die Struktur wird bei Bedarf um weitere Module ergänzt; die Beispiele sind keine Behauptung, dass diese Module schon implementiert sind.
+
+## Änderungs- und Isolationsregeln
+
+1. Eine Funktion hat einen klaren fachlichen Besitzer.
+2. Header enthalten nur den öffentlichen Vertrag und notwendige Typen; Implementierung gehört in die passende `.cpp`.
+3. Keine direkte Änderung fremder interner Variablen, keine mehrfachen Besitzer eines Hardware- oder FIFO-Zugriffs.
+4. Module hängen von kleinen Schnittstellen ab; zirkuläre Includes und unnötige globale Zustände sind zu vermeiden.
+5. Bei einer Änderung zuerst Aufrufer/Abhängigkeiten ermitteln, dann nur nötige Module ändern.
+6. Neue/angepasste Funktionen bekommen mindestens einen dokumentierten Prüfweg; Schnittstellenänderungen erfordern die Prüfung aller Aufrufer.
+7. Bei einem Fehler wird die Ursache im verantwortlichen Modul behoben, statt einen Workaround in einem fremden Layout oder Dienst einzubauen.
+8. Vor Übergabe an eine neue Chat-Sitzung sind Branch, letzte Commits, offene Risiken, getestete/nicht getestete Teile und der genaue Build-/Flash-Status in `HANDOVER.md` festzuhalten.
+
+
+## Initial FM bring-up module implementation (2026-11-01; compile pending)
+
+Added `src/tuner/TunerDriver.h/.cpp` to own SI4735 access, and `src/radio/RadioCore.h/.cpp` to own public FM state, tuning and a `RadioSnapshot`. `.ino` is now a thin serial bring-up entry point: initializes at 103.9 MHz and logs frequency, RSSI, SNR, stereo and CPU frequency every two seconds. Encoder/display are not wired yet. The compile workflow installs `PU2CLR SI4735` before compile. Pin assumptions: radio LDO GPIO15, reset GPIO16, SDA GPIO18, SCL GPIO17, from existing ATS Mini V4 reference. These are not yet hardware-validated in the new OS. Next: user starts manual compile-only workflow; fix compile issues from actual logs, then plan an explicit hardware test. No flash.
+
+
+## Persistenz und Firmware-Isolation
+
+- Jede Firmware-Komponente speichert ihre eigenen Einstellungen über `SettingsStore` statt global verstreuter Dateizugriffe.
+- Erste Implementierung: ESP32 NVS/Preferences mit Namespace `atsmini_os`, Schlüssel `fm_freq`; die gespeicherte Frequenz wird beim Start geladen und auf den FM-Bereich validiert.
+- Nach Abstimmung wird die Frequenz erst nach 3 s Ruhe gespeichert, damit schnelles Drehen am Encoder nicht für jeden Schritt in den Flash schreibt.
+- Bei fehlendem NVS läuft der Radio-Core mit Standardfrequenz weiter.
+- NVS vermeidet die Abhängigkeit von der gemeinsam genutzten LittleFS-Partition. Verschiedene Firmware-Projekte sollten unterschiedliche Namespaces verwenden. Zwei Slots, die dieselbe Firmware mit demselben Namespace ausführen, teilen weiterhin dieselben NVS-Werte; falls später slotgetrennte Einstellungen erforderlich sind, muss die Slot-/Firmware-ID explizit Teil der Namespace-Strategie werden.
+- Die aktuelle Implementierung wurde noch nicht kompiliert oder auf Hardware verifiziert.

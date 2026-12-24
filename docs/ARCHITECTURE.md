@@ -71,6 +71,10 @@ Geplante zentrale Stelle für CPU-Leistungsprofile.
 
 Für den betrachteten Umfang sind ausschließlich **OSPI und QSPI** vorgesehen. Welche Controller, Geräte und Treiber tatsächlich benötigt werden, ist anhand der Zielhardware zu verifizieren.
 
+## Buildbasis – vorläufige Vorauswahl
+
+Das lesend geprüfte Referenzprojekt `13HN2709/ats-mini-dev` nutzt Arduino CLI mit Arduino-ESP32 3.3.12, PU2CLR SI4735 2.1.8 und LovyanGFX 1.2.32. Für den ersten ATS-Mini-Prototyp ist diese Toolchain der naheliegende Kandidat, weil die Hardware-/Tuner-Anbindung dort bereits vorhanden ist. Sie wird erst nach Abgleich der Lizenzbedingungen, Display-Konfiguration und der OS-Boot-/Partitionsanforderungen verbindlich festgelegt. Kein Code soll ohne Prüfung in das neue OS kopiert werden.
+
 ## Offene Entscheidungen
 
 - Arduino-ESP32 oder ESP-IDF als Buildbasis.
@@ -142,3 +146,58 @@ Erste Quellcodeprüfung des Referenz-Repositories `13HN2709/ats-mini-dev` (main)
 - RT+, ECC, AF und TP/TA sind **nicht nachgewiesen**; vor einer Implementierungsentscheidung müssen die genaue PU2CLR-SI4735-Version 2.1.8, ihre RDS-Block-/FIFO-Semantik und der Si47xx-Datenblatt-/RDS-Standard geprüft werden. Nicht aus bloß vorhandenen Rohblöcken auf eine fertige Funktion schließen.
 - RadioDNS-Datenmodell soll Roh-PI, aktuelle FM-Frequenz und Länder-/ECC-Information mit Validitätsstatus führen. Fehlende Felder dürfen den FM-Grundbetrieb nicht beeinträchtigen; Fallback-Verhalten für nicht verfügbare Identitätsdaten ist noch anhand der RadioDNS-Spezifikation zu entscheiden.
 - Alle Ergebnisse sind eine Quellcode-Inventarisierung, keine Freigabe für Implementierung, Builds, Actions oder Flashen.
+
+
+## Erweiterte CPU-Taktsteuerung – feste Auswahl und automatische Leistungsanforderungen
+
+**Anforderung des Nutzers (2026-11-01):** Die Endfirmware soll eine mehrstufige CPU-Taktoption besitzen. Nutzer können entweder einen Taktmodus fest einstellen oder automatische Anpassung je nach Layout/Funktion aktivieren.
+
+### Bedienmodell
+Im Menü werden genau **vier Einträge** angeboten:
+1. **Auto** – Layouts und Dienste melden begrenzte Leistungsanforderungen an den zentralen Performance Manager; die CPU-Leistung wird bei Bedarf angepasst.
+2. **Taktstufe 1** – feste, niedrigste unterstützte CPU-Leistungsstufe.
+3. **Taktstufe 2** – feste, mittlere unterstützte CPU-Leistungsstufe.
+4. **Taktstufe 3** – feste, höchste unterstützte CPU-Leistungsstufe.
+
+Die drei festen Stufen bleiben aktiv, unabhängig vom aktuell geöffneten Layout; automatische Anforderungen dürfen sie nicht überschreiben. Die konkreten Frequenzwerte werden erst nach Prüfung der ESP32-S3-/Arduino-Core-API festgelegt. Nicht ungeprüft beliebige Frequenzen oder APIs einbauen. In **Auto** darf der Performance Manager temporär auf eine höhere Stufe schalten und nach Abschluss aller aktiven Anforderungen wieder zurückkehren.
+
+### Beispiel: RadioDNS-Senderlogo
+1. FM/RDS liefert stabile Senderidentität (insbesondere PI und Frequenz; nötige Länder-/GCC-Informationen werden validiert).
+2. RadioDNS-Dienst meldet, dass Logo-/SI-Daten gefunden werden können.
+3. Im Automatikmodus fordert der Netzwerk-/Bilddienst temporär ein höheres Leistungsprofil an, bevor WLAN, DNS/HTTP(S), SI/XML-Auswertung und Bilddekodierung starten.
+4. Download und Dekodierung laufen asynchron bzw. in begrenzten Arbeitsschritten. Sie dürfen Tuner-Abfrage, Audio, Encoder und Anzeige nicht blockieren.
+5. Nach erfolgreichem oder fehlgeschlagenem Abruf, Timeout oder Abbruch werden WLAN und temporäres Leistungsprofil kontrolliert zurückgenommen. Der vorherige Automatikzustand wird wiederhergestellt; der Radio-Grundbetrieb bleibt aktiv.
+6. Das Logo wird in einen begrenzten Cache gelegt und vom Layout dargestellt. Ein erneuter Abruf erfolgt nur nach Cache-Regeln/Identitätswechsel, nicht in jedem UI-Frame.
+
+### Architektur- und Stabilitätsregeln
+- Eine zentrale **Performance Manager**-Schnittstelle verwaltet Taktanforderungen, Prioritäten, Zeitlimits und Freigaben.
+- Anforderungen sollen als zeitlich begrenzte Tokens/Leases erfolgen (z. B. `RADIO_DNS_LOOKUP`, `IMAGE_DECODE`, `SPECTRUM_SCAN)); Module geben sie bei Abschluss oder Abbruch frei. Zusätzlich muss ein Timeout hängengebliebene Anforderungen auslaufen lassen.
+- Ein sicherer Basistakt bleibt aktiv, solange kein gültiges Profil gesetzt ist. Keine automatische Taktänderung aus dem Render-Loop oder pro Frame.
+- WLAN wird nur eingeschaltet, wenn es benötigt wird und die Konfiguration dies erlaubt. Wenn ein anderes Modul WLAN bereits nutzt, darf der RadioDNS-Dienst es nicht eigenmächtig ausschalten.
+- Nach Abschluss fällt die Leistung auf das von der zentralen Richtlinie erlaubte Profil zurück. In Automatik zählt die höchste aktuell aktive Anforderung; in festem Modus bleiben Anforderungen ohne Wirkung auf den CPU-Takt.
+- Speicher-/PSRAM-Profile (OSPI/QSPI) sind unabhängig von der CPU-Taktstrategie; die Laufzeitsteuerung muss auf beiden Varianten funktionieren.
+- Logging soll angeforderte Stufe, Grund, Beginn/Ende, Zeitüberschreitung und Fehler sichtbar machen, ohne sensible WLAN-Zugangsdaten auszugeben.
+
+### Abnahmetests
+- Fester Modus bleibt stabil, während Logo geladen/dekodiert wird.
+- Automatik schaltet temporär hoch, wenn ein Netz-/Bildjob dies benötigt, und kehrt danach zum vorherigen erlaubten Profil zurück.
+- DNS-Fehler, HTTP-Timeout, fehlendes Logo, Decoderfehler und WLAN-Abbruch lassen keine dauerhaft hohe Taktstufe oder dauerhaft eingeschaltetes WLAN zurück.
+- Zwei parallele Jobs führen nach Ende des ersten Jobs nicht zu frühzeitigem Heruntertakten, solange der zweite noch läuft.
+- Ein fehlgeschlagener Job blockiert nicht die FM-Abstimmung, RDS-Auswertung, Encoderbedienung oder Audioausgabe.
+
+
+
+## Verbindliche Modularitätsregel
+
+**Jede Funktion bzw. fachliche Komponente wird als eigenes Modul umgesetzt und darf bei Änderungen keine fremde Funktion unbeabsichtigt beschädigen.** Das ist eine dauerhafte Projektregel, nicht nur eine Präferenz für die erste Version.
+
+- Jedes Modul erhält eigene `.h`- und `.cpp`-Dateien; keine großen Sammeldateien für mehrere unabhängige Funktionen.
+- Öffentliche Schnittstellen stehen im Header; Implementierungsdetails bleiben in der jeweiligen `.cpp`-Datei.
+- Module kommunizieren über klar definierte APIs und Datenstrukturen, nicht über versteckte Seiteneffekte oder direkte Änderungen fremder interner Variablen.
+- Hardwarezugriffe laufen über HAL/Treiber; UI und Dienste greifen nicht direkt auf Hardwareregister oder fremde Modul-Interna zu.
+- Gemeinsame Zustände haben einen klar benannten Besitzer. Für RDS gilt insbesondere: genau ein Modul liest die Tuner-FIFO und veröffentlicht Snapshots.
+- Änderungen bleiben möglichst auf das betroffene Modul begrenzt. Bei Änderungen an einer Schnittstelle werden alle direkten Aufrufer gesucht und angepasst.
+- Neue Module erhalten einen klaren Zweck, Abhängigkeiten, Fehler-/Timeout-Verhalten und kleine, prüfbare Tests oder Prüfhinweise.
+- Vor jedem Build: Änderungen und betroffene Schnittstellen prüfen; nach dem Build die Änderungen nachvollziehbar dokumentieren. Kein Build, Workflow-Start oder Flash ohne ausdrückliche Freigabe.
+
+Arduino-Sketch-Ausnahme: Die `.ino`-Datei ist ausschließlich der minimale Einstiegspunkt (Setup/Loop und Modulverdrahtung). Implementierungen liegen unter `src/` in separaten `.h`-/`.cpp`-Dateien. Keine `.cpp`-Datei wird per `#include` in eine andere Quelldatei eingebunden.

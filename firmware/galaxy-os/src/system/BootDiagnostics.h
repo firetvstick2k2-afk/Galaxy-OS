@@ -1,0 +1,10 @@
+#pragma once
+#include <Arduino.h>
+
+namespace BootDiagnostics {
+void begin(bool enabled = false);
+void setEnabled(bool enabled);
+bool enabled();
+void write(const char* message);
+void printf(const char* format, ...);
+}
