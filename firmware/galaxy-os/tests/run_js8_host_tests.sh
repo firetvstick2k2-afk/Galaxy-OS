@@ -26,6 +26,6 @@ echo '99f3b584f10b74b18211cd68b5cc10bd1999f6f27099747ed857de817e806bb8  assets/j
 g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -DGALAXY_JS8_RX_HOST_TEST=1 \
   "$base/tests/js8_normal_host_test.cpp" \
   "$core/Js8NormalSync.cpp" "$core/Js8NormalAcquire.cpp" "$core/Js8NormalDemod.cpp" \
-  "$core/Js8NormalCrc12.cpp" "$core/Js8NormalReceiver.cpp" "$core/Js8SparseLdpc.cpp" "$core/Js8MessageParser.cpp" "$core/Js8NormalBlind.cpp" "$core/Js8NormalFec.cpp" "$core/Js8JscDictionary.cpp" "$core/Js8DataParser.cpp" \
+  "$core/Js8NormalCrc12.cpp" "$core/Js8NormalReceiver.cpp" "$core/Js8SparseLdpc.cpp" "$core/Js8MessageParser.cpp" "$core/Js8NormalBlind.cpp" "$core/Js8NormalFec.cpp" "$core/Js8JscDictionary.cpp" "$core/Js8DataParser.cpp" "$core/Js8CompoundParser.cpp" "$core/Js8RxPipeline.cpp" \
   -lz -o "$tmp/js8-normal-host"
 "$tmp/js8-normal-host" "$tmp/A_1_4.wav" "$tmp/A_2_1.wav" "$tmp/A_2_6.wav" "$base/tests/fixtures/js8_ldpc_observed_codewords.txt" "assets/js8/js8.jsc"

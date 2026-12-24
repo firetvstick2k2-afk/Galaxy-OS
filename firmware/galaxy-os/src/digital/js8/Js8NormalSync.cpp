@@ -1,6 +1,6 @@
 // Galaxy OS: recovered independent MIT JS8 receiver groundwork (2026-11-29).
 // Host-only until complete interoperability and worker validation.
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include "Js8NormalSync.h"
 
 #include <math.h>

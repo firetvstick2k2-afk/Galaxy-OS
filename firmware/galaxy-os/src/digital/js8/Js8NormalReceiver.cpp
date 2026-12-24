@@ -1,6 +1,6 @@
 // Adapted orchestration from the independent ATS MIT implementation.
 // The old unverified payload-text decoder is intentionally not imported.
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include "Js8NormalReceiver.h"
 #include <math.h>
 

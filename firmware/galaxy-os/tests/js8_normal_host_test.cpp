@@ -5,6 +5,10 @@
 #include "../src/digital/js8/Js8NormalFec.h"
 #include "../src/digital/js8/Js8JscDictionary.h"
 #include "../src/digital/js8/Js8DataParser.h"
+#include "../src/digital/js8/Js8CompoundParser.h"
+#include "../src/digital/js8/Js8RxPipeline.h"
+#include "../src/digital/js8/Js8Presets.h"
+#include "../src/storage/StorageBudget.h"
 #include <zlib.h>
 #include <algorithm>
 #include <array>
@@ -164,7 +168,42 @@ static void checkDictionary(HostDict& dict){
   assert(!Js8DataParser::parse(bits,75,{},data)&&data.text[0]==0);
   assert(!Js8DataParser::parse(bits,74,{&dict,HostDict::lookup},data));
 }
+static void putBits(uint8_t* bits,size_t start,size_t n,uint64_t value){
+  for(size_t i=0;i<n;++i)bits[start+n-1-i]=static_cast<uint8_t>((value>>i)&1u);
+}
+static void checkCompound(){
+  uint8_t bits[75]{};
+  const char alphabet[]="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ /@";
+  const char call[]="K1A BC     ";
+  static_assert(sizeof(call)==12,"eleven-character compound field");
+  uint64_t value=0;
+  for(size_t i=0;i<11;++i){
+    if(i==3||i==7)value=value*2+(call[i]=='/'?1:0);
+    else value=value*(i==0?39:38)+static_cast<uint64_t>(std::strchr(alphabet,call[i])-alphabet);
+  }
+  putBits(bits,3,50,value);
+  putBits(bits,53,16,23883);
+  putBits(bits,72,3,3);
+  Js8CompoundParser::Result c{};
+  assert(Js8CompoundParser::parse(bits,75,c)&&std::strcmp(c.call,"K1ABC")==0&&std::strcmp(c.grid,"EM73")==0);
+  assert(std::strcmp(c.label,"HB")==0&&c.type==0);
+  putBits(bits,53,16,23883|32768);putBits(bits,69,3,1);
+  assert(Js8CompoundParser::parse(bits,75,c)&&std::strcmp(c.label,"CQ DX")==0);
+  putBits(bits,0,3,2);putBits(bits,53,16,32410+128+64+17);
+  assert(Js8CompoundParser::parse(bits,75,c)&&std::strcmp(c.label,"HEARTBEAT SNR")==0&&c.hasSnr&&c.snr==-14);
+  bits[72]=1;
+  assert(!Js8CompoundParser::parse(bits,75,c)&&!c.label);
+}
+static bool abortImmediately(void*){return false;}
 int main(int argc,char** argv){
+  checkCompound();
+  static_assert(Js8Presets::count==11,"HF/CB only");
+  assert(Js8Presets::entries[8].kHz==27235&&Js8Presets::entries[9].kHz==27245);
+  constexpr size_t reserve=StorageBudget::kRecoveryReserve,margin=StorageBudget::kWriteMargin,file=1123572;
+  assert(StorageBudget::canWrite(reserve+margin+file,0,file));
+  assert(!StorageBudget::canWrite(reserve+margin+file,1,file));
+  assert(!StorageBudget::canWrite(1000,2000,file));
+  assert(StorageBudget::reserveIntact(reserve,0)&&!StorageBudget::reserveIntact(reserve,1));
   assert(argc==6);
   checkObservedParity(argv[4]);
   HostDict dictionary(argv[5]);checkDictionary(dictionary);
@@ -279,6 +318,25 @@ int main(int argc,char** argv){
     }
   }
   assert(foundThird);
+  // Device-style common RX pipeline: actual whole-slot search, FEC, then parsing.
+  auto pipeline=std::make_unique<Js8RxPipeline::Workspace>();
+  Js8RxPipeline::Result decoded{};
+  Js8RxPipeline::Config config{};
+  config.candidateLimit=4;
+  assert(Js8RxPipeline::decode(pcm.data(),pcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  bool hadDirected=false;
+  for(size_t i=0;i<decoded.count;++i){
+    const auto& f=decoded.frames[i];
+    if(f.textReady&&std::strcmp(f.from,"KG9B")==0&&std::strcmp(f.to,"KN4CRD")==0)hadDirected=true;
+  }
+  assert(hadDirected);
+  assert(Js8RxPipeline::decode(pcm3.data(),pcm3.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  bool hadText=false;
+  for(size_t i=0;i<decoded.count;++i)if(std::strcmp(decoded.frames[i].text,"W HIDING OUT IN A ")==0)hadText=true;
+  assert(hadText);
+  config.progress=abortImmediately;
+  assert(!Js8RxPipeline::decode(pcm.data(),pcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  std::puts("JS8 common RX pipeline: verified directed and compressed real recordings, bounded cancellation, heartbeat/compound checks passed.");
   std::vector<int16_t> silence(60000,0);
   assert(Js8NormalBlind::discover(silence.data(),silence.size(),*scratch,blind)&&blind.count==0);
   assert(!Js8NormalBlind::discover(pcm.data(),100,*scratch,blind));

@@ -15,5 +15,6 @@ public:
     int8_t extraValue=0;
     bool hasExtra=false;
   };
+  static const char* commandName(uint8_t commandId);
   static bool parseDirectedDiagnostic(const uint8_t* bits, size_t count, Result& result);
 };

@@ -3,7 +3,7 @@
 // Copyright (c) 2026 JS8Call (Official)
 // See JSC-MIT.LICENSE.txt. No Qt, dictionary, CRC++ or TX code.
 #include "Js8MessageParser.h"
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include <cstring>
 
 namespace {
@@ -110,6 +110,9 @@ bool unpackCall(uint32_t value,bool portable,char (&out)[16]){
   return true;
 }
 }
+const char* Js8MessageParser::commandName(uint8_t commandId){
+  return commandId<32?commands[commandId]:nullptr;
+}
 bool Js8MessageParser::parseDirectedDiagnostic(const uint8_t* bits,size_t count,Result& result){
   result=Result{};
   if(!bits||count!=75)return false;
@@ -121,7 +124,7 @@ bool Js8MessageParser::parseDirectedDiagnostic(const uint8_t* bits,size_t count,
   if(!unpackCall(readBits(bits,3,28),(extra&128u)!=0,r.from)||
      !unpackCall(readBits(bits,31,28),(extra&64u)!=0,r.to))return false;
   r.commandId=static_cast<uint8_t>(readBits(bits,59,5));
-  r.command=commands[r.commandId];
+  r.command=commandName(r.commandId);
   r.flags=flags;
   r.hasExtra=(extra&63u)!=0;
   if(r.hasExtra)r.extraValue=static_cast<int8_t>(int(extra&63u)-31);

@@ -20,7 +20,8 @@ bool isAnchorName(const char* path) {
   if (strcasecmp(base, "Schedules.json") == 0 ||
       strcasecmp(base, "schedules.bin") == 0 ||
       strcasecmp(base, "memories.json") == 0 ||
-      strcasecmp(base, "splash.png") == 0) return true;
+      strcasecmp(base, "splash.png") == 0 ||
+      strcasecmp(base, "js8.jsc") == 0) return true;
 
   // A PI-named station logo is also a valid reason to mount LittleFS.
   // This allows a logo-only filesystem to be discovered without requiring

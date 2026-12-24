@@ -24,5 +24,6 @@ public:
     Candidate candidates[kMaxCandidates]{};
     size_t count=0;
   };
-  static bool discover(const int16_t* samples,size_t count,Workspace& workspace,Result& result);
+  using Progress=bool(*)(void*);
+  static bool discover(const int16_t* samples,size_t count,Workspace& workspace,Result& result,Progress progress=nullptr,void* context=nullptr);
 };

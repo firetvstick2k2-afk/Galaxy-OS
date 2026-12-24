@@ -3,7 +3,7 @@
 // See JSC-MIT.LICENSE.txt. No Qt, TX, command execution or partial invented output.
 #include "Js8DataParser.h"
 #include "Js8JscDictionary.h"
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 namespace {
 struct Huff {const char* text;uint16_t code;uint8_t width;};
 constexpr Huff huff[]={

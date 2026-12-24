@@ -15,6 +15,8 @@ public:
     float maxFrequencyOffsetHz = 2.5f;
     float frequencyStepHz = 1.25f;
     uint32_t maxCandidates = 256;
+    bool (*progress)(void*) = nullptr;
+    void* progressContext = nullptr;
     uint8_t minimumMatchedPilots = 15;
     float minimumMeanExpectedToBest = 0.55f;
     float minimumMeanExpectedToTotal = 0.25f;

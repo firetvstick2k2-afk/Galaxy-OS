@@ -3,7 +3,7 @@
 // source/array copied), with two independent derivations and real WAV checks.
 // See docs/JS8_RX_IMPLEMENTATION.md and test fixture provenance.
 #include "Js8NormalFec.h"
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include <algorithm>
 #include <cmath>
 

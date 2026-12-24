@@ -1,7 +1,7 @@
 // Independently implemented bounded FFT/Costas coarse acquisition.
 // Host-only. No on-device allocation or worker added.
 #include "Js8NormalBlind.h"
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include <algorithm>
 #include <cmath>
 
@@ -80,14 +80,18 @@ void retain(Blind::Result& out,const Blind::Candidate& c){
   }
 }
 }
-bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,Result& out){
+bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,Result& out,Progress progress,void* context){
   out=Result{};
   if(!samples||count!=kSlotSamples)return false;
   init(w);
-  for(size_t r=0;r<kRows;++r)rowSpectrum(samples+r*kHop,w,w.spectrum[r]);
+  for(size_t r=0;r<kRows;++r){
+    if(progress&&!progress(context))return false;
+    rowSpectrum(samples+r*kHop,w,w.spectrum[r]);
+  }
   // 79 symbols, four time slices per symbol, all three Costas blocks.
   // Search 200..1896.875 Hz without using a fixture-specific frequency.
   for(size_t r=0;r+78u*4u<kRows;++r){
+    if(progress&&!progress(context)){out=Result{};return false;}
     for(size_t f=64;f<608;++f){
       int32_t score=0,energy=0;
       uint8_t matched=0;

@@ -1,6 +1,6 @@
 // Galaxy OS: recovered independent MIT JS8 receiver groundwork (2026-11-29).
 // Host-only until complete interoperability and worker validation.
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include "Js8NormalAcquire.h"
 
 #include <math.h>
@@ -29,6 +29,7 @@ bool Js8NormalAcquire::search(const int16_t* samples, size_t sampleCount,
     float offset = cfg.minFrequencyOffsetHz;
     while (offset <= cfg.maxFrequencyOffsetHz + cfg.frequencyStepHz * 0.001f &&
            result.candidatesEvaluated < cfg.maxCandidates) {
+      if(cfg.progress&&!cfg.progress(cfg.progressContext)){result=Result{};return false;}
       ++result.candidatesEvaluated;
       if (start <= sampleCount &&
           sampleCount - start >= Js8NormalSync::kFrameSamples) {

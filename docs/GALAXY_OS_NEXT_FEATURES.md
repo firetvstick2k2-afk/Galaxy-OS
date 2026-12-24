@@ -108,3 +108,6 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 - [x] JS8 vollständiges MIT JSC-Wörterbuch (262144 Einträge) als separates 1.123.572-Byte-Datenpaket und Host-Textparser; keine Firmware-Einbettung. [Paket](../assets/js8/README.md)
 - [ ] JS8 Quick-/Actions-Menü: offizielle, vom ATS empfangbare Frequenzen plus CB 24/25, direkt auf USB abstimmen. Einmaliger LittleFS-Download des Wörterbuchs mit Freiplatz/SHA256/atomarer Übernahme; anschließend offline. Keine Partitionsänderung. Nutzerwunsch 24.12.2026.
+
+- [x] JS8 Quick-Presets als feste Liste; LittleFS-Dictionary-Backend mit permanentem /js8.jsc, SHA-256 und 3,5 MiB Recovery-Reserve + 128 KiB Schreibmarge. Nutzer hat Datei bereits hochgeladen, 4,5 MB frei.
+- [ ] JS8-Gerätesession/Worker/Quick-Menü noch aktiv verbinden und testen. DBFM-Reserve soll auch bei anderen LittleFS-Schreibfunktionen stets unangetastet bleiben: EiBi, Logos, sonstige persistente Dateien prüfen und nötigenfalls budgetieren; kein Format, keine Partitionsänderung, kein FT8-DSP-Umbau.

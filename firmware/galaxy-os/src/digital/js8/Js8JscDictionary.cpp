@@ -1,6 +1,6 @@
 // MIT JSC data, block format and reader independently implemented.
 #include "Js8JscDictionary.h"
-#if defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST
+#if (defined(GALAXY_JS8_RX_HOST_TEST) && GALAXY_JS8_RX_HOST_TEST) || defined(ARDUINO_ARCH_ESP32)
 #include <cstring>
 namespace {
 constexpr uint32_t headerBytes=16;

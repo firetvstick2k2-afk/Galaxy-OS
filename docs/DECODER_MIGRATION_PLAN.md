@@ -253,3 +253,5 @@ Die Übernahme umfasst ausdrücklich **alle aktiven Decoder aus ATS Mini Dev**, 
 - [x] JS8 RX: mathematisch rekonstruierte vollständige LDPC-Relation, unabhängige Black-Box-Ausgaben als Testvektoren, echte FEC+CRC-Prüfung und Fehlerkorrektur im Hosttest ergänzt. Kein GPL-Code eingebunden, keine aktive Firmwarefunktion. [Provenienz und Tests](JS8_RX_IMPLEMENTATION.md).
 
 - [x] JS8 RX: MIT-Kompressions-/Huffman-Parser mit vollständigem getrenntem Wörterbuchpaket. Hosttest verifiziert komprimierten Klartext aus Original-WAV. LittleFS-/Worker-Integration und zusätzliche Framearten noch offen.
+
+- [x] JS8: gemeinsamer RX-Pipeline und HB/CQ/Compound, LittleFS-Adapter mit Recovery-Speicherreserve, Preset-Liste; Kerne für ESP32 mitkompiliert. Decoder noch nicht im Menü instanziiert. Geräte-Worker und UI folgen nach CI.
