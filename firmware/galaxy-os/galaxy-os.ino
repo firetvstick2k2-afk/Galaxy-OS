@@ -777,6 +777,12 @@ FtxStartRequestResult requestFtxDecoderSession(
     }
   }
 
+  // FFT online requires a network connection; never silently arm it offline.
+  if (engine == FtxEngine::Experimental && !offlineSignalSync && !wifi.connected()) {
+    pendingFtxStart.active = false;
+    BootDiagnostics::write("[FFT][START_BLOCKED] WLAN required for online mode");
+    return FtxStartRequestResult::Failed;
+  }
   const bool waitingForUtc = mode == FtxMode::FT8 &&
     !offlineSignalSync && !systemClock.synchronized();
   if (waitingForUtc) {
@@ -937,8 +943,8 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     BootDiagnostics::printf("[DECODER] preset=%s kind=WEFAX queued",preset.label);return true;
   }
   if (preset.decoder == DecoderKind::FT8) {
-    const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
-      engine == FtxEngine::Original;
+    const bool offlineSignalSync = engine == FtxEngine::Experimental ?
+      settingsStore.fftOfflineSync() : settingsStore.ftxOfflineSync();
     const bool commitPreview = ftxPresetSnapshotValid && ftxPresetPreviewActive;
     const FtxStartRequestResult result = requestFtxDecoderSession(
       FtxMode::FT8, offlineSignalSync, engine, static_cast<int16_t>(presetIndex),
@@ -1118,6 +1124,8 @@ void setup() {
   rdsViewMode=settingsStore.rdsViewMode();
   settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
+  ftxUiState.fftOfflineSync = settingsStore.fftOfflineSync();
+  ftxUiState.fftEngine = ftxDecoder.engine() == FtxEngine::Experimental;
   BootDiagnostics::begin(settingsStore.usbLoggingEnabled(false));
   usbRemoteEnabled=settingsStore.usbRemoteEnabled(false);
   bleMode=settingsStore.bleMode();
@@ -1766,6 +1774,24 @@ void loop() {
               menuPage = 42;
               BootDiagnostics::write("[FTX PREVIEW] preset preview unavailable; radio snapshot failed");
             }
+          } else if (action == 3 && ftxDecoder.mode() == FtxMode::FT8 && ftxDecoder.engine() == FtxEngine::Experimental) {
+            const bool next = !settingsStore.fftOfflineSync();
+            if (settingsStore.saveFftOfflineSync(next)) {
+              ftxUiState.fftOfflineSync = next;
+              // On disabling the test, do not leave the offline worker running.
+              if (!next && (!wifi.connected() || !systemClock.synchronized())) {
+                cancelPendingFtxStart("FFT offline disabled");
+                stopFtxDecoderSession();
+                menuPage = 47;
+                menuSelection = MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Decoder,MiniOsMenu::MenuEntryId::DecoderFt8Amberwave);
+              } else {
+                const auto result = requestFtxDecoderSession(FtxMode::FT8,next,FtxEngine::Experimental,-1,false,false);
+                if (result == FtxStartRequestResult::Failed) {
+                  menuPage=47; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Decoder,MiniOsMenu::MenuEntryId::DecoderFt8Amberwave);
+                  BootDiagnostics::write("[FFT][OFFLINE_TEST] restart failed");
+                }
+              }
+            }
           } else if (action == 3) {
             const bool nextOfflineSync = !settingsStore.ftxOfflineSync();
             if (settingsStore.saveFtxOfflineSync(nextOfflineSync)) {
@@ -1846,8 +1872,8 @@ void loop() {
           const FtxMode selectedMode = selected == 2 ? FtxMode::FT4 : FtxMode::FT8;
           const FtxEngine selectedEngine = selected == 1
             ? FtxEngine::Experimental : FtxEngine::Original;
-          const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
-            selectedMode == FtxMode::FT8 && selectedEngine == FtxEngine::Original;
+          const bool offlineSignalSync = selectedMode == FtxMode::FT8 &&
+            (selectedEngine == FtxEngine::Experimental ? settingsStore.fftOfflineSync() : settingsStore.ftxOfflineSync());
           FtxStartRequestResult result = FtxStartRequestResult::Failed;
           if (selectedMode == FtxMode::FT8) {
             result = requestFtxDecoderSession(
@@ -2030,7 +2056,7 @@ void loop() {
           else if (ft8) {
             // Existing two FT8 start paths remain unchanged.
             const FtxEngine selectedEngine=entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original?FtxEngine::Original:FtxEngine::Experimental;
-            const bool offlineSignalSync=settingsStore.ftxOfflineSync() && selectedEngine==FtxEngine::Original;
+            const bool offlineSignalSync=selectedEngine==FtxEngine::Experimental ? settingsStore.fftOfflineSync() : settingsStore.ftxOfflineSync();
             const FtxStartRequestResult result=requestFtxDecoderSession(FtxMode::FT8, offlineSignalSync, selectedEngine, -1, false, true);
             BootDiagnostics::printf("[FTX] direct programme launch engine=%s result=%s",
               selectedEngine==FtxEngine::Original?"ORIGINAL":"EMBERWAVE",
@@ -2824,6 +2850,8 @@ void loop() {
     }
   }
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
+  ftxUiState.fftOfflineSync = settingsStore.fftOfflineSync();
+  ftxUiState.fftEngine = ftxDecoder.engine() == FtxEngine::Experimental;
   ftxUiState.volume = radio.volume();
   ftxUiState.logging = ftxLog.enabled();
   const auto programmeMonitorView=programmeMonitors.view(radio,millis());

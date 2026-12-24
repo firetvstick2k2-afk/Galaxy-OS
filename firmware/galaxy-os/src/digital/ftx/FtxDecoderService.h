@@ -63,6 +63,7 @@ private:
   void workerTask();
   void processChunk(const AudioChunk& chunk);
   void scanOfflineWindow(int64_t nowUs);
+  void scanFftOfflineWindow();
   void decodeAndPublish();
 
   AudioCaptureService* capture_ = nullptr;

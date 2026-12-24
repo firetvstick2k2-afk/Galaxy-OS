@@ -1,4 +1,5 @@
 #include "FtxDecoderService.h"
+#include "experimental/FftOfflineAcquisition.h"
 
 #include <math.h>
 #include <string.h>
@@ -73,7 +74,7 @@ bool FtxDecoderService::enter(FtxMode mode, bool wifiOff, bool utcSynchronized, 
   const bool wifiRequirementFailed = mode != FtxMode::FT8 && !wifiOff;
   if (wifiRequirementFailed || (!utcSynchronized && !offlineSignalSync) ||
       (offlineSignalSync && mode != FtxMode::FT8) ||
-      (engine == FtxEngine::Experimental && (mode != FtxMode::FT8 || offlineSignalSync))) {
+      (engine == FtxEngine::Experimental && mode != FtxMode::FT8)) {
     BootDiagnostics::printf("[FTX][START_BLOCKED] wifi_off=%u utc_synced=%u offline_sync=%u mode=%u engine=%u",
       wifiOff ? 1U : 0U, utcSynchronized ? 1U : 0U, offlineSignalSync ? 1U : 0U,
       static_cast<unsigned>(mode), static_cast<unsigned>(engine));
@@ -394,7 +395,8 @@ void FtxDecoderService::processChunk(const AudioChunk& chunk) {
     }
     if (!offlineLocked_) {
       if (offlineSampleCount_ == kOfflineWindowSamples &&
-          (!offlineLastScanUs_ || chunkEnd - offlineLastScanUs_ >= 2500000LL))
+          (!offlineLastScanUs_ || chunkEnd - offlineLastScanUs_ >=
+            (engine_ == FtxEngine::Experimental ? 2300000LL : 2500000LL)))
         scanOfflineWindow(chunkEnd);
       lastBlockStartUs_ = chunkStart;
       return;
@@ -571,7 +573,8 @@ void FtxDecoderService::decodeAndPublish() {
 void FtxDecoderService::scanOfflineWindow(int64_t nowUs) {
   offlineLastScanUs_ = nowUs;
   if (!offlineSamples_ || offlineSampleCount_ < kOfflineWindowSamples) return;
-  if (engine_ == FtxEngine::Experimental || !decoder_.startSlot(0, false)) return;
+  if (engine_ == FtxEngine::Experimental) { scanFftOfflineWindow(); return; }
+  if (!decoder_.startSlot(0, false)) return;
 
   size_t samplesToDecode = static_cast<size_t>(decoder_.waterfallMaxBlocks()) *
                            static_cast<size_t>(decoder_.fftBlockSize());
@@ -609,6 +612,36 @@ void FtxDecoderService::scanOfflineWindow(int64_t nowUs) {
   ++decodedSlots_;
   BootDiagnostics::printf("[FTX][OFFLINE_SYNC] locked offset=%.3f slot_origin_us=%lld window_start_us=%lld results=%u",
     offsetSeconds, static_cast<long long>(candidateStartUs), static_cast<long long>(offlineWindowStartUs_), static_cast<unsigned>(count));
+}
+
+// Experimental acquisition uses the same on-demand PSRAM ring and existing
+// worker, but never calls the Original decoder, nor invents a UTC timestamp.
+void FtxDecoderService::scanFftOfflineWindow() {
+  float offsetSeconds = 0.0f;
+  if (!FftOfflineAcquisition::scan(experimentalDecoder_, offlineSamples_,
+                                  kOfflineWindowSamples, offlineWriteIndex_, offsetSeconds)) return;
+  const int64_t candidateStartUs = offlineWindowStartUs_ +
+    static_cast<int64_t>(llroundf(offsetSeconds * 1000000.0f));
+  if (candidateStartUs <= 0) return;
+  offlineGridOriginUs_ = candidateStartUs;
+  offlineLocked_ = true;
+  offlineMissedSlots_ = 0;
+  collecting_ = false;
+  activeSlotStartUs_ = 0;
+  const size_t count = engineResultCount() < kResultCapacity ? engineResultCount() : kResultCapacity;
+  FtxDecodedMessage fresh[kResultCapacity]{};
+  for (size_t i = 0; i < count; ++i) {
+    fresh[i] = engineResult(i);
+    fresh[i].slotUtc = 0;
+    fresh[i].utcValid = false;
+    fresh[i].slotId = static_cast<uint64_t>(candidateStartUs);
+  }
+  xSemaphoreTake(resultMutex_, portMAX_DELAY);
+  memcpy(published_, fresh, sizeof(published_));
+  xSemaphoreGive(resultMutex_);
+  ++decodedSlots_;
+  BootDiagnostics::printf("[FFT][OFFLINE_SYNC] locked offset=%.3f origin_us=%lld results=%u",
+    offsetSeconds, static_cast<long long>(candidateStartUs), static_cast<unsigned>(count));
 }
 
 bool FtxDecoderService::copyWaterfall(uint8_t* out, uint16_t maxRows, uint16_t outBins,

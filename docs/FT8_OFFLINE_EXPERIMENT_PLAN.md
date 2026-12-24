@@ -54,3 +54,25 @@ Die konkrete Sicherungsreferenz wird unmittelbar vor dem späteren Experiment an
 ## Aktueller Status
 
 **Geplant / zurückgestellt.** Keine Firmwaredatei wurde im Rahmen dieser Dokumentation geändert. Die unmittelbare Arbeit bleibt die Fertigstellung der Menüprüfungen und danach die Stabilitätsprüfung durch den Nutzer.
+
+
+## 24.12.2026: freigegebener FFT-Offline-Versuch (#158 Rückfallstand)
+
+- [x] Nutzer bestätigt FFT-Start ohne WLAN war kein Decoderdefekt. Offline-Versuch explizit freigegeben, Main erst nach Gerätetest. Baseline `f6824295cfd2b56908d845dc11ed727b6d474513`, verifizierter Sicherungsbranch `backup/galaxy-os-pre-fft-offline-158` und Firmware #158 verfügbar. Workflow-Trigger ausschließlich Entwicklungsbranch; Sicherungsreferenz keine Firmwareänderung.
+- [x] FFT-Engine unterstützt bereits startSlot(0,false), liefert echte slotOffsetSeconds sowie utcValid=false. Gleicher 15s-Ring (60.000 Samples / 120.000 Bytes) ausschließlich bei Offline-Modus in PSRAM, bestehender Worker/Queue, kein zweiter Decoder/Worker. FFT-Erfassungsfenster 85×640 Samples, einmal je mindestens 2,3s (Original 2,5s unverändert), um nicht auf exakt derselben 15s-Phase zu verharren. Original-Akquisition, Kern/DSP, Sampling unverändert. FFT-Akquisition reproduziert Aufteilung am Ring-Wrap, erst echter Dekodiererfolg lockt den monotonic Slot, sechs leere Slots/Audio-Gap lösen Lock wie bisher. Keine künstliche UTC.
+- [x] Separate NVS-Einstellung fft_offline (Default AUS), in FFT-ACTIONS "OFFLINE DECODE (TEST)". Original-Setting unverändert. FFT Online braucht WLAN und UTC, sichtbarer Hinweis im Decoder-Menü, kein stiller Offline-Fallback. Aktivieren in FFT mit WLAN, danach offline testen und Neustart überprüfen. Deaktivieren ohne WLAN beendet Offline-Sitzung, kein versteckter Worker.
+- [x] Host-Test mit existierendem synthetischen FT8-Vektor, absichtlich gewrapptem Ring, ohne UTC, echte Nachricht/Offset/UTC-Metadaten und Rauschen ohne Lock. Bestehende FT8-Vektoren zusätzlich im automatischen Workflow. Kein manueller Build/Flash.
+- [ ] CI-Ergebnis, Gerät FFT offline echte Nachrichten, Schalterpersistenz, Wiederanlauf/Verlassen, Online und Original weiterhin korrekt, keine Resets. Erst danach verbindliche Übernahme und Main. Falls negativ, isoliertes Paket reversibel; gesicherten Stand nicht überschreiben.
+
+Vorherige Datei-Blobs:
+- `firmware/galaxy-os/galaxy-os.ino` f635819264896bb90222e242409bcfc1cd8de374
+- `firmware/galaxy-os/src/display/DisplayDriver.cpp` 065bd286e39a51a9f4a2e9fe7dce2ea143dbe5b3
+- `firmware/galaxy-os/src/display/DisplayDriver.h` 68c0b7965ff6e4f481c475d39429fd1ab4ef23be
+- `firmware/galaxy-os/src/settings/SettingsStore.cpp` d92a8674d817fd14f0c332a26e7bef668a56f56d
+- `firmware/galaxy-os/src/settings/SettingsStore.h` 5c0bd29cf0198f94a0c714834ef6ba4a22bfd036
+- `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.cpp` 4199ca50e2bd077fab928181f00b58baa919a818
+- `firmware/galaxy-os/src/digital/ftx/FtxDecoderService.h` bfe1fd43e0c147112c9e996a7d92a8604953161e
+- `firmware/galaxy-os/tests/experimental_ftx_decoder_vectors.cpp` 394da452e7bc09f0397eb7862f5cf818b640ef73
+- `.github/workflows/galaxy-os-first-compile.yml` 88b911bba96adaf77e10cede49c081319a40ffa8
+- `docs/FT8_OFFLINE_EXPERIMENT_PLAN.md` 66323f8fa1809e7ed62b8a2343e2742642ae6784
+- `docs/FTX_LAYOUT_PARITY.md` 60ccff09d5c8d7337b01554eaa5ce3c90d280687

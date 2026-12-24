@@ -66,6 +66,8 @@ public:
   bool saveRdsViewMode(uint8_t mode);
   bool ftxOfflineSync(bool fallback = false);
   bool saveFtxOfflineSync(bool enabled);
+  bool fftOfflineSync(bool fallback = false);
+  bool saveFftOfflineSync(bool enabled);
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
   bool saveFtxQthLocator(const char* locator);
   bool isReady() const { return ready_; }
@@ -103,6 +105,7 @@ private:
   static constexpr char kLocalZoneKey[] = "clock_zone";
   static constexpr char kRdsViewKey[] = "disp_rds";
   static constexpr char kFtxOfflineSyncKey[] = "ftx_offline";
+  static constexpr char kFftOfflineSyncKey[] = "fft_offline";
   static constexpr char kFtxQthLocatorKey[] = "ftx_qth";
 
   Preferences preferences_;

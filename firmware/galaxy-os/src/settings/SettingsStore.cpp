@@ -251,6 +251,12 @@ bool SettingsStore::ftxOfflineSync(bool fallback) {
 bool SettingsStore::saveFtxOfflineSync(bool enabled) {
   return ready_ && preferences_.putBool(kFtxOfflineSyncKey, enabled) == sizeof(bool);
 }
+bool SettingsStore::fftOfflineSync(bool fallback) {
+  return ready_ ? preferences_.getBool(kFftOfflineSyncKey, fallback) : fallback;
+}
+bool SettingsStore::saveFftOfflineSync(bool enabled) {
+  return ready_ && preferences_.putBool(kFftOfflineSyncKey, enabled) == sizeof(bool);
+}
 
 namespace {
 bool validFtxQthLocator(const char* locator) {

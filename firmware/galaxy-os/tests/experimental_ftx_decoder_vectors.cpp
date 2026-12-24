@@ -1,4 +1,5 @@
 #include "../src/digital/ftx/experimental/ExperimentalFtxDecoder.h"
+#include "../src/digital/ftx/experimental/FftOfflineAcquisition.h"
 #include "../src/digital/ftx/experimental/ft8/constants.h"
 #include "../src/digital/ftx/experimental/ft8/encode.h"
 #include "../src/digital/ftx/experimental/ft8/message.h"
@@ -40,7 +41,7 @@ std::vector<float> makeSignal(const uint8_t* tones, int symbols, float carrier, 
   }
   return signal;
 }
-bool run(ExperimentalFtxMode mode, bool transmit, unsigned seed) {
+bool run(ExperimentalFtxMode mode, bool transmit, unsigned seed, bool offline=false) {
   const bool ft4 = mode == ExperimentalFtxMode::FT4;
   const int samplesInSlot = static_cast<int>((ft4 ? FT4_SLOT_TIME : FT8_SLOT_TIME) * kFs);
   const int symbolCount = ft4 ? FT4_NN : FT8_NN;
@@ -65,7 +66,21 @@ bool run(ExperimentalFtxMode mode, bool transmit, unsigned seed) {
     adc[i] = static_cast<int16_t>(std::clamp(raw, 0, 4095));
   }
   ExperimentalFtxDecoder decoder;
-  if (!decoder.begin(mode) || !decoder.startSlot(static_cast<time_t>(1790000000))) return false;
+  if (!decoder.begin(mode)) return false;
+  if (offline) {
+    // Force wrapped ring input with known signal at 0.5 seconds, not UTC.
+    const size_t oldest=adc.size()-12345;
+    std::vector<int16_t> ring(adc.size());
+    for(size_t i=0;i<adc.size();++i)ring[(oldest+i)%ring.size()]=adc[i];
+    float offset=-99.0f;
+    const bool locked=FftOfflineAcquisition::scan(decoder,ring.data(),ring.size(),oldest,offset);
+    bool found=false;
+    for(size_t i=0;i<decoder.resultCount();++i){const auto& r=decoder.result(i); found |= std::strcmp(r.text,expected)==0 && !r.utcValid && r.slotUtc==0;}
+    const bool ok=transmit ? locked&&found&&std::abs(offset-0.5f)<=0.32f : !locked&&decoder.resultCount()==0;
+    std::printf("FFT OFFLINE %s: %s, locked=%d offset=%.3f results=%u\n",transmit?"wrapped signal":"noise-only",ok?"PASS":"FAIL",locked?1:0,offset,static_cast<unsigned>(decoder.resultCount()));
+    decoder.end(); return ok;
+  }
+  if (!decoder.startSlot(static_cast<time_t>(1790000000))) return false;
   for (size_t i = 0; i < adc.size(); i += 24) {
     const size_t count = std::min<size_t>(24, adc.size() - i);
     decoder.pushSamples(adc.data() + i, count);
@@ -87,6 +102,8 @@ int main() {
   ok &= run(ExperimentalFtxMode::FT4, true, 2);
   ok &= run(ExperimentalFtxMode::FT8, false, 3);
   ok &= run(ExperimentalFtxMode::FT4, false, 4);
+  ok &= run(ExperimentalFtxMode::FT8, true, 1, true);
+  ok &= run(ExperimentalFtxMode::FT8, false, 3, true);
   std::printf("Experimental FT8/FT4 host vectors: %s\n", ok ? "PASS" : "FAIL");
   return ok ? 0 : 1;
 }

@@ -1584,13 +1584,14 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     snprintf(rowText,sizeof(rowText),"%s %+.1f",message->text,static_cast<double>(message->snrDb));
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     while(rowText[0]&&c.textWidth(rowText)>194) rowText[strlen(rowText)-1]='\0';
-    c.setTextDatum(ML_DATUM); c.setTextColor(white,bg); c.drawString(rowText,40,y+7);
+    // Shared vertical center with the 14-pixel flag at y+5.
+    c.setTextDatum(ML_DATUM); c.setTextColor(white,bg); c.drawString(rowText,40,y+12);
 
     char distanceText[16];
     if(distanceKm>=0){if(distanceKm>=10000)snprintf(distanceText,sizeof(distanceText),">9999 km");else snprintf(distanceText,sizeof(distanceText),"%s%d km",distanceEstimated?"~":"",distanceKm);}
     else snprintf(distanceText,sizeof(distanceText),"---");
-    c.setFont(&lgfx::fonts::FreeSansBold9pt7b); c.setTextDatum(TR_DATUM);
-    c.setTextColor(distanceKm>=0?cyan:muted,bg); c.drawString(distanceText,306,y+7);
+    c.setFont(&lgfx::fonts::FreeSansBold9pt7b); c.setTextDatum(MR_DATUM);
+    c.setTextColor(distanceKm>=0?cyan:muted,bg); c.drawString(distanceText,306,y+12);
   }
   c.setTextDatum(TL_DATUM);
 }
@@ -1647,6 +1648,10 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
     snprintf(status, sizeof(status), "RUNNING: %s / %s",
       service->mode() == FtxMode::FT4 ? "FT4" : "FT8",
       service->engine() == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL");
+  } else if (selection == 1 && uiState && uiState->fftOfflineSync) {
+    strncpy(status, "FFT OFFLINE TEST ENABLED", sizeof(status)-1);
+  } else if (selection == 1 && (wifiOff || !utcSynced)) {
+    strncpy(status, "FFT ONLINE: WLAN / UTC REQUIRED", sizeof(status)-1);
   } else if (!wifiOff) {
     strncpy(status, "WIFI PAUSES AUTOMATICALLY ON START", sizeof(status)-1);
   } else if (selection == 0 && uiState && uiState->offlineSync) {
@@ -1686,9 +1691,9 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
 
 template <typename Canvas>
 void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
-  static const char* const labels[] = {
+  const char* const labels[] = {
     "ENGINE / MODE", "FT8 FREQUENCIES", "FT4 FREQUENCIES",
-    "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
+    uiState && uiState->fftEngine ? "OFFLINE DECODE (TEST)" : "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
     "CLEAR STATIONS", "LOGGING", "NEXT VIEW", "BACK", "EXIT FT8"
   };
   char volume[8];
@@ -1696,7 +1701,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   static const char* const viewNames[] = {"SPLIT", "WATERFALL", "LOG", "MAP"};
   const char* values[] = {
     nullptr, nullptr, nullptr,
-    uiState && uiState->offlineSync ? "ON" : "OFF",
+    uiState && (uiState->fftEngine ? uiState->fftOfflineSync : uiState->offlineSync) ? "ON" : "OFF",
     volume,
     uiState ? uiState->qthLocator : "JO31TV",
     nullptr,
@@ -1992,15 +1997,20 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage==41){if(useSprite_){sprite_.fillSprite(BLACK);drawFtxActivePage(sprite_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFtxActivePage(device_,s,ftxService,ftxWifiOff,ftxUtcSynchronized,menuSelection,ftxUiState);}return;}
     if(menuPage==19 && keypadView){if(useSprite_){sprite_.fillSprite(BLACK);drawFrequencyKeypad(sprite_,*keypadView);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFrequencyKeypad(device_,*keypadView);}return;}
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
+    const auto* decoderEntry = menuPage==47 ? MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Decoder,menuSelection) : nullptr;
+    const bool fftSelected = decoderEntry&&decoderEntry->id==MiniOsMenu::MenuEntryId::DecoderFt8Amberwave;
+    const char* fftHint = !fftSelected ? nullptr : ftxUiState&&ftxUiState->fftOfflineSync ? "FFT OFFLINE TEST: KLICK START" : !wifiConnected ? "FFT ONLINE: BITTE WLAN EINSCHALTEN" : !ftxUtcSynchronized ? "FFT ONLINE: WARTE AUF UTC" : nullptr;
     const bool liveSliderOverlay = sliderAdjustmentActive &&
       ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
       if (!liveSliderOverlay) sprite_.fillSprite(BLACK);
       drawMenu(sprite_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot, vfoView&&vfoView->enabled?vfoView->active:255);
+      if(fftHint){sprite_.fillRect(8,150,304,20,BLACK);drawFittedMenuText(sprite_,fftHint,10,310,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Center);}
       sprite_.pushSprite(0,0);
     } else {
       if (!liveSliderOverlay) device_.fillScreen(BLACK);
       drawMenu(device_, menuPage, menuSelection, volume, brightness_, s.modulation, s.frequencyKHz, s.bfoOffsetHz, themeIndex_, sliderAdjustmentActive, wifiMode, wifiConnected, wifiSsid, wifiIp, usbLoggingEnabled, weatherSnapshot, moonSnapshot, vfoView&&vfoView->enabled?vfoView->active:255);
+      if(fftHint){device_.fillRect(8,150,304,20,BLACK);drawFittedMenuText(device_,fftHint,10,310,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Center);}
     }
     return;
   }

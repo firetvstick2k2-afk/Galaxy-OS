@@ -259,6 +259,8 @@ public:
 
 struct FtxUiState {
   bool offlineSync = false;
+  bool fftOfflineSync = false;
+  bool fftEngine = false;
   bool logging = false;
   uint8_t volume = 32;
   char qthLocator[7] = "JO31TV";

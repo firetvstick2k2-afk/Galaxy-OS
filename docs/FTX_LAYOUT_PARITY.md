@@ -113,3 +113,9 @@ Neuer Blob: 31f1f1f4836388fe7f30b23948eed74d7c4219ef
 Code-Commit: bd6c4fa064d6f29640c3645b717177bce472737e
 
 Verifikationsgrenze: Kein Build, keine Action, kein Flash und kein Hardwaretest durch den Assistenten gestartet.
+
+
+## 24.12.2026 – Original-FT8 Zeilen optisch ausrichten
+
+- [x] Nutzerfoto #158: Nachrichtentext höher als Flagge/Entfernung. Tatsächlich ML_DATUM bei Nachricht, TR_DATUM bei km mit identischem y+7; 14-Pixel-Flagge beginnt y+5. Nachricht ML / Entfernung MR beide y+12 = gemeinsame Mitte. Schriftgröße, Zeilenabstand, Farben, Flaggen und Daten unverändert. `DisplayDriver.cpp` Basisblob 065bd286e39a51a9f4a2e9fe7dce2ea143dbe5b3.
+- [ ] Sichttest am Gerät.
