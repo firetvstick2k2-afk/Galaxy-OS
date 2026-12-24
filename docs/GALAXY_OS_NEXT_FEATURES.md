@@ -79,3 +79,5 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 
 - [x] Nach Nutzerfeedback zur README (24.12.2026, 04:32 MEZ) Entstehungsgeschichte ergänzt: eigenständiges leeres Projekt, zuerst modularer Systemkern und Stabilitätstests am ATS Mini, danach schrittweise eigene Erweiterungen und gezielte Ports/Integration von Community-Komponenten. Keine pauschale Behauptung, alle Treiber, Decoder und Designs seien neu geschrieben. Nur Dokumentation; vorherige README-Blob-SHA `6176e36957144b85b82156d22675de4c13e60480`, Doku-Blob `41cbc49f922b48257088e5ec5a5e76550f29f5fc`.
+
+- [x] Nutzerkorrektur 24.12.2026, 04:34 MEZ: Eigenentwicklung direkt unter dem README-Titel hervorgehoben; eigenes ATS MiniDev-Repo nicht mehr als externer Danksagungs-Empfänger genannt. Max Arnold (R9UCL), Marat Fayzullin, ursprüngliches ATS-Mini-Projekt und geprüfte Lizenzverweise ausdrücklich erhalten. Alte README-Blob-SHA `e2b1241007151d85dbb3d3bc930cd38c9f2f5885`, Doku-Blob `f6cc6e3c92550f02b8b8f758fe44a4493c0f0c39`. Nur Dokumentation.
