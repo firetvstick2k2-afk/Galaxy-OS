@@ -51,8 +51,8 @@ void drawLiveWaterfallTest(){
       spr.pushImage(x0,y0+y,width,1,pixels);
     }
   }else{
-    spr.fillRect(x0,y0,width,height,0x0009);
-    spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(MC_DATUM);spr.setTextColor(cyan,0x0009);
+    spr.fillRect(x0,y0,width,height,LiveWaterfall::color(0));
+    spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(MC_DATUM);spr.setTextColor(cyan,LiveWaterfall::color(0));
     spr.drawString("WARTE AUF AUDIO FFT",160,136);
   }
   spr.setTextDatum(TL_DATUM);

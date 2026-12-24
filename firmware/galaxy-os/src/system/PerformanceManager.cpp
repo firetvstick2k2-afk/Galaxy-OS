@@ -91,7 +91,9 @@ void PerformanceManager::applyPolicy() {
   // Leaving it restores the user's selected fixed profile, or the startup
   // clock when Auto is selected.
   uint32_t targetMHz = autoClockMHz_ ? autoClockMHz_ : 240;
-  if (fastWaterfallActive_) targetMHz = 240;
+  // Compare live FFT throughput at 160 MHz on the real device. Keep this
+  // scoped override independent from all other CPU profiles and leases.
+  if (fastWaterfallActive_) targetMHz = 160;
   else if (waterfallActive_) targetMHz = 160;
   else {
     switch (selectedProfile_) {

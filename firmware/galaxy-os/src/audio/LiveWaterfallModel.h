@@ -45,8 +45,8 @@ struct Contrast {
   bool ready=false;
   int16_t db[kBins]{};
   uint16_t hist[101]{};
-  // Track median background rather than the lower quartile for clearer
-  // separation between empty regions and narrow signals, also on FM.
+  // Use the 40th percentile to avoid hiding weaker components in busy
+  // audio; retain a small noise margin and a fixed absolute silence floor.
   void consume(const float* real,const float* imag,uint8_t* out){
     memset(hist,0,sizeof(hist));
     for(size_t b=0;b<kBins;++b){
@@ -57,12 +57,12 @@ struct Contrast {
       ++hist[db[b]+100];
     }
     unsigned count=0;int q=0;
-    for(;q<100;++q){count+=hist[q];if(count>=kBins/2)break;}
+    for(;q<100;++q){count+=hist[q];if(count>=kBins*2/5)break;}
     const float floor=clamp(static_cast<float>(q-100),-86.0f,-22.0f);
     if(!ready){floorDb=floor;ready=true;}
     else floorDb+=(floor-floorDb)*0.12f;
     for(size_t b=0;b<kBins;++b)
-      out[b]=static_cast<uint8_t>(clamp((static_cast<float>(db[b])-floorDb-5.0f)*(255.0f/43.0f),0.0f,255.0f)+0.5f);
+      out[b]=static_cast<uint8_t>(clamp((static_cast<float>(db[b])-floorDb-1.0f)*(255.0f/34.0f),0.0f,255.0f)+0.5f);
   }
 };
 struct History {
@@ -79,8 +79,8 @@ inline uint16_t blend(uint16_t a,uint16_t b,unsigned n){
     ((a&31)+((static_cast<int>(b&31)-static_cast<int>(a&31))*static_cast<int>(n))/255));
 }
 inline uint16_t color(uint8_t v){
-  constexpr uint8_t stops[]={0,35,85,135,190,255};
-  constexpr uint16_t colors[]={0x0009,0x000F,0x001F,0x02BF,0x07FF,0xFFFF};
+  constexpr uint8_t stops[]={0,24,60,115,190,255};
+  constexpr uint16_t colors[]={0x0005,0x0015,0x01BF,0x047F,0x07FF,0xFFFF};
   for(unsigned i=0;i<5;++i)if(v<=stops[i+1])return blend(colors[i],colors[i+1],static_cast<unsigned>(v-stops[i])*255/(stops[i+1]-stops[i]));
   return colors[5];
 }

@@ -321,10 +321,18 @@ int main() {
     for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048;im[i]=0;}
     LiveWaterfall::window(re);LiveWaterfall::transform(re,im);quiet.consume(re,im,measured);
     for(auto level:measured)assert(level==0);
-    assert(LiveWaterfall::color(0)==0x0009&&LiveWaterfall::color(255)==0xFFFF);
-    // Blue remains blue at mid intensities, not a yellow/green palette.
-    assert(LiveWaterfall::color(85)==0x001F&&LiveWaterfall::color(190)==0x07FF);
-    puts("Live waterfall: actual audio tone shift, contrast, ring wrap and silence passed");
+    assert(LiveWaterfall::color(0)==0x0005&&LiveWaterfall::color(255)==0xFFFF);
+    // Confirm earlier visible blue/cyan for weaker measurements, without
+    // lighting up bins at the measured background level.
+    assert(LiveWaterfall::color(60)==0x01BF&&LiveWaterfall::color(190)==0x07FF);
+    LiveWaterfall::Contrast weak;
+    for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=262.144f;im[i]=0;}
+    re[50]=658.0f; // approximately 8 dB above the measured background
+    re[100]=4650.0f; // approximately 25 dB above background
+    weak.consume(re,im,measured);
+    assert(measured[9]==0&&measured[49]>=50&&measured[99]>measured[49]);
+    assert(LiveWaterfall::color(measured[49])!=LiveWaterfall::color(0));
+    puts("Live waterfall: actual audio tone shift, weak-bin contrast, ring wrap and silence passed");
   }
   const auto commonLayouts=choiceList(kDirectLayoutPage);
   assert(commonLayouts.count==AtsLayouts::kCount+1);
