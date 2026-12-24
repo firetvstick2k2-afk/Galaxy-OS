@@ -15,14 +15,14 @@ constexpr uint8_t kLiveWaterfallClockCount=3;
 constexpr uint8_t kLiveWaterfallClockChoices[]={80,160,240};
 constexpr uint8_t quickMenuItemCount(bool live){return live?8:7;}
 inline const char* quickMenuLabel(bool live,uint8_t index){
-  static const char* const base[]={"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN"};
+  static const char* const base[]={GalaxyLocale::MenuText::Decoder,GalaxyLocale::MenuText::Volume,GalaxyLocale::MenuText::Band,GalaxyLocale::MenuText::Modulation,GalaxyLocale::MenuText::Keypad,GalaxyLocale::MenuText::Settings};
   if(index<6)return base[index];
-  if(live&&index==kQuickWaterfallIndex)return "WASSERFALL";
-  return "BACK";
+  if(live&&index==kQuickWaterfallIndex)return GalaxyLocale::MenuText::Waterfall;
+  return GalaxyLocale::MenuText::Back;
 }
 constexpr uint8_t liveWaterfallClockIndex(uint8_t mhz){return mhz==80?0:mhz==240?2:1;}
 inline const char* liveWaterfallClockLabel(uint8_t index){
-  static const char* const labels[]={"80 MHz ECO","160 MHz NORMAL","240 MHz TURBO","BACK"};
+  static const char* const labels[]={"80 MHz ECO","160 MHz NORMAL","240 MHz TURBO",GalaxyLocale::MenuText::Back};
   return labels[index<4?index:3];
 }
 
@@ -80,7 +80,7 @@ inline uint8_t menuEntryIndex(MenuId id, MenuEntryId entry) {
 // Shared ATS Wi-Fi menu indices: 0..4 are the unchanged WifiClient::Mode values;
 // WLAN-Info does not change mode. BACK is a deliberate Galaxy UI requirement.
 static const char* const kWifiMenuLabels[] = {
-  "Off", "WEB CTRL", "WEB+Conn", "Connect", "Sync Only", "WLAN-Info", "BACK"
+  GalaxyLocale::MenuText::Off, GalaxyLocale::MenuText::WebControl, GalaxyLocale::MenuText::WebConnect, GalaxyLocale::MenuText::Connect, GalaxyLocale::MenuText::SyncOnly, GalaxyLocale::MenuText::WifiInfo, GalaxyLocale::MenuText::Back
 };
 static constexpr uint8_t kWifiModeCount = 5;
 static constexpr uint8_t kWifiInfoIndex = kWifiModeCount;
@@ -127,23 +127,23 @@ struct MenuChoice {
   bool alternate; // SNR vs RSSI, or AM/KW/MW/LW vs FM layout.
 };
 static const MenuChoice kStereoChoices[] = {
-  {"BACK", 0, false}, {"Auto", 0, false}, {"Mono", 2, false},
-  {"Stereo Priorität", 1, false}
+  {GalaxyLocale::MenuText::Back, 0, false}, {GalaxyLocale::MenuText::Auto, 0, false}, {GalaxyLocale::MenuText::Mono, 2, false},
+  {GalaxyLocale::MenuText::StereoPriority, 1, false}
 };
 static const MenuChoice kRegionChoices[] = {
-  {"BACK", 0, false}, {"EU/AU 87,5-108", 0, false}, {"US 87,9-107,9", 1, false},
-  {"JAPAN 76-95", 2, false}, {"FULL VHF 64-108", 3, false}
+  {GalaxyLocale::MenuText::Back, 0, false}, {GalaxyLocale::MenuText::RegionEu, 0, false}, {GalaxyLocale::MenuText::RegionUs, 1, false},
+  {GalaxyLocale::MenuText::Japan, 2, false}, {GalaxyLocale::MenuText::FullVhf, 3, false}
 };
 // AGC automatic/manual and attenuation use separate existing tuner settings.
 // Encoded value: 0=automatic, 1+manual gain index. alternate=true is ATT.
 static const MenuChoice kAgcChoices[] = {
-  {"BACK", 0, false}, {"AGC ON", 0, false}, {"AGC MANUAL 00", 1, false},
-  {"AGC MANUAL 08", 9, false}, {"AGC MANUAL 16", 17, false},
-  {"AGC MANUAL 24", 25, false}, {"ATT AUS", 0, true}, {"ATT 4", 5, true},
+  {GalaxyLocale::MenuText::Back, 0, false}, {GalaxyLocale::MenuText::AgcOn, 0, false}, {GalaxyLocale::MenuText::AgcManual00, 1, false},
+  {GalaxyLocale::MenuText::AgcManual08, 9, false}, {GalaxyLocale::MenuText::AgcManual16, 17, false},
+  {GalaxyLocale::MenuText::AgcManual24, 25, false}, {GalaxyLocale::MenuText::AttOff, 0, true}, {"ATT 4", 5, true},
   {"ATT 8", 9, true}, {"ATT 16", 17, true}, {"ATT 24", 25, true}
 };
 static const MenuChoice kSoftMuteChoices[] = {
-  {"BACK", 0, false}, {"0 dB", 0, false}, {"4 dB", 4, false},
+  {GalaxyLocale::MenuText::Back, 0, false}, {"0 dB", 0, false}, {"4 dB", 4, false},
   {"8 dB", 8, false}, {"12 dB", 12, false}
 };
 // Existing Galaxy TunerDriver accepts 0..100, not the ATS reference's 127.
@@ -162,7 +162,7 @@ inline uint8_t rotateSquelchSelection(uint8_t selection, int16_t delta, bool snr
   if (next < 0) next += kSquelchModeCount + 1;
   return next ? squelchSelection(static_cast<uint8_t>(next - 1), snr) : 0;
 }
-static const MenuChoice kLayoutChoices[] = {{"BACK",255,false},
+static const MenuChoice kLayoutChoices[] = {{GalaxyLocale::MenuText::Back,255,false},
   {"Original",0,false},
   {"S-Meter",1,false},
   {"NewUI",2,false},
@@ -176,7 +176,7 @@ static const MenuChoice kLayoutChoices[] = {{"BACK",255,false},
   {"phys1cs",10,false},
   {"Robo Rocky Waterfall",11,false}
 };
-static const MenuChoice kThemeChoices[] = {{"BACK",255,false},
+static const MenuChoice kThemeChoices[] = {{GalaxyLocale::MenuText::Back,255,false},
   {"Default",0,false},
   {"Bluesky",1,false},
   {"eInk",2,false},
@@ -190,7 +190,7 @@ static const MenuChoice kThemeChoices[] = {{"BACK",255,false},
   {"Dark",10,false}
 };
 static const MenuChoice kUtcOffsetChoices[] = {
-  {"BACK",255,false}, {"AUTO CET/CEST",ClockZoneOptions::kAutomatic,false},
+  {GalaxyLocale::MenuText::Back,255,false}, {"AUTO CET/CEST",ClockZoneOptions::kAutomatic,false},
   {"UTC-12",1,false},
   {"UTC-11",5,false},
   {"UTC-10",9,false},
@@ -233,56 +233,56 @@ static const MenuChoice kUtcOffsetChoices[] = {
   {"UTC+14",105,false}
 };
 static const MenuChoice kRdsTextChoices[] = {
-  {"BACK",255,false},{"STANDARD (GALAXY)",0,false},
+  {GalaxyLocale::MenuText::Back,255,false},{GalaxyLocale::MenuText::DefaultRds,0,false},
   {"PS",1,false},{"PS+CT",2,false},{"PS+PI",3,false},{"PS+PI+CT",4,false},
-  {"ALL-CT (EU)",5,false},{"ALL-CT (US)",6,false},{"ALL (EU)",7,false},{"ALL (US)",8,false}
+  {GalaxyLocale::MenuText::AllCtEu,5,false},{GalaxyLocale::MenuText::AllCtUs,6,false},{GalaxyLocale::MenuText::AllEu,7,false},{GalaxyLocale::MenuText::AllUs,8,false}
 };
 static const MenuChoice kTcpPortChoices[] = {
-  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc (60000)",1,false}
+  {GalaxyLocale::MenuText::Back,255,false}, {GalaxyLocale::MenuText::Off,0,false}, {"Ad hoc (60000)",1,false}
 };
 static const MenuChoice kUsbPortChoices[] = {
-  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}
+  {GalaxyLocale::MenuText::Back,255,false}, {GalaxyLocale::MenuText::Off,0,false}, {"Ad hoc",1,false}
 };
 static const MenuChoice kBluetoothChoices[] = {
-  {"BACK",255,false}, {"Off",0,false}, {"Ad hoc",1,false}, {"HID",2,false}, {"Unpair All",3,false}
+  {GalaxyLocale::MenuText::Back,255,false}, {GalaxyLocale::MenuText::Off,0,false}, {"Ad hoc",1,false}, {"HID",2,false}, {GalaxyLocale::MenuText::Unpair,3,false}
 };
 struct ChoiceList { const char* title; const MenuChoice* choices; size_t count; bool settings; };
 inline ChoiceList choiceList(uint8_t page) {
   switch (page) {
-    case kFmStereoPage: return {"UKW STEREO", kStereoChoices, menuEntryCount(kStereoChoices), true};
-    case kFmRegionPage: return {"UKW REGION", kRegionChoices, menuEntryCount(kRegionChoices), true};
-    case kAgcPage: return {"AGC/DÄMPFUNG", kAgcChoices, menuEntryCount(kAgcChoices), false};
-    case kSoftMutePage: return {"SOFT-MUTE", kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
-    case kDirectLayoutPage: return {"UI LAYOUTS", kLayoutChoices, menuEntryCount(kLayoutChoices), true};
-    case 10: return {"THEMEN", kThemeChoices, menuEntryCount(kThemeChoices), true};
-    case kUtcOffsetPage: return {"UTC OFFSET", kUtcOffsetChoices, menuEntryCount(kUtcOffsetChoices), true};
+    case kFmStereoPage: return {GalaxyLocale::MenuText::FmStereo, kStereoChoices, menuEntryCount(kStereoChoices), true};
+    case kFmRegionPage: return {GalaxyLocale::MenuText::FmRegion, kRegionChoices, menuEntryCount(kRegionChoices), true};
+    case kAgcPage: return {GalaxyLocale::MenuText::Agc, kAgcChoices, menuEntryCount(kAgcChoices), false};
+    case kSoftMutePage: return {GalaxyLocale::MenuText::SoftMute, kSoftMuteChoices, menuEntryCount(kSoftMuteChoices), false};
+    case kDirectLayoutPage: return {GalaxyLocale::MenuText::Layouts, kLayoutChoices, menuEntryCount(kLayoutChoices), true};
+    case 10: return {GalaxyLocale::MenuText::Themes, kThemeChoices, menuEntryCount(kThemeChoices), true};
+    case kUtcOffsetPage: return {GalaxyLocale::MenuText::UtcOffset, kUtcOffsetChoices, menuEntryCount(kUtcOffsetChoices), true};
     case kBluetoothPage: return {"BLUETOOTH", kBluetoothChoices, menuEntryCount(kBluetoothChoices), true};
-    case kUsbPortPage: return {"USB PORT", kUsbPortChoices, menuEntryCount(kUsbPortChoices), true};
-    case kTcpPortPage: return {"TCP PORT", kTcpPortChoices, menuEntryCount(kTcpPortChoices), true};
-    case kRdsTextPage: return {"RDS-RADIO TEXT", kRdsTextChoices, menuEntryCount(kRdsTextChoices), true};
+    case kUsbPortPage: return {GalaxyLocale::MenuText::UsbPort, kUsbPortChoices, menuEntryCount(kUsbPortChoices), true};
+    case kTcpPortPage: return {GalaxyLocale::MenuText::TcpPort, kTcpPortChoices, menuEntryCount(kTcpPortChoices), true};
+    case kRdsTextPage: return {GalaxyLocale::MenuText::RdsText, kRdsTextChoices, menuEntryCount(kRdsTextChoices), true};
     default: return {nullptr, nullptr, 0, false};
   }
 }
 // Dynamic radio options use exactly the current RadioCore/TunerDriver mapping.
-static const MenuChoice kFmSteps[] = {{"BACK",0,false},{"10 kHz (DX)",0,false},{"50 kHz",1,false},{"100 kHz",2,false},{"200 kHz",3,false},{"1 MHz",4,false}};
-static const MenuChoice kAmSteps[] = {{"BACK",0,false},{"1 kHz",0,false},{"5 kHz",1,false},{"9 kHz",2,false},{"10 kHz",3,false}};
-static const MenuChoice kFmBandwidth[] = {{"BACK",0,false},{"Auto",0,false},{"110 kHz",1,false},{"84 kHz",2,false},{"60 kHz",3,false},{"40 kHz",4,false}};
-static const MenuChoice kAmBandwidth[] = {{"BACK",0,false},{"1.0 kHz",0,false},{"1.8 kHz",1,false},{"2.0 kHz",2,false},{"2.5 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false},{"6.0 kHz",6,false}};
-static const MenuChoice kSsbBandwidth[] = {{"BACK",0,false},{"0.5 kHz",0,false},{"1.0 kHz",1,false},{"1.2 kHz",2,false},{"2.2 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false}};
+static const MenuChoice kFmSteps[] = {{GalaxyLocale::MenuText::Back,0,false},{"10 kHz (DX)",0,false},{"50 kHz",1,false},{"100 kHz",2,false},{"200 kHz",3,false},{"1 MHz",4,false}};
+static const MenuChoice kAmSteps[] = {{GalaxyLocale::MenuText::Back,0,false},{"1 kHz",0,false},{"5 kHz",1,false},{"9 kHz",2,false},{"10 kHz",3,false}};
+static const MenuChoice kFmBandwidth[] = {{GalaxyLocale::MenuText::Back,0,false},{GalaxyLocale::MenuText::Auto,0,false},{"110 kHz",1,false},{"84 kHz",2,false},{"60 kHz",3,false},{"40 kHz",4,false}};
+static const MenuChoice kAmBandwidth[] = {{GalaxyLocale::MenuText::Back,0,false},{"1.0 kHz",0,false},{"1.8 kHz",1,false},{"2.0 kHz",2,false},{"2.5 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false},{"6.0 kHz",6,false}};
+static const MenuChoice kSsbBandwidth[] = {{GalaxyLocale::MenuText::Back,0,false},{"0.5 kHz",0,false},{"1.0 kHz",1,false},{"1.2 kHz",2,false},{"2.2 kHz",3,false},{"3.0 kHz",4,false},{"4.0 kHz",5,false}};
 // RadioModulation enum: FM=0, AM=1, LSB=2, USB=3. ATS order retained where available.
-static const MenuChoice kFmMode[] = {{"BACK",0,false},{"FM",0,false}};
-static const MenuChoice kAmMode[] = {{"BACK",0,false},{"AM",1,false}};
-static const MenuChoice kSsbMode[] = {{"BACK",0,false},{"LSB",2,false},{"USB",3,false},{"AM",1,false}};
+static const MenuChoice kFmMode[] = {{GalaxyLocale::MenuText::Back,0,false},{"FM",0,false}};
+static const MenuChoice kAmMode[] = {{GalaxyLocale::MenuText::Back,0,false},{"AM",1,false}};
+static const MenuChoice kSsbMode[] = {{GalaxyLocale::MenuText::Back,0,false},{"LSB",2,false},{"USB",3,false},{"AM",1,false}};
 inline ChoiceList radioChoiceList(uint8_t page, bool fm, bool ssb, bool canSsb) {
   switch (page) {
-    case 9: return fm ? ChoiceList{"STEPS",kFmSteps,menuEntryCount(kFmSteps),false} :
-      ChoiceList{"STEPS",kAmSteps,menuEntryCount(kAmSteps),false};
-    case 7: return fm ? ChoiceList{"BANDBREITE",kFmBandwidth,menuEntryCount(kFmBandwidth),false} :
-      ssb ? ChoiceList{"BANDBREITE",kSsbBandwidth,menuEntryCount(kSsbBandwidth),false} :
-      ChoiceList{"BANDBREITE",kAmBandwidth,menuEntryCount(kAmBandwidth),false};
-    case 16: return fm ? ChoiceList{"MODULATION",kFmMode,menuEntryCount(kFmMode),false} :
-      canSsb ? ChoiceList{"MODULATION",kSsbMode,menuEntryCount(kSsbMode),false} :
-      ChoiceList{"MODULATION",kAmMode,menuEntryCount(kAmMode),false};
+    case 9: return fm ? ChoiceList{GalaxyLocale::MenuText::Steps,kFmSteps,menuEntryCount(kFmSteps),false} :
+      ChoiceList{GalaxyLocale::MenuText::Steps,kAmSteps,menuEntryCount(kAmSteps),false};
+    case 7: return fm ? ChoiceList{GalaxyLocale::MenuText::Bandwidth,kFmBandwidth,menuEntryCount(kFmBandwidth),false} :
+      ssb ? ChoiceList{GalaxyLocale::MenuText::Bandwidth,kSsbBandwidth,menuEntryCount(kSsbBandwidth),false} :
+      ChoiceList{GalaxyLocale::MenuText::Bandwidth,kAmBandwidth,menuEntryCount(kAmBandwidth),false};
+    case 16: return fm ? ChoiceList{GalaxyLocale::MenuText::Modulation,kFmMode,menuEntryCount(kFmMode),false} :
+      canSsb ? ChoiceList{GalaxyLocale::MenuText::Modulation,kSsbMode,menuEntryCount(kSsbMode),false} :
+      ChoiceList{GalaxyLocale::MenuText::Modulation,kAmMode,menuEntryCount(kAmMode),false};
     default: return {nullptr,nullptr,0,false};
   }
 }

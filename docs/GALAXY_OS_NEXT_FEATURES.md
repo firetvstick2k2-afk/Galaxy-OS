@@ -126,3 +126,6 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [x] #182 TURBO CI grün (umgerechnete SLOW-Referenz), ULTRA als experimenteller fünfter Modus vorbereitet. AUTO als nächster Baustein.
 
 - [x] #183 alle fünf Einzelmodi CI grün (ULTRA experimentell); AUTO als begrenzter sechster Modus mit gemeinsamer sequenzieller, FEC/CRC-bestätigter Signalprüfung implementiert. CI und gemeinsame Hardwaretests ausstehend; [Details](JS8_RX_IMPLEMENTATION.md).
+
+## 24.12.2026 17:44 MEZ – Sprachentwicklung
+- [x] Nutzer hat Einzelimages für DE/EN/IT/RU ausdrücklich gewählt (vorherige Laufzeit-Sprachwahl überholt). Gleiche universelle Funktionen, regionale Einstellungen unabhängig vom Sprach-Build, weltweites Wetter. Vollständige README-Sprachleiste gewünscht. Sprachentwicklung darf auf Development beginnen; JS8 #184 reale Gerätetests bleiben offen. [Plan und Arbeitspakete](LOCALIZATION_PLAN.md). Main bleibt unverändert.

@@ -30,6 +30,19 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -pedantic firmware/galaxy-os/tests/menu_model_host_tests.cpp -o "$RUNNER_TEMP/menu-model-tests"
           "$RUNNER_TEMP/menu-model-tests"
 
+      - name: Validate menu translations and invariant routing for DE EN IT RU
+        run: |
+          set -euo pipefail
+          expected=""
+          for lang in 0 1 2 3; do
+            g++ -std=c++17 -Wall -Wextra -pedantic -DGALAXY_LOCALE="$lang" \
+              firmware/galaxy-os/tests/locale_catalog_host_test.cpp -o "$RUNNER_TEMP/locale-menu-$lang"
+            hash="$("$RUNNER_TEMP/locale-menu-$lang")"
+            if [ -z "$expected" ]; then expected="$hash"; fi
+            test "$hash" = "$expected"
+            echo "Locale $lang: menu UTF-8 and routing $hash verified"
+          done
+
       - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
         run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
 
