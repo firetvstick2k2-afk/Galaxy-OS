@@ -105,3 +105,6 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [ ] Zukunftsideen (nicht beauftragt): JT65/JT9, WSPR und PSK31 als mögliche weitere RX-Decoder. Keine Entwicklung vor JS8-Abschluss.
 
 - [x] JS8: unabhängig mathematisch rekonstruierte vollständige LDPC-Paritätsrelation (87 Prüfungen, 522 Kanten), 566 numerische Referenzcodewörter und mehrere echte WAVs geprüft; RX-FEC host-only. Weitere Nachrichtenarten und Hardware-Integration offen.
+
+- [x] JS8 vollständiges MIT JSC-Wörterbuch (262144 Einträge) als separates 1.123.572-Byte-Datenpaket und Host-Textparser; keine Firmware-Einbettung. [Paket](../assets/js8/README.md)
+- [ ] JS8 Quick-/Actions-Menü: offizielle, vom ATS empfangbare Frequenzen plus CB 24/25, direkt auf USB abstimmen. Einmaliger LittleFS-Download des Wörterbuchs mit Freiplatz/SHA256/atomarer Übernahme; anschließend offline. Keine Partitionsänderung. Nutzerwunsch 24.12.2026.

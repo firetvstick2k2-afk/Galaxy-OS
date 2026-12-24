@@ -3,6 +3,9 @@
 #include "../src/digital/js8/Js8MessageParser.h"
 #include "../src/digital/js8/Js8NormalBlind.h"
 #include "../src/digital/js8/Js8NormalFec.h"
+#include "../src/digital/js8/Js8JscDictionary.h"
+#include "../src/digital/js8/Js8DataParser.h"
+#include <zlib.h>
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -114,9 +117,57 @@ static void checkObservedParity(const char* path){
   assert(records==566);
   std::printf("JS8 independently inferred parity: %zu numeric reference codewords, single-bit syndrome weight 3.\n",records);
 }
+struct HostDict{
+  std::vector<uint8_t> bytes;
+  Js8JscDictionary::Source source{};
+  Js8JscDictionary::Workspace workspace{};
+  static bool read(void* ctx,uint32_t offset,uint8_t* out,size_t n){
+    auto& h=*static_cast<HostDict*>(ctx);
+    if(offset>h.bytes.size()||n>h.bytes.size()-offset)return false;
+    std::memcpy(out,h.bytes.data()+offset,n);return true;
+  }
+  static bool inflate(void*,const uint8_t* packed,size_t n,uint8_t* plain,size_t cap,size_t& written){
+    uLongf len=cap;
+    const int rc=uncompress(plain,&len,packed,n);written=len;
+    return rc==Z_OK;
+  }
+  static bool lookup(void* ctx,uint32_t index,char* word,size_t capacity){
+    auto& h=*static_cast<HostDict*>(ctx);
+    return Js8JscDictionary::lookup(h.source,h.workspace,index,word,capacity);
+  }
+  explicit HostDict(const char* path){
+    std::ifstream in(path,std::ios::binary);
+    assert(in.good());
+    bytes.assign(std::istreambuf_iterator<char>(in),{});
+    assert(bytes.size()<1250000);
+    source={this,read,inflate,static_cast<uint32_t>(bytes.size())};
+  }
+};
+static void checkDictionary(HostDict& dict){
+  assert(Js8JscDictionary::validate(dict.source));
+  char word[27]{};
+  assert(HostDict::lookup(&dict,0,word,sizeof(word))&&std::strcmp(word,"E")==0);
+  assert(HostDict::lookup(&dict,37644,word,sizeof(word))&&std::strcmp(word,"HIDING")==0);
+  assert(HostDict::lookup(&dict,262143,word,sizeof(word)));
+  assert(!HostDict::lookup(&dict,262144,word,sizeof(word)));
+  assert(!HostDict::lookup(&dict,37644,word,2));
+  Js8DataParser::Result data{};
+  uint8_t bits[75]{};
+  const char huff[]="10" "00011" "100" "110011" "110011" "11111" "0";
+  for(size_t i=0;i<72;++i)bits[i]=i<sizeof(huff)-1?static_cast<uint8_t>(huff[i]-'0'):1;
+  bits[73]=bits[74]=1;
+  assert(Js8DataParser::parse(bits,75,{},data)&&std::strcmp(data.text,"HELLO")==0&&!data.compressed);
+  // Fast-data flag, compressed index zero, separator and terminator.
+  for(size_t i=0;i<72;++i)bits[i]=i<4?0:i==5?0:1;
+  bits[72]=1;bits[73]=bits[74]=0;
+  assert(Js8DataParser::parse(bits,75,{&dict,HostDict::lookup},data)&&std::strcmp(data.text,"E ")==0);
+  assert(!Js8DataParser::parse(bits,75,{},data)&&data.text[0]==0);
+  assert(!Js8DataParser::parse(bits,74,{&dict,HostDict::lookup},data));
+}
 int main(int argc,char** argv){
-  assert(argc==5);
+  assert(argc==6);
   checkObservedParity(argv[4]);
+  HostDict dictionary(argv[5]);checkDictionary(dictionary);
   checkGenericLdpc();
   const auto pcm=decimateTo4k(readMono12k(argv[1]));
   assert(pcm.size()==60000);
@@ -220,6 +271,10 @@ int main(int argc,char** argv){
     if(!Js8NormalCrc12::compute(fec.payload,75,ccrc))continue;
     if(ccrc==1302&&fec.flags==0){
       std::printf("JS8 FEC A_2_6: independently received full parity and CRC %u.\n",unsigned(ccrc));
+      Js8DataParser::Result decodedText{};
+      assert(Js8DataParser::parse(fec.payload,75,{&dictionary,HostDict::lookup},decodedText));
+      assert(decodedText.compressed&&std::strcmp(decodedText.text,"W HIDING OUT IN A ")==0);
+      std::printf("MIT JSC original A_2_6 compressed text: [%s]\n",decodedText.text);
       foundThird=true;break;
     }
   }
