@@ -12,6 +12,7 @@
 #include "../src/programmes/VfoRecord.h"
 #include "../src/programmes/FrequencyDigits.h"
 #include "../src/programmes/SpectrumPlan.h"
+#include "../src/audio/LiveWaterfallModel.h"
 
 // Host-side regression test for the Amberwave-derived 6 kHz CW decoder.
 // Copyright (c) 2025 ESP32-SI4732 Radio. MIT License; see repository LICENSE.
@@ -296,7 +297,33 @@ int main() {
   assert(choiceList(kAgcPage).choices[10].value == 25 && choiceList(kAgcPage).choices[10].alternate);
   assert(currentChoiceIndex(kAgcPage, 25, true) != currentChoiceIndex(kAgcPage, 25, false));
   assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);
-  // One common layout selection uses the eleven stable ATS IDs.
+  // Original eleven stable ATS IDs plus additive live test layout.
+  static_assert(AtsLayouts::LiveWaterfallTest==11,"Layout IDs remain compatible");
+  {
+    LiveWaterfall::History history;LiveWaterfall::Contrast contrast;
+    float re[LiveWaterfall::kFftSize]{},im[LiveWaterfall::kFftSize]{};
+    uint8_t measured[LiveWaterfall::kBins]{};
+    auto tone=[&](float f){
+      for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048.0f+180.0f*sinf(6.28318530718f*f*i/LiveWaterfall::kSampleRate);im[i]=0;}
+      LiveWaterfall::window(re);LiveWaterfall::transform(re,im);contrast.consume(re,im,measured);
+      size_t maxBin=0;for(size_t b=1;b<LiveWaterfall::kBins;++b)if(measured[b]>measured[maxBin])maxBin=b;
+      // Saturated neighbor bins can tie; still require the real tone peak at its frequency.
+      const size_t expected=static_cast<size_t>(f/(2.0f*LiveWaterfall::kBinHz));
+      assert(measured[expected]>=200);assert(measured[10]<100);assert(maxBin+4>=expected&&maxBin<=expected+4);
+      history.add(measured);return expected;
+    };
+    const size_t a=tone(550.0f),b=tone(1100.0f);
+    assert(history.generation==2&&history.count==2&&history.newest(2)==nullptr);
+    assert(history.newest(0)[b]>=200&&history.newest(1)[a]>=200);
+    for(size_t i=0;i<LiveWaterfall::kRows+2;++i){memset(measured,static_cast<int>(i),sizeof(measured));history.add(measured);}
+    assert(history.count==LiveWaterfall::kRows&&history.newest(0)[0]==LiveWaterfall::kRows+1&&history.newest(1)[0]==LiveWaterfall::kRows);
+    LiveWaterfall::Contrast quiet;
+    for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048;im[i]=0;}
+    LiveWaterfall::window(re);LiveWaterfall::transform(re,im);quiet.consume(re,im,measured);
+    for(auto level:measured)assert(level==0);
+    assert(LiveWaterfall::color(0)==0x000B&&LiveWaterfall::color(255)==0xFFFF);
+    puts("Live waterfall: actual audio tone shift, contrast, ring wrap and silence passed");
+  }
   const auto commonLayouts=choiceList(kDirectLayoutPage);
   assert(commonLayouts.count==AtsLayouts::kCount+1);
   for(uint8_t id=0;id<AtsLayouts::kCount;++id) {

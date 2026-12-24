@@ -1,16 +1,23 @@
 #include "FmAudioFftService.h"
 #include <math.h>
 #include <string.h>
+#include <new>
+#include "../system/MemoryManager.h"
 
-bool FmAudioFftService::enter(AudioCaptureService& capture) {
-  if (active_) return capture_ == &capture;
+bool FmAudioFftService::enter(AudioCaptureService& capture, bool live) {
+  if (active_) return capture_ == &capture && liveMode()==live;
   if (attempted_) return false;
   attempted_ = true;
 #if defined(LILYGO_SI473X)
-  (void)capture;
+  (void)capture; (void)live;
   return false;
 #else
-  if (!capture.begin()) return false;
+  if (live) {
+    void* memory=MemoryManager::allocate(sizeof(LiveState),MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT,"Live waterfall");
+    if(!memory)return false;
+    live_=new (memory) LiveState{};
+  }
+  if (!capture.begin()) { if(live_){live_->~LiveState();MemoryManager::deallocate(live_);live_=nullptr;} return false; }
   capture_ = &capture;
   portENTER_CRITICAL(&mux_);
   memset(sampleRing_, 0, sizeof(sampleRing_));
@@ -24,6 +31,7 @@ bool FmAudioFftService::enter(AudioCaptureService& capture) {
   portEXIT_CRITICAL(&mux_);
   if (!capture_->subscribe(this, onAudioSamples)) {
     capture_ = nullptr;
+    if(live_){live_->~LiveState();MemoryManager::deallocate(live_);live_=nullptr;}
     return false;
   }
   active_ = true;
@@ -35,6 +43,7 @@ void FmAudioFftService::exit() {
   active_ = false;
   if (capture_) capture_->unsubscribe(this);
   capture_ = nullptr;
+  if(live_){live_->~LiveState();MemoryManager::deallocate(live_);live_=nullptr;}
   attempted_ = false;
 }
 
@@ -56,7 +65,7 @@ void FmAudioFftService::pushSamples(const int16_t* samples, size_t count) {
 
 void FmAudioFftService::update(int16_t rssi, uint32_t frequencyKHz) {
   if (!active_) return;
-  if (frequencyKHz && lastFrequencyKHz_ && frequencyKHz != lastFrequencyKHz_) {
+  if (!live_ && frequencyKHz && lastFrequencyKHz_ && frequencyKHz != lastFrequencyKHz_) {
     // Keep the previous picture visible while the tuner settles; don't draw
     // the muted retune transient as a full-width blank/noise band.
     holdRowsUntilMs_ = millis() + 220;
@@ -68,7 +77,7 @@ void FmAudioFftService::update(int16_t rssi, uint32_t frequencyKHz) {
   portENTER_CRITICAL(&mux_);
   seen = samplesSeen_;
   portEXIT_CRITICAL(&mux_);
-  if (seen < kFftSize || seen - lastFrameAt_ < kSamplesPerRow) return;
+  if (seen < kFftSize || seen - lastFrameAt_ < (live_?LiveWaterfall::kHopSamples:kSamplesPerRow)) return;
   lastFrameAt_ = seen;
   processFrame(rssi);
 }
@@ -84,43 +93,26 @@ void FmAudioFftService::processFrame(int16_t rssi) {
     return;
   }
 
-  // Remove ADC DC offset before the Hann window.
-  float mean = 0.0f;
-  for (size_t i = 0; i < kFftSize; ++i)
-    mean += static_cast<float>(sampleRing_[(end - kFftSize + i) % kFftSize]);
-  mean /= static_cast<float>(kFftSize);
-  for (size_t i = 0; i < kFftSize; ++i) {
-    const float sample = static_cast<float>(sampleRing_[(end - kFftSize + i) % kFftSize]) - mean;
-    const float window = 0.5f - 0.5f * cosf(6.28318530718f * static_cast<float>(i) / (kFftSize - 1));
-    real[i] = sample * window;
-  }
+  // Copy only the ADC samples under lock. All window/FFT/math runs outside
+  // the critical section so the shared audio callback is never blocked by it.
+  for(size_t i=0;i<kFftSize;++i)
+    real[i]=static_cast<float>(sampleRing_[(end-kFftSize+i)%kFftSize]);
   portEXIT_CRITICAL(&mux_);
+  static_assert(kFftSize==LiveWaterfall::kFftSize,"FFT visualization length");
+  LiveWaterfall::window(real);
+  LiveWaterfall::transform(real,imag);
 
-  size_t j = 0;
-  for (size_t i = 1; i < kFftSize; ++i) {
-    size_t bit = kFftSize >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      const float tr = real[i]; real[i] = real[j]; real[j] = tr;
-      const float ti = imag[i]; imag[i] = imag[j]; imag[j] = ti;
+  if(live_){
+    uint8_t measured[LiveWaterfall::kBins]{};
+    live_->contrast.consume(real,imag,measured);
+    live_->history.add(measured);
+    const uint32_t now=millis();
+    if(!live_->rateAt){live_->rateAt=now; live_->rateGeneration=live_->history.generation;}
+    else if(now-live_->rateAt>=1000){
+      live_->history.measuredRowsPerSec=static_cast<uint16_t>((live_->history.generation-live_->rateGeneration)*1000UL/(now-live_->rateAt));
+      live_->rateAt=now; live_->rateGeneration=live_->history.generation;
     }
-  }
-  for (size_t len = 2; len <= kFftSize; len <<= 1) {
-    const float angle = -6.28318530718f / static_cast<float>(len);
-    const float stepR = cosf(angle), stepI = sinf(angle);
-    for (size_t base = 0; base < kFftSize; base += len) {
-      float wr = 1.0f, wi = 0.0f;
-      for (size_t k = 0; k < len / 2; ++k) {
-        const size_t even = base + k, odd = even + len / 2;
-        const float tr = wr * real[odd] - wi * imag[odd];
-        const float ti = wr * imag[odd] + wi * real[odd];
-        real[odd] = real[even] - tr; imag[odd] = imag[even] - ti;
-        real[even] += tr; imag[even] += ti;
-        const float nextWr = wr * stepR - wi * stepI;
-        wi = wr * stepI + wi * stepR; wr = nextWr;
-      }
-    }
+    return;
   }
 
   uint8_t row[kBins]{};

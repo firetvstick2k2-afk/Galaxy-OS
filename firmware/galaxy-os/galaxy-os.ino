@@ -2702,17 +2702,20 @@ void loop() {
   const uint8_t effectiveLayout=AtsLayouts::effective(display.layout(),currentSnapshot.modulation==RadioModulation::FM);
   if(effectiveLayout!=AtsLayouts::Phys1cs)physDigitEditing=false;
   const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
-  // Same independent subscriber; no sampling/FFT/decoder changes. It owns
-  // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
-  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
+  // Independent visualization subscriber, never a decoder/menu. Live mode
+  // owns its small PSRAM history only while selected and audio is available.
+  const bool fastLiveSelected=effectiveLayout==AtsLayouts::LiveWaterfallTest;
+  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&(effectiveLayout==AtsLayouts::NeonBars||fastLiveSelected);
   if (fmAudioFftSelected) {
-    if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
-      BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
+    if(fmAudioFft.active()&&fmAudioFft.liveMode()!=fastLiveSelected)fmAudioFft.exit();
+    if (!fmAudioFft.active()&&!fmAudioFft.startAttempted()&&!fmAudioFft.enter(audioCapture,fastLiveSelected))
+      BootDiagnostics::write("[AUDIO FFT][START_FAIL] audio capture / PSRAM unavailable");
     fmAudioFft.update(currentSnapshot.rssi, currentSnapshot.frequencyKHz);
   } else {
     fmAudioFft.exit();
   }
   const bool waterfallVisible = !menuOpen && (decoderWaterfallSelected || fmAudioFftSelected);
+  performance.setFastWaterfallActive(fmAudioFftSelected&&fastLiveSelected&&fmAudioFft.active());
   performance.setWaterfallActive(waterfallVisible||cwSession.spectrum()||rttySession.spectrum()||wefaxDecoder.active());
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;

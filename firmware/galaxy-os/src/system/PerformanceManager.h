@@ -33,6 +33,7 @@ public:
   bool request(PerformanceReason reason, uint32_t timeoutMs);
   void release(PerformanceReason reason);
   void setWaterfallActive(bool active);
+  void setFastWaterfallActive(bool active);
   bool waterfallActive() const { return waterfallActive_; }
 
 private:
@@ -43,6 +44,7 @@ private:
 
   CpuProfile selectedProfile_ = CpuProfile::Auto;
   bool waterfallActive_ = false;
+  bool fastWaterfallActive_ = false;
   uint32_t autoClockMHz_ = 0;
   Lease leases_[static_cast<uint8_t>(PerformanceReason::Count)]{};
 

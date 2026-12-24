@@ -1898,12 +1898,14 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // Redraw the file manager promptly while the encoder is moving; this also
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
-  const uint32_t redrawInterval = menuOpen && menuPage==WefaxSession::kPage ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const bool fastLiveLayout=layout_==AtsLayouts::LiveWaterfallTest;
+  const uint32_t redrawInterval = menuOpen && menuPage==WefaxSession::kPage ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
   // panel if it is already visible, then redraws the radio once on closing.
   if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
   if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  if(fastLiveLayout&&!menuOpen&&!overlayPage&&!menuStateChanged&&!returningToRadio&&now-lastDrawMs_<(useSprite_?30UL:50UL))return;
   if(menuOpen&&menuPage==WefaxSession::kPage&&wefaxView&&!menuStateChanged&&now-lastDrawMs_<150)return;
   if(menuOpen&&menuPage==NavtexSession::kPage&&navtexView&&!menuStateChanged&&now-lastDrawMs_<100)return;
   if(menuOpen&&menuPage==RttySession::kPage&&rttyView&&!menuStateChanged&&now-lastDrawMs_<(rttyView->spectrum?33UL:100UL))return;
@@ -2088,7 +2090,8 @@ void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnect
   auto paintRadio=[&](auto& canvas) {
     // One instantiation for both sprite and TFT; avoid doubling the large layout/font code.
     AtsLayouts::Renderer<lgfx::LGFXBase> renderer(canvas,s,state,previewLayout,previewTheme,frequencyCursor_,radioReady,wifiConnected,
-      logoData,logoLength,logoIsJpg,logoSearching,latestAudioBins_,binsReady&&previewLayout==layout_,eibiStation);
+      logoData,logoLength,logoIsJpg,logoSearching,latestAudioBins_,binsReady&&previewLayout==layout_,eibiStation,
+      previewLayout==AtsLayouts::LiveWaterfallTest&&previewLayout==layout_&&fmAudioFft_?fmAudioFft_->liveHistory():nullptr);
     renderer.render(previewLayout);
     paintOverlay(canvas);
   };
