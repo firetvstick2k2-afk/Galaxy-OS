@@ -7,7 +7,7 @@ root=Path("firmware/galaxy-os/src/locale")
 keys={}
 for lang in ("de","en","it","ru"):
     entries={}
-    for group in ("MenuText","DecoderText"):
+    for group in ("MenuText","DecoderText","ProgramText"):
         pairs=re.findall(r'inline constexpr const char\* (\w+) = ("(?:[^"\\]|\\.)*");', (root/f"{group}_{lang}.h").read_text())
         assert len(pairs)==len(dict(pairs)) and pairs, (lang,group)
         entries.update({(group,k):json.loads(v) for k,v in pairs})

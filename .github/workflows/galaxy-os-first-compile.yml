@@ -328,9 +328,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: galaxy-os-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: "Galaxy OS Build #${{ github.run_number }}"
           body: |
             Automatically published Galaxy OS firmware build.
+
+            Source commit: ${{ github.sha }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             Firmware file: `Galaxy-OS_#${{ github.run_number }}.bin`
 

@@ -2,10 +2,12 @@
 #include "VfoService.h"
 #include "DualRxService.h"
 #include <LovyanGFX.hpp>
+#include "../locale/ProgramText.h"
+#include "../locale/LocaleFont.h"
 namespace ManualTuningUi {
 constexpr uint16_t cyan=0x07ff,blue=0x001f,grey=0x9cf3,white=0xffff,red=0xf800,dark=0x0841;
 template<class Canvas> void text(Canvas& c,const char* s,int x,int y,uint16_t color,const lgfx::IFont* font=&lgfx::fonts::Font0,uint16_t bg=0){
-  c.setTextDatum(TL_DATUM);c.setTextColor(color,bg);c.setFont(font);c.drawString(s,x,y);
+  c.setTextDatum(TL_DATUM);c.setTextColor(color,bg);GalaxyLocale::Font::drawFit(c,s,x,y,306-x,font);
 }
 template<class Canvas> void frame(Canvas& c,const char* title){
   c.fillScreen(0);c.drawRoundRect(6,4,308,162,5,cyan);c.drawFastHLine(14,32,292,blue);
@@ -24,11 +26,11 @@ template<class Canvas> void drawVfo(Canvas& c,const VfoAB::View& v){
   freq(f,sizeof(f),v.a.frequency,v.a.mode==0);snprintf(textBuffer,sizeof(textBuffer),"A  %s",f);text(c,textBuffer,17,45,v.active==0?cyan:white,&lgfx::fonts::Font2);
   freq(f,sizeof(f),v.b.frequency,v.b.mode==0);snprintf(textBuffer,sizeof(textBuffer),"B  %s",f);text(c,textBuffer,17,70,v.active==1?cyan:white,&lgfx::fonts::Font2);
   using Status=VfoAB::Status;
-  const char* status=v.status==Status::Switching?"WECHSEL AKTIV":v.status==Status::Rollback?"STELLE EMPFANG WIEDER HER":
-    v.status==Status::RestoreError?"RESTORE FEHLER":v.status==Status::Error?"WECHSEL FEHLER":"VFO BEREIT";
+  const char* status=v.status==Status::Switching?GalaxyLocale::ProgramText::VfoSwitch:v.status==Status::Rollback?GalaxyLocale::ProgramText::Restoring:
+    v.status==Status::RestoreError?GalaxyLocale::ProgramText::RestoreError:v.status==Status::Error?GalaxyLocale::ProgramText::SwitchError:GalaxyLocale::ProgramText::VfoReady;
   // Compact text avoids overflow and does not change any radio layout.
   text(c,status,17,108,v.status==Status::Error||v.status==Status::RestoreError?red:cyan,&lgfx::fonts::Font0);
-  text(c,v.status==Status::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",17,145,cyan);
+  text(c,v.status==Status::RestoreError?GalaxyLocale::ProgramText::RetryRestore:GalaxyLocale::ProgramText::BackClick,17,145,cyan);
 }
 template<class Canvas> void drawDual(Canvas& c,const DualRx::View& v){
   using Stage=DualRx::Stage;
@@ -43,20 +45,20 @@ template<class Canvas> void drawDual(Canvas& c,const DualRx::View& v){
       const bool selected=v.input.index==k;
       c.fillRoundRect(x,y,68,19,3,selected?cyan:dark);c.drawRoundRect(x,y,68,19,3,blue);
       c.setFont(&lgfx::fonts::Font2);c.setTextDatum(MC_DATUM);c.setTextColor(selected?0:cyan);
-      c.drawString(k==13?(a?"MODE":modeName(v.mode)):FrequencyDigits::keys[k],x+34,y+10);
+      GalaxyLocale::Font::drawFit(c,k==13?(a?GalaxyLocale::ProgramText::Mode:modeName(v.mode)):FrequencyDigits::keys[k],x+34,y+10,62,&lgfx::fonts::Font2);
     }
-    char hint[48];if(v.input.error)snprintf(hint,sizeof(hint),"FREQUENZ/ABSTAND FEHLER");else snprintf(hint,sizeof(hint),"GEMEINSAMER MODUS: %s",modeName(v.mode));
+    char hint[96];if(v.input.error)snprintf(hint,sizeof(hint),"%s",GalaxyLocale::ProgramText::FreqError);else snprintf(hint,sizeof(hint),GalaxyLocale::ProgramText::SharedMode,modeName(v.mode));
     text(c,hint,14,151,v.input.error?red:cyan);return;
   }
   frame(c,"DUAL RX");
   char f[24],line[56];
   if(v.stage==Stage::Error||v.stage==Stage::RestoreError){
-    text(c,v.stage==Stage::RestoreError?"RESTORE FEHLER":"START FEHLER",17,57,red,&lgfx::fonts::Font2);
-    text(c,v.stage==Stage::RestoreError?"KLICK: RESTORE WIEDERHOLEN":"BACK / KLICK: OK",17,140,cyan);return;
+    text(c,v.stage==Stage::RestoreError?GalaxyLocale::ProgramText::RestoreError:GalaxyLocale::ProgramText::StartError,17,57,red,&lgfx::fonts::Font2);
+    text(c,v.stage==Stage::RestoreError?GalaxyLocale::ProgramText::RetryRestore:GalaxyLocale::ProgramText::BackClick,17,140,cyan);return;
   }
   if(v.stage==Stage::Configuring||v.stage==Stage::Restoring){
-    text(c,v.stage==Stage::Configuring?"MODUS WIRD EINGESTELLT":"STELLE EMPFANG WIEDER HER",17,52,cyan,&lgfx::fonts::Font2);
-    text(c,"LANG: BACK",17,145,cyan);return;
+    text(c,v.stage==Stage::Configuring?GalaxyLocale::ProgramText::SettingMode:GalaxyLocale::ProgramText::Restoring,17,52,cyan,&lgfx::fonts::Font2);
+    text(c,GalaxyLocale::ProgramText::LongBack,17,145,cyan);return;
   }
   for(uint8_t n=0;n<2;++n){
     const int y=38+42*n;freq(f,sizeof(f),v.freq[n],v.fm);
@@ -70,9 +72,9 @@ template<class Canvas> void drawDual(Canvas& c,const DualRx::View& v){
   }
   if(v.stage==Stage::Start){
     c.fillRoundRect(v.startSelected?166:14,129,140,22,3,cyan);
-    text(c,"BACK",23,135,v.startSelected?cyan:0,&lgfx::fonts::Font0,v.startSelected?0:cyan);
-    text(c,"START",175,135,v.startSelected?0:cyan,&lgfx::fonts::Font0,v.startSelected?cyan:0);
-  }else text(c,v.hold?"SIGNAL HALTEN | KLICK: BACK":"A/B WECHSEL | KLICK: BACK",14,135,cyan,&lgfx::fonts::Font2);
-  text(c,v.busy?"RADIO BELEGT - START ERNEUT":"1 TUNER | 560 ms MESSUNG",14,154,v.busy?red:grey);
+    text(c,GalaxyLocale::ProgramText::Back,23,135,v.startSelected?cyan:0,&lgfx::fonts::Font0,v.startSelected?0:cyan);
+    text(c,GalaxyLocale::ProgramText::Start,175,135,v.startSelected?0:cyan,&lgfx::fonts::Font0,v.startSelected?cyan:0);
+  }else text(c,v.hold?GalaxyLocale::ProgramText::HoldSignal:GalaxyLocale::ProgramText::ABSwitch,14,135,cyan,&lgfx::fonts::Font2);
+  text(c,v.busy?GalaxyLocale::ProgramText::RadioBusyStart:GalaxyLocale::ProgramText::Measure,14,154,v.busy?red:grey);
 }
 }
