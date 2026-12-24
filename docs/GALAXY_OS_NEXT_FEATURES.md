@@ -91,3 +91,9 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 
 - [x] Nutzerhinweis 24.12.2026 04:43 MEZ: Galaxy OS v1.0 ausdrücklich für GNBD DBFM DualBoot Firmware Manager optimiertes App-Image, insbesondere wegen der Dateigröße 2.514.352 Byte (ca. 2,40 MiB), zulässiger DBFM-App-Slot 3.670.016 Byte (3,5 MiB). Anleitung und Sicherheitswarnung in Root-README ergänzt; DBFM v4.2.2 DES, N16R8/OPI, Firmware → Upload/OTA, ausgewählten Slot prüfen, alten funktionierenden Slot behalten; keine unbekannten Flash-Adressen, Full-Flash-/Merged-Images oder Boot-/Partitionsänderungen. Andere Flashmöglichkeiten ausdrücklich ohne Gewähr. Originalquelle geprüft: https://github.com/GNBD/ats-mini-dualboot/tree/v4.2.2-dualboot. GNBD als Danksagung ergänzt. Nur Dokumentation; Release-Tag v1.0 und veröffentlichte BIN nicht geändert. Alte README-Blob-SHA `0f16a0b065bf1b5a64b44dfe8da8a2b3864ce284`, Doku-Blob `5504ff883509c89644a7857c16a7ec9e3f31e7ed`.
+
+
+## 24.12.2026 – JS8 RX, eigene MIT-Grundlage wiederhergestellt
+
+- [x] Nutzerauftrag und historische selbst entwickelte Bausteine aus der MIT-Phase vom 29.11.2026 identifiziert. Offizielle Originalaufnahme A_1_4.wav mit echtem 75-Bit-Rohpayload und CRC analysiert. Isolierter host-only RX-Pfad, kein GPL-Import, keine UI/Decoder/Capture- oder Main-Änderung. Siehe [JS8 RX Entwicklung](JS8_RX_IMPLEMENTATION.md).
+- [ ] CI, vollständige exakte LDPC-Konstruktion und Nachrichtenparser; danach kontrollierte Geräteintegration.

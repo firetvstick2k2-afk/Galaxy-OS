@@ -30,6 +30,9 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -pedantic firmware/galaxy-os/tests/menu_model_host_tests.cpp -o "$RUNNER_TEMP/menu-model-tests"
           "$RUNNER_TEMP/menu-model-tests"
 
+      - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
+        run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
+
       - name: Check FT8 Original and FFT online/offline vectors (required)
         run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --ft8-regressions
 
