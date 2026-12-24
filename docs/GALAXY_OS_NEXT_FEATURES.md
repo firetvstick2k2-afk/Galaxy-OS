@@ -103,3 +103,5 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [x] Packet Radio / AX.25 auf CB verworfen: SI4735 unterstützt kein Schmalband-FM auf 27 MHz; Nutzer hat die Idee zurückgenommen. JS8 RX bleibt im Fokus.
 
 - [ ] Zukunftsideen (nicht beauftragt): JT65/JT9, WSPR und PSK31 als mögliche weitere RX-Decoder. Keine Entwicklung vor JS8-Abschluss.
+
+- [x] JS8: unabhängig mathematisch rekonstruierte vollständige LDPC-Paritätsrelation (87 Prüfungen, 522 Kanten), 566 numerische Referenzcodewörter und mehrere echte WAVs geprüft; RX-FEC host-only. Weitere Nachrichtenarten und Hardware-Integration offen.

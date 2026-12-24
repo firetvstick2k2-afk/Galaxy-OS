@@ -2,6 +2,7 @@
 #include "../src/digital/js8/Js8SparseLdpc.h"
 #include "../src/digital/js8/Js8MessageParser.h"
 #include "../src/digital/js8/Js8NormalBlind.h"
+#include "../src/digital/js8/Js8NormalFec.h"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -12,6 +13,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <string>
 #include <vector>
 
 // Official NORMAL reference WAV, not an internally generated waveform.
@@ -93,8 +95,28 @@ static void checkGenericLdpc(){
   const float bad[]={4,std::numeric_limits<float>::quiet_NaN(),4};
   assert(!Js8SparseLdpc::decode(graph,bad,12,workspace,bits,result));
 }
+static void checkObservedParity(const char* path){
+  std::ifstream in(path);
+  assert(in.good());
+  std::string line;
+  size_t records=0;
+  while(std::getline(in,line)){
+    if(line.empty()||line[0]=='#')continue;
+    assert(line.size()==174);
+    uint8_t bits[174]{};
+    for(size_t i=0;i<174;++i){assert(line[i]=='0'||line[i]=='1');bits[i]=static_cast<uint8_t>(line[i]-'0');}
+    uint16_t failures=87;
+    assert(Js8NormalFec::syndrome(bits,174,failures)&&failures==0);
+    bits[records%174]^=1;
+    assert(Js8NormalFec::syndrome(bits,174,failures)&&failures==3);
+    ++records;
+  }
+  assert(records==566);
+  std::printf("JS8 independently inferred parity: %zu numeric reference codewords, single-bit syndrome weight 3.\n",records);
+}
 int main(int argc,char** argv){
-  assert(argc==3);
+  assert(argc==5);
+  checkObservedParity(argv[4]);
   checkGenericLdpc();
   const auto pcm=decimateTo4k(readMono12k(argv[1]));
   assert(pcm.size()==60000);
@@ -123,6 +145,28 @@ int main(int argc,char** argv){
   static_assert(sizeof(expected)==76,"75 raw information bits");
   for(size_t i=0;i<75;++i)assert(result.diagnosticPayload[i]==static_cast<uint8_t>(expected[i]-'0'));
   assert(result.flags==3);
+  auto fecScratch=std::make_unique<Js8NormalFec::Workspace>();
+  Js8NormalFec::Result fec{};
+  assert(Js8NormalFec::decode(result.channelLlr,174,*fecScratch,fec));
+  assert(fec.verified&&fec.parityPassed&&fec.crcPassed&&fec.unsatisfiedChecks==0);
+  assert(fec.flags==3&&std::memcmp(fec.payload,result.diagnosticPayload,75)==0);
+  Js8MessageParser::Result verifiedMessage{};
+  assert(Js8MessageParser::parseDirectedDiagnostic(fec.payload,75,verifiedMessage));
+  assert(std::strcmp(verifiedMessage.from,"KG9B")==0&&std::strcmp(verifiedMessage.to,"KN4CRD")==0);
+  assert(verifiedMessage.commandId==29&&verifiedMessage.extraValue==-14);
+  float damaged[174]{};
+  for(size_t i=0;i<174;++i)damaged[i]=result.channelLlr[i]<0?-5.0f:5.0f;
+  damaged[20]=damaged[20]<0?0.25f:-0.25f;
+  damaged[102]=damaged[102]<0?0.25f:-0.25f;
+  assert(Js8NormalFec::decode(damaged,174,*fecScratch,fec));
+  assert(fec.verified&&fec.iterations>0&&fec.changedBits>=2);
+  assert(std::memcmp(fec.payload,result.diagnosticPayload,75)==0);
+  std::printf("JS8 FEC original A_1_4: full parity + CRC; two damaged channel bits corrected in %u iterations.\n",unsigned(fec.iterations));
+  float zeroLlr[174]{};
+  assert(Js8NormalFec::decode(zeroLlr,174,*fecScratch,fec)&&!fec.verified);
+  zeroLlr[0]=std::numeric_limits<float>::quiet_NaN();
+  assert(!Js8NormalFec::decode(zeroLlr,174,*fecScratch,fec));
+
   // Interpret only this CRC-matched diagnostic; no corrected-frame claim.
   Js8MessageParser::Result message{};
   assert(Js8MessageParser::parseDirectedDiagnostic(result.diagnosticPayload,75,message));
@@ -147,7 +191,7 @@ int main(int argc,char** argv){
   hard[90]^=1;
   uint8_t payload[75]{},flags=0;
   assert(!Js8NormalCrc12::extractAndVerify(hard,174,payload,flags));
-  std::printf("JS8 NORMAL official A_1_4.wav: 21/21 pilots, 58 tones, exact 75-bit payload, CRC %u; start=%zu, first tone=%.2f Hz. Hard decision only; no FEC claim (text checked separately).\n",
+  std::printf("JS8 NORMAL official A_1_4.wav: 21/21 pilots, 58 tones, exact 75-bit payload, CRC %u; start=%zu, first tone=%.2f Hz. Raw diagnostic (separate FEC checks above).\n",
       unsigned(crc),result.acquisition.frameStart,cfg.firstToneHz+result.acquisition.frequencyOffsetHz);
   // A second independent official WAV, not a byte-identical duplicate.
   const auto pcm2=decimateTo4k(readMono12k(argv[2]));
@@ -155,6 +199,31 @@ int main(int argc,char** argv){
   assert(blind.count&&std::fabs(blind.candidates[0].firstToneHz-556.25f)<6.3f);
   assert(blind.candidates[0].matched>=17);
   std::printf("JS8 blind A_2_1: %.3f Hz @ %zu samples (candidate only, not a decoded frame).\n",blind.candidates[0].firstToneHz,blind.candidates[0].start);
+  // Third independent official WAV contains another fully verified strong frame.
+  const auto pcm3=decimateTo4k(readMono12k(argv[3]));
+  assert(Js8NormalBlind::discover(pcm3.data(),pcm3.size(),*scratch,blind));
+  assert(blind.count);
+  bool foundThird=false;
+  for(size_t i=0;i<blind.count;++i){
+    const auto c=blind.candidates[i];
+    Js8NormalAcquire::Search local;
+    local.firstStart=c.start>=160?c.start-160:0;
+    local.lastStart=std::min(c.start+160,pcm3.size()-Js8NormalSync::kFrameSamples);
+    local.startStep=20;local.firstToneHz=c.firstToneHz;
+    local.minFrequencyOffsetHz=-3.125f;local.maxFrequencyOffsetHz=3.125f;local.frequencyStepHz=0.5f;
+    local.maxCandidates=256;local.minimumMatchedPilots=17;local.minimumMeanExpectedToBest=0.60f;
+    local.minimumMeanExpectedToTotal=0.25f;
+    Js8NormalReceiver::Result r{};
+    if(!Js8NormalReceiver::receive(pcm3.data(),pcm3.size(),local,r)||!r.softBitsReady)continue;
+    if(!Js8NormalFec::decode(r.channelLlr,174,*fecScratch,fec)||!fec.verified)continue;
+    uint16_t ccrc=0;
+    if(!Js8NormalCrc12::compute(fec.payload,75,ccrc))continue;
+    if(ccrc==1302&&fec.flags==0){
+      std::printf("JS8 FEC A_2_6: independently received full parity and CRC %u.\n",unsigned(ccrc));
+      foundThird=true;break;
+    }
+  }
+  assert(foundThird);
   std::vector<int16_t> silence(60000,0);
   assert(Js8NormalBlind::discover(silence.data(),silence.size(),*scratch,blind)&&blind.count==0);
   assert(!Js8NormalBlind::discover(pcm.data(),100,*scratch,blind));

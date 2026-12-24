@@ -249,3 +249,5 @@ Die Übernahme umfasst ausdrücklich **alle aktiven Decoder aus ATS Mini Dev**, 
 - [x] JS8 RX: separater host-only Directed-Parser aus offiziell MIT-neulizenziertem JSC (Lizenz unverändert mitgeliefert). Original-WAV-Test auf Rufzeichen, Command und SNR erweitert; FEC und Firmware-Integration bleiben offen. Details: [JS8_RX_IMPLEMENTATION.md](JS8_RX_IMPLEMENTATION.md).
 
 - [x] JS8 RX: eigene breite FFT-Kandidatensuche mit fester Workspace-Obergrenze und zweiter offizieller WAV-Referenz hinzugefügt. Nur Hosttest, kein Hardware-Worker. [Details](JS8_RX_IMPLEMENTATION.md).
+
+- [x] JS8 RX: mathematisch rekonstruierte vollständige LDPC-Relation, unabhängige Black-Box-Ausgaben als Testvektoren, echte FEC+CRC-Prüfung und Fehlerkorrektur im Hosttest ergänzt. Kein GPL-Code eingebunden, keine aktive Firmwarefunktion. [Provenienz und Tests](JS8_RX_IMPLEMENTATION.md).
