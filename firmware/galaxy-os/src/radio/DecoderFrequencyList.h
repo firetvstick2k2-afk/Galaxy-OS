@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX };
 
 struct DecoderFrequencyPreset {
   const char* label;
@@ -137,11 +137,11 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"USA NMC 12784.1", 12784, RadioModulation::USB, 4, DecoderKind::None, 100},
   {"AUSTRALIA VMC 13918.1", 13918, RadioModulation::USB, 4, DecoderKind::None, 100},
   {"JAPAN JMH 13986.6", 13987, RadioModulation::USB, 4, DecoderKind::None, -400},
-  // NAVTEX MF channels are AM-tuneable below the SI4735 SSB lower limit.
-  {"NAVTEX 518 INT", 518, RadioModulation::AM, 4},
-  {"NAVTEX 490 NAT", 490, RadioModulation::AM, 4},
-  // HF NAVTEX remains USB within the supported 1.8-30 MHz SSB range.
-  {"NAVTEX 4208.5 HF", 4209, RadioModulation::USB, 4},
+  // ATS NAVTEX USB dial frequencies. MF USB is scoped to the NAVTEX
+  // receiver owner; ordinary SSB limits remain unchanged.
+  {"NAVTEX 518 kHz International", 517, RadioModulation::USB, 4, DecoderKind::NAVTEX},
+  {"NAVTEX 490 kHz National", 489, RadioModulation::USB, 4, DecoderKind::NAVTEX},
+  {"NAVTEX 4208.5 kHz HF", 4209, RadioModulation::USB, 4, DecoderKind::NAVTEX},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {

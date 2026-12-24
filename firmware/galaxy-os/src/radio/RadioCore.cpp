@@ -132,6 +132,28 @@ bool RadioCore::selectBand(uint8_t index) {
   return true;
 }
 
+bool RadioCore::tuneNavtexMfUsb(uint32_t dialKHz) {
+  // ATS MiniDev tunes 489/517 kHz USB for 490/518 kHz NAVTEX.
+  // Do not open the normal SSB range or change another decoder's path.
+  if(!ready_||(dialKHz!=489&&dialKHz!=517))return false;
+  uint8_t index=255;
+  for(uint8_t n=0;n<BandManager::count();++n){
+    const auto& b=BandManager::at(n);
+    if(b.type==RadioBandType::MW&&b.minimumKHz<=dialKHz&&b.maximumKHz>=dialKHz){index=n;break;}
+  }
+  if(index==255)return false;
+  RadioBandDefinition scoped=BandManager::at(index);
+  scoped.modulation=RadioModulation::USB;scoped.minimumKHz=150;scoped.startKHz=dialKHz;
+  scoped.stepKHz=1;scoped.bandwidthIndex=4;
+  if(!tuner_.setBand(scoped)||!BandManager::select(index))return false;
+  publishBand(snapshot_,scoped);BandManager::setCurrentStepKHz(1);
+  snapshot_.frequencyKHz=tuner_.frequencyKHz();clearRdsSnapshot(snapshot_);
+  snapshot_.stereo=false;snapshot_.rssi=-1;snapshot_.snr=-1;snapshot_.generation=++generation_;
+  if(snapshot_.frequencyKHz!=dialKHz||!setBfoOffsetHz(0)||!setBandwidthChoice(4))return false;
+  lastRdsPollMs_=millis();
+  return true;
+}
+
 bool RadioCore::canUseModulation(RadioModulation modulation) const {
   const auto& band = BandManager::current();
   if (band.type == RadioBandType::FM) return modulation == RadioModulation::FM;

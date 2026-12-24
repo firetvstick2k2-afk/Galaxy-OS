@@ -11,6 +11,8 @@ public:
   bool beginSpectrumPoint(uint32_t frequencyKHz);
   bool readSpectrumPoint(uint32_t frequencyKHz,int16_t& rssi,int16_t& snr);
   bool selectBand(uint8_t index);
+  // NAVTEX-session-only MF USB channel acquisition; normal tuning limits unchanged.
+  bool tuneNavtexMfUsb(uint32_t dialKHz);
   bool canUseModulation(RadioModulation modulation) const;
   bool setModulation(RadioModulation modulation);
   uint8_t bandCount() const { return BandManager::count(); }

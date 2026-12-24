@@ -79,10 +79,13 @@ static std::string runOne(int bitLen,int shift,bool reverse){
 static void run(){runOne(132,170,false);runOne(132,170,true);runOne(120,450,false);runOne(120,450,true);}
 }
 
+#include "navtex_host_vectors.h"
+
 using namespace MiniOsMenu;
 int main() {
   assert(CwHostRegression::run()==0);
   RttyHostRegression::run();
+  NavtexHostRegression::run();
   // Native transport parser: independent partial lines, bounded length, invalidation on busy.
   RemoteCommandLine tcp,usbLine;
   using Result=RemoteCommandLine::Result;
@@ -451,4 +454,6 @@ int main() {
   assert(cwEntry&&isMenuEntryRoutable(*cwEntry)&&strchr(cwEntry->label,'*')==nullptr);
   const auto* rttyEntry=findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty);
   assert(rttyEntry&&isMenuEntryRoutable(*rttyEntry)&&strchr(rttyEntry->label,'*')==nullptr);
+  const auto* navEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderNavtex);
+  assert(navEntry&&isMenuEntryRoutable(*navEntry)&&strchr(navEntry->label,'*')==nullptr);
 }
