@@ -117,3 +117,6 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [x] SLOW (30 s) als zweiter JS8-RX-Modus implementiert, Auswahl im Actions-Menü MODE. NORMAL bleibt Standard. CI/Gerätetest ausstehend; [Details](JS8_RX_IMPLEMENTATION.md).
 - [ ] Danach FAST, TURBO, ULTRA (experimentell), AUTO – jeweils zuerst Referenztests und begrenzte gemeinsame Ressourcen. AUTO nicht als verfügbar anzeigen, bevor verifiziert.
 - [ ] Nutzer 24.12.2026 16:34 MEZ: Nach JS8 direkt drei vollständige Sprachen DE/EN/IT für das gesamte Menü, in drei Builds, ohne Main vor Freigabe.
+
+- [x] #180 SLOW CI grün (KN4CRD: TEST), FAST als dritter Modus vorbereitet. Hardwaretests aller JS8-Modi gemeinsam am Ende.
+- [ ] Präzisierung Nutzerwunsch 24.12.2026 16:43–16:45 MEZ: statt separater DE/EN/IT-Builds bevorzugt **eine** mehrsprachige Firmware, sofern DBFM-3,5-MiB-Grenze eingehalten: Sprachwahl bei erstem Start, danach jederzeit Einstellungen → Sprache, persistente Auswahl. Zentrale Text-IDs und je Sprache eigene Übersetzungsdatei, neue Sprachen leicht ergänzbar; Umfang weiterer Sprachen mit Nutzer entscheiden. Keine Empfangs-/Decoderlogik verändern, Zeichenumfang/Schrift und UI-Textbreiten prüfen. Erst nach JS8 beginnen.

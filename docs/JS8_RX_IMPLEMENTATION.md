@@ -137,3 +137,13 @@ Basis 3cfb58b8561a97e3bb3843a940103d2184c25ae5; geprüfte Blobs: DECODER_MIGRATI
 Basis 3ab4171e0751eb2443596fb65829b85b2ad26d5e; vorhandene Blob-SHAs sind gegen den Git-Baum geprüft. Neue Datei Js8Mode.h.
 
 - [x] #179 Run 51616600699: Host-C++-Compilefehler durch gleichnamigen lokalen Symbolpufferzeiger und numerische Symbollänge. Numerische Länge eindeutig samplesPerSymbol benannt; kein Algorithmus geändert. Basis 3cc6e4a1084f2d60da29e36f3cb1c666bd8c10e2. Neue automatische CI folgt.
+
+## Zehntes Paket: JS8 FAST
+
+- [x] #180 Run 51616741642 grün: offizielles E_1_1 SLOW vollständig dekodiert, 1 Kandidat, 1 verifizierter Frame, CRC 3660, 1290,94 Hz, Text `KN4CRD: TEST`; NORMAL und beide FT8-Pflichtprüfungen erfolgreich (FT4-Diagnose separat nicht blockierend), BIN 2545888 Byte. Nutzer möchte Gerätetests aller Modi am Ende gemeinsam machen.
+- [x] FAST (10 s, 400 Samples/Symbol, 10 Hz Tonabstand) im gemeinsamen Mode- und RX-Kern ergänzt. Variable Zeilenlänge und Doppelprüfung der Scratch-Grenze, kein zusätzlicher DSP-Puffer, Worker oder ADC. NORMAL und SLOW behalten Geometrie, Schwellen und gemeinsame Paritäts-/CRC-/Textprüfung. Actions MODE und Kopfzeile um FAST erweitert.
+- [x] Keine native FAST-WAV im offiziellen Repository (Stand a7ff1be0b389d287fdc56e2ea0d06962aa68127d, auch aktueller Improved-Baum geprüft). Hosttest daher **ausschließlich bearbeitete offizielle SLOW-Referenz**: Frequenztranslation, komplexe Tiefpassfilterung und 3,2-fach zeitliche Kompression in Speicher, anschließend bei 1000 Hz in 10-s-Fenster. Keine neue Nachricht oder RF-Sendung; gleiche beobachtete 75 Bits, CRC 3660 und Text `KN4CRD: TEST` werden verlangt. Keine Behauptung einer nativen FAST-Funkaufnahme; reale Empfangs- und Weak-Signal-Tests offen. Stille/Abbruch-Checks. 
+- [x] README ergänzt. 
+- [ ] CI, TURBO, ULTRA (experimentell), AUTO, gemeinsamer Hardwaretest. Main unverändert.
+
+Basis 780f5e6c00bce462b49c6bf5c26b4c2ed4179a5f; alle bearbeiteten Blob-SHAs gegen Git-Baum geprüft.

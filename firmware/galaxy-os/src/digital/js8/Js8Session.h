@@ -114,7 +114,7 @@ public:
      preset_=wrap(preset_,delta,Js8Presets::count+1);
      previewPending_=preset_<Js8Presets::count;previewAt_=now;return;
    }
-   if(modeMenu_){modeChoice_=wrap(modeChoice_,delta,3);return;}
+   if(modeMenu_){modeChoice_=wrap(modeChoice_,delta,4);return;}
    if(volumeEdit_){int v=int(radio.volume())+delta;radio.setVolume(static_cast<uint8_t>(v<0?0:v>63?63:v));return;}
    if(actions_){action_=wrap(action_,delta,kActions);return;}
    if(status_.count)history_=wrap(history_,delta,status_.count);
@@ -133,8 +133,8 @@ public:
       startPresetSwitch(radio,service,Js8Presets::entries[preset_].kHz,false,true,now);return;
     }
     if(modeMenu_){
-      modeMenu_=false;if(modeChoice_>=2)return;
-      const auto next=modeChoice_==0?Js8Mode::Mode::Normal:Js8Mode::Mode::Slow;
+      modeMenu_=false;if(modeChoice_>=3)return;
+      const auto next=static_cast<Js8Mode::Mode>(modeChoice_);
       if(next!=mode_){mode_=next;service.pauseCapture();retune_=false;clearOnTune_=true;stage_=Stage::Restarting;started_=now;actions_=false;}
       return;
     }
@@ -146,7 +146,7 @@ public:
       case 1:speaker_=!speaker_;if(!radio.setAudioOutputState(true,!speaker_))fail("AUDIO OUTPUT FAILED",service);return;
       case 2:volumeEdit_=true;return;
       case 3:forceOffline_=!forceOffline_;service.pauseCapture();retune_=false;stage_=Stage::Restarting;started_=now;actions_=false;return;
-      case 4:modeMenu_=true;modeChoice_=Js8Mode::slow(mode_)?1:0;return;
+      case 4:modeMenu_=true;modeChoice_=static_cast<uint8_t>(mode_);return;
       case 5:service.clearHistory();history_=0;actions_=false;return;
       case 6:actions_=false;return;
       default:close(service);return;

@@ -60,7 +60,7 @@ void rowSpectrum(const int16_t* pcm,Blind::Workspace& w,uint8_t* output,size_t f
 }
 bool close(const Blind::Candidate& a,const Blind::Candidate& b,Js8Mode::Mode mode){
   const size_t dt=a.start>b.start?a.start-b.start:b.start-a.start;
-  return dt<=Js8Mode::symbolSamples(mode)&&std::fabs(a.firstToneHz-b.firstToneHz)<= (Js8Mode::slow(mode)?10.0f:20.0f);
+  return dt<=Js8Mode::symbolSamples(mode)&&std::fabs(a.firstToneHz-b.firstToneHz)<=Js8Mode::spacing(mode)*3.2f;
 }
 void retain(Blind::Result& out,const Blind::Candidate& c,Js8Mode::Mode mode){
   for(size_t i=0;i<out.count;++i){
@@ -84,27 +84,30 @@ bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,R
   if(!Js8Mode::valid(mode)||!samples||count!=Js8Mode::slotSamples(mode))return false;
   const size_t fftSize=Js8Mode::fft(mode),windowSize=Js8Mode::symbolSamples(mode),hop=Js8Mode::hop(mode),bins=Js8Mode::bins(mode);
   const float grid=Js8Mode::grid(mode);
+  const size_t rows=(count-windowSize)/hop+1;
+  if(rows*bins>sizeof(w.spectrum))return false;
   init(w,fftSize,windowSize);
-  for(size_t r=0;r<kRows;++r){
+  for(size_t r=0;r<rows;++r){
     if(progress&&!progress(context))return false;
-    rowSpectrum(samples+r*hop,w,w.spectrum[r],fftSize,windowSize,bins,grid);
+    rowSpectrum(samples+r*hop,w,w.spectrum+r*bins,fftSize,windowSize,bins,grid);
   }
   // 79 symbols, four time slices per symbol, all three Costas blocks.
   // Search 200..1896.875 Hz without using a fixture-specific frequency.
-  for(size_t r=0;r+78u*4u<kRows;++r){
+  for(size_t r=0;r+78u*4u<rows;++r){
     if(progress&&!progress(context)){out.count=0;return false;}
-    const size_t first=Js8Mode::slow(mode)?128u:64u,last=Js8Mode::slow(mode)?1216u:608u;
+    const size_t first=static_cast<size_t>(std::ceil(200.0f/grid));
+    const size_t last=std::min(static_cast<size_t>(1900.0f/grid),bins-14u);
     for(size_t f=first;f<last;++f){
       int32_t score=0,energy=0;
       uint8_t matched=0,goodBlocks=0;
       for(uint8_t b=0;b<3;++b){
         const uint8_t block=blocks[b];uint8_t blockMatches=0;
         for(size_t s=0;s<7;++s){
-          const uint8_t* p=w.spectrum[r+(block+s)*4u]+f;
+          const uint8_t* p=w.spectrum+(r+(block+s)*4u)*bins+f;
           const int ex=p[Js8Mode::pilot(mode,b,static_cast<uint8_t>(s))*2u];
           int best=0,total=0;
           for(size_t k=0;k<8;++k){const int v=p[k*2];best=std::max(best,v);total+=v;}
-          if(ex>=best-2&&(!Js8Mode::slow(mode)||ex>8)){++matched;++blockMatches;}
+          if(ex>=best-2&&(!Js8Mode::modifiedPilots(mode)||ex>8)){++matched;++blockMatches;}
           energy+=ex;
           score+=8*ex-total;
         }
@@ -112,7 +115,7 @@ bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,R
       }
       // SLOW reference may have the start clipped; allow strong agreement
       // in two blocks only, with full FEC+CRC still mandatory downstream.
-      if(matched>=Js8Mode::minimumPilots(mode)&&energy>21*8&&(!Js8Mode::slow(mode)||goodBlocks>=2))
+      if(matched>=Js8Mode::minimumPilots(mode)&&energy>21*8&&(!Js8Mode::modifiedPilots(mode)||goodBlocks>=2))
         retain(out,Candidate{r*hop,float(f)*grid,score,matched},mode);
     }
   }

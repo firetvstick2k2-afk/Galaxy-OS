@@ -54,9 +54,9 @@ bool Js8RxPipeline::decode(const int16_t* samples,size_t count,const Config& cfg
     const size_t radius=Js8Mode::hop(cfg.mode);
     local.firstStart=c.start>=radius?c.start-radius:0;
     local.lastStart=std::min(c.start+radius,count-Js8Mode::frameSamples(cfg.mode));
-    local.startStep=cfg.startStep*(Js8Mode::slow(cfg.mode)?2u:1u);local.firstToneHz=c.firstToneHz;
+    local.startStep=std::max(size_t(1),cfg.startStep*Js8Mode::symbolSamples(cfg.mode)/Js8NormalSync::kSymbolSamples);local.firstToneHz=c.firstToneHz;
     local.minFrequencyOffsetHz=-Js8Mode::grid(cfg.mode);local.maxFrequencyOffsetHz=Js8Mode::grid(cfg.mode);
-    local.frequencyStepHz=cfg.frequencyStep*(Js8Mode::slow(cfg.mode)?0.5f:1.0f);local.maxCandidates=256;
+    local.frequencyStepHz=cfg.frequencyStep*Js8Mode::spacing(cfg.mode)/Js8NormalSync::kToneSpacingHz;local.maxCandidates=256;
     local.minimumMatchedPilots=Js8Mode::minimumPilots(cfg.mode);local.minimumMeanExpectedToBest=0.55f;local.minimumMeanExpectedToTotal=0.25f;
     local.progress=cfg.progress;local.progressContext=cfg.progressContext;
     if(!Js8NormalReceiver::receive(samples,count,local,w.receiver)||!w.receiver.softBitsReady)continue;

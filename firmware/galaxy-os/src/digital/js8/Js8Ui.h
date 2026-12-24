@@ -12,7 +12,7 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   c.fillScreen(0);
   if(v.stage!=Stage::Active&&!v.previewBusy){
     c.drawRect(8,8,304,154,0x001F);c.setTextDatum(MC_DATUM);c.setFont(&lgfx::fonts::Font2);c.setTextColor(0x07FF);
-    c.drawString(Js8Mode::slow(v.mode)?"JS8 SLOW RX":"JS8 NORMAL RX",160,35);
+    char heading[24];snprintf(heading,sizeof(heading),"JS8 %s RX",Js8Mode::label(v.mode));c.drawString(heading,160,35);
     const char* msg=v.stage==Stage::Error?v.error:v.stage==Stage::Preparing?"VERIFY / DOWNLOAD JSC":v.stage==Stage::Suspending?"WLAN STOPPING":v.stage==Stage::Closing||v.stage==Stage::Restoring?"STOP / RESTORE RECEIVER":"WAIT / TUNE RECEIVER";
     c.setTextColor(0xFFFF);c.drawString(msg,160,79);
     c.setTextColor(0x07FF);c.drawString("HOLD: EXIT",160,144);return;
@@ -27,9 +27,9 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
     return;
   }
   if(v.modeMenu){
-    const char* labels[]={"NORMAL","SLOW","BACK"};
-    const char* values[]={"15 s","30 s",nullptr};
-    CwMenuUi::draw(c,"JS8 MODE",labels,values,3,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
+    const char* labels[]={"NORMAL","SLOW","FAST","BACK"};
+    const char* values[]={"15 s","30 s","10 s",nullptr};
+    CwMenuUi::draw(c,"JS8 MODE",labels,values,4,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
   }
   if(v.actions){
     const char* labels[kActions]={"FREQUENCIES","SPEAKER","VOLUME","SYNCHRONISATION","MODE","CLEAR LOG","BACK","EXIT JS8"};
@@ -42,7 +42,7 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   char frequency[22];snprintf(frequency,sizeof(frequency),"%lu",static_cast<unsigned long>(v.frequency));
   const int width=c.drawString(frequency,8,3);
   c.setFont(&lgfx::fonts::Font0);c.setTextColor(CwMenuUi::kCyan);c.drawString("kHz",width+13,17);
-  c.setTextDatum(TR_DATUM);c.setFont(&lgfx::fonts::Font2);c.drawString(Js8Mode::slow(v.mode)?"JS8 SLOW":"JS8 NORMAL",312,8);
+  c.setTextDatum(TR_DATUM);c.setFont(&lgfx::fonts::Font2);char heading[22];snprintf(heading,sizeof(heading),"JS8 %s",Js8Mode::label(v.mode));c.drawString(heading,312,8);
   c.setTextDatum(TL_DATUM);c.setFont(&lgfx::fonts::Font0);
   if(!v.status)return;
   const auto& s=*v.status;

@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <complex>
 #include <fstream>
 #include <iterator>
 #include <limits>
@@ -81,6 +82,43 @@ static std::vector<int16_t> decimateTo4k(const std::vector<int16_t>& pcm){
       if(i>=0&&static_cast<size_t>(i)<pcm.size())sum+=pcm[i]*h[k+radius]/norm;
     }
     out[n]=static_cast<int16_t>(std::clamp(std::lround(sum),-32768L,32767L));
+  }
+  return out;
+}
+// Test-only transformation of the pinned official SLOW waveform. Translate to
+// baseband, lowpass away the negative-frequency image, then play the same
+// waveform samples at the target symbol rate and shift to 1 kHz. No new
+// payload/tones are generated and no RF recording or original FAST fixture
+// is claimed. This checks geometry/interoperability, not real FAST channel noise.
+static std::vector<int16_t> retimeReference(const std::vector<int16_t>& slow,Js8Mode::Mode mode){
+  constexpr double pi=3.14159265358979323846,rate=4000.0,base=1291.0,target=1000.0,cutoff=65.0;
+  constexpr int radius=128;
+  std::array<double,2*radius+1> h{};double norm=0;
+  for(int k=-radius;k<=radius;++k){
+    const double sinc=k?std::sin(2*pi*cutoff*k/rate)/(pi*k):2*cutoff/rate;
+    h[k+radius]=sinc*(0.54+0.46*std::cos(pi*k/radius));norm+=h[k+radius];
+  }
+  std::vector<std::complex<double>> mixed(slow.size()),filtered(slow.size());
+  for(size_t i=0;i<slow.size();++i){
+    const double phase=-2*pi*base*double(i)/rate;
+    mixed[i]=double(slow[i])*std::complex<double>(std::cos(phase),std::sin(phase));
+  }
+  for(size_t i=0;i<slow.size();++i){
+    std::complex<double> sum{};
+    for(int k=-radius;k<=radius;++k){
+      const int j=static_cast<int>(i)+k;
+      if(j>=0&&size_t(j)<mixed.size())sum+=mixed[j]*h[k+radius];
+    }
+    filtered[i]=sum/norm;
+  }
+  const double speed=double(Js8Mode::symbolSamples(Js8Mode::Mode::Slow))/double(Js8Mode::symbolSamples(mode));
+  std::vector<int16_t> out(Js8Mode::slotSamples(mode),0);
+  for(size_t i=0;i<out.size();++i){
+    const double pos=double(i)*speed;const size_t j=static_cast<size_t>(pos);
+    if(j+1>=filtered.size())break;
+    const auto sample=filtered[j]*(1.0-(pos-double(j)))+filtered[j+1]*(pos-double(j));
+    const double phase=2*pi*target*double(i)/rate;
+    out[i]=static_cast<int16_t>(std::clamp(std::lround(2.0*(sample*std::complex<double>(std::cos(phase),std::sin(phase))).real()),-32768L,32767L));
   }
   return out;
 }
@@ -369,5 +407,25 @@ int main(int argc,char** argv){
   assert(Js8RxPipeline::decode(slowSilence.data(),slowSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
   config.progress=abortImmediately;
   assert(!Js8RxPipeline::decode(slowPcm.data(),slowPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
-  std::puts("JS8 host checks: official NORMAL and SLOW references, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
+  config.progress=nullptr;config.mode=Js8Mode::Mode::Fast;
+  const auto fastPcm=retimeReference(slowPcm,config.mode);
+  assert(fastPcm.size()==40000);
+  assert(Js8RxPipeline::decode(fastPcm.data(),fastPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  bool foundFast=false;
+  for(size_t j=0;j<decoded.count;++j){
+    const auto& frame=decoded.frames[j];bool exact=frame.flags==7;
+    for(size_t k=0;k<75;++k)exact=exact&&frame.payload[k]==static_cast<uint8_t>(slowPayload[k]-'0');
+    if(exact){uint16_t crc=0;assert(Js8NormalCrc12::compute(frame.payload,75,crc)&&crc==3660);
+      assert(std::fabs(frame.firstToneHz-1000.0f)<4.0f);
+      assert(std::strcmp(frame.text,"KN4CRD: TEST")==0);
+      std::printf("JS8 FAST (retimed official E waveform): full parity + CRC %u, text [%s].\n",unsigned(crc),frame.text);
+      foundFast=true;break;}
+  }
+  std::printf("JS8 FAST: %zu coarse candidates, %zu verified frames.\n",decoded.candidateCount,decoded.count);
+  assert(foundFast);
+  std::vector<int16_t> fastSilence(40000,0);
+  assert(Js8RxPipeline::decode(fastSilence.data(),fastSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  config.progress=abortImmediately;
+  assert(!Js8RxPipeline::decode(fastPcm.data(),fastPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  std::puts("JS8 host checks: official NORMAL and SLOW, retimed SLOW-to-FAST reference, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
 }

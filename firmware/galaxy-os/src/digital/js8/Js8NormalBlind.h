@@ -11,7 +11,8 @@ public:
   static constexpr size_t kRows=(kSlotSamples-kWindow)/kHop+1, kBins=625, kMaxCandidates=8;
   struct Workspace {
     static constexpr size_t maxFft=4096,maxWindow=1280,maxBins=1250;
-    uint8_t spectrum[kRows][maxBins];
+    // Packed rows use the selected bin stride; SLOW is the largest matrix.
+    uint8_t spectrum[kRows*maxBins];
     float real[maxFft],imag[maxFft],window[maxWindow];
     float cosTable[maxFft/2],sinTable[maxFft/2];
     uint16_t bitReverse[maxFft];
