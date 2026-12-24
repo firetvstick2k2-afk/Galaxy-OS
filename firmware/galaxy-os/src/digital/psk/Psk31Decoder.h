@@ -33,7 +33,7 @@ public:
   void reset() { word_=0; bits_=0; zeros_=0; discard_=false; }
   // Returns an ASCII character or -1. Invalid/oversized words are discarded
   // through the next separator, never decoded as a spurious valid suffix.
-  int bit(bool one) {
+  int pushDecodedBit(bool one) {
     if (!one) {
       if (zeros_ < 2) ++zeros_;
       if (zeros_ != 2) return -1;
@@ -189,7 +189,7 @@ private:
     if (one) {
       if (++ones_>=18) { loseLock(); return; } // postamble or unmodulated carrier
     } else ones_=0;
-    const int ch=varicode_.bit(one);
+    const int ch=varicode_.pushDecodedBit(one);
     // Only display ordinary ASCII and line breaks; received control characters
     // cannot perform UI actions. CR is normalized to LF by the future UI.
     if (ch>=32 && ch<127) sink_(context_,static_cast<char>(ch));

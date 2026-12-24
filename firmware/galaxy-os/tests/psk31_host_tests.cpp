@@ -1,5 +1,4 @@
 // Host-only synthetic protocol vectors, no input/output audio files or TX path.
-#include "../src/digital/psk/Psk31Decoder.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -8,13 +7,18 @@
 #include <string>
 #include <vector>
 
+// The ESP32 Arduino header defines bit(b). Require this core to coexist with it.
+#define bit(b) (1UL << (b))
+#include "../src/digital/psk/Psk31Decoder.h"
+#undef bit
+
 using psk31::Decoder;
 constexpr double pi=3.14159265358979323846;
 
 static void collect(void* ctx,char ch) { static_cast<std::string*>(ctx)->push_back(ch); }
 static void bits(psk31::VaricodeRx& parser,const std::string& data,std::string& out) {
   for (char b:data) {
-    const int c=parser.bit(b=='1');
+    const int c=parser.pushDecodedBit(b=='1');
     if(c>=0) out.push_back(static_cast<char>(c));
   }
 }
