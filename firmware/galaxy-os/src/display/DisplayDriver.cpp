@@ -75,7 +75,7 @@ void centered(Canvas& d,const char* s,int x,int y,uint16_t c,const lgfx::IFont* 
 // German sharp-s is rendered as "SS", matching the DEV menu renderer.
 template <typename Canvas>
 int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,const lgfx::IFont* font) {
-  const auto* native=GalaxyLocale::Font::forText(font,value);
+  const auto* native=GalaxyLocale::Font::forMenu(font,value);
   if(native!=font){d.setFont(native);d.setTextColor(color);d.setTextDatum(TL_DATUM);return d.drawString(value,x,y);}
   d.setFont(font);
   d.setTextColor(color);
@@ -110,7 +110,7 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
 // Font2 16px and Font4 26px. Measure explicit umlauts/expanded sharp-s.
 template <typename Canvas>
 int menuTextWidth(Canvas& d,const char* text,const lgfx::IFont* font) {
-  const auto* native=GalaxyLocale::Font::forText(font,text);
+  const auto* native=GalaxyLocale::Font::forMenu(font,text);
   if(native!=font){d.setFont(native);return d.textWidth(text);}
   d.setFont(font);
   int width=0;

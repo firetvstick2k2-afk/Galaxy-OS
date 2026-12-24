@@ -23,3 +23,11 @@ Basis `420e4ef764ca4fb1921a789ae41eaf3ee017c646`; bearbeitete Blobs geprüft: .g
 - [ ] CI und Geräteprüfung echter Glyphen/Pixelabstände. Weitere Übersetzungen, weltweite Wetter-/Regionseinstellungen, README und 4 Sprachimages noch offen.
 
 Basis e29e76cff4944d64531211f49adbcb1e85f95ca1; bestehende Blob-SHAs gegen Git-Baum geprüft.
+
+## Drittes Paket: Decoder-Oberflächen (CW, RTTY, NAVTEX, WEFAX, JS8)
+- [x] #186 Run 51630147971 grün: alle vier Menü-Routing-/UTF8-Prüfungen (ba73d8b4), Glyphen-Coverage, fünf JS8-Einzelmodi + AUTO und beide FT8-Pflichtprüfungen erfolgreich. RU-ESP32-Probe 2.568.784 Byte, DE-BIN 2.547.840 Byte, SHA256 7bb92d7f8a25210079394466c1126d19d6e7ea92c168605cdad68aeef97f557d. Beide unter 3,5 MiB. RU noch nicht veröffentlicht, keine Geräte-Renderingprüfung.
+- [x] 145 weitere ausgerichtete Textschlüssel (insgesamt 308) in vier DecoderText-Katalogen: Actions, Parameter, Navigation, Warte-/Status-/Fehlertexte, JS8-Wörterbuchstatus und Frequenzvorschau. Sende- und Empfangsprotokollnamen, Rufzeichen, Frequenzen, Decoderergebnisse und technische Kennungen bleiben unverändert.
+- [x] Gemeinsame Anzeige mit pixelbasierter Breitenmessung, kleinem Ersatzfont und UTF-8-sicherer Kürzung. Deutsch nimmt Latin-Subset bei neuen Unicode-Ausgaben; bisheriger deutscher Menüpfad bleibt erhalten. Session-Fehlermeldungen werden nur beim Rendern übersetzt; keine Änderung an Decoderkern/Audiopfad/Worker/Settings/Partition.
+- [x] Statische Prüfung der vier DecoderText-Kataloge auf vollständige Schlüssel, Formatplatzhalter und benötigte Glyphen; CI-Prüfung erweitert. Kein manuell ausgelöster Build. 
+- [ ] Automatisch aus Push ausgelöste ESP32-CI (DE, interne RU-Probe), Hardwaretest weiterhin offen. FT8/FT4 UI-Textlokalisierung separat, Kerne unangetastet. Weitere Programme, Layouttexte, universelles Wetter/Regionen, Web und vier vollständige READMEs/Images danach.
+Basis 4450d23db60d72b2d71c44def3ba6e0fb848479d, aktuelle Inhalte und alle bearbeiteten Blob-SHAs gegen Git-Baum geprüft.

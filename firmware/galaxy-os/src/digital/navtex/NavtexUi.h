@@ -2,16 +2,10 @@
 #include "NavtexSession.h"
 #include "../../cw/CwPageLayout.h"
 #include "../../cw/CwMenuUi.h"
+#include "../../locale/DecoderText.h"
 namespace NavtexUi {
 template<class Canvas> void fitHeaderText(Canvas& c,const char* text,int x,int y,int width){
-  if(width<=0||!text)return;
-  char buf[64];snprintf(buf,sizeof(buf),"%s",text);
-  c.setFont(&lgfx::fonts::Font2);
-  if(c.textWidth(buf)>width)c.setFont(&lgfx::fonts::Font0);
-  bool shortened=false;size_t len=strlen(buf);
-  while(len&&c.textWidth(buf)>width){buf[--len]=0;shortened=true;}
-  if(shortened&&len>=3){buf[len-3]='.';buf[len-2]='.';buf[len-1]='.';}
-  if(len&&c.textWidth(buf)<=width){c.setTextDatum(TL_DATUM);c.drawString(buf,x,y);}
+  c.setTextDatum(TL_DATUM);GalaxyLocale::Font::drawFit(c,text,x,y,width,&lgfx::fonts::Font2);
 }
 template<class Canvas> void drawHeader(Canvas& c,const NavtexSession::View& v){
   constexpr uint16_t bg=0x0000,cyan=0x07FF;
@@ -42,23 +36,23 @@ template<class Canvas> void draw(Canvas& c,const NavtexSession::View& v){
   if(v.stage!=Stage::Active){
     c.fillScreen(0);c.drawRect(8,8,304,154,0x001F);
     c.setTextDatum(MC_DATUM);c.setTextColor(0x07FF);c.setFont(&lgfx::fonts::Font2);
-    c.drawString(v.stage==Stage::Starting?"NAVTEX DECODER STARTING":v.stage==Stage::Closing?"NAVTEX DECODER STOPPING":"NAVTEX DECODER ERROR",160,43);
-    c.setTextColor(0xFFFF);c.drawString(v.stage==Stage::Error?v.error:v.stage==Stage::Starting?"Waiting for audio / Wi-Fi":"Restoring receiver and releasing audio",160,78);
-    c.setTextColor(0x07FF);c.drawString(v.stage==Stage::Error?"CLICK: RETRY CLOSE":"LONG: EXIT",160,144);return;
+    GalaxyLocale::Font::drawFit(c,v.stage==Stage::Starting?GalaxyLocale::DecoderText::NavStarting:v.stage==Stage::Closing?GalaxyLocale::DecoderText::NavStopping:GalaxyLocale::DecoderText::NavError,160,43,288,&lgfx::fonts::Font2);
+    c.setTextColor(0xFFFF);GalaxyLocale::Font::drawFit(c,v.stage==Stage::Error?GalaxyLocale::DecoderText::error(v.error):v.stage==Stage::Starting?GalaxyLocale::DecoderText::WaitAudioWifi:GalaxyLocale::DecoderText::RestoreReceiver,160,78,288,&lgfx::fonts::Font2);
+    c.setTextColor(0x07FF);GalaxyLocale::Font::drawFit(c,v.stage==Stage::Error?GalaxyLocale::DecoderText::RetryClose:GalaxyLocale::DecoderText::LongExit,160,144,288,&lgfx::fonts::Font2);return;
   }
-  CwPageLayout::draw(c,v.frequency,"",v.text,"WAITING FOR NAVTEX SIGNAL...",v.signal?500:0,500,nullptr,true,false);
+  CwPageLayout::draw(c,v.frequency,"",v.text,GalaxyLocale::DecoderText::WaitNav,v.signal?500:0,500,nullptr,true,false);
   drawHeader(c,v);
-  c.setTextDatum(MC_DATUM);c.setTextColor(0x07FF);c.setFont(&lgfx::fonts::Font2);c.drawString("CLICK: ACTIONS  LONG PRESS: EXIT",160,162);
+  c.setTextDatum(MC_DATUM);c.setTextColor(0x07FF);c.setFont(&lgfx::fonts::Font2);GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::ActionsExit,160,162,304,&lgfx::fonts::Font2);
   if(!v.actions)return;
   if(v.presets){
     // All three reference presets plus direct BACK cancellation.
     const uint8_t n=presetCount(),count=n+1;const char* labels[4]{};
     for(uint8_t i=0;i<n&&i<3;++i){const auto* p=presetAt(i);labels[i]=p?p->label:"";}
-    if(n<=3)labels[n]="BACK";
-    CwMenuUi::draw(c,"NAVTEX FREQUENCIES",labels,nullptr,count>4?4:count,v.preset,"TURN: SELECT","CLICK: APPLY",v.busy?"TUNING...":v.preset==n?"BACK":v.previewed?"TUNED":"READY");
+    if(n<=3)labels[n]=GalaxyLocale::DecoderText::Back;
+    CwMenuUi::draw(c,GalaxyLocale::DecoderText::NavFreq,labels,nullptr,count>4?4:count,v.preset,GalaxyLocale::DecoderText::TurnSelect,GalaxyLocale::DecoderText::ClickApply,v.busy?GalaxyLocale::DecoderText::Tuning:v.preset==n?GalaxyLocale::DecoderText::Back:v.previewed?GalaxyLocale::DecoderText::Tuned:GalaxyLocale::DecoderText::Ready);
   }else{
-    const char* labels[kActionCount]={"NAVTEX FREQUENCIES","CLEAR TEXT","RESET DECODER","BACK","EXIT NAVTEX"};
-    CwMenuUi::draw(c,"NAVTEX ACTIONS",labels,nullptr,kActionCount,v.action,"TURN: SELECT","CLICK: OPEN",v.error&&v.error[0]?v.error:"SITOR-B / CCIR 476",true);
+    const char* labels[kActionCount]={GalaxyLocale::DecoderText::NavFreq,GalaxyLocale::DecoderText::ClearText,GalaxyLocale::DecoderText::Reset,GalaxyLocale::DecoderText::Back,GalaxyLocale::DecoderText::ExitNav};
+    CwMenuUi::draw(c,GalaxyLocale::DecoderText::NavActions,labels,nullptr,kActionCount,v.action,GalaxyLocale::DecoderText::TurnSelect,GalaxyLocale::DecoderText::ClickOpen,v.error&&v.error[0]?GalaxyLocale::DecoderText::error(v.error):"SITOR-B / CCIR 476",true);
   }
 }
 }

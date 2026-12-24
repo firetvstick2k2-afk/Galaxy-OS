@@ -2,6 +2,8 @@
 #include <LovyanGFX.hpp>
 #include <stdio.h>
 #include <string.h>
+#include "../locale/LocaleFont.h"
+#include "../locale/DecoderText.h"
 
 // Shared FT8-family receive page geometry for CW and RTTY.
 namespace CwPageLayout {
@@ -27,7 +29,7 @@ template<class Canvas> inline void draw(Canvas& c,uint32_t frequencyKHz, const c
 
   c.setTextDatum(MC_DATUM);
   c.setTextColor(cyan);
-  c.drawString(status ? status : "",185,19,&lgfx::fonts::Font2);
+  GalaxyLocale::Font::drawFit(c,status?status:"",185,19,108,&lgfx::fonts::Font2);
   char counter[16];
   snprintf(counter,sizeof(counter),"TXT %03u",
            static_cast<unsigned>(decoded ? strlen(decoded) : 0));
@@ -120,7 +122,7 @@ template<class Canvas> inline void draw(Canvas& c,uint32_t frequencyKHz, const c
   if(!lineCount) {
     c.setTextDatum(ML_DATUM);
     c.setTextColor(cyan);
-    c.drawString(waitingText ? waitingText : "WAITING...",14,65);
+    GalaxyLocale::Font::drawFit(c,waitingText?waitingText:GalaxyLocale::DecoderText::Wait,14,65,292,&lgfx::fonts::FreeSansBold9pt7b);
   }
 }
 } // namespace DecoderPageLayout

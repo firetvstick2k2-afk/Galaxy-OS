@@ -2,6 +2,7 @@
 
 #include <LovyanGFX.hpp>
 #include <stdio.h>
+#include <algorithm>
 #include "../locale/LocaleFont.h"
 #include "../locale/MenuText.h"
 
@@ -39,7 +40,7 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
   c.setFont(&lgfx::fonts::Font2);
   c.setTextDatum(TL_DATUM);
   c.setTextColor(kCyan);
-  GalaxyLocale::Font::draw(c,title?title:GalaxyLocale::MenuText::Decoder,x+12,y+5,&lgfx::fonts::Font2);
+  GalaxyLocale::Font::drawFit(c,title?title:GalaxyLocale::MenuText::Decoder,x+12,y+5,w-92,&lgfx::fonts::Font2);
   char counter[16];
   snprintf(counter, sizeof(counter), "%02u / %02u",
            static_cast<unsigned>(selected + 1), static_cast<unsigned>(count));
@@ -67,11 +68,13 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
     c.setTextColor(active ? kCyan : kMuted);
     GalaxyLocale::Font::draw(c,numbered,x+14,rowY,&lgfx::fonts::Font2);
     c.setTextColor(active ? kWhite : kMuted);
-    if (labels && labels[index]) GalaxyLocale::Font::draw(c,labels[index],x+36,rowY,&lgfx::fonts::Font2);
-    if (values && values[index] && values[index][0]) {
+    const char* value=values?values[index]:nullptr;
+    const int valueWidth=value&&*value?std::min(104,GalaxyLocale::Font::width(c,value,&lgfx::fonts::Font2)):0;
+    if(labels&&labels[index])GalaxyLocale::Font::drawFit(c,labels[index],x+36,rowY,w-60-valueWidth-(valueWidth?5:0),&lgfx::fonts::Font2);
+    if(value&&*value){
       c.setTextDatum(TR_DATUM);
       c.setTextColor(active ? kCyan : kMuted);
-      GalaxyLocale::Font::draw(c,values[index],x+w-25,rowY,&lgfx::fonts::Font2);
+      GalaxyLocale::Font::drawFit(c,value,x+w-25,rowY,valueWidth,&lgfx::fonts::Font2);
     }
   }
 
@@ -88,15 +91,15 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
     c.setFont(&lgfx::fonts::Font0);
     c.setTextDatum(MC_DATUM);
     c.setTextColor(kMuted);
-    GalaxyLocale::Font::draw(c,status,x+w/2,y+117,&lgfx::fonts::Font0);
+    GalaxyLocale::Font::drawFit(c,status,x+w/2,y+117,w-24,&lgfx::fonts::Font0);
   }
   c.drawFastHLine(x + 10, y + 125, w - 20, kBlue);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextDatum(BL_DATUM);
   c.setTextColor(kMuted);
-  if(footerLeft)GalaxyLocale::Font::draw(c,footerLeft,x+12,y+149,&lgfx::fonts::Font0);
+  if(footerLeft)GalaxyLocale::Font::drawFit(c,footerLeft,x+12,y+149,w/2-16,&lgfx::fonts::Font0);
   c.setTextDatum(BR_DATUM);
   c.setTextColor(kCyan);
-  if(footerRight)GalaxyLocale::Font::draw(c,footerRight,x+w-12,y+149,&lgfx::fonts::Font0);
+  if(footerRight)GalaxyLocale::Font::drawFit(c,footerRight,x+w-12,y+149,w/2-16,&lgfx::fonts::Font0);
 }
 } // namespace CwMenuUi

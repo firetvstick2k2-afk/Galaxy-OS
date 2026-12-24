@@ -6,13 +6,21 @@ import re
 root=Path("firmware/galaxy-os/src/locale")
 keys={}
 for lang in ("de","en","it","ru"):
-    pairs=re.findall(r'inline constexpr const char\* (\w+) = ("(?:[^"\\]|\\.)*");', (root/f"MenuText_{lang}.h").read_text())
-    assert len(pairs)==len(dict(pairs)) and pairs, lang
-    keys[lang]={k:json.loads(v) for k,v in pairs}
+    entries={}
+    for group in ("MenuText","DecoderText"):
+        pairs=re.findall(r'inline constexpr const char\* (\w+) = ("(?:[^"\\]|\\.)*");', (root/f"{group}_{lang}.h").read_text())
+        assert len(pairs)==len(dict(pairs)) and pairs, (lang,group)
+        entries.update({(group,k):json.loads(v) for k,v in pairs})
+    keys[lang]=entries
 assert all(set(x)==set(keys["de"]) for x in keys.values())
-for variant,lang in (("Latin","it"),("Russian","ru")):
+fmt=re.compile(r'%(?:[+\-0-9.]*)(?:ll|l|z)?[diusfxX]')
+for key,source in keys["en"].items():
+    expected=fmt.findall(source)
+    for lang in ("de","it","ru"):
+        assert expected==fmt.findall(keys[lang][key]),(key,lang)
+for variant, langs in (("Latin",("de","it")), ("Russian",("ru",))):
     txt=(root/f"LocaleFontData{variant}.h").read_text()
-    needed={ord(c) for s in keys[lang].values() for c in s}
+    needed={ord(c) for lang in langs for s in keys[lang].values() for c in s}
     for size in ("Small","Medium","Large"):
         bitmap=re.search(rf'{size}Bitmap\[\] PROGMEM = \{{(.*?)\}};',txt,re.S).group(1)
         nbytes=len(re.findall(r'0x[0-9a-f]{2}\b', bitmap))

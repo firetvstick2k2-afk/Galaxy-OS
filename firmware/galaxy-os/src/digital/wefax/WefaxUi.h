@@ -1,32 +1,33 @@
 #pragma once
 #include "WefaxSession.h"
 #include "../../cw/CwMenuUi.h"
+#include "../../locale/DecoderText.h"
 namespace WefaxUi {
 template<class Canvas> void draw(Canvas& c,const WefaxSession::View& v){
   using namespace WefaxSession;
   c.fillScreen(0);
   if(v.stage!=Stage::Active){
     c.drawRect(8,8,304,154,0x001F);c.setTextDatum(MC_DATUM);c.setTextColor(0x07FF);c.setFont(&lgfx::fonts::Font2);
-    c.drawString(v.stage==Stage::Starting?"WEFAX DECODER STARTING":v.stage==Stage::Closing?"WEFAX DECODER STOPPING":"WEFAX DECODER ERROR",160,43);
-    c.setTextColor(0xFFFF);c.drawString(v.stage==Stage::Error?v.error:v.stage==Stage::Starting?"Waiting for audio / PSRAM":"Restoring receiver and releasing audio",160,78);
-    c.setTextColor(0x07FF);c.drawString(v.stage==Stage::Error?"CLICK: RETRY CLOSE":"LONG: EXIT",160,144);return;
+    GalaxyLocale::Font::drawFit(c,v.stage==Stage::Starting?GalaxyLocale::DecoderText::FaxStarting:v.stage==Stage::Closing?GalaxyLocale::DecoderText::FaxStopping:GalaxyLocale::DecoderText::FaxError,160,43,288,&lgfx::fonts::Font2);
+    c.setTextColor(0xFFFF);GalaxyLocale::Font::drawFit(c,v.stage==Stage::Error?GalaxyLocale::DecoderText::error(v.error):v.stage==Stage::Starting?GalaxyLocale::DecoderText::WaitAudioPsram:GalaxyLocale::DecoderText::RestoreReceiver,160,78,288,&lgfx::fonts::Font2);
+    c.setTextColor(0x07FF);GalaxyLocale::Font::drawFit(c,v.stage==Stage::Error?GalaxyLocale::DecoderText::RetryClose:GalaxyLocale::DecoderText::LongExit,160,144,288,&lgfx::fonts::Font2);return;
   }
   if(v.presets){
     const uint8_t n=presetCount(),count=n+1;
     const char* labels[17]{};
     for(uint8_t i=0;i<n&&i<16;++i){const auto* p=presetAt(i);labels[i]=p?p->label:"";}
-    if(n<=16)labels[n]="BACK";
-    CwMenuUi::draw(c,"WEFAX FREQUENCIES",labels,nullptr,count>17?17:count,v.preset,"TURN: FREQUENCY","CLICK: APPLY",v.busy?"TUNING...":v.preset==n?"BACK":v.previewed?"TUNED":"READY");
+    if(n<=16)labels[n]=GalaxyLocale::DecoderText::Back;
+    CwMenuUi::draw(c,GalaxyLocale::DecoderText::FaxFreq,labels,nullptr,count>17?17:count,v.preset,GalaxyLocale::DecoderText::TurnFreq,GalaxyLocale::DecoderText::ClickApply,v.busy?GalaxyLocale::DecoderText::Tuning:v.preset==n?GalaxyLocale::DecoderText::Back:v.previewed?GalaxyLocale::DecoderText::Tuned:GalaxyLocale::DecoderText::Ready);
     return;
   }
   if(v.actions){
-    const char* labels[kActionCount]={"WEFAX FREQUENCIES","START FROM HERE","STOP RECEIVING","CLEAR IMAGE","SLANT CORRECTION","BACK","EXIT WEFAX"};
+    const char* labels[kActionCount]={GalaxyLocale::DecoderText::FaxFreq,GalaxyLocale::DecoderText::StartHere,GalaxyLocale::DecoderText::StopReceive,GalaxyLocale::DecoderText::ClearImage,GalaxyLocale::DecoderText::Slant,GalaxyLocale::DecoderText::Back,GalaxyLocale::DecoderText::ExitFax};
     char ppm[16],measured[40];
     snprintf(ppm,sizeof(ppm),"%+d ppm",static_cast<int>(v.status.ppm));
-    if(v.status.hasMeasured)snprintf(measured,sizeof(measured),"MEASURED %+d ppm",static_cast<int>(v.status.measured));
+    if(v.status.hasMeasured)snprintf(measured,sizeof(measured),GalaxyLocale::DecoderText::MeasuredFmt,static_cast<int>(v.status.measured));
     else measured[0]=0;
     const char* values[kActionCount]={nullptr,nullptr,nullptr,nullptr,ppm,nullptr,nullptr};
-    CwMenuUi::draw(c,"WEFAX ACTIONS",labels,values,kActionCount,v.action,"TURN: SELECT",v.editing?"TURN: ADJUST":"CLICK: OPEN",v.error&&v.error[0]?v.error:measured);return;
+    CwMenuUi::draw(c,GalaxyLocale::DecoderText::FaxActions,labels,values,kActionCount,v.action,GalaxyLocale::DecoderText::TurnSelect,v.editing?GalaxyLocale::DecoderText::TurnAdjust:GalaxyLocale::DecoderText::ClickOpen,v.error&&v.error[0]?GalaxyLocale::DecoderText::error(v.error):measured);return;
   }
   c.setTextDatum(TL_DATUM);c.setTextColor(0xFFFF);c.setFont(&lgfx::fonts::Orbitron_Light_24);
   char frequency[24];
@@ -34,14 +35,13 @@ template<class Canvas> void draw(Canvas& c,const WefaxSession::View& v){
   snprintf(frequency,sizeof(frequency),"%ld.%03ld",static_cast<long>(dialMilliKHz/1000),static_cast<long>(abs(dialMilliKHz%1000)));
   const int width=c.drawString(frequency,8,4);
   c.setFont(&lgfx::fonts::Font0);c.setTextColor(CwMenuUi::kCyan);c.drawString("kHz",12+width,16);
-  const char* state=v.status.state==wefax::IMAGE?"RECEIVING IMAGE":v.status.state==wefax::PHASING?"PHASING":v.status.state==wefax::START?"START TONE":"WAITING";
+  const char* state=v.status.state==wefax::IMAGE?GalaxyLocale::DecoderText::ReceiveImage:v.status.state==wefax::PHASING?GalaxyLocale::DecoderText::Phasing:v.status.state==wefax::START?GalaxyLocale::DecoderText::StartTone:GalaxyLocale::DecoderText::Waiting;
   c.setFont(&lgfx::fonts::Font2);
-  if(c.textWidth(state)>312-(12+width+24))c.setFont(&lgfx::fonts::Font0);
-  c.setTextDatum(TR_DATUM);c.drawString(state,312,10);
-  char detail[68];
-  snprintf(detail,sizeof(detail),"ROWS %lu  OFFSET %+d Hz  SLANT %+d ppm",static_cast<unsigned long>(v.status.totalRows),static_cast<int>(v.status.offsetHz),static_cast<int>(v.status.ppm));
-  c.setFont(&lgfx::fonts::Font0);c.setTextDatum(TL_DATUM);c.setTextColor(CwMenuUi::kMuted);c.drawString(detail,8,34);
-  if(v.status.droppedRows){char lost[28];snprintf(lost,sizeof(lost),"MISSED ROWS %lu",static_cast<unsigned long>(v.status.droppedRows));c.setTextDatum(TR_DATUM);c.drawString(lost,312,43);}
+  c.setTextDatum(TR_DATUM);GalaxyLocale::Font::drawFit(c,state,312,10,312-(12+width+24),&lgfx::fonts::Font2);
+  char detail[112];
+  snprintf(detail,sizeof(detail),GalaxyLocale::DecoderText::RowsFmt,static_cast<unsigned long>(v.status.totalRows),static_cast<int>(v.status.offsetHz),static_cast<int>(v.status.ppm));
+  c.setFont(&lgfx::fonts::Font0);c.setTextDatum(TL_DATUM);c.setTextColor(CwMenuUi::kMuted);GalaxyLocale::Font::drawFit(c,detail,8,34,304,&lgfx::fonts::Font0);
+  if(v.status.droppedRows){char lost[48];snprintf(lost,sizeof(lost),GalaxyLocale::DecoderText::MissedFmt,static_cast<unsigned long>(v.status.droppedRows));c.setTextDatum(TR_DATUM);GalaxyLocale::Font::drawFit(c,lost,312,43,304,&lgfx::fonts::Font0);}
   c.drawRect(19,51,kImageWidth+2,kImageHeight+2,CwMenuUi::kBlue);
   uint8_t row[wefax::WIDTH];uint16_t pixels[kImageWidth];
   const uint32_t available=v.status.totalRows-v.status.oldestRow;
@@ -59,6 +59,6 @@ template<class Canvas> void draw(Canvas& c,const WefaxSession::View& v){
     c.pushImage(20,52+top+y,kImageWidth,1,pixels);
   }
   c.setFont(&lgfx::fonts::Font0);c.setTextDatum(BC_DATUM);c.setTextColor(CwMenuUi::kMuted);
-  c.drawString("CLICK: ACTIONS   TURN: SCROLL IMAGE   HOLD: EXIT",160,169);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FaxFooter,160,169,304,&lgfx::fonts::Font0);
 }
 }
