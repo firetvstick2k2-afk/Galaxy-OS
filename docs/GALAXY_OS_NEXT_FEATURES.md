@@ -111,3 +111,5 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 - [x] JS8 Quick-Presets als feste Liste; LittleFS-Dictionary-Backend mit permanentem /js8.jsc, SHA-256 und 3,5 MiB Recovery-Reserve + 128 KiB Schreibmarge. Nutzer hat Datei bereits hochgeladen, 4,5 MB frei.
 - [ ] JS8-Gerätesession/Worker/Quick-Menü noch aktiv verbinden und testen. DBFM-Reserve soll auch bei anderen LittleFS-Schreibfunktionen stets unangetastet bleiben: EiBi, Logos, sonstige persistente Dateien prüfen und nötigenfalls budgetieren; kein Format, keine Partitionsänderung, kein FT8-DSP-Umbau.
+
+- [x] JS8 NORMAL als eigener RX-Decoder mit PSRAM-Worker, Preset-Actions, UTC/Offline-Phasensuche, LittleFS-Wörterbuch vor Audioaufnahme. Erster Firmware-Geräte-Build noch zu verifizieren; Hardwaretest danach. Weitere JS8-Modi, Fragment-Zusammenbau und lokaler Original-WAV-Testmodus später.

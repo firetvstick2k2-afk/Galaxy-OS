@@ -79,7 +79,8 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
   // FT8 FFT ist die kurze sichtbare Bezeichnung der zweiten FT8-Engine; Engine-ID bleibt stabil.
   {MenuId::Decoder, MenuEntryId::DecoderFt8Amberwave, CommandId::OpenFt8Amberwave, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 FFT"},
   {MenuId::Decoder, MenuEntryId::DecoderNavtex, CommandId::OpenNavtexDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "NAVTEX"},
-  {MenuId::Decoder, MenuEntryId::DecoderWefax, CommandId::OpenWefaxDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WEFAX"}
+  {MenuId::Decoder, MenuEntryId::DecoderWefax, CommandId::OpenWefaxDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WEFAX"},
+  {MenuId::Decoder, MenuEntryId::DecoderJs8, CommandId::OpenJs8Decoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "JS8 NORMAL"}
 };
 
 // PROGRAMME -> RF-MONITOR. Existing FM panorama is not proven equivalent.
@@ -137,7 +138,7 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
 static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS main menu must retain 22 entries");
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
-static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 8, "Decoder menu includes eight entries with WEFAX");
+static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 9, "Decoder menu includes nine entries with JS8");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
 static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 21, "Settings menu entry count");
 

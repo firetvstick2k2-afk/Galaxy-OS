@@ -255,3 +255,5 @@ Die Übernahme umfasst ausdrücklich **alle aktiven Decoder aus ATS Mini Dev**, 
 - [x] JS8 RX: MIT-Kompressions-/Huffman-Parser mit vollständigem getrenntem Wörterbuchpaket. Hosttest verifiziert komprimierten Klartext aus Original-WAV. LittleFS-/Worker-Integration und zusätzliche Framearten noch offen.
 
 - [x] JS8: gemeinsamer RX-Pipeline und HB/CQ/Compound, LittleFS-Adapter mit Recovery-Speicherreserve, Preset-Liste; Kerne für ESP32 mitkompiliert. Decoder noch nicht im Menü instanziiert. Geräte-Worker und UI folgen nach CI.
+
+- [x] JS8 NORMAL RX-Gerätesession, eigener Worker, unveränderter gemeinsamer AudioCaptureService, Presets und Wörterbuch-Backend verbunden. CI und Hardwaretest noch offen, keine TX-Funktion. [Details](JS8_RX_IMPLEMENTATION.md).
