@@ -40,5 +40,9 @@ done
   "$ROOT/tests/experimental_ftx_decoder_vectors.cpp" \
   "$ROOT/tests/stubs/FtxMemoryBridgeStub.cpp" \
   "$BUILD"/experimental_*.o -lm -o "$BUILD/experimental_ftx_decoder_vectors"
-"$BUILD/experimental_ftx_decoder_vectors"
+if [[ "${1:-}" == "--active-engines" ]]; then
+  "$BUILD/experimental_ftx_decoder_vectors" --active-ft8-only
+else
+  "$BUILD/experimental_ftx_decoder_vectors"
+fi
 "$BUILD/ftx_decoder_vectors"

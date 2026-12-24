@@ -96,14 +96,17 @@ bool run(ExperimentalFtxMode mode, bool transmit, unsigned seed, bool offline=fa
   return ok;
 }
 }
-int main() {
+int main(int argc, char** argv) {
+  const bool activeFt8Only=argc==2 && std::strcmp(argv[1],"--active-ft8-only")==0;
+  if(argc>1&&!activeFt8Only)return 2;
+  if(activeFt8Only)std::puts("Active engine scope: FFT FT8 only; experimental FT4 not routable; standalone full vectors remain available.");
   bool ok = true;
   ok &= run(ExperimentalFtxMode::FT8, true, 1);
-  ok &= run(ExperimentalFtxMode::FT4, true, 2);
+  if(!activeFt8Only)ok &= run(ExperimentalFtxMode::FT4, true, 2);
   ok &= run(ExperimentalFtxMode::FT8, false, 3);
-  ok &= run(ExperimentalFtxMode::FT4, false, 4);
+  if(!activeFt8Only)ok &= run(ExperimentalFtxMode::FT4, false, 4);
   ok &= run(ExperimentalFtxMode::FT8, true, 1, true);
   ok &= run(ExperimentalFtxMode::FT8, false, 3, true);
-  std::printf("Experimental FT8/FT4 host vectors: %s\n", ok ? "PASS" : "FAIL");
+  std::printf("Experimental %s host vectors: %s\n",activeFt8Only?"active FT8":"FT8/FT4",ok ? "PASS" : "FAIL");
   return ok ? 0 : 1;
 }

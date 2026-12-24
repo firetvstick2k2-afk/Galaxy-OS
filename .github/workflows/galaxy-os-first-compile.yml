@@ -31,7 +31,7 @@ jobs:
           "$RUNNER_TEMP/menu-model-tests"
 
       - name: Check existing FT8 vectors and experimental offline acquisition
-        run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh
+        run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --active-engines
 
       - name: Free disk space for ESP32 platform packages
         run: |
