@@ -65,3 +65,9 @@ Basis bd6b050b19fa8c48eb480f38d6fd271954c8cb31; Git-Baum und bestehende Blob-SHA
 - [x] Phys1cs verwendet für Nicht-ASCII-Beschriftungen vorhandene kompakte Unicode-Glyphen; bestehende antialiasierte ASCII-Ziffern/Frequenzgeometrie unverändert und UTF-8-sichere Fußzeilenkürzung. Waterfall-Zeilen, FFT, Scheduler, CPU-Takte und Empfangspfad unverändert; kleine feste Label ohne zusätzliche Breitenmessung in heißem Pfad. Sprachschlüssel/Format/Glyphen statisch geprüft.
 - [ ] Automatisch ausgelöste Push-CI. Offen: RDS/RBDS-PTY-Texte und dynamische Serviceanzeigen, Wetter/Mond/QTH/Regionen und Web, vollständige READMEs und vier separate Release-Images. Echte Hardware-/Layout-/Performanceprüfung ausstehend; keine Main- oder Decoderkernänderung.
 Basis c2a886d86000a63543332532a925e29b0bf67d51; Git-Baum und bestehende Blobs geprüft.
+
+### Compilerkorrektur zu Paket 8
+- [x] #192 Run 51649003121: 757 Textschlüssel, Routing/Glyphen, JS8 + beide FT8-Pflichtprüfungen erfolgreich. RU-ESP32-Probe rot: C++ bedingter Ausdruck zwischen unterschiedlichen konkreten Fontzeigertypen (GLCDfont/BMPfont) an zwei Stellen in AtsSharedDrawing.h. DE-Kompilierung und Veröffentlichung wurden übersprungen.
+- [x] Beide Operanden explizit auf gemeinsamen, bereits verwendeten IFont-Basiszeiger konvertiert; identische Schriftwahl und Renderinglogik, keine sonstigen Änderungen.
+- [ ] Automatisch aus Push ausgelöste Folge-CI prüfen; kein manueller Build. Entwicklung nach grün fortsetzen.
+Basis 56c942b734a5927f37d23446def3e14efb067d6b; Blob-SHAs geprüft.

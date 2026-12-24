@@ -552,7 +552,9 @@ inline static const Phys1csFont *const faces[] = {&physSmall, &physBody, &physLa
 
 int phys1csTextWidth(const char *text, Phys1csTypeface face)
 {
-  const lgfx::IFont* base=face==PHYS_SMALL?&lgfx::fonts::Font0:&lgfx::fonts::Font2;
+  const lgfx::IFont* base=face==PHYS_SMALL
+    ? static_cast<const lgfx::IFont*>(&lgfx::fonts::Font0)
+    : static_cast<const lgfx::IFont*>(&lgfx::fonts::Font2);
   const auto* native=GalaxyLocale::Font::forText(base,text);
   if(native!=base)return spr.textWidth(text,native);
   const Phys1csFont &font = *faces[face];
@@ -572,7 +574,9 @@ void phys1csText(const char *text, int x, int y, Phys1csTypeface face,
 {
   // Only non-ASCII UI/metadata takes the compact locale glyph path.
   // Keep the original Phys1cs antialiased numeric glyphs and all digit geometry.
-  const lgfx::IFont* base=face==PHYS_SMALL?&lgfx::fonts::Font0:&lgfx::fonts::Font2;
+  const lgfx::IFont* base=face==PHYS_SMALL
+    ? static_cast<const lgfx::IFont*>(&lgfx::fonts::Font0)
+    : static_cast<const lgfx::IFont*>(&lgfx::fonts::Font2);
   const auto* native=GalaxyLocale::Font::forText(base,text);
   if(native!=base){
     const int width=spr.textWidth(text,native);
