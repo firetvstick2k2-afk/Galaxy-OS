@@ -50,6 +50,11 @@ void drawRadioText(int y, int ymax)
     spr.setTextDatum(TC_DATUM);
     spr.drawString(rt, 160, y, FONT_LARGE);
   }
+  else if (const char* pty = getProgramInfo(); pty && *pty)
+  {
+    spr.setTextDatum(TC_DATUM);
+    GalaxyLocale::Font::drawFit(spr,pty,160,y,304,FONT_LARGE);
+  }
   else
   {
     spr.setTextDatum(TL_DATUM);

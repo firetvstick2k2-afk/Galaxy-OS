@@ -18,6 +18,7 @@
 #include "src/system/ClockService.h"
 #include "src/system/UtcDateTimeEditor.h"
 #include "src/display/RdsViewOptions.h"
+#include "src/locale/ProgramText.h"
 #include "src/system/MoonCalendar.h"
 #include "src/eibi/EiBiService.h"
 #include "src/eibi/EiBiOnAir.h"
@@ -308,7 +309,7 @@ static int8_t decoderCategoryForPage(uint8_t page) {
 
 FileManager::Entry* fmEntries = nullptr;
 char fmPath[96] = "/";
-char fmMessage[40] = "LittleFS bereit";
+const char* fmMessage = GalaxyLocale::ProgramText::FmReady;
 char fmSelectedPath[96] = "";
 char fmSelectedName[48] = "";
 uint8_t fmCount = 0, fmSelection = 0, fmActionSelection = 0, fmMode = 0;
@@ -1101,7 +1102,7 @@ uint16_t nextSpectrumPeak(const ScanService& scan, uint16_t current, int8_t dire
   }
   return best;
 }
-void fmMessageSet(const char* m){ strncpy(fmMessage,m,sizeof(fmMessage)-1); fmMessage[sizeof(fmMessage)-1]=0; }
+void fmMessageSet(const char* m){ fmMessage=m?m:""; }
 bool fmEnsureEntries(){
   if(fmEntries) return true;
   const size_t bytes = sizeof(FileManager::Entry) * FileManager::MAX_ENTRIES;
@@ -1109,7 +1110,7 @@ bool fmEnsureEntries(){
     MemoryManager::allocate(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, "FileManager"));
   if(!fmEntries){
     fmCount = 0;
-    fmMessageSet("Nicht genug RAM");
+    fmMessageSet(GalaxyLocale::ProgramText::FmNoRam);
     BootDiagnostics::printf("[FILE MANAGER][ALLOC_FAIL] entries=%u bytes=%u",
       static_cast<unsigned>(FileManager::MAX_ENTRIES), static_cast<unsigned>(bytes));
     return false;
@@ -1128,9 +1129,9 @@ void fmReleaseEntries(){
 }
 void fmRefresh(){
   fmCount = 0;
-  if(!fmEntries){ fmMessageSet("Nicht genug RAM"); return; }
+  if(!fmEntries){ fmMessageSet(GalaxyLocale::ProgramText::FmNoRam); return; }
   if(!FileManager::list(fmPath,fmEntries,FileManager::MAX_ENTRIES,fmCount))
-    fmMessageSet("Ordner nicht lesbar");
+    fmMessageSet(GalaxyLocale::ProgramText::FmUnreadable);
 }
 void fmParent(){ if(strcmp(fmPath,"/")==0)return; char* p=strrchr(fmPath,47); if(p==fmPath)fmPath[1]=0; else if(p)*p=0; fmSelection=0; fmRefresh(); }
 void fmAbortDestination() {
@@ -1141,14 +1142,14 @@ void fmAbortDestination() {
   if (slash == fmPath) fmPath[1]=0;
   else if (slash) *slash=0;
   else { fmPath[0]='/'; fmPath[1]=0; }
-  fmMode=1; fmSelection=0; fmActionSelection=0; fmRefresh(); fmMessageSet("Abgebrochen");
+  fmMode=1; fmSelection=0; fmActionSelection=0; fmRefresh(); fmMessageSet(GalaxyLocale::ProgramText::FmCanceled);
 }
 void fmOpen(){
   fmMode=0; fmSelection=0; fmActionSelection=0; fmMessageSet("");
   menuPage=6; menuSelection=0;
   if(fmEnsureEntries()) fmRefresh();
 }
-void fmChoose(uint8_t visual){ if(visual==0){ if(fmMode==3)return; fmParent(); return; } if(fmMode==0 && visual==fmCount+1){fmPendingAction=5;fmEditName[0]=0;fmEditCursor=0;fmMode=4;return;} if(fmMode==0 && visual==fmCount+2){if(atsSettingsReturnActive)returnFromAtsSettingsChild(0,21);else{menuOpen=false;menuPage=0;menuSelection=0;}fmMessageSet("Dateimanager beendet");return;} uint8_t i=visual-1; if(i>=fmCount)return; if(fmEntries[i].directory){strncpy(fmPath,fmEntries[i].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();} else {strncpy(fmSelectedPath,fmEntries[i].path,sizeof(fmSelectedPath)-1);fmSelectedPath[sizeof(fmSelectedPath)-1]=0;strncpy(fmSelectedName,fmEntries[i].name,sizeof(fmSelectedName)-1);fmSelectedName[sizeof(fmSelectedName)-1]=0;fmMode=1;fmActionSelection=0;} }
+void fmChoose(uint8_t visual){ if(visual==0){ if(fmMode==3)return; fmParent(); return; } if(fmMode==0 && visual==fmCount+1){fmPendingAction=5;fmEditName[0]=0;fmEditCursor=0;fmMode=4;return;} if(fmMode==0 && visual==fmCount+2){if(atsSettingsReturnActive)returnFromAtsSettingsChild(0,21);else{menuOpen=false;menuPage=0;menuSelection=0;}fmMessageSet(GalaxyLocale::ProgramText::FmExit);return;} uint8_t i=visual-1; if(i>=fmCount)return; if(fmEntries[i].directory){strncpy(fmPath,fmEntries[i].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();} else {strncpy(fmSelectedPath,fmEntries[i].path,sizeof(fmSelectedPath)-1);fmSelectedPath[sizeof(fmSelectedPath)-1]=0;strncpy(fmSelectedName,fmEntries[i].name,sizeof(fmSelectedName)-1);fmSelectedName[sizeof(fmSelectedName)-1]=0;fmMode=1;fmActionSelection=0;} }
 }
 
 
@@ -1959,10 +1960,10 @@ void loop() {
               fmEditName[sizeof(fmEditName)-1]=0; fmEditCursor=0; fmMode=4;
             }
           } else if (fmMode == 2) {
-            if(fmActionSelection==1){bool ok=FileManager::removeFile(fmSelectedPath);fmMessageSet(ok?"Datei geloescht":"Loeschen fehlgeschlagen");fmRefresh();}
+            if(fmActionSelection==1){bool ok=FileManager::removeFile(fmSelectedPath);fmMessageSet(ok?GalaxyLocale::ProgramText::FmDeleted:GalaxyLocale::ProgramText::FmDeleteFailed);fmRefresh();}
             fmMode=0;
           } else if (fmMode == 4) {
-            if (fmEditCursor == sizeof(fmEditName)-1) { fmMode=0; fmMessageSet("Abgebrochen"); }
+            if (fmEditCursor == sizeof(fmEditName)-1) { fmMode=0; fmMessageSet(GalaxyLocale::ProgramText::FmCanceled); }
             else if (fmEditCursor < sizeof(fmEditName)-2) {
               ++fmEditCursor;
               if(fmEditCursor>=strlen(fmEditName)){fmEditName[fmEditCursor]='A';fmEditName[fmEditCursor+1]=0;}
@@ -1975,7 +1976,7 @@ void loop() {
               const int n=snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",b);
               const bool ok=n>=0 && static_cast<size_t>(n)<sizeof(dest) && strcmp(dest,fmSelectedPath)!=0 &&
                 (fmPendingAction==1?FileManager::copyFile(fmSelectedPath,dest):FileManager::moveFile(fmSelectedPath,dest));
-              fmMessageSet(ok?"Erledigt":"Aktion fehlgeschlagen");fmMode=0;fmRefresh();
+              fmMessageSet(ok?GalaxyLocale::ProgramText::FmDone:GalaxyLocale::ProgramText::FmActionFailed);fmMode=0;fmRefresh();
             } else {
               const uint8_t idx=fmSelection-1;
               if(idx<fmCount&&fmEntries[idx].directory){strncpy(fmPath,fmEntries[idx].path,sizeof(fmPath)-1);fmPath[sizeof(fmPath)-1]=0;fmSelection=0;fmRefresh();}
@@ -2574,25 +2575,25 @@ void loop() {
           else if (sliderAdjustmentActive) {
             closeMenuToRadio("slider adjustment finished with long press");
           } else if (menuPage == 6 && fmMode == 4) {
-            if (fmEditCursor == sizeof(fmEditName)-1) fmMessageSet("Abgebrochen");
+            if (fmEditCursor == sizeof(fmEditName)-1) fmMessageSet(GalaxyLocale::ProgramText::FmCanceled);
             else if (fmEditName[0]) {
               char dest[96];
               const int n=snprintf(dest,sizeof(dest),"%s%s%s",fmPath,strcmp(fmPath,"/")==0?"":"/",fmEditName);
               bool ok = n>=0 && static_cast<size_t>(n)<sizeof(dest) &&
                 (fmPendingAction == 5 ? FileManager::makeDirectory(dest) : FileManager::renamePath(fmSelectedPath,dest));
-              fmMessageSet(ok ? "Gespeichert" : "Fehler / Ziel vorhanden");
+              fmMessageSet(ok ? GalaxyLocale::ProgramText::FmSaved : GalaxyLocale::ProgramText::FmTargetExists);
               fmRefresh();
-            } else fmMessageSet("Name fehlt");
+            } else fmMessageSet(GalaxyLocale::ProgramText::FmNameMissing);
             fmMode = 0;
           } else if (menuPage == 6 && fmMode == 0) {
             if (atsSettingsReturnActive) returnFromAtsSettingsChild(0, 21);
             else { menuOpen = false; menuPage = 0; menuSelection = 0; }
-            fmMessageSet("Dateimanager beendet");
+            fmMessageSet(GalaxyLocale::ProgramText::FmExit);
           } else if (menuPage == 6 && fmMode == 3) {
             fmParent();
           } else if (menuPage == 6 && fmMode != 0) {
             fmMode = 0;
-            fmMessageSet("Abgebrochen");
+            fmMessageSet(GalaxyLocale::ProgramText::FmCanceled);
           } else {
             saveBrightnessIfPending();
             saveThemeIfPending();

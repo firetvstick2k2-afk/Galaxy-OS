@@ -1,4 +1,5 @@
 #include "DisplayDriver.h"
+#include "../eibi/EiBiStatusPresentation.h"
 #include "QthPresentation.h"
 #include "../network/BleAdhocUi.h"
 #include "../programmes/ManualTuningUi.h"
@@ -658,7 +659,8 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
       if(n.progress)drawFittedMenuText(c,pct,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
       else drawFittedMenuText(c,GalaxyLocale::MenuText::PleaseWait,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     }else if(n.kind==WifiNoticeView::kEibiFailure){
-      drawFittedMenuText(c,n.ip,x+8,x+w-8,y+67,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
+      char localized[96];
+      drawFittedMenuText(c,EiBiStatusPresentation::text(n.ip,localized,sizeof(localized)),x+8,x+w-8,y+67,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
     }else drawFittedMenuText(c,n.kind==WifiNoticeView::kEibiWaiting?GalaxyLocale::MenuText::PleaseWait:GalaxyLocale::ProgramText::ScheduleReady,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     c.setTextDatum(TL_DATUM);return;
   }

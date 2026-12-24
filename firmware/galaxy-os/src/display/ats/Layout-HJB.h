@@ -123,7 +123,7 @@ void drawLayoutHJB()
   {
     spr.setTextDatum(MC_DATUM);
     spr.setTextColor(0xFFFF);
-    spr.drawString(pty, 160, 12, FONT_SMALL);
+    GalaxyLocale::Font::drawFit(spr,pty,160,12,152,FONT_SMALL);
   }
 
   // AF is intentionally omitted until the SI4735 library exposes a verified

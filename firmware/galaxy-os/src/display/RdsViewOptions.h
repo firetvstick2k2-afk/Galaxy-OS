@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include "../locale/ProgramText.h"
 
 // The eight ATS MiniDev display modes use the same flags and PTY/kRbds
 // tables. Mode 0 preserves Galaxy OS's previous PS/RT/CT presentation.
@@ -18,18 +19,27 @@ inline uint8_t flags(uint8_t mode){ return kFlags[valid(mode)?mode:kDefault]; }
 
 inline const char* programType(uint8_t type,bool us) {
   // ATS MiniDev Station.cpp, RDS and US RBDS programme-type tables.
-  static const char* const eu[]={
-    "", "News", "Current Affairs", "Information", "Sport", "Education", "Drama", "Culture",
-    "Science", "Varied", "Pop Music", "Rock Music", "Easy Listening", "Light Classical", "Serious Classical", "Other Music",
-    "Weather", "Finance", "Children's Program", "Social Affairs", "Religion", "Phone-In", "Travel", "Leisure",
-    "Jazz Music", "Country Music", "National Music", "Oldies Music", "Folk Music", "Documentary", "TEST", "! ALERT !"
+  static constexpr const char* eu[]={
+    "", GalaxyLocale::ProgramText::PtyRdsNews, GalaxyLocale::ProgramText::PtyRdsCurrent, GalaxyLocale::ProgramText::PtyRdsInfo,
+    GalaxyLocale::ProgramText::PtyRdsSport, GalaxyLocale::ProgramText::PtyRdsEducation, GalaxyLocale::ProgramText::PtyRdsDrama, GalaxyLocale::ProgramText::PtyRdsCulture,
+    GalaxyLocale::ProgramText::PtyRdsScience, GalaxyLocale::ProgramText::PtyRdsVaried, GalaxyLocale::ProgramText::PtyRdsPop, GalaxyLocale::ProgramText::PtyRdsRock,
+    GalaxyLocale::ProgramText::PtyRdsEasy, GalaxyLocale::ProgramText::PtyRdsLightClassic, GalaxyLocale::ProgramText::PtyRdsSeriousClassic, GalaxyLocale::ProgramText::PtyRdsOtherMusic,
+    GalaxyLocale::ProgramText::PtyRdsWeather, GalaxyLocale::ProgramText::PtyRdsFinance, GalaxyLocale::ProgramText::PtyRdsChildren, GalaxyLocale::ProgramText::PtyRdsSocial,
+    GalaxyLocale::ProgramText::PtyRdsReligion, GalaxyLocale::ProgramText::PtyRdsPhone, GalaxyLocale::ProgramText::PtyRdsTravel, GalaxyLocale::ProgramText::PtyRdsLeisure,
+    GalaxyLocale::ProgramText::PtyRdsJazz, GalaxyLocale::ProgramText::PtyRdsCountry, GalaxyLocale::ProgramText::PtyRdsNational, GalaxyLocale::ProgramText::PtyRdsOldies,
+    GalaxyLocale::ProgramText::PtyRdsFolk, GalaxyLocale::ProgramText::PtyRdsDocumentary, GalaxyLocale::ProgramText::PtyRdsTest, GalaxyLocale::ProgramText::PtyRdsAlert
   };
-  static const char* const rbds[]={
-    "", "News", "Information", "Sports", "Talk", "Rock", "Classic Rock", "Adult Hits",
-    "Soft Rock", "Top 40", "Country", "Oldies", "Soft Music", "Nostalgia", "Jazz", "Classical",
-    "R & B", "Soft R & B", "Foreign Language", "Religious Music", "Religious Talk", "Personality", "Public", "College",
-    "Spanish Talk", "Spanish Music", "Hip Hop", "", "", "Weather", "TEST", "! ALERT !"
+  static constexpr const char* rbds[]={
+    "", GalaxyLocale::ProgramText::PtyRbdsNews, GalaxyLocale::ProgramText::PtyRbdsInfo, GalaxyLocale::ProgramText::PtyRbdsSport,
+    GalaxyLocale::ProgramText::PtyRbdsTalk, GalaxyLocale::ProgramText::PtyRbdsRock, GalaxyLocale::ProgramText::PtyRbdsClassicRock, GalaxyLocale::ProgramText::PtyRbdsAdultHits,
+    GalaxyLocale::ProgramText::PtyRbdsSoftRock, GalaxyLocale::ProgramText::PtyRbdsTop40, GalaxyLocale::ProgramText::PtyRbdsCountry, GalaxyLocale::ProgramText::PtyRbdsOldies,
+    GalaxyLocale::ProgramText::PtyRbdsSoftMusic, GalaxyLocale::ProgramText::PtyRbdsNostalgia, GalaxyLocale::ProgramText::PtyRbdsJazz, GalaxyLocale::ProgramText::PtyRbdsClassic,
+    GalaxyLocale::ProgramText::PtyRbdsRnB, GalaxyLocale::ProgramText::PtyRbdsSoftRnB, GalaxyLocale::ProgramText::PtyRbdsForeign, GalaxyLocale::ProgramText::PtyRbdsReligiousMusic,
+    GalaxyLocale::ProgramText::PtyRbdsReligiousTalk, GalaxyLocale::ProgramText::PtyRbdsPersonality, GalaxyLocale::ProgramText::PtyRbdsPublic, GalaxyLocale::ProgramText::PtyRbdsCollege,
+    GalaxyLocale::ProgramText::PtyRbdsSpanishTalk, GalaxyLocale::ProgramText::PtyRbdsSpanishMusic, GalaxyLocale::ProgramText::PtyRbdsHipHop, "",
+    "", GalaxyLocale::ProgramText::PtyRbdsWeather, GalaxyLocale::ProgramText::PtyRbdsTest, GalaxyLocale::ProgramText::PtyRbdsAlert
   };
+  static_assert(sizeof(eu)/sizeof(eu[0])==32 && sizeof(rbds)/sizeof(rbds[0])==32, "PTY indices must remain unchanged");
   return type<32?(us?rbds[type]:eu[type]):"";
 }
 

@@ -157,7 +157,7 @@ void drawLayoutDABStyle()
   spr.setTextColor(WHITE);
   spr.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   spr.setTextSize(1.12f);
-  spr.drawString((pty && *pty) ? pty : "FM",210+(w-218)/2,badgeY+10);
+  GalaxyLocale::Font::drawFit(spr,(pty && *pty) ? pty : "FM",210+(w-218)/2,badgeY+10,w-226,&lgfx::fonts::FreeSansBold9pt7b);
   spr.setTextSize(1.0f);
 
   // RDS RadioText in a dedicated green ticker frame.

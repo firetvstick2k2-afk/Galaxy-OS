@@ -43,6 +43,15 @@ jobs:
             echo "Locale $lang: menu UTF-8 and routing $hash verified"
           done
 
+      - name: Validate localized PTY and service presentation (DE EN IT RU)
+        run: |
+          set -euo pipefail
+          for lang in 0 1 2 3; do
+            g++ -std=c++17 -Wall -Wextra -Werror -DGALAXY_LOCALE="$lang" \
+              firmware/galaxy-os/tests/presentation_locale_host_test.cpp -o "$RUNNER_TEMP/presentation-$lang"
+            "$RUNNER_TEMP/presentation-$lang"
+          done
+
       - name: Validate worldwide weather location and local calendar (host only)
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror firmware/galaxy-os/tests/weather_location_host_test.cpp -o "$RUNNER_TEMP/weather_location_host"

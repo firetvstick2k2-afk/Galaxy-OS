@@ -449,15 +449,17 @@ int main() {
   assert(RdsViewOptions::flags(6)&RdsViewOptions::kRbds);
   assert(RdsViewOptions::flags(7)&RdsViewOptions::kCt);
   assert((RdsViewOptions::flags(8)&(RdsViewOptions::kCt|RdsViewOptions::kRbds))==(RdsViewOptions::kCt|RdsViewOptions::kRbds));
-  assert(strcmp(RdsViewOptions::programType(4,false),"Sport")==0);
-  assert(strcmp(RdsViewOptions::programType(4,true),"Talk")==0);
+  assert(strcmp(RdsViewOptions::programType(4,false),GalaxyLocale::ProgramText::PtyRdsSport)==0);
+  assert(strcmp(RdsViewOptions::programType(4,true),GalaxyLocale::ProgramText::PtyRbdsTalk)==0);
   assert(strcmp(RdsViewOptions::programType(27,true),"")==0);
   char rdsText[65];
   RdsViewOptions::text(1,0x1234,4,true,"RT",12000,rdsText,sizeof(rdsText)); assert(rdsText[0]=='\0');
   RdsViewOptions::text(3,0x1234,4,true,"RT",0,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234")==0);
   RdsViewOptions::text(7,0x1234,4,true,"RT",0,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"RT")==0);
-  RdsViewOptions::text(7,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234  Sport")==0);
-  RdsViewOptions::text(8,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"PI:1234  Talk")==0);
+  char expectedPty[96]; snprintf(expectedPty,sizeof(expectedPty),"PI:1234  %s",GalaxyLocale::ProgramText::PtyRdsSport);
+  RdsViewOptions::text(7,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,expectedPty)==0);
+  snprintf(expectedPty,sizeof(expectedPty),"PI:1234  %s",GalaxyLocale::ProgramText::PtyRbdsTalk);
+  RdsViewOptions::text(8,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,expectedPty)==0);
   RdsViewOptions::text(0,0x1234,4,true,"RT",10000,rdsText,sizeof(rdsText)); assert(strcmp(rdsText,"RT")==0);
   // UTC editor stages changes, validates Gregorian dates and requires an explicit save in UI.
   assert(isMenuEntryRoutable(*findMenuEntry(MenuId::Settings,MenuEntryId::SettingsDateTime)));
