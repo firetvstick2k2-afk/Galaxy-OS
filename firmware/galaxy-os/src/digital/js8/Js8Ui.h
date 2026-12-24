@@ -27,9 +27,9 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
     return;
   }
   if(v.modeMenu){
-    const char* labels[]={"NORMAL","SLOW","FAST","TURBO","BACK"};
-    const char* values[]={"15 s","30 s","10 s","6 s",nullptr};
-    CwMenuUi::draw(c,"JS8 MODE",labels,values,5,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
+    const char* labels[]={"NORMAL","SLOW","FAST","TURBO","ULTRA (EXP)","BACK"};
+    const char* values[]={"15 s","30 s","10 s","6 s","4 s",nullptr};
+    CwMenuUi::draw(c,"JS8 MODE",labels,values,6,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
   }
   if(v.actions){
     const char* labels[kActions]={"FREQUENCIES","SPEAKER","VOLUME","SYNCHRONISATION","MODE","CLEAR LOG","BACK","EXIT JS8"};

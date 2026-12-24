@@ -156,3 +156,13 @@ Basis 780f5e6c00bce462b49c6bf5c26b4c2ed4179a5f; alle bearbeiteten Blob-SHAs gege
 - [ ] CI, ULTRA/JS8 60 (experimentell; Versionsvariante und Parameter verifizieren), AUTO mit begrenzter Last. Main unverändert.
 
 Basis 00c33b8cdc696dbbfac3c402362b3dc98a345c15; bestehende Blob-SHAs gegen Git-Baum geprüft.
+
+## Zwölftes Paket: JS8 ULTRA / JS8 60 (experimentell)
+
+- [x] #182 Run 51620522311 grün, TURBO umgerechnete E-Referenz: ein Kandidat, ein verifizierter vollständiger Frame, CRC 3660 und `KN4CRD: TEST`; NORMAL/SLOW/FAST und beide FT8-Pflichtprüfungen erfolgreich (FT4-Diagnose separat nicht blockierend), BIN 2546304 Byte.
+- [x] Aktuelle offiziell publizierte JS8I-Zahlen: 384 Samples/Symbol bei 12 kHz (128 bei 4 kHz), 79 Symbole und 4-s-Intervall, nominal 100 ms Startdelay, modifizierte Pilotfolge. Siehe [Parameter-Dokumentation](https://js8call.com/JS8Call-improved/da/df1/commons_8h.html) und [Submode-Beschreibung](https://github.com/JS8Call-improved/JS8Call-improved/blob/master/JS8_Mode/JS8Submode.cpp) (nur Protokollparameter betrachtet, keine Übernahme von GPL-Code). 31,25 Hz Tonabstand, 250 Hz Bandbreite, 512-FFT/32-Sample-Hop. Guide bezeichnet JS8 60 ausdrücklich experimentell, mögliche künftige Parameteränderung; Menü zeigt ULTRA (EXP). 
+- [x] Gemeinsame RX-Ressourcen ohne weitere Worker/Puffer. Offline-Suchschritt ULTRA 1 s (unter Slot-Reserve 1,472 s) und nominale Startpositionen modusabhängig korrigiert (NORMAL/SLOW 500, FAST 200, TURBO/ULTRA 100 ms). 4-kHz-Audiobereich, FEC- und CRC-Pflicht bleiben.
+- [x] Host-Test aus gepinnter E_1_1-Referenz (10-fach beschleunigt, 1000 Hz Basis) verlangt 75 Bits, CRC 3660 und `KN4CRD: TEST`. Kein nativer ULTRA-Funkmitschnitt, keine TX-Implementierung; Stille-/Abbruchtests, alle früheren Referenztests erhalten.
+- [ ] CI, AUTO (begrenzte Last) und gemeinsamer Hardwaretest, tatsächliche Interoperabilität mit nativen JS8-60-Funksignalen. Main unverändert.
+
+Basis 141432df497d30c9187cfc64575ee38a0cb9b56a; bestehende Blob-SHAs gegen Git-Baum geprüft.

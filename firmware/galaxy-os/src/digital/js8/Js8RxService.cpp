@@ -10,7 +10,7 @@
 
 namespace {
 constexpr uint8_t Free=0,Filling=1,Ready=2,Decoding=3;
-constexpr uint32_t maxSlotSamples=Js8Mode::slotSamples(Js8Mode::Mode::Slow),expectedStart=2000;
+constexpr uint32_t maxSlotSamples=Js8Mode::slotSamples(Js8Mode::Mode::Slow);
 }
 struct Js8RxService::Runtime{
   Js8RxPipeline::Workspace pipeline;
@@ -93,12 +93,12 @@ void Js8RxService::advanceOffline(uint32_t now){
   if(offlineLocked_.load()){
     const uint32_t delta=(phase+slotSamples-now%slotSamples)%slotSamples;
     nextOffline_=now+delta;
-  }else nextOffline_=now+8000u;
+  }else nextOffline_=now+Js8Mode::offlineSlip(mode_);
 }
 void Js8RxService::consume(const int16_t* samples,size_t n,int64_t utcStart){
   if(!rt_||!samples||!captureOn_.load())return;
   const bool utcMode=utc_.load()&&utcStart>=0;
-  const uint32_t slotSamples=Js8Mode::slotSamples(mode_),slotUs=Js8Mode::slotUs(mode_),offlineStride=slotSamples+8000u;
+  const uint32_t slotSamples=Js8Mode::slotSamples(mode_),slotUs=Js8Mode::slotUs(mode_),offlineStride=slotSamples+Js8Mode::offlineSlip(mode_);
   for(size_t i=0;i<n;++i){
     if(!captureOn_.load())return;
     const uint32_t index=sampleCounter_++;
@@ -185,7 +185,7 @@ void Js8RxService::publish(const Js8RxPipeline::Result& r,uint32_t start,uint32_
   const uint32_t slotSamples=Js8Mode::slotSamples(mode_);
   if(!utc_.load()){
     if(r.count){
-      const uint32_t phase=(start%slotSamples+static_cast<uint32_t>(r.frames[0].start)+slotSamples-expectedStart)%slotSamples;
+      const uint32_t phase=(start%slotSamples+static_cast<uint32_t>(r.frames[0].start)+slotSamples-Js8Mode::expectedStart(mode_))%slotSamples;
       if(!offlineLocked_.load()){offlinePhase_.store(phase);offlineLocked_.store(true);phaseVersion_.fetch_add(1);}
       offlineMisses_=0;
     }else if(offlineLocked_.load()&&++offlineMisses_>=6){

@@ -447,5 +447,25 @@ int main(int argc,char** argv){
   assert(Js8RxPipeline::decode(turboSilence.data(),turboSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
   config.progress=abortImmediately;
   assert(!Js8RxPipeline::decode(turboPcm.data(),turboPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
-  std::puts("JS8 host checks: official NORMAL and SLOW, retimed SLOW-to-FAST/TURBO references, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
+  config.progress=nullptr;config.mode=Js8Mode::Mode::Ultra;
+  const auto ultraPcm=retimeReference(slowPcm,config.mode);
+  assert(ultraPcm.size()==16000);
+  assert(Js8RxPipeline::decode(ultraPcm.data(),ultraPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  bool foundUltra=false;
+  for(size_t j=0;j<decoded.count;++j){
+    const auto& frame=decoded.frames[j];bool exact=frame.flags==7;
+    for(size_t k=0;k<75;++k)exact=exact&&frame.payload[k]==static_cast<uint8_t>(slowPayload[k]-'0');
+    if(exact){uint16_t crc=0;assert(Js8NormalCrc12::compute(frame.payload,75,crc)&&crc==3660);
+      assert(std::fabs(frame.firstToneHz-1000.0f)<4.0f);
+      assert(std::strcmp(frame.text,"KN4CRD: TEST")==0);
+      std::printf("JS8 ULTRA (retimed official E waveform): full parity + CRC %u, text [%s].\n",unsigned(crc),frame.text);
+      foundUltra=true;break;}
+  }
+  std::printf("JS8 ULTRA: %zu coarse candidates, %zu verified frames.\n",decoded.candidateCount,decoded.count);
+  assert(foundUltra);
+  std::vector<int16_t> ultraSilence(16000,0);
+  assert(Js8RxPipeline::decode(ultraSilence.data(),ultraSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  config.progress=abortImmediately;
+  assert(!Js8RxPipeline::decode(ultraPcm.data(),ultraPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  std::puts("JS8 host checks: official NORMAL and SLOW, retimed SLOW-to-FAST/TURBO/ULTRA references, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
 }

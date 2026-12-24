@@ -104,11 +104,12 @@ Viele interessante Funksignale bestehen nicht aus Sprache, sondern aus Tönen, d
 | **JS8 CALL – NORMAL (Development)** | Digitale Textmeldungen, Rufzeichen und Heartbeats, 15-Sekunden-Zeitfenster |
 | **JS8 CALL – SLOW (Development)** | Gleiche Meldungsarten, 30 Sekunden für schwächere Signale |
 | **JS8 CALL – FAST (Development)** | Kürzere 10-Sekunden-Zeitfenster |
-| **JS8 CALL – TURBO / JS8 40 (Development, neuer Teststand)** | 6-Sekunden-Zeitfenster bei ausreichend starkem Empfang |
+| **JS8 CALL – TURBO / JS8 40 (Development)** | 6-Sekunden-Zeitfenster bei ausreichend starkem Empfang |
+| **JS8 CALL – ULTRA / JS8 60 (Development, experimentell)** | 4-Sekunden-Zeitfenster gemäß aktuell dokumentierter JS8I-Geometrie |
 
 Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisation. Decoder-Frequenzvorgaben, eigene Aktionsmenüs und Empfangsprotokolle erleichtern den Einstieg. FT4 benötigt eine gültige UTC-Zeit. Die tatsächliche Dekodierung hängt von Empfang, Antenne, Zeitabgleich und Signalqualität ab.
 
-**JS8 auf dem Entwicklungsbranch:** NORMAL ist der Standardmodus. Unter MODE sind NORMAL, SLOW, FAST und TURBO wählbar. Alle verwenden dasselbe lokale MIT-lizenzierte Wörterbuch (`/js8.jsc`) und denselben RX-Worker. NORMAL und SLOW wurden anhand offizieller WAV-Referenzen in CI geprüft; NORMAL wurde am Gerät geöffnet. FAST wurde in CI mit einer aus der offiziellen SLOW-Datei frequenzverschobenen und beschleunigten Referenz geprüft. TURBO nutzt denselben Testansatz; native FAST-/TURBO-Aufnahmen sind noch nicht verfügbar. ULTRA (JS8 60) und automatische Moduserkennung sind geplant, noch nicht verfügbar. JS8 gehört noch nicht zum veröffentlichten v1.0-Image. [Entwicklungsdetails](docs/JS8_RX_IMPLEMENTATION.md).
+**JS8 auf dem Entwicklungsbranch:** NORMAL ist der Standardmodus. Unter MODE sind NORMAL, SLOW, FAST, TURBO und experimentell ULTRA wählbar. Alle verwenden dasselbe lokale MIT-lizenzierte Wörterbuch (`/js8.jsc`) und denselben RX-Worker. NORMAL und SLOW wurden anhand offizieller WAV-Referenzen in CI geprüft; NORMAL wurde am Gerät geöffnet. FAST wurde in CI mit einer aus der offiziellen SLOW-Datei frequenzverschobenen und beschleunigten Referenz geprüft. TURBO wurde mit demselben Testansatz geprüft. ULTRA nutzt ebenfalls eine zeitlich/frequenziell umgerechnete Referenz und bleibt ausdrücklich experimentell; native FAST-/TURBO-/ULTRA-Aufnahmen fehlen. Automatische Moduserkennung ist geplant, noch nicht verfügbar. JS8 gehört noch nicht zum veröffentlichten v1.0-Image. [Entwicklungsdetails](docs/JS8_RX_IMPLEMENTATION.md).
 
 **Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.**
 
