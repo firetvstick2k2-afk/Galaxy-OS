@@ -63,7 +63,7 @@ bool Js8RxPipeline::decode(const int16_t* samples,size_t count,const Config& cfg
     Js8NormalFec::Result fec{};
     if(!Js8NormalFec::decode(w.receiver.channelLlr,174,w.fec,fec)||!fec.verified)continue;
     Frame f{};
-    f.flags=fec.flags;std::memcpy(f.payload,fec.payload,sizeof(f.payload));
+    f.mode=cfg.mode;f.flags=fec.flags;std::memcpy(f.payload,fec.payload,sizeof(f.payload));
     f.start=w.receiver.acquisition.frameStart;
     f.firstToneHz=local.firstToneHz+w.receiver.acquisition.frequencyOffsetHz;
     interpret(f,dict);out.frames[out.count++]=f;

@@ -27,9 +27,9 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
     return;
   }
   if(v.modeMenu){
-    const char* labels[]={"NORMAL","SLOW","FAST","TURBO","ULTRA (EXP)","BACK"};
-    const char* values[]={"15 s","30 s","10 s","6 s","4 s",nullptr};
-    CwMenuUi::draw(c,"JS8 MODE",labels,values,6,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
+    const char* labels[]={"NORMAL","SLOW","FAST","TURBO","ULTRA (EXP)","AUTO","BACK"};
+    const char* values[]={"15 s","30 s","10 s","6 s","4 s","30 s",nullptr};
+    CwMenuUi::draw(c,"JS8 MODE",labels,values,7,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
   }
   if(v.actions){
     const char* labels[kActions]={"FREQUENCIES","SPEAKER","VOLUME","SYNCHRONISATION","MODE","CLEAR LOG","BACK","EXIT JS8"};
@@ -59,7 +59,8 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   if(!s.count){c.drawString("WAITING FOR JS8 SIGNAL...",8,75);}
   else{
     const auto& line=s.lines[s.count-1-v.history];
-    char meta[32];snprintf(meta,sizeof(meta),"%u Hz   %u/%u",unsigned(line.offsetHz),unsigned(s.count-v.history),unsigned(s.count));
+    char meta[42];if(Js8Mode::automatic(v.mode))snprintf(meta,sizeof(meta),"%s  %u Hz   %u/%u",Js8Mode::label(line.mode),unsigned(line.offsetHz),unsigned(s.count-v.history),unsigned(s.count));
+    else snprintf(meta,sizeof(meta),"%u Hz   %u/%u",unsigned(line.offsetHz),unsigned(s.count-v.history),unsigned(s.count));
     c.setTextDatum(TR_DATUM);c.setTextColor(CwMenuUi::kCyan);c.drawString(meta,312,59);
     c.setTextDatum(TL_DATUM);c.setTextColor(CwMenuUi::kWhite);
     const char* p=line.text;

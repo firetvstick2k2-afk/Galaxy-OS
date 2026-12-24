@@ -124,3 +124,5 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [x] #181 FAST CI grün (umgerechnete SLOW-Referenz), TURBO als vierter Modus im nächsten Paket. Gemeinsame RX-Ressourcen, keine Partitionsänderung.
 
 - [x] #182 TURBO CI grün (umgerechnete SLOW-Referenz), ULTRA als experimenteller fünfter Modus vorbereitet. AUTO als nächster Baustein.
+
+- [x] #183 alle fünf Einzelmodi CI grün (ULTRA experimentell); AUTO als begrenzter sechster Modus mit gemeinsamer sequenzieller, FEC/CRC-bestätigter Signalprüfung implementiert. CI und gemeinsame Hardwaretests ausstehend; [Details](JS8_RX_IMPLEMENTATION.md).

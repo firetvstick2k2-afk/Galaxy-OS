@@ -7,6 +7,7 @@
 #include "../src/digital/js8/Js8DataParser.h"
 #include "../src/digital/js8/Js8CompoundParser.h"
 #include "../src/digital/js8/Js8RxPipeline.h"
+#include "../src/digital/js8/Js8AutoRx.h"
 #include "../src/digital/js8/Js8Presets.h"
 #include "../src/storage/StorageBudget.h"
 #include <zlib.h>
@@ -467,5 +468,36 @@ int main(int argc,char** argv){
   assert(Js8RxPipeline::decode(ultraSilence.data(),ultraSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
   config.progress=abortImmediately;
   assert(!Js8RxPipeline::decode(ultraPcm.data(),ultraPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
-  std::puts("JS8 host checks: official NORMAL and SLOW, retimed SLOW-to-FAST/TURBO/ULTRA references, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
+  // AUTO sees the same 30-s audio block and must identify the actual mode
+  // through successful physical decoding, not from a fixture hint.
+  auto autoResult=std::make_unique<Js8RxPipeline::Result>();
+  const std::vector<int16_t>* vectors[]={&pcm,&slowPcm,&fastPcm,&turboPcm,&ultraPcm};
+  const size_t offsets[]={0,0,80000,48000,32000};
+  std::vector<int16_t> autoPcm(Js8AutoRx::kSamples,0);
+  config.progress=nullptr;config.mode=Js8Mode::Mode::Auto;
+  for(uint8_t m=0;m<Js8Mode::physicalCount;++m){
+    std::fill(autoPcm.begin(),autoPcm.end(),0);
+    const auto& input=*vectors[m];
+    assert(offsets[m]+input.size()<=autoPcm.size());
+    std::copy(input.begin(),input.end(),autoPcm.begin()+offsets[m]);
+    Js8AutoRx::State state{};Js8AutoRx::Stats stats{};
+    assert(Js8AutoRx::scan(autoPcm.data(),autoPcm.size(),true,0,state,config,{&dictionary,HostDict::lookup},*pipeline,decoded,*autoResult,stats));
+    bool correct=false;
+    for(size_t j=0;j<autoResult->count;++j){
+      const auto& actual=autoResult->frames[j];
+      if(actual.mode!=static_cast<Js8Mode::Mode>(m))continue;
+      if(m==0)correct=correct||(std::strcmp(actual.from,"KG9B")==0&&std::strcmp(actual.to,"KN4CRD")==0);
+      else correct=correct||std::strcmp(actual.text,"KN4CRD: TEST")==0;
+    }
+    std::printf("JS8 AUTO reference: %s %zu verified total, tried %u.\n",Js8Mode::label(static_cast<Js8Mode::Mode>(m)),autoResult->count,unsigned(stats.tried));
+    assert(correct&&stats.tried<=Js8Mode::physicalCount&&stats.completed<=stats.tried);
+  }
+  std::fill(autoPcm.begin(),autoPcm.end(),0);
+  Js8AutoRx::State autoState{};Js8AutoRx::Stats autoStats{};
+  // UTC offset for the 4-s grid at an odd 30-s boundary is 2 s.
+  assert(Js8AutoRx::chooseWindow(autoPcm.data(),autoPcm.size(),Js8Mode::Mode::Ultra,true,30000000u,0)==8000);
+  assert(Js8AutoRx::scan(autoPcm.data(),autoPcm.size(),false,0,autoState,config,{&dictionary,HostDict::lookup},*pipeline,decoded,*autoResult,autoStats)&&autoResult->count==0);
+  config.progress=abortImmediately;
+  assert(!Js8AutoRx::scan(autoPcm.data(),autoPcm.size(),false,0,autoState,config,{&dictionary,HostDict::lookup},*pipeline,decoded,*autoResult,autoStats)&&autoResult->count==0&&autoStats.interrupted);
+  std::puts("JS8 host checks: five manual modes and AUTO mode recognition, corrupted CRC, silence, bounded window and cancellation passed.");
 }

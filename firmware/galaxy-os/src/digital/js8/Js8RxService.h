@@ -5,13 +5,14 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include "Js8RxPipeline.h"
+#include "Js8AutoRx.h"
 #include "Js8DictionaryStorage.h"
 #include "../../audio/AudioCaptureService.h"
 
 class Js8RxService{
 public:
   static constexpr size_t kHistory=6;
-  struct Line{char text[256]{};uint16_t offsetHz=0;uint8_t flags=0;};
+  struct Line{char text[256]{};uint16_t offsetHz=0;uint8_t flags=0;Js8Mode::Mode mode=Js8Mode::Mode::Normal;};
   struct Status{
     bool prepared=false,receiving=false,decoding=false,utc=false,offlineLocked=false;
     Js8DictionaryStorage::State dictionary=Js8DictionaryStorage::State::Missing;
@@ -43,6 +44,8 @@ private:
   std::atomic<uint32_t> windows_{0},frames_{0},dropped_{0};
   std::atomic<uint16_t> fillPercent_{0};
   uint32_t workerGeneration_=0,progressTicks_=0;
+  uint32_t autoStarted_=0;bool autoBudget_=false;
+  Js8AutoRx::State autoState_{};
   bool allowDownload_=false;
   Js8Mode::Mode mode_=Js8Mode::Mode::Normal;
   int writeSlot_=-1;

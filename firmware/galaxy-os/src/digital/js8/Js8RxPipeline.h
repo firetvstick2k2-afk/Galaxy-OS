@@ -11,6 +11,7 @@ public:
   enum class Kind:uint8_t{Directed,Heartbeat,Compound,Data,Unsupported};
   struct Frame{
     Kind kind=Kind::Unsupported;
+    Js8Mode::Mode mode=Js8Mode::Mode::Normal;
     char text[256]{};
     char from[16]{},to[16]{};
     uint8_t flags=0;

@@ -166,3 +166,13 @@ Basis 00c33b8cdc696dbbfac3c402362b3dc98a345c15; bestehende Blob-SHAs gegen Git-B
 - [ ] CI, AUTO (begrenzte Last) und gemeinsamer Hardwaretest, tatsächliche Interoperabilität mit nativen JS8-60-Funksignalen. Main unverändert.
 
 Basis 141432df497d30c9187cfc64575ee38a0cb9b56a; bestehende Blob-SHAs gegen Git-Baum geprüft.
+
+## Dreizehntes Paket: AUTO automatische signalbasierte Moduserkennung
+
+- [x] #183 Run 51622445711 grün: ULTRA umgerechnete E-Referenz vollständig verifiziert (CRC 3660, Text `KN4CRD: TEST`); alle fünf Einzelmodi und beide FT8-Pflichtprüfungen erfolgreich (FT4-Diagnose separat nicht blockierend), BIN 2546592 Byte. Native FAST/TURBO/ULTRA- und echte Hardware-Empfangstests weiterhin offen.
+- [x] AUTO als sechste MODE-Auswahl: keine bloße zeitgesteuerte Modusumschaltung des Tuners. Ein gemeinsames 30-s-Audiofenster wird sequenziell auf die fünf physischen Signalformen geprüft. Pro Umlauf höchstens eine vollständige Slot-Hypothese je Mode (UTC-konforme Position, stärkstes Audiofenster als Priorisierung, bei Gleichstand rotierend; ohne UTC zyklische Zeitverschiebung). Echtes Costas-Muster + LDPC-FEC + CRC muss passen; Mode jedes bestätigten Frames in Log-Metadaten. Keine Modusbehauptung nur aufgrund von Energie oder Timer.
+- [x] Derselbe Worker, bestehende zwei 120000-Sample-PSRAM-Puffer und ein DSP-Scratch; zusätzlich kleines Ergebnisarray und Slot-Zeitmetadaten. Maximal zwei Kandidaten je Mode, 18-s kooperatives Zeitbudget/30-s-Capture, Startmode/Slotfenster rotieren für Fairness. Bei Budgetende abgeschlossene verifizierte Ergebnisse behalten; bei Wechsel/Exit via Generation komplett verwerfen. AUTO ohne UTC sucht mit 1-s-Versatz, keine falsche gemeinsame Phasenverriegelung unterschiedlicher Modi. NORMAL bleibt Standard. Vorsicht: kein erschöpfender Desktop-MULTI-Empfang, einzelne nicht ausgewählte Kurzframes können verpasst werden; Geräte-Laufzeit-/Drop-Messung nötig, danach optimieren. 
+- [x] CI-Erweiterung: alle fünf bekannten Waveforms in 30-s-Blöcken, keine Speed-Vorgabe an AUTO; richtige Mode-/Klartext-Erkennung erforderlich. FAST/TURBO/ULTRA jeweils in späterem Slot, UTC-Ultra-Rasterprüfung, Stille und Abbruch. Alle Einzelmode-Regressionen bleiben erhalten. README aktualisiert.
+- [ ] Automatische CI; Nutzer wünscht gemeinsamen Gerätetest aller Modi. Speicher- und Laufzeitlogs für AUTO bes. wichtig. Anschließend ggf. Optimierung; lokaler Original-WAV-Testmodus und Recovery-Reserve in übrigen Schreibern noch offen. Main unverändert.
+
+Basis 9aa0fa9441fd43d835023bf474ca8b658c2f1720; bestehende Blob-SHAs gegen Git-Baum geprüft, neue Datei Js8AutoRx.h.
