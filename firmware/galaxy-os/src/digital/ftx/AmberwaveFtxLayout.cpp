@@ -1,4 +1,6 @@
 #include "AmberwaveFtxLayout.h"
+#include "../../locale/DecoderText.h"
+#include "../../locale/LocaleFont.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
@@ -11,8 +13,8 @@ namespace {
 constexpr uint16_t kBg=0x0000,kPanel=0x0861,kGrid=0x2124,kText=0xFFFF,kMuted=0x7BEF,kCyan=0x07FF,kGreen=0x07E0,kYellow=0xFFE0;
 AmberwaveFtxView selectedView=AmberwaveFtxView::Split;
 uint16_t waterfallColor(uint8_t v){if(v>=224)return 0xFFFF;if(v>=192)return static_cast<uint16_t>(0xF800|(0x07E0&((v-192)<<3)));if(v<48)return static_cast<uint16_t>((v>>2)&0x1F);if(v<112){uint8_t n=v-48;return static_cast<uint16_t>(((n>>1)<<11)|((n>>1)<<5)|0x001F);}uint8_t n=v-112;return static_cast<uint16_t>(0xF800|((n>>1)<<5));}
-template <typename Canvas> void drawHeader(Canvas& canvas,const char* name,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){char f[20],st[28];snprintf(f,sizeof(f),"%u.%03u",frequencyKHz/1000,frequencyKHz%1000);snprintf(st,sizeof(st),"DEC %lu  SNR %u",static_cast<unsigned long>(s.decodedSlots),s.audioLevel);canvas.fillScreen(kBg);canvas.setFont(&lgfx::fonts::Orbitron_Light_24);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);canvas.drawString(f,7,3);canvas.setFont(&lgfx::fonts::Font2);canvas.setTextColor(kCyan,kBg);canvas.setTextDatum(BL_DATUM);canvas.drawString("kHz",127,27);canvas.drawString(name,166,27);canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString(st,313,27);canvas.drawFastHLine(7,31,306,kGrid);}
-template <typename Canvas> void drawWaterfall(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int h){canvas.fillRect(x,y,w,h,kBg);if(!s.waterfallRows||!s.waterfallBins){canvas.setTextDatum(MC_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("WAITING FOR WATERFALL",x+w/2,y+h/2);return;}uint16_t rows=s.waterfallRows>AmberwaveFtxPresentation::kWaterfallRows?AmberwaveFtxPresentation::kWaterfallRows:s.waterfallRows,bins=s.waterfallBins>AmberwaveFtxPresentation::kWaterfallBins?AmberwaveFtxPresentation::kWaterfallBins:s.waterfallBins;for(int py=0;py<h;++py){uint16_t row=static_cast<uint16_t>((static_cast<uint32_t>(py)*rows)/h);for(int px=0;px<w;++px){uint16_t bin=static_cast<uint16_t>((static_cast<uint32_t>(px)*bins)/w);const uint8_t level=s.waterfall[row*AmberwaveFtxPresentation::kWaterfallBins+bin];const uint16_t color=waterfallColor(level);canvas.drawPixel(x+px,y+py,color);if(level>=224&&px+1<w)canvas.drawPixel(x+px+1,y+py,color);}}}
+template <typename Canvas> void drawHeader(Canvas& canvas,const char* name,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){char f[20],st[28];snprintf(f,sizeof(f),"%u.%03u",frequencyKHz/1000,frequencyKHz%1000);snprintf(st,sizeof(st),"DEC %lu  SNR %u",static_cast<unsigned long>(s.decodedSlots),s.audioLevel);canvas.fillScreen(kBg);canvas.setFont(&lgfx::fonts::Orbitron_Light_24);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);canvas.drawString(f,7,3);canvas.setFont(&lgfx::fonts::Font2);canvas.setTextColor(kCyan,kBg);canvas.setTextDatum(BL_DATUM);canvas.drawString("kHz",127,27);GalaxyLocale::Font::drawFit(canvas,name,166,27,64,&lgfx::fonts::Font2);canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString(st,313,27);canvas.drawFastHLine(7,31,306,kGrid);}
+template <typename Canvas> void drawWaterfall(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int h){canvas.fillRect(x,y,w,h,kBg);if(!s.waterfallRows||!s.waterfallBins){canvas.setTextDatum(MC_DATUM);canvas.setTextColor(kMuted,kBg);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitWaterfall,x+w/2,y+h/2,w-4,&lgfx::fonts::Font2);return;}uint16_t rows=s.waterfallRows>AmberwaveFtxPresentation::kWaterfallRows?AmberwaveFtxPresentation::kWaterfallRows:s.waterfallRows,bins=s.waterfallBins>AmberwaveFtxPresentation::kWaterfallBins?AmberwaveFtxPresentation::kWaterfallBins:s.waterfallBins;for(int py=0;py<h;++py){uint16_t row=static_cast<uint16_t>((static_cast<uint32_t>(py)*rows)/h);for(int px=0;px<w;++px){uint16_t bin=static_cast<uint16_t>((static_cast<uint32_t>(px)*bins)/w);const uint8_t level=s.waterfall[row*AmberwaveFtxPresentation::kWaterfallBins+bin];const uint16_t color=waterfallColor(level);canvas.drawPixel(x+px,y+py,color);if(level>=224&&px+1<w)canvas.drawPixel(x+px+1,y+py,color);}}}
 bool validLocator(const char*v){if(!v)return false;size_t n=strlen(v);if(n!=4&&n!=6)return false;char a=toupper(static_cast<unsigned char>(v[0])),b=toupper(static_cast<unsigned char>(v[1]));if(a<'A'||a>'R'||b<'A'||b>'R'||!isdigit(static_cast<unsigned char>(v[2]))||!isdigit(static_cast<unsigned char>(v[3])))return false;return n==4||(toupper(static_cast<unsigned char>(v[4]))>='A'&&toupper(static_cast<unsigned char>(v[4]))<='X'&&toupper(static_cast<unsigned char>(v[5]))>='A'&&toupper(static_cast<unsigned char>(v[5]))<='X');}
 bool toLatLon(const char*v,double&lat,double&lon){if(!validLocator(v))return false;lon=-180.0+(toupper(v[0])-'A')*20.0+(v[2]-'0')*2.0+1.0;lat=-90.0+(toupper(v[1])-'A')*10.0+(v[3]-'0')+0.5;if(strlen(v)==6){lon+=(toupper(v[4])-'A'-11.5)*(2.0/24.0);lat+=(toupper(v[5])-'A'-11.5)*(1.0/24.0);}return true;}
 bool findLocator(const char*m,char*out,size_t cap){out[0]=0;char cp[FTX_MAX_MESSAGE_LENGTH+1]={};strncpy(cp,m,sizeof(cp)-1);char*save=nullptr;for(char*t=strtok_r(cp," ",&save);t;t=strtok_r(nullptr," ",&save))if(validLocator(t)){strncpy(out,t,cap-1);out[cap-1]=0;return true;}return false;}
@@ -88,38 +90,38 @@ template <typename Canvas> void drawSplit(Canvas& canvas,const AmberwaveFtxPrese
     drawFitText(canvas,m.text,x,yy,w-kmWidth-5);
     if(km[0]){canvas.setTextDatum(TR_DATUM);canvas.setFont(&lgfx::fonts::Font0);canvas.setTextColor(kCyan,kBg);canvas.drawString(km,x+w,yy);}
   }
-  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("Waiting for decoded stations...",x,y);}
+  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitStations,x,y,w,&lgfx::fonts::Font0);}
 }
 const char* countryDisplayName(const char* code){
   struct CountryName{const char* code;const char* name;};
   static const CountryName names[]={
-    {"DE","GERMANY"},{"GB","U.K."},{"FR","FRANCE"},{"IT","ITALY"},
-    {"ES","SPAIN"},{"PT","PORTUGAL"},{"NL","NETHERLANDS"},{"BE","BELGIUM"},
-    {"CH","SWITZERLAND"},{"AT","AUSTRIA"},{"CZ","CZECHIA"},{"SK","SLOVAKIA"},
-    {"PL","POLAND"},{"SE","SWEDEN"},{"DK","DENMARK"},{"NO","NORWAY"},
-    {"FI","FINLAND"},{"IE","IRELAND"},{"IS","ICELAND"},{"GR","GREECE"},
-    {"TR","TURKEY"},{"RU","RUSSIA"},{"UA","UKRAINE"},{"BY","BELARUS"},
-    {"RO","ROMANIA"},{"BG","BULGARIA"},{"HU","HUNGARY"},{"RS","SERBIA"},
-    {"HR","CROATIA"},{"SI","SLOVENIA"},{"BA","BOSNIA"},{"ME","MONTENEGRO"},
-    {"MK","N. MACEDONIA"},{"AL","ALBANIA"},{"EE","ESTONIA"},{"LV","LATVIA"},
-    {"LT","LITHUANIA"},{"MD","MOLDOVA"},{"LU","LUXEMBOURG"},{"MT","MALTA"},
-    {"CY","CYPRUS"},{"US","U.S.A."},{"CA","CANADA"},{"MX","MEXICO"},
-    {"BR","BRAZIL"},{"AR","ARGENTINA"},{"CL","CHILE"},{"UY","URUGUAY"},
-    {"PE","PERU"},{"CO","COLOMBIA"},{"VE","VENEZUELA"},{"JP","JAPAN"},
-    {"CN","CHINA"},{"KR","S. KOREA"},{"TW","TAIWAN"},{"IN","INDIA"},
-    {"PK","PAKISTAN"},{"BD","BANGLADESH"},{"TH","THAILAND"},{"VN","VIETNAM"},
-    {"MY","MALAYSIA"},{"SG","SINGAPORE"},{"ID","INDONESIA"},{"PH","PHILIPPINES"},
-    {"AU","AUSTRALIA"},{"NZ","NEW ZEALAND"},{"ZA","S. AFRICA"},{"EG","EGYPT"},
-    {"MA","MOROCCO"},{"DZ","ALGERIA"},{"TN","TUNISIA"},{"ET","ETHIOPIA"},
-    {"KE","KENYA"},{"NG","NIGERIA"},{"GH","GHANA"},{"SA","SAUDI ARABIA"},
-    {"AE","U.A.E."},{"IL","ISRAEL"},{"IR","IRAN"},{"IQ","IRAQ"},
-    {"PR","PUERTO RICO"},{"VI","U.S. VIRGIN ISLANDS"},{"BM","BERMUDA"},
-    {"AI","ANGUILLA"},{"MS","MONTSERRAT"},{"VG","BRITISH V.I."},
-    {"CW","CURACAO"},{"BQ","BONAIRE"},{"SX","SINT MAARTEN"},{"AW","ARUBA"},
-    {"GI","GIBRALTAR"},{"SH","ST. HELENA"},{"MU","MAURITIUS"},{"FJ","FIJI"},
-    {"PN","PITCAIRN"},{"NF","NORFOLK ISLAND"},{"CC","COCOS ISLANDS"},{"CX","CHRISTMAS ISLAND"}
+    {"DE",GalaxyLocale::DecoderText::CountryDE},{"GB",GalaxyLocale::DecoderText::CountryGB},{"FR",GalaxyLocale::DecoderText::CountryFR},{"IT",GalaxyLocale::DecoderText::CountryIT},
+    {"ES",GalaxyLocale::DecoderText::CountryES},{"PT",GalaxyLocale::DecoderText::CountryPT},{"NL",GalaxyLocale::DecoderText::CountryNL},{"BE",GalaxyLocale::DecoderText::CountryBE},
+    {"CH",GalaxyLocale::DecoderText::CountryCH},{"AT",GalaxyLocale::DecoderText::CountryAT},{"CZ",GalaxyLocale::DecoderText::CountryCZ},{"SK",GalaxyLocale::DecoderText::CountrySK},
+    {"PL",GalaxyLocale::DecoderText::CountryPL},{"SE",GalaxyLocale::DecoderText::CountrySE},{"DK",GalaxyLocale::DecoderText::CountryDK},{"NO",GalaxyLocale::DecoderText::CountryNO},
+    {"FI",GalaxyLocale::DecoderText::CountryFI},{"IE",GalaxyLocale::DecoderText::CountryIE},{"IS",GalaxyLocale::DecoderText::CountryIS},{"GR",GalaxyLocale::DecoderText::CountryGR},
+    {"TR",GalaxyLocale::DecoderText::CountryTR},{"RU",GalaxyLocale::DecoderText::CountryRU},{"UA",GalaxyLocale::DecoderText::CountryUA},{"BY",GalaxyLocale::DecoderText::CountryBY},
+    {"RO",GalaxyLocale::DecoderText::CountryRO},{"BG",GalaxyLocale::DecoderText::CountryBG},{"HU",GalaxyLocale::DecoderText::CountryHU},{"RS",GalaxyLocale::DecoderText::CountryRS},
+    {"HR",GalaxyLocale::DecoderText::CountryHR},{"SI",GalaxyLocale::DecoderText::CountrySI},{"BA",GalaxyLocale::DecoderText::CountryBA},{"ME",GalaxyLocale::DecoderText::CountryME},
+    {"MK",GalaxyLocale::DecoderText::CountryMK},{"AL",GalaxyLocale::DecoderText::CountryAL},{"EE",GalaxyLocale::DecoderText::CountryEE},{"LV",GalaxyLocale::DecoderText::CountryLV},
+    {"LT",GalaxyLocale::DecoderText::CountryLT},{"MD",GalaxyLocale::DecoderText::CountryMD},{"LU",GalaxyLocale::DecoderText::CountryLU},{"MT",GalaxyLocale::DecoderText::CountryMT},
+    {"CY",GalaxyLocale::DecoderText::CountryCY},{"US",GalaxyLocale::DecoderText::CountryUS},{"CA",GalaxyLocale::DecoderText::CountryCA},{"MX",GalaxyLocale::DecoderText::CountryMX},
+    {"BR",GalaxyLocale::DecoderText::CountryBR},{"AR",GalaxyLocale::DecoderText::CountryAR},{"CL",GalaxyLocale::DecoderText::CountryCL},{"UY",GalaxyLocale::DecoderText::CountryUY},
+    {"PE",GalaxyLocale::DecoderText::CountryPE},{"CO",GalaxyLocale::DecoderText::CountryCO},{"VE",GalaxyLocale::DecoderText::CountryVE},{"JP",GalaxyLocale::DecoderText::CountryJP},
+    {"CN",GalaxyLocale::DecoderText::CountryCN},{"KR",GalaxyLocale::DecoderText::CountryKR},{"TW",GalaxyLocale::DecoderText::CountryTW},{"IN",GalaxyLocale::DecoderText::CountryIN},
+    {"PK",GalaxyLocale::DecoderText::CountryPK},{"BD",GalaxyLocale::DecoderText::CountryBD},{"TH",GalaxyLocale::DecoderText::CountryTH},{"VN",GalaxyLocale::DecoderText::CountryVN},
+    {"MY",GalaxyLocale::DecoderText::CountryMY},{"SG",GalaxyLocale::DecoderText::CountrySG},{"ID",GalaxyLocale::DecoderText::CountryID},{"PH",GalaxyLocale::DecoderText::CountryPH},
+    {"AU",GalaxyLocale::DecoderText::CountryAU},{"NZ",GalaxyLocale::DecoderText::CountryNZ},{"ZA",GalaxyLocale::DecoderText::CountryZA},{"EG",GalaxyLocale::DecoderText::CountryEG},
+    {"MA",GalaxyLocale::DecoderText::CountryMA},{"DZ",GalaxyLocale::DecoderText::CountryDZ},{"TN",GalaxyLocale::DecoderText::CountryTN},{"ET",GalaxyLocale::DecoderText::CountryET},
+    {"KE",GalaxyLocale::DecoderText::CountryKE},{"NG",GalaxyLocale::DecoderText::CountryNG},{"GH",GalaxyLocale::DecoderText::CountryGH},{"SA",GalaxyLocale::DecoderText::CountrySA},
+    {"AE",GalaxyLocale::DecoderText::CountryAE},{"IL",GalaxyLocale::DecoderText::CountryIL},{"IR",GalaxyLocale::DecoderText::CountryIR},{"IQ",GalaxyLocale::DecoderText::CountryIQ},
+    {"PR",GalaxyLocale::DecoderText::CountryPR},{"VI",GalaxyLocale::DecoderText::CountryVI},{"BM",GalaxyLocale::DecoderText::CountryBM},
+    {"AI",GalaxyLocale::DecoderText::CountryAI},{"MS",GalaxyLocale::DecoderText::CountryMS},{"VG",GalaxyLocale::DecoderText::CountryVG},
+    {"CW",GalaxyLocale::DecoderText::CountryCW},{"BQ",GalaxyLocale::DecoderText::CountryBQ},{"SX",GalaxyLocale::DecoderText::CountrySX},{"AW",GalaxyLocale::DecoderText::CountryAW},
+    {"GI",GalaxyLocale::DecoderText::CountryGI},{"SH",GalaxyLocale::DecoderText::CountrySH},{"MU",GalaxyLocale::DecoderText::CountryMU},{"FJ",GalaxyLocale::DecoderText::CountryFJ},
+    {"PN",GalaxyLocale::DecoderText::CountryPN},{"NF",GalaxyLocale::DecoderText::CountryNF},{"CC",GalaxyLocale::DecoderText::CountryCC},{"CX",GalaxyLocale::DecoderText::CountryCX}
   };
-  if(!code||!*code)return "UNKNOWN";
+  if(!code||!*code)return GalaxyLocale::DecoderText::FtxUnknown;
   for(const auto& item:names)if(!strcmp(code,item.code))return item.name;
   return code;
 }
@@ -129,8 +131,8 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
   const int decodedX=x+111;
   const int hzRight=x+w-48;
   canvas.setFont(&lgfx::fonts::Font2);canvas.setTextColor(kCyan,kBg);
-  canvas.setTextDatum(TL_DATUM);canvas.drawString("LAND",x,y);
-  canvas.setTextDatum(TC_DATUM);canvas.drawString("DECODED",decodedX+65,y);
+  canvas.setTextDatum(TL_DATUM);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxCountry,x,y,100,&lgfx::fonts::Font2);
+  canvas.setTextDatum(TC_DATUM);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxDecoded,decodedX+65,y,116,&lgfx::fonts::Font2);canvas.setFont(&lgfx::fonts::Font2);
   canvas.setTextDatum(TR_DATUM);canvas.drawString("Hz",hzRight,y);canvas.drawString("KM",x+w,y);
   // Keep the divider below the full header glyphs; leave a clear gap to the rows.
   canvas.drawFastHLine(x,y+17,w,kGrid);
@@ -162,12 +164,12 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
     snprintf(hz,sizeof(hz),"%.0f",m.audioFrequencyHz);
     amberwaveDrawFlag(canvas,country,x,yy);
     canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);
-    drawFitText(canvas,countryDisplayName(country),landTextX,yy+2,decodedX-landTextX-5);
+    GalaxyLocale::Font::drawFit(canvas,countryDisplayName(country),landTextX,yy+2,decodedX-landTextX-5,&lgfx::fonts::Font2);
     drawFitText(canvas,m.text,decodedX,yy+2,hzRight-decodedX-8);
     canvas.setTextDatum(TR_DATUM);canvas.setFont(&lgfx::fonts::Font0);canvas.setTextColor(kCyan,kBg);
     canvas.drawString(hz,hzRight,yy+3);canvas.drawString(dist,x+w,yy+3);
   }
-  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString("Waiting for decoded stations...",x,y+27);}
+  if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitStations,x,y+27,w,&lgfx::fonts::Font2);}
 }
 template <typename Canvas> void drawMap(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s){
   const int y0=38,h=119;double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
@@ -195,7 +197,7 @@ template <typename Canvas> void drawMap(Canvas& canvas,const AmberwaveFtxPresent
   canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kCyan,kBg);
   char label[32];snprintf(label,sizeof(label),"QTH %s",s.qthLocator);canvas.drawString(label,7,40);
   canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);snprintf(label,sizeof(label),"%u DX",static_cast<unsigned>(plotted));canvas.drawString(label,313,168);
-  if(!plotted){canvas.setTextDatum(MC_DATUM);canvas.drawString("WAITING FOR LOCATOR DECODES",160,145);}
+  if(!plotted){canvas.setTextDatum(MC_DATUM);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitLocators,160,145,306,&lgfx::fonts::Font2);}
 }
 
 }
@@ -207,13 +209,13 @@ template <typename Canvas>
 void drawAmberwaveFtxLayoutImpl(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){
   switch(selectedView){
     case AmberwaveFtxView::Waterfall: drawHeader(canvas,"",s,frequencyKHz);drawWaterfall(canvas,s,7,38,306,119);break;
-    case AmberwaveFtxView::Log: drawHeader(canvas,"LOG",s,frequencyKHz);drawLog(canvas,s,9,37,302,8,14);break;
-    case AmberwaveFtxView::Map: drawHeader(canvas,"MAP",s,frequencyKHz);drawMap(canvas,s);break;
+    case AmberwaveFtxView::Log: drawHeader(canvas,GalaxyLocale::DecoderText::FtxLog,s,frequencyKHz);drawLog(canvas,s,9,37,302,8,14);break;
+    case AmberwaveFtxView::Map: drawHeader(canvas,GalaxyLocale::DecoderText::FtxMap,s,frequencyKHz);drawMap(canvas,s);break;
     case AmberwaveFtxView::Split:
-    default: drawHeader(canvas,"SPLIT",s,frequencyKHz);drawWaterfall(canvas,s,7,38,132,119);canvas.drawFastVLine(145,38,119,kGrid);drawSplit(canvas,s,152,40,160,7,16);break;
+    default: drawHeader(canvas,GalaxyLocale::DecoderText::FtxSplit,s,frequencyKHz);drawWaterfall(canvas,s,7,38,132,119);canvas.drawFastVLine(145,38,119,kGrid);drawSplit(canvas,s,152,40,160,7,16);break;
   }
   canvas.setTextDatum(BL_DATUM);canvas.setTextColor(kMuted,kBg);canvas.setFont(&lgfx::fonts::Font0);
-  canvas.drawString("ROTATE: VIEW   CLICK: ACTIONS   LONG: EXIT",8,168);
+  GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxFooter,8,168,250,&lgfx::fonts::Font0);
 }
 void drawAmberwaveFtxLayout(lgfx::LGFX_Device& canvas,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){
   drawAmberwaveFtxLayoutImpl(canvas,s,frequencyKHz);

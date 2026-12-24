@@ -11,6 +11,7 @@
 #include "GermanMenuGlyph.h"
 #include "../locale/LocaleFont.h"
 #include "../locale/MenuText.h"
+#include "../locale/DecoderText.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/AmberwaveFtxFlags.h"
 #include "../digital/ftx/DecoderMenuUi.h"
@@ -1557,7 +1558,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
   c.setFont(&lgfx::fonts::Orbitron_Light_24); c.setTextColor(white,bg); c.setTextDatum(TL_DATUM);
   const int frequencyWidth=c.textWidth(frequencyText); c.drawString(frequencyText,8,5);
   c.setFont(&lgfx::fonts::Font2); c.setTextColor(cyan,bg); c.setTextDatum(ML_DATUM); c.drawString("kHz",8+frequencyWidth+7,19);
-  c.setTextDatum(MC_DATUM); c.drawString("SPK ON",205,19);
+  c.setTextDatum(MC_DATUM); GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxSpkOn,205,19,90,&lgfx::fonts::Font2);
   char counters[16];
   const uint32_t decodedCount=uiState?uiState->decodedMessageCount:(service?service->decodedSlots():0);
   snprintf(counters,sizeof(counters),"OK %03lu",static_cast<unsigned long>(decodedCount));
@@ -1580,7 +1581,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
         message=&uiState->recentMessages[index];
       }
     } else if(!uiState&&row<fallbackCount) message=&fallbackMessages[row];
-    if(!message||!message->text[0]){if(row==0&&count==0){c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(ML_DATUM);c.setTextColor(cyan,bg);c.drawString("Waiting for FT8/FT4 decodes...",14,y+8);}continue;}
+    if(!message||!message->text[0]){if(row==0&&count==0){c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(ML_DATUM);c.setTextColor(cyan,bg);GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxWait,14,y+8,292,&lgfx::fonts::FreeSansBold9pt7b);}continue;}
 
     char country[4]={}; int distanceKm=-1; bool distanceEstimated=false;
     ftxExtractMetadata(message->text,country,sizeof(country),distanceKm,distanceEstimated);
@@ -1648,29 +1649,29 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
   static const char* const labels[] = {
     "FT8 ORIGINAL",
     "FT8 FFT",
-    "FT4 - ORIGINAL ENGINE", GalaxyLocale::MenuText::Back
+    GalaxyLocale::DecoderText::FtxFt4Engine, GalaxyLocale::MenuText::Back
   };
   static const char* const values[] = {"FT8", "FT8", "FT4", nullptr};
-  char status[56] = {};
+  char status[128] = {};
   if (service && service->active()) {
-    snprintf(status, sizeof(status), "RUNNING: %s / %s",
+    snprintf(status, sizeof(status), GalaxyLocale::DecoderText::FtxRunning,
       service->mode() == FtxMode::FT4 ? "FT4" : "FT8",
-      service->engine() == FtxEngine::Experimental ? "EXPERIMENTAL" : "ORIGINAL");
+      service->engine() == FtxEngine::Experimental ? GalaxyLocale::DecoderText::FtxExperimental : "ORIGINAL");
   } else if (selection == 1 && uiState && uiState->fftOfflineSync) {
-    strncpy(status, "FFT OFFLINE TEST ENABLED", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxOfflineEnabled, sizeof(status)-1);
   } else if (selection == 1 && (wifiOff || !utcSynced)) {
-    strncpy(status, "FFT ONLINE: WLAN / UTC REQUIRED", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxOnlineRequired, sizeof(status)-1);
   } else if (!wifiOff) {
-    strncpy(status, "WIFI PAUSES AUTOMATICALLY ON START", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxWifiPauses, sizeof(status)-1);
   } else if (selection == 0 && uiState && uiState->offlineSync) {
-    strncpy(status, "OFFLINE SIGNAL SYNC ENABLED", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxOfflineSyncEnabled, sizeof(status)-1);
   } else if (!utcSynced) {
-    strncpy(status, "UTC NOT SYNCED - ENABLE OFFLINE SYNC", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxUtcMissing, sizeof(status)-1);
   } else {
-    strncpy(status, "READY - SELECT DECODER", sizeof(status)-1);
+    strncpy(status, GalaxyLocale::DecoderText::FtxReadySelect, sizeof(status)-1);
   }
-  drawAtsDecoderMenu(c, "FTX DECODER", labels, values, 4,
-    static_cast<uint8_t>(selection % 4), "ROTATE: SELECT", selection == 3 ? GalaxyLocale::MenuText::ClickBackEn : "CLICK: START", status);
+  drawAtsDecoderMenu(c, GalaxyLocale::DecoderText::FtxDecoder, labels, values, 4,
+    static_cast<uint8_t>(selection % 4), GalaxyLocale::DecoderText::TurnSelect, selection == 3 ? GalaxyLocale::MenuText::ClickBackEn : GalaxyLocale::DecoderText::FtxClickStart, status);
 }
 template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
@@ -1700,25 +1701,25 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
 template <typename Canvas>
 void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   const char* const labels[] = {
-    "ENGINE / MODE", "FT8 FREQUENCIES", "FT4 FREQUENCIES",
-    uiState && uiState->fftEngine ? "OFFLINE DECODE (TEST)" : "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
-    "CLEAR STATIONS", "LOGGING", "NEXT VIEW", GalaxyLocale::MenuText::Back, "EXIT FT8"
+    GalaxyLocale::DecoderText::FtxEngineMode, GalaxyLocale::DecoderText::FtxFt8Freq, GalaxyLocale::DecoderText::FtxFt4Freq,
+    uiState && uiState->fftEngine ? GalaxyLocale::DecoderText::FtxOfflineTest : GalaxyLocale::DecoderText::FtxOfflineSignal, GalaxyLocale::DecoderText::Volume, GalaxyLocale::DecoderText::FtxQth,
+    GalaxyLocale::DecoderText::FtxClearStations, GalaxyLocale::DecoderText::FtxLogging, GalaxyLocale::DecoderText::FtxNextView, GalaxyLocale::MenuText::Back, GalaxyLocale::DecoderText::FtxExit
   };
   char volume[8];
   snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
-  static const char* const viewNames[] = {"SPLIT", "WATERFALL", "LOG", "MAP"};
+  static const char* const viewNames[] = {GalaxyLocale::DecoderText::FtxSplit, GalaxyLocale::DecoderText::FtxWaterfall, GalaxyLocale::DecoderText::FtxLog, GalaxyLocale::DecoderText::FtxMap};
   const char* values[] = {
     nullptr, nullptr, nullptr,
-    uiState && (uiState->fftEngine ? uiState->fftOfflineSync : uiState->offlineSync) ? "ON" : "OFF",
+    uiState && (uiState->fftEngine ? uiState->fftOfflineSync : uiState->offlineSync) ? GalaxyLocale::DecoderText::On : GalaxyLocale::DecoderText::Off,
     volume,
     uiState ? uiState->qthLocator : "JO31TV",
     nullptr,
-    uiState && uiState->logging ? "ON" : "OFF",
+    uiState && uiState->logging ? GalaxyLocale::DecoderText::On : GalaxyLocale::DecoderText::Off,
     viewNames[uiState ? uiState->viewSelection % 4 : 0], nullptr, nullptr
   };
-  drawAtsDecoderMenu(c, "FTX ACTIONS", labels, values, 11,
+  drawAtsDecoderMenu(c, GalaxyLocale::DecoderText::FtxActions, labels, values, 11,
     uiState ? uiState->actionSelection : 0,
-    "ROTATE: SELECT", GalaxyLocale::MenuText::ClickOpenEn, "FT8 / FT4 DECODER CONTROL", true);
+    GalaxyLocale::DecoderText::TurnSelect, GalaxyLocale::MenuText::ClickOpenEn, GalaxyLocale::DecoderText::FtxControl, true);
 }
 
 template <typename Canvas>
@@ -1742,13 +1743,13 @@ void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
     labels[count] = storage[count];
     ++count;
   }
-  const char* state = uiState && uiState->presetPreviewPending ? "TUNING..." :
-    uiState && uiState->presetPreviewActive ? "PROBE HEARING" : "READY";
+  const char* state = uiState && uiState->presetPreviewPending ? GalaxyLocale::DecoderText::Tuning :
+    uiState && uiState->presetPreviewActive ? GalaxyLocale::DecoderText::FtxProbe : GalaxyLocale::DecoderText::Ready;
   labels[count] = GalaxyLocale::MenuText::Back;
   const uint8_t selected = uiState ? uiState->presetSelection : 0;
-  drawAtsDecoderMenu(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
+  drawAtsDecoderMenu(c, wanted == DecoderKind::FT4 ? GalaxyLocale::DecoderText::FtxFt4Freq : GalaxyLocale::DecoderText::FtxFt8Freq,
     labels, nullptr, count+1, selected,
-    "ROTATE: SELECT / PREVIEW", selected == count ? GalaxyLocale::MenuText::ClickBackEn : "CLICK: TUNE / START", state, true);
+    GalaxyLocale::DecoderText::FtxSelectPreview, selected == count ? GalaxyLocale::MenuText::ClickBackEn : GalaxyLocale::DecoderText::FtxTuneStart, state, true);
 }
 
 template <typename Canvas>
@@ -1758,7 +1759,7 @@ void drawFtxVolumePage(Canvas& c, const FtxUiState* uiState) {
   c.setTextDatum(MC_DATUM);
   c.setTextColor(0xFFFF,0x0000);
   c.setFont(&lgfx::fonts::Font2);
-  c.drawString("FTX RECEIVER VOLUME",160,26);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxReceiverVolume,160,26,304,&lgfx::fonts::Font2);
   c.drawRoundRect(30,66,260,22,4,0x07FF);
   c.fillRoundRect(32,68,static_cast<int>(256U*volume/63U),18,3,0x07FF);
   c.setFont(&lgfx::fonts::Font4);
@@ -1766,7 +1767,7 @@ void drawFtxVolumePage(Canvas& c, const FtxUiState* uiState) {
   c.drawString(value,160,112);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(0xBDF7,0x0000);
-  c.drawString("ROTATE: ADJUST   CLICK: BACK",160,154);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxAdjustBack,160,154,304,&lgfx::fonts::Font0);
   c.setTextDatum(TL_DATUM);
 }
 
@@ -1776,11 +1777,11 @@ void drawFtxQthPage(Canvas& c, const FtxUiState* uiState) {
   c.setTextDatum(MC_DATUM);
   c.setTextColor(0xFFFF,0x0000);
   c.setFont(&lgfx::fonts::Font2);
-  c.drawString("MY QTH LOCATOR",160,34);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxQth,160,34,304,&lgfx::fonts::Font2);
   const char* locator = uiState ? uiState->qthLocator : "JO31TV";
   const uint8_t cursor = uiState ? uiState->qthCursor : 0;
   if (cursor == 6) {
-    drawFittedMenuText(c,"BACK / CANCEL",20,300,65,0x07FF,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::DecoderText::FtxCancel,20,300,65,0x07FF,&lgfx::fonts::Font4,MenuTextAlign::Center);
     drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBackEn,164,308,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
@@ -1794,8 +1795,8 @@ void drawFtxQthPage(Canvas& c, const FtxUiState* uiState) {
   }
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(0xBDF7,0x0000);
-  c.drawString("ROTATE: CHANGE   CLICK: NEXT / SAVE",160,130);
-  c.drawString("HOLD+ROTATE: BACK / LONG: CANCEL",160,149);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxQthEdit,160,130,304,&lgfx::fonts::Font0);
+  GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxQthCancel,160,149,304,&lgfx::fonts::Font0);
   c.setTextDatum(TL_DATUM);
 }
 
@@ -2011,7 +2012,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage==6){if(useSprite_){sprite_.fillSprite(BLACK);drawFileMenu(sprite_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawFileMenu(device_,filePath,fileEntries,fileCount,fileSelection,fileMode,fileActionSelection,fileSelectedName,fileMessage);}return;}
     const auto* decoderEntry = menuPage==47 ? MiniOsMenu::menuEntryAt(MiniOsMenu::MenuId::Decoder,menuSelection) : nullptr;
     const bool fftSelected = decoderEntry&&decoderEntry->id==MiniOsMenu::MenuEntryId::DecoderFt8Amberwave;
-    const char* fftHint = !fftSelected ? nullptr : ftxUiState&&ftxUiState->fftOfflineSync ? "FFT OFFLINE TEST: KLICK START" : !wifiConnected ? "FFT ONLINE: BITTE WLAN EINSCHALTEN" : !ftxUtcSynchronized ? "FFT ONLINE: WARTE AUF UTC" : nullptr;
+    const char* fftHint = !fftSelected ? nullptr : ftxUiState&&ftxUiState->fftOfflineSync ? GalaxyLocale::DecoderText::FtxHintOffline : !wifiConnected ? GalaxyLocale::DecoderText::FtxHintWifi : !ftxUtcSynchronized ? GalaxyLocale::DecoderText::FtxHintUtc : nullptr;
     const bool liveSliderOverlay = sliderAdjustmentActive &&
       ((menuPage == 1 && menuSelection == 1) || (menuPage == 2 && menuSelection == 1));
     if (useSprite_) {
