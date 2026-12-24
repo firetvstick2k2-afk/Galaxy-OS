@@ -27,7 +27,7 @@ inline bool number(const String& s,uint32_t& v){
 }
 inline String navigation(const char* active){
   String out;out.reserve(500);out="<NAV CLASS=\"NAV\">";
-  static const char* const names[]={"Radio","Memory","Config","Update","Patches","Log"};
+  static constexpr const char* names[]={GalaxyLocale::WebText::NavRadio,GalaxyLocale::WebText::NavMemory,GalaxyLocale::WebText::NavConfig,GalaxyLocale::WebText::NavUpdate,GalaxyLocale::WebText::NavPatches,GalaxyLocale::WebText::NavLog};
   static const char* const paths[]={"/","/memory","/config","/update","/patches","/log"};
   for(uint8_t n=0;n<6;++n){
     if(!strcmp(active,paths[n])){out+="<SPAN CLASS=\"ACTIVE\" STYLE=\"flex:1 1 auto;text-align:center;padding:10px 13px;border:1px solid #80a0ff;border-radius:8px;background:#1a2946;color:#80a0ff;font-size:.88rem;font-weight:800\">";out+=names[n];out+="</SPAN>";}
@@ -49,12 +49,32 @@ inline void render(WebServer& s,const char* p,std::initializer_list<Field> field
     bool found=false;for(const auto& f:fields)if(strlen(f.name)==static_cast<size_t>(close-name)&&!strncmp(f.name,name,close-name)){
       if(triple&&f.raw)flash(s,f.value.c_str(),f.value.length());else{const String value=escape(f.value);if(value.length())s.sendContent(value);}found=true;break;
     }
+    if(!found && !triple){
+      // {{web:Key}} is escaped HTML; {{webjs:Key}} is a quoted JS string.
+      const size_t length=static_cast<size_t>(close-name);
+      const bool js=length>6&&!strncmp(name,"webjs:",6);
+      const bool html=length>4&&!strncmp(name,"web:",4);
+      if(js||html){
+        const size_t prefix=js?6:4;
+        if(const char* translated=GalaxyLocale::WebText::lookup(name+prefix,length-prefix)){
+          if(js){
+            String value=json(translated);
+            value.replace("<","\\u003C");value.replace(">","\\u003E");value.replace("&","\\u0026");
+            s.sendContent(String("\"")+value+"\"");
+          }else{
+            const String value=escape(translated);
+            if(value.length())s.sendContent(value);
+          }
+          found=true;
+        }
+      }
+    }
     if(!found)flash(s,"—");
     p=close+(triple?3:2);
   }
 }
 inline bool start(WebServer& s,const char* title,const char* active){
-  if(ESP.getFreeHeap()<18000||ESP.getMaxAllocHeap()<5000){s.send(503,"text/plain","Radio memory busy; retry.");return false;}
+  if(ESP.getFreeHeap()<18000||ESP.getMaxAllocHeap()<5000){s.send(503,"text/plain; charset=utf-8",GalaxyLocale::WebText::RadioMemoryBusy);return false;}
   s.sendHeader("Cache-Control","no-store");s.sendHeader("Referrer-Policy","no-referrer");
   s.setContentLength(CONTENT_LENGTH_UNKNOWN);s.send(200,"text/html; charset=utf-8","");
   render(s,GalaxyWebPages::pageStart,{{"title",title}});

@@ -1,12 +1,13 @@
 #pragma once
 #include <Arduino.h>
+#include "../locale/WebText.h"
 // ATS MiniDev reference web presentation (MIT; copyright (c) 2025 ESP32-SI4732 Radio).
 // See ../display/ats/ATS-MiniDev.LICENSE.txt. Adapted for Galaxy branding.
 // Large assets stay in flash, and are streamed by WebUi instead of building
 // complete pages in internal heap.
 namespace GalaxyWebPages {
 static const char pageStart[] PROGMEM = R"HTML(<!DOCTYPE HTML>
-<HTML>
+<HTML LANG="{{web:Language}}">
 <HEAD>
   <META CHARSET="UTF-8">
   <META NAME="viewport" CONTENT="width=device-width, initial-scale=1.0">
@@ -103,8 +104,8 @@ static const char pageStart[] PROGMEM = R"HTML(<!DOCTYPE HTML>
 
 static const char pageEnd[] PROGMEM = R"HTML(
 <FOOTER CLASS="HEAP">
-  Internal heap: {{heap_used}} KiB used / {{heap_free}} KiB free &middot;
-  PSRAM: {{psram_used}} KiB used / {{psram_free}} KiB free (at page render)
+  {{web:Heap}}: {{heap_used}} KiB {{web:Used}} / {{heap_free}} KiB {{web:Free}} &middot;
+  PSRAM: {{psram_used}} KiB {{web:Used}} / {{psram_free}} KiB {{web:Free}} {{web:AtRender}}
 </FOOTER>
 </DIV>
 </BODY>
@@ -112,7 +113,7 @@ static const char pageEnd[] PROGMEM = R"HTML(
 )HTML";
 
 
-static const char pageStatusTitle[] PROGMEM = "GALAXY OS Status";
+inline constexpr const char* pageStatusTitle=GalaxyLocale::WebText::TitleStatus;
 
 static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
   <DIV CLASS="BRAND"><DIV CLASS="LOGO">&#9673;</DIV><DIV><H1>GALAXY OS <SPAN STYLE="color:#80a0ff">CONTROLLER</SPAN></H1><DIV CLASS="SUB">Local radio control center</DIV></DIV></DIV>
@@ -156,7 +157,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
 </SECTION>
 <SECTION CLASS="STAT" ID="frequencyGuidePanel" STYLE="margin-top:14px;padding:0;overflow:hidden">
   <BUTTON ID="frequencyGuideToggle" TYPE="button" aria-expanded="false" aria-controls="frequencyGuideList" STYLE="display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer">
-    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#35e8ff;font-size:1.15em">&#128225;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">FREQUENCY GUIDE</SPAN><SMALL ID="frequencyGuideCount" CLASS="LABEL">World DX</SMALL></SPAN>
+    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#35e8ff;font-size:1.15em">&#128225;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">{{web:FrequencyCollection}}</SPAN><SMALL ID="frequencyGuideCount" CLASS="LABEL">World DX</SMALL></SPAN>
     <SPAN ID="frequencyGuideArrow" STYLE="color:#35e8ff;font-size:1.1em">&#9662;</SPAN>
   </BUTTON>
   <DIV ID="frequencyGuideList" hidden STYLE="padding:0 12px 12px">
@@ -926,46 +927,46 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
 )HTML";
 
 
-static const char pageConfigTitle[] PROGMEM = "GALAXY OS Config";
+inline constexpr const char* pageConfigTitle=GalaxyLocale::WebText::TitleConfig;
 
 static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}
 <FORM ID="networkConfigForm" ACTION="/setconfig" METHOD="POST" CLASS="CONFIGFORM">
   <TABLE COLUMNS="2">
-    <TR><TH COLSPAN="2" CLASS="HEADING">WiFi Network 1</TH></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:WifiNetwork}} 1</TH></TR>
     <TR><TD CLASS="LABEL">SSID</TD><TD><INPUT TYPE="TEXT" NAME="ssid1" MAXLENGTH="32" VALUE="{{ssid1}}"></TD></TR>
-    <TR><TD CLASS="LABEL">Password</TD><TD><INPUT TYPE="PASSWORD" NAME="pass1" MAXLENGTH="63" PLACEHOLDER="Leave blank to keep saved password"></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING">WiFi Network 2</TH></TR>
+    <TR><TD CLASS="LABEL">{{web:Password}}</TD><TD><INPUT TYPE="PASSWORD" NAME="pass1" MAXLENGTH="63" PLACEHOLDER="{{web:KeepPassword}}"></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:WifiNetwork}} 2</TH></TR>
     <TR><TD CLASS="LABEL">SSID</TD><TD><INPUT TYPE="TEXT" NAME="ssid2" MAXLENGTH="32" VALUE="{{ssid2}}"></TD></TR>
-    <TR><TD CLASS="LABEL">Password</TD><TD><INPUT TYPE="PASSWORD" NAME="pass2" MAXLENGTH="63" PLACEHOLDER="Leave blank to keep saved password"></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING">WiFi Network 3</TH></TR>
+    <TR><TD CLASS="LABEL">{{web:Password}}</TD><TD><INPUT TYPE="PASSWORD" NAME="pass2" MAXLENGTH="63" PLACEHOLDER="{{web:KeepPassword}}"></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:WifiNetwork}} 3</TH></TR>
     <TR><TD CLASS="LABEL">SSID</TD><TD><INPUT TYPE="TEXT" NAME="ssid3" MAXLENGTH="32" VALUE="{{ssid3}}"></TD></TR>
-    <TR><TD CLASS="LABEL">Password</TD><TD><INPUT TYPE="PASSWORD" NAME="pass3" MAXLENGTH="63" PLACEHOLDER="Leave blank to keep saved password"></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING">This Web UI Login Credentials</TH></TR>
-    <TR><TD CLASS="LABEL">Username</TD><TD><INPUT TYPE="TEXT" NAME="username" VALUE="{{username}}" MAXLENGTH="32"></TD></TR>
-    <TR><TD CLASS="LABEL">Password</TD><TD><INPUT TYPE="PASSWORD" NAME="password" MAXLENGTH="63" PLACEHOLDER="Leave blank to keep saved password"></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING">Weather report</TH></TR>
+    <TR><TD CLASS="LABEL">{{web:Password}}</TD><TD><INPUT TYPE="PASSWORD" NAME="pass3" MAXLENGTH="63" PLACEHOLDER="{{web:KeepPassword}}"></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:LoginCredentials}}</TH></TR>
+    <TR><TD CLASS="LABEL">{{web:Username}}</TD><TD><INPUT TYPE="TEXT" NAME="username" VALUE="{{username}}" MAXLENGTH="32"></TD></TR>
+    <TR><TD CLASS="LABEL">{{web:Password}}</TD><TD><INPUT TYPE="PASSWORD" NAME="password" MAXLENGTH="63" PLACEHOLDER="{{web:KeepPassword}}"></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:WeatherReport}}</TH></TR>
     <TR><TD CLASS="LABEL">{{weather_input_label}}</TD><TD><INPUT TYPE="TEXT" NAME="postal" VALUE="{{weather_postal}}" MAXLENGTH="95"><SMALL>{{weather_input_help}}</SMALL><BR><SMALL><A HREF="https://open-meteo.com/" TARGET="_blank">Open-Meteo</A> (CC BY 4.0) / <A HREF="https://www.geonames.org/" TARGET="_blank">GeoNames</A></SMALL></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
-    <TR><TD CLASS="LABEL">Scan Hidden SSIDs</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifiscanhidden" VALUE="on" {{scan_hidden}}></TD></TR>
-    <TR><TD CLASS="LABEL">TCP remote (60000)</TD><TD><INPUT TYPE="CHECKBOX" NAME="tcpon" VALUE="on" {{tcp_on}}></TD></TR>
-    <TR><TD CLASS="LABEL">Disable Web UI login</TD><TD><INPUT TYPE="CHECKBOX" NAME="clearlogin" VALUE="on"> <SMALL>Only use on a trusted local network.</SMALL></TD></TR>
-    <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save"><DIV ID="networkConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">{{web:Settings}}</TH></TR>
+    <TR><TD CLASS="LABEL">{{web:HiddenSsids}}</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifiscanhidden" VALUE="on" {{scan_hidden}}></TD></TR>
+    <TR><TD CLASS="LABEL">{{web:TcpRemote}}</TD><TD><INPUT TYPE="CHECKBOX" NAME="tcpon" VALUE="on" {{tcp_on}}></TD></TR>
+    <TR><TD CLASS="LABEL">{{web:DisableLogin}}</TD><TD><INPUT TYPE="CHECKBOX" NAME="clearlogin" VALUE="on"> <SMALL>{{web:TrustedNetwork}}</SMALL></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="{{web:Save}}"><DIV ID="networkConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
   </TABLE>
 </FORM>
 <FORM ID="displayConfigForm" ACTION="/config/display" METHOD="POST" CLASS="CONFIGFORM">
  <TABLE COLUMNS="2">
-  <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
-  <TR><TD CLASS="LABEL">UTC Date/Time</TD><TD><INPUT TYPE="TEXT" VALUE="{{utc_time}}" READONLY><SMALL>UTC is synchronized by NTP with WLAN active. Manual UTC adjustment remains available on the receiver with WLAN off.</SMALL></TD></TR>
+  <TR><TH COLSPAN="2" CLASS="HEADING">{{web:Settings}}</TH></TR>
+  <TR><TD CLASS="LABEL">{{web:UtcDateTime}}</TD><TD><INPUT TYPE="TEXT" VALUE="{{utc_time}}" READONLY><SMALL>{{web:UtcHelp}}</SMALL></TD></TR>
   <TR><TD CLASS="LABEL">{{zone_browser_label}}</TD><TD><BUTTON TYPE="button" ID="browserzone">{{zone_browser_button}}</BUTTON><SMALL ID="zonehint" DATA-SELECTED="{{zone_browser_selected}}" DATA-MISSING="{{zone_browser_missing}}"></SMALL></TD></TR>
   <TR><TD CLASS="LABEL">{{zone_label}}</TD><TD><SELECT ID="utcoffset" NAME="zone">{{{utc_options}}}</SELECT><SMALL>{{zone_explanation}}</SMALL></TD></TR>
-  <TR><TD CLASS="LABEL">Theme</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>
-  <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save Settings"><DIV ID="displayConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
+  <TR><TD CLASS="LABEL">{{web:Theme}}</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>
+  <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="{{web:SaveSettings}}"><DIV ID="displayConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
  </TABLE>
 </FORM>
-<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">Splash Screen</TH></TR>
-  <TR><TD CLASS="LABEL">Current Image</TD><TD>{{{splash}}}</TD></TR>
-  <TR><TD CLASS="LABEL">Boot image</TD><TD>Embedded in the firmware; upload or delete is disabled to keep the dual-boot setup unchanged.</TD></TR>
+<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">{{web:SplashScreen}}</TH></TR>
+  <TR><TD CLASS="LABEL">{{web:CurrentImage}}</TD><TD>{{{splash}}}</TD></TR>
+  <TR><TD CLASS="LABEL">{{web:BootImage}}</TD><TD>{{web:BootHelp}}</TD></TR>
 </TABLE>
 <SCRIPT>
 for(const [id,statusId,network] of [['networkConfigForm','networkConfigStatus',true],['displayConfigForm','displayConfigStatus',false]]){
@@ -973,13 +974,13 @@ for(const [id,statusId,network] of [['networkConfigForm','networkConfigStatus',t
  form.addEventListener('submit',async e=>{
    e.preventDefault();if(button.disabled)return;
    const body=new URLSearchParams(new FormData(form));body.set('ajax','1');
-   button.disabled=true;status.textContent='Saving…';
+   button.disabled=true;status.textContent={{webjs:Saving}};
    try{
      const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store'});
-     const message=await response.text();if(!response.ok)throw Error(message.slice(0,220)||'Save failed.');
+     const message=await response.text();if(!response.ok)throw Error(message.slice(0,220)||{{webjs:SaveFailed}});
      status.textContent=message;
      if(network){form.querySelectorAll('input[type=password]').forEach(x=>x.value='');if(form.elements.clearlogin.checked){form.elements.username.value='';form.elements.clearlogin.checked=false;}}
-   }catch(err){status.textContent=network?'Connection interrupted or save failed; check the radio before retrying.':String(err.message||'Save failed.');}
+   }catch(err){status.textContent=network?{{webjs:ConfigInterrupted}}:String(err.message||{{webjs:SaveFailed}});}
    finally{button.disabled=false;}
  });
 }
@@ -988,7 +989,7 @@ document.getElementById('browserzone').onclick=()=>{const minutes=-new Date().ge
 )HTML";
 
 
-static const char pageMemoryTitle[] PROGMEM="GALAXY OS Memory";
+inline constexpr const char* pageMemoryTitle=GalaxyLocale::WebText::TitleMemory;
 static const char pageMemory[] PROGMEM=R"HTML(<STYLE>
   TABLE.MEMORY { display:block; overflow-x:auto; border-collapse:collapse; margin-bottom:1em; }
   .MEMORY TH, .MEMORY TD { padding:0.55em 0.35em; border-bottom:1px solid #314252; }
@@ -1098,30 +1099,30 @@ load();
 })();
 </SCRIPT>)HTML";
 
-static const char pagePatchTitle[] PROGMEM="GALAXY OS SI4732 Patches";
+inline constexpr const char* pagePatchTitle=GalaxyLocale::WebText::TitlePatch;
 static const char pagePatch[] PROGMEM=R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}
-<SECTION CLASS="STAT"><DIV CLASS="EYEBROW">DSP patch sets</DIV>
-<P>Use one of the three firmware-embedded Galaxy OS profiles. Selecting a profile can reconfigure the receiver; stop active decoder and scanner sessions first.</P>
+<SECTION CLASS="STAT"><DIV CLASS="EYEBROW">{{web:PatchSets}}</DIV>
+<P>{{web:PatchHelp}}</P>
 <FORM ID="patchform" CLASS="CONFIGFORM">
-<TABLE COLUMNS="2"><TR><TD CLASS="LABEL">Active patch profile</TD><TD><SELECT ID="profile">{{{options}}}</SELECT></TD></TR>
-<TR><TH COLSPAN="2" CLASS="HEADING"><BUTTON TYPE="submit">Apply profile</BUTTON></TH></TR></TABLE>
-<P ID="patchStatus" CLASS="LABEL" ROLE="status">Current: {{current}}</P>
+<TABLE COLUMNS="2"><TR><TD CLASS="LABEL">{{web:ActiveProfile}}</TD><TD><SELECT ID="profile">{{{options}}}</SELECT></TD></TR>
+<TR><TH COLSPAN="2" CLASS="HEADING"><BUTTON TYPE="submit">{{web:ApplyProfile}}</BUTTON></TH></TR></TABLE>
+<P ID="patchStatus" CLASS="LABEL" ROLE="status">{{web:Current}}: {{current}}</P>
 </FORM></SECTION>
-<SECTION CLASS="STAT"><H2>Embedded patch sets</H2><TABLE><TR><TH>Profile</TH><TH>Installed</TH></TR><TR><TD>Standard</TD><TD>Stock AM / original SSB</TD></TR><TR><TD>Experimental V1</TD><TD>AM + SSB</TD></TR><TR><TD>Experimental V2</TD><TD>AM + SSB</TD></TR></TABLE><P>Upload and deletion of arbitrary patch binaries remain disabled. The existing tuner and DSP architecture is unchanged.</P></SECTION>
+<SECTION CLASS="STAT"><H2>{{web:EmbeddedPatches}}</H2><TABLE><TR><TH>{{web:Profile}}</TH><TH>{{web:Installed}}</TH></TR><TR><TD>{{web:Standard}}</TD><TD>{{web:StockAmSsb}}</TD></TR><TR><TD>{{web:Experimental1}}</TD><TD>AM + SSB</TD></TR><TR><TD>{{web:Experimental2}}</TD><TD>AM + SSB</TD></TR></TABLE><P>{{web:PatchDisabled}}</P></SECTION>
 <SCRIPT>
 (()=>{let form=document.getElementById('patchform'),button=form.querySelector('button'),status=document.getElementById('patchStatus');form.onsubmit=async e=>{e.preventDefault();button.disabled=true;const profile=Number(document.getElementById('profile').value);
-try{const r=await fetch('/patches',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({profile:String(profile)})});const j=await r.json();if(!r.ok)throw Error(j.message||'Patch request failed.');status.textContent='Applying receiver profile…';
-const deadline=Date.now()+20000;while(Date.now()<deadline){await new Promise(r=>setTimeout(r,300));const q=await fetch('/radio/tune-status.json',{cache:'no-store'});if(!q.ok)continue;const a=await q.json();if(Number(a.completed_id)!==Number(j.request_id))continue;if(Number(a.result)!==1||Number(a.actual_patch)!==profile)throw Error('Receiver profile change failed or was rolled back.');status.textContent='Profile confirmed and saved.';return;}throw Error('Receiver confirmation timed out. Check the radio before retrying.');}catch(e){status.textContent=e.message;}finally{button.disabled=false;}}})();
+try{const r=await fetch('/patches',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({profile:String(profile)})});const j=await r.json();if(!r.ok)throw Error(j.message||{{webjs:PatchFailed}});status.textContent={{webjs:PatchApplying}};
+const deadline=Date.now()+20000;while(Date.now()<deadline){await new Promise(r=>setTimeout(r,300));const q=await fetch('/radio/tune-status.json',{cache:'no-store'});if(!q.ok)continue;const a=await q.json();if(Number(a.completed_id)!==Number(j.request_id))continue;if(Number(a.result)!==1||Number(a.actual_patch)!==profile)throw Error({{webjs:PatchRolledBack}});status.textContent={{webjs:PatchConfirmed}};return;}throw Error({{webjs:PatchTimeout}});}catch(e){status.textContent=e.message;}finally{button.disabled=false;}}})();
 </SCRIPT>)HTML";
-static const char pageUpdateTitle[] PROGMEM="GALAXY OS Update";
+inline constexpr const char* pageUpdateTitle=GalaxyLocale::WebText::TitleUpdate;
 static const char pageUpdate[] PROGMEM=R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}
-<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">Firmware status</TH></TR>
-<TR><TD CLASS="LABEL">Current version</TD><TD>{{version}}</TD></TR>
-<TR><TD CLASS="LABEL">Update method</TD><TD>Dualboot Manager (external)</TD></TR>
-<TR><TD CLASS="LABEL">Firmware image limit</TD><TD>3.5 MiB</TD></TR>
-<TR><TH COLSPAN="2" CLASS="HEADING"><A HREF="https://github.com/firetvstick2k2-afk/Galaxy-OS/releases">Open Galaxy OS releases</A></TH></TR>
-</TABLE><P CLASS="SUB">Internal firmware uploads and OTA are intentionally disabled. Use the existing Dualboot Manager validation and fallback. No boot or partition settings are changed.</P>)HTML";
+<TABLE COLUMNS="2"><TR><TH COLSPAN="2" CLASS="HEADING">{{web:FirmwareStatus}}</TH></TR>
+<TR><TD CLASS="LABEL">{{web:CurrentVersion}}</TD><TD>{{version}}</TD></TR>
+<TR><TD CLASS="LABEL">{{web:UpdateMethod}}</TD><TD>{{web:ExternalDbfm}}</TD></TR>
+<TR><TD CLASS="LABEL">{{web:ImageLimit}}</TD><TD>3.5 MiB</TD></TR>
+<TR><TH COLSPAN="2" CLASS="HEADING"><A HREF="https://github.com/firetvstick2k2-afk/Galaxy-OS/releases">{{web:OpenReleases}}</A></TH></TR>
+</TABLE><P CLASS="SUB">{{web:UpdateHelp}}</P>)HTML";
 
 }

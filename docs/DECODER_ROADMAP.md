@@ -31,3 +31,8 @@ Galaxy OS verfügt bereits über einen funktionierenden Audioeingang für die CW
 - [ ] Menüs, Frequenzvorgaben, vier Sprachkataloge, README und saubere Übergabe aktualisieren; keine neue Dekoderfunktion als fertig ausgeben, bevor realer Empfang bestätigt ist.
 
 Derzeit nur Planung, kein Decoder-Code hinzugefügt, keine Hardwaretests ausgelöst.
+
+### Nutzerergänzung 24.12.2026, 21:25–21:27 MEZ
+- [x] Zielgerät ausdrücklich ATS Mini **V4**. Andre berichtet, dass seine bereits integrierten Decoder laufen; JS8 auf dem Gerät noch nicht getestet. SSTV ist ausdrücklich freigegeben, weiterhin ausschließlich ohne Hardware-Umbau.
+- [ ] Für **jeden neuen Decoder** passende bekannte Amateurfunk-/öffentliche Empfangsfrequenzen in seinem Actions-Menü mit der bestehenden 2-Sekunden-Hörvorschau und zusätzlich in der **Frequenzsammlung** unter Programme führen. Quellen/Frequenzen/Modulationen prüfen, vorhandene Navigation/Preview-Restore erhalten.
+- [x] Fortsetzung ausdrücklich eigenständig nach Abschluss der Sprachversionen erlaubt. Bewährte Dev-Basis mit CI-Tag und vier BINs für Nutzer erhalten; neue Decoder schrittweise, nur RX, keine Hardwaremodifikation. Keine manuell ausgelösten Builds/Actions/Flashs sowie kein Main-Push ohne ausdrückliche Freigabe.
