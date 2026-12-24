@@ -340,6 +340,7 @@ int main() {
   }
   const auto commonLayouts=choiceList(kDirectLayoutPage);
   assert(commonLayouts.count==AtsLayouts::kCount+1);
+  assert(strcmp(commonLayouts.choices[AtsLayouts::LiveWaterfallTest+1].label,"Robo Rocky Waterfall")==0);
   for(uint8_t id=0;id<AtsLayouts::kCount;++id) {
     assert(currentChoiceIndex(kDirectLayoutPage,id)==id+1);
     assert(commonLayouts.choices[id+1].value==id&&!commonLayouts.choices[id+1].alternate);

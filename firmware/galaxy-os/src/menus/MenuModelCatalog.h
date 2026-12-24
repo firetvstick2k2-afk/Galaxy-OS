@@ -174,7 +174,7 @@ static const MenuChoice kLayoutChoices[] = {{"BACK",255,false},
   {"DAB",8,false},
   {"Neon Bars",9,false},
   {"phys1cs",10,false},
-  {"LIVE WATERFALL TEST",11,false}
+  {"Robo Rocky Waterfall",11,false}
 };
 static const MenuChoice kThemeChoices[] = {{"BACK",255,false},
   {"Default",0,false},
