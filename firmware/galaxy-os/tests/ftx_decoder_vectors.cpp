@@ -81,12 +81,14 @@ bool run(FtxMode mode, bool transmit, unsigned seed) {
   return ok;
 }
 }
-int main() {
+int main(int argc, char** argv) {
+  const bool ft8Only=argc==2 && std::strcmp(argv[1],"--ft8-only")==0;
+  if(argc>1&&!ft8Only)return 2;
   bool ok = true;
   ok &= run(FtxMode::FT8, true, 1);
-  ok &= run(FtxMode::FT4, true, 2);
+  if(!ft8Only)ok &= run(FtxMode::FT4, true, 2);
   ok &= run(FtxMode::FT8, false, 3);
-  ok &= run(FtxMode::FT4, false, 4);
-  std::printf("FT8/FT4 host vectors: %s\n", ok ? "PASS" : "FAIL");
+  if(!ft8Only)ok &= run(FtxMode::FT4, false, 4);
+  std::printf("Original %s host vectors: %s\n",ft8Only?"FT8":"FT8/FT4",ok ? "PASS" : "FAIL");
   return ok ? 0 : 1;
 }

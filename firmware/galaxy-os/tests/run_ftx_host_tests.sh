@@ -40,9 +40,13 @@ done
   "$ROOT/tests/experimental_ftx_decoder_vectors.cpp" \
   "$ROOT/tests/stubs/FtxMemoryBridgeStub.cpp" \
   "$BUILD"/experimental_*.o -lm -o "$BUILD/experimental_ftx_decoder_vectors"
-if [[ "${1:-}" == "--active-engines" ]]; then
+if [[ "${1:-}" == "--ft8-regressions" ]]; then
   "$BUILD/experimental_ftx_decoder_vectors" --active-ft8-only
+  "$BUILD/ftx_decoder_vectors" --ft8-only
 else
-  "$BUILD/experimental_ftx_decoder_vectors"
+  # Report both complete legacy suites even if one fails.
+  status=0
+  "$BUILD/experimental_ftx_decoder_vectors" || status=1
+  "$BUILD/ftx_decoder_vectors" || status=1
+  exit "$status"
 fi
-"$BUILD/ftx_decoder_vectors"

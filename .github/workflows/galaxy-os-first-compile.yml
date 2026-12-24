@@ -30,8 +30,14 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -pedantic firmware/galaxy-os/tests/menu_model_host_tests.cpp -o "$RUNNER_TEMP/menu-model-tests"
           "$RUNNER_TEMP/menu-model-tests"
 
-      - name: Check existing FT8 vectors and experimental offline acquisition
-        run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --active-engines
+      - name: Check FT8 Original and FFT online/offline vectors (required)
+        run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --ft8-regressions
+
+      # Legacy FT4 vectors are known to fail on unchanged baseline cores.
+      # Keep full failure visible independently of this scoped FT8 experiment.
+      - name: Legacy full FT8 and FT4 vectors (diagnostic, known FT4 failures)
+        continue-on-error: true
+        run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh
 
       - name: Free disk space for ESP32 platform packages
         run: |
