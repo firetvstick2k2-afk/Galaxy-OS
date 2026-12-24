@@ -103,3 +103,5 @@ Basis cd8228585a9d3e0a7f8e7f7b4177acd026933b6a, geprüfte Blobs: 07373f3c16958fa
 - [ ] Nächstes Paket: JS8-Menü/Quick-Actions und exklusiver PSRAM-Worker (lokale Dictionary-Validierung bzw. Download vor WLAN-Suspend, danach RX-Arbeit; RAM überwachen, frei halten, sauberer Stop/Retire), zeitliche Slot-/Offline-Synchronisation, Geräteausgabe und Testaufnahme. RX-only. Weitere LittleFS-Schreiber (EiBi/Logo/sonstige Daten) auf dieselbe Recovery-Reserve prüfen, ohne bewährte Decoder-DSP-Pfade zu ändern. Nutzer hat ausdrücklich gesagt, dass auch EiBi und Firmware dort Platz brauchen.
 
 Basis e018588e3529f01b21a5c37520c01b66d04e7d93. Prüfe vorhandene Blob-SHAs aller bearbeiteten Dateien und halte Main unangetastet.
+
+- [x] #175 Host-CI meldete einen internen GCC-Gimplify-Compilerfehler bei wiederholter aggregierter Null-Zuweisung großer Result-Strukturen. Ergebnisgültigkeit über explizite count/candidateCount-Reset statt temporärer Aggregate; alte Einträge sind bei count=0 nicht zugänglich. Kein Signal-/FEC-Algorithmus verändert. #176 automatische CI folgt.

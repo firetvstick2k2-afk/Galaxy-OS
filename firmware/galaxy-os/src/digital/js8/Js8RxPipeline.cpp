@@ -39,7 +39,7 @@ void interpret(Js8RxPipeline::Frame& f,const Js8DataParser::Dictionary& dict){
 }
 }
 bool Js8RxPipeline::decode(const int16_t* samples,size_t count,const Config& cfg,const Js8DataParser::Dictionary& dict,Workspace& w,Result& out){
-  out=Result{};
+  out.count=0;out.candidateCount=0;
   if(!samples||count!=Js8NormalBlind::kSlotSamples||!cfg.candidateLimit||
      cfg.candidateLimit>kMaxFrames||cfg.startStep<20||cfg.startStep>160||
      !std::isfinite(cfg.frequencyStep)||cfg.frequencyStep<0.5f||cfg.frequencyStep>3.125f)return false;
@@ -47,7 +47,7 @@ bool Js8RxPipeline::decode(const int16_t* samples,size_t count,const Config& cfg
   if(!Js8NormalBlind::discover(samples,count,w.blind,blind,cfg.progress,cfg.progressContext))return false;
   out.candidateCount=blind.count;
   for(size_t i=0;i<blind.count&&i<cfg.candidateLimit;++i){
-    if(cfg.progress&&!cfg.progress(cfg.progressContext)){out=Result{};return false;}
+    if(cfg.progress&&!cfg.progress(cfg.progressContext)){out.count=0;out.candidateCount=0;return false;}
     const auto c=blind.candidates[i];
     Js8NormalAcquire::Search local;
     local.firstStart=c.start>=160?c.start-160:0;

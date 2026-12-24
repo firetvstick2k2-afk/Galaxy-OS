@@ -81,7 +81,7 @@ void retain(Blind::Result& out,const Blind::Candidate& c){
 }
 }
 bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,Result& out,Progress progress,void* context){
-  out=Result{};
+  out.count=0;
   if(!samples||count!=kSlotSamples)return false;
   init(w);
   for(size_t r=0;r<kRows;++r){
@@ -91,7 +91,7 @@ bool Js8NormalBlind::discover(const int16_t* samples,size_t count,Workspace& w,R
   // 79 symbols, four time slices per symbol, all three Costas blocks.
   // Search 200..1896.875 Hz without using a fixture-specific frequency.
   for(size_t r=0;r+78u*4u<kRows;++r){
-    if(progress&&!progress(context)){out=Result{};return false;}
+    if(progress&&!progress(context)){out.count=0;return false;}
     for(size_t f=64;f<608;++f){
       int32_t score=0,energy=0;
       uint8_t matched=0;
