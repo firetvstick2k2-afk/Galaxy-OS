@@ -20,7 +20,7 @@
 
 ---
 
-> **Edizioni linguistiche (sviluppo):** tedesco, inglese, italiano e russo vengono preparati come BIN separati con le stesse funzionalità e i caratteri necessari per ogni lingua. Alla build #202 sono state verificate 965 chiavi di testo del dispositivo e 416 del web; DE e RU sono state compilate. Restano da verificare la compilazione di tutte e quattro le edizioni e le prove sul dispositivo. L'immagine ufficiale v1.0 descritta sotto è indipendente da questo lavoro. [Piano di localizzazione](docs/LOCALIZATION_PLAN.md).
+> **Edizioni linguistiche (sviluppo):** tedesco, inglese, italiano e russo sono disponibili come BIN separati con le stesse funzionalità e i caratteri necessari. Build #203: tutte e quattro compilate e verificate con SHA256; controllate 965 chiavi di testo del dispositivo e 416 del web. [Quattro BIN e checksum](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-203). Restano da effettuare le prove sul dispositivo; l'immagine ufficiale v1.0 descritta sotto è indipendente da questo lavoro. [Piano di localizzazione](docs/LOCALIZATION_PLAN.md).
 
 ## Benvenuti in Galaxy OS
 

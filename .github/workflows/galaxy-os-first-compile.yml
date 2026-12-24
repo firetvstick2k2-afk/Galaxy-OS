@@ -72,6 +72,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror firmware/galaxy-os/tests/qth_timezone_host_test.cpp -o "$RUNNER_TEMP/qth_timezone_host"
           "$RUNNER_TEMP/qth_timezone_host"
 
+      - name: Verify isolated BPSK31 core and Varicode (host only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/psk31_host_tests.cpp -o "$RUNNER_TEMP/psk31-host"
+          "$RUNNER_TEMP/psk31-host"
+
       - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
         run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
 

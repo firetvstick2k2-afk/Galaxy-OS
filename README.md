@@ -20,7 +20,7 @@
 
 ---
 
-> **Sprachversionen (Entwicklung):** Deutsch, Englisch, Italienisch und Russisch werden als separate BINs mit einheitlichem Funktionsumfang und der jeweils benötigten Schrift bereitgestellt. Stand #202: 965 Geräte- und 416 Web-Textschlüssel geprüft; DE und RU kompiliert. Die vollständige Vierfach-Kompilierung und Gerätetests stehen noch aus. Das offizielle v1.0-Image unten ist davon unabhängig. [Sprachplan](docs/LOCALIZATION_PLAN.md).
+> **Sprachversionen (Entwicklung):** Deutsch, Englisch, Italienisch und Russisch sind als separate BINs mit einheitlichem Funktionsumfang und der jeweils benötigten Schrift verfügbar. #203: Alle vier kompiliert und SHA256-geprüft; 965 Geräte- und 416 Web-Textschlüssel geprüft. [Vier Sprach-BINs und Prüfsummen](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-203). Die Gerätetests stehen noch aus; das offizielle v1.0-Image unten ist davon unabhängig. [Sprachplan](docs/LOCALIZATION_PLAN.md).
 
 ## Willkommen bei Galaxy OS
 
