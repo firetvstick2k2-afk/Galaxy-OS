@@ -104,3 +104,9 @@ Basis 96271885a6f72fa4b24bcff5dfad7cb517a32b2f; Git-Baum und bestehende Blobs ge
 - [x] Statische Schlüssel-/Platzhalterkontrolle; vierfacher Webkatalog-Hosttest in automatischer CI ergänzt. 904 LCD-Schlüssel unverändert, Web 121 zusätzlich. 
 - [ ] Automatisch aus Push ausgelöste DE/RU CI prüfen. Offen: Radio-Hauptseite/Speicher/Browser-Frequenzsammlung und deren JavaScript/Serverstatus, CW-Trainer-Browser, verbleibende Texte/Audit, vollständige READMEs und vier separate Images. Echte Browser-/Geräte-/Netzprüfung weiterhin offen.
 Basis d6fe91e8f86c95c5360f410ab31fad00c6bd696e; Git-Baum und bestehende Blobs geprüft.
+
+## Korrektur Weboberfläche I: Arduino-Sketch-Dateiendung
+- [x] #197 Run 51664383009 rot: alle vier Webkatalog-Hosttests, PTY-/EiBi-/Wetter-/QTH-/Zeitzonen- und Decoder-Pflichtprüfungen erfolgreich; ESP32-RU-Probe scheitert mit `fatal error: WebTextCatalog.inc: No such file or directory`. Der Arduino-Sketch-Kopierschritt übernimmt die .inc-Datei nicht. Keine DE-BIN/Release aus diesem Run.
+- [x] Katalog in `WebTextCatalog.h` umbenannt und beide Includes sowie Python-Prüfer angepasst. Absichtlich ohne Include-Guard, damit der vorhandene Makro-Katalog zweimal expandiert werden kann. Alle 121 Zeilen und Übersetzungen unverändert, weiterhin genau eine Sprache pro BIN; keine Renderer-, Decoder-, Audio-, Worker- oder Partitionsänderung.
+- [ ] Automatisch ausgelöste Push-CI abwarten; keine manuelle Prüfung/Flash. Echte Browser-, Netz- und Gerätetests bleiben offen.
+Basis e251bad4c856aeb23f7a0292fcf01739ffa342bc; Entwicklungsbranch und Blob-SHAs geprüft.

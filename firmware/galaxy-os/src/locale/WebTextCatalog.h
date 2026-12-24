@@ -1,3 +1,4 @@
+// Intentionally no include guard: included twice with different GALAXY_WEB_TEXT macros.
 // Browser text only: one row per key, language order DE / EN / IT / RU.
 GALAXY_WEB_TEXT(Language, "de", "en", "it", "ru")
 GALAXY_WEB_TEXT(NavRadio, "Radio", "Radio", "Radio", "Радио")

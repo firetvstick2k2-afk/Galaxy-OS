@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 src = Path(__file__).resolve().parents[1] / "firmware/galaxy-os/src"
 rows = {}
-for line in (src / "locale/WebTextCatalog.inc").read_text(encoding="utf-8").splitlines():
+for line in (src / "locale/WebTextCatalog.h").read_text(encoding="utf-8").splitlines():
     if not line or line.startswith("//"):
         continue
     match = re.fullmatch(r"GALAXY_WEB_TEXT\((\w+), (.*)\)", line)

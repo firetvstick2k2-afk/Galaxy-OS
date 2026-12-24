@@ -15,12 +15,12 @@
 #endif
 namespace GalaxyLocale::WebText {
 #define GALAXY_WEB_TEXT(key,de,en,it,ru) inline constexpr const char* key = GALAXY_WEB_SELECT(de,en,it,ru);
-#include "WebTextCatalog.inc"
+#include "WebTextCatalog.h"
 #undef GALAXY_WEB_TEXT
 struct Entry { const char* key; const char* text; };
 inline constexpr Entry entries[]={
 #define GALAXY_WEB_TEXT(key,de,en,it,ru) {#key,key},
-#include "WebTextCatalog.inc"
+#include "WebTextCatalog.h"
 #undef GALAXY_WEB_TEXT
 };
 inline const char* lookup(const char* key,size_t length) {
