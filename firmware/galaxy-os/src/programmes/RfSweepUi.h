@@ -20,6 +20,8 @@
 #pragma once
 #include "RfSweepMonitor.h"
 #include <LovyanGFX.hpp>
+#include "../locale/ProgramText.h"
+#include "../locale/LocaleFont.h"
 #include <stdio.h>
 namespace RfSweep {
 inline uint16_t signalColor(uint8_t v){
@@ -37,8 +39,12 @@ inline void frequencyText(char* out,size_t size,uint32_t kHz,bool fm) {
   if(fm)snprintf(out,size,"%lu.%02lu MHz",(unsigned long)(kHz/1000),(unsigned long)((kHz%1000)/10));
   else snprintf(out,size,"%lu kHz",(unsigned long)kHz);
 }
-template<class C> void put(C& c,const char* s,int x,int y,uint16_t col=0xffff,bool right=false,const lgfx::IFont* font=&lgfx::fonts::Font0) {
-  c.setTextDatum(right?TR_DATUM:TL_DATUM);c.setFont(font);c.setTextColor(col,0);c.drawString(s,x,y);
+template<class C> void put(C& c,const char* s,int x,int y,uint16_t col=0xffff,bool right=false,const lgfx::IFont* font=&lgfx::fonts::Font0,int maxWidth=0) {
+  c.setTextDatum(right?TR_DATUM:TL_DATUM);c.setTextColor(col,0);GalaxyLocale::Font::drawFit(c,s,x,y,maxWidth>0?maxWidth:(right?x-8:312-x),font);
+}
+inline const char* localizedSpeedName(uint8_t speed){
+  const char* names[]={GalaxyLocale::ProgramText::SpeedDetail,GalaxyLocale::ProgramText::SpeedBalanced,GalaxyLocale::ProgramText::SpeedFast,GalaxyLocale::ProgramText::SpeedTurbo};
+  return names[speed<4?speed:0];
 }
 inline uint8_t plotValue(const View& v,uint16_t x,uint16_t y) {
   if(!v.image)return kEmpty;
@@ -57,22 +63,22 @@ template<class C> void draw(C& c,const View& v,bool coarse=false) {
   constexpr uint16_t cyan=0x07ff,blue=0x001f,grey=0x8410,yellow=0xffe0;
   const bool band=v.tool==Tool::Band;
   c.fillScreen(0);
-  put(c,band?"BANDMONITOR":"RF WATERFALL",8,5,cyan,false,&lgfx::fonts::Font2);
-  put(c,v.error!=Error::None?"STOP":v.paused?"PAUSE":v.scanning?"SWEEP":v.settings?"MENU":"LIVE",312,8,cyan,true);
+  put(c,band?GalaxyLocale::ProgramText::BandMonitor:GalaxyLocale::ProgramText::RfWaterfall,8,5,cyan,false,&lgfx::fonts::Font2,210);
+  put(c,v.error!=Error::None?GalaxyLocale::ProgramText::Stop:v.paused?GalaxyLocale::ProgramText::Pause:v.scanning?GalaxyLocale::ProgramText::Sweep:v.settings?GalaxyLocale::ProgramText::Menu:GalaxyLocale::ProgramText::Live,312,8,cyan,true,&lgfx::fonts::Font0,96);
   c.drawFastHLine(8,24,304,blue);
   if(v.error!=Error::None){
-    const char* message=v.error==Error::Memory?"PSRAM NICHT VERFUEGBAR":
-      v.error==Error::Bounds?"BAND ZU KLEIN":v.error==Error::Busy?"EMPFANG BELEGT":
-      v.error==Error::Restore?"RUECKKEHR FEHLER":"EMPFANGSFEHLER";
+    const char* message=v.error==Error::Memory?GalaxyLocale::ProgramText::PsramUnavailable:
+      v.error==Error::Bounds?GalaxyLocale::ProgramText::BandTooSmall:v.error==Error::Busy?GalaxyLocale::ProgramText::ReceiverBusy:
+      v.error==Error::Restore?GalaxyLocale::ProgramText::ReturnError:GalaxyLocale::ProgramText::ReceiverError;
     put(c,message,12,65,yellow,false,&lgfx::fonts::Font2);
-    put(c,v.error==Error::Restore?"KLICK: RUECKKEHR ERNEUT":"KLICK: BACK",12,97,cyan);
-    put(c,"HALTEN: BACK",310,154,cyan,true);
+    put(c,v.error==Error::Restore?GalaxyLocale::ProgramText::RetryReturn:GalaxyLocale::ProgramText::ClickBack,12,97,cyan);
+    put(c,GalaxyLocale::ProgramText::HoldBack,310,154,cyan,true);
     return;
   }
-  char t[64],a[24],b[24];
+  char t[96],a[24],b[24];
   frequencyText(a,sizeof(a),v.original,v.fm);
   put(c,a,8,30,0xffff,false,&lgfx::fonts::Font2);
-  snprintf(t,sizeof(t),"%s %u P",speedName(v.speed),v.plan.count);
+  snprintf(t,sizeof(t),"%s %u P",localizedSpeedName(v.speed),v.plan.count);
   put(c,t,310,32,grey,true);
   frequencyText(a,sizeof(a),v.plan.first,v.fm);frequencyText(b,sizeof(b),v.plan.last,v.fm);
   snprintf(t,sizeof(t),"%s - %s",a,b);
@@ -107,22 +113,22 @@ template<class C> void draw(C& c,const View& v,bool coarse=false) {
     (unsigned long)(v.lastSweepMs/1000),(unsigned long)((v.lastSweepMs%1000)/100),v.index,v.plan.count);
   put(c,t,10,134,grey);put(c,a,310,134,cyan,true);
   c.drawFastHLine(8,148,304,blue);
-  put(c,"DREHEN: CURSOR  KLICK: MENUE",8,154,cyan);put(c,"HALTEN: BACK",312,154,cyan,true);
+  put(c,GalaxyLocale::ProgramText::CursorMenu,8,154,cyan,false,&lgfx::fonts::Font0,204);put(c,GalaxyLocale::ProgramText::HoldBack,312,154,cyan,true,&lgfx::fonts::Font0,96);
   if(v.settings){
-    const char* labels[]={"BACK","SPEED","SPAN","PAUSE / LIVE","TUNE & EXIT","EXIT"};
+    const char* labels[]={GalaxyLocale::ProgramText::Back,GalaxyLocale::ProgramText::Speed,GalaxyLocale::ProgramText::Span,GalaxyLocale::ProgramText::PauseLive,GalaxyLocale::ProgramText::TuneExit,GalaxyLocale::ProgramText::Exit};
     c.fillRoundRect(22,28,276,121,5,0);
     c.drawRoundRect(22,28,276,121,5,cyan);
-    put(c,"RF EINSTELLUNGEN",33,33,cyan);
+    put(c,GalaxyLocale::ProgramText::RfSettings,33,33,cyan);
     const int first=v.action<2?0:v.action>3?3:v.action-1;
     for(int i=0;i<3;++i){
       const int k=first+i,y=49+i*26;
       if(k==v.action)c.drawRoundRect(30,y-2,260,23,3,cyan);
-      put(c,labels[k],38,y+3,0xffff,false,&lgfx::fonts::Font2);
-      if(k==1){snprintf(t,sizeof(t),"%s %u",speedName(v.speed),v.plan.count);put(c,t,284,y+6,cyan,true);}
+      put(c,labels[k],38,y+3,0xffff,false,&lgfx::fonts::Font2,(k==1||k==2||k==3)?150:240);
+      if(k==1){snprintf(t,sizeof(t),"%s %u",localizedSpeedName(v.speed),v.plan.count);put(c,t,284,y+6,cyan,true,&lgfx::fonts::Font0,91);}
       if(k==2){snprintf(t,sizeof(t),"%lu kHz",(unsigned long)spanFor(v.fm,v.span));put(c,t,284,y+6,cyan,true);}
-      if(k==3)put(c,v.paused?"LIVE":"PAUSE",284,y+6,yellow,true);
+      if(k==3)put(c,v.paused?GalaxyLocale::ProgramText::Live:GalaxyLocale::ProgramText::Pause,284,y+6,yellow,true,&lgfx::fonts::Font0,91);
     }
-    put(c,"DREHEN: WAHL  KLICK: OK",32,135,cyan);
+    put(c,GalaxyLocale::ProgramText::TurnOk,32,135,cyan);
   }
 }
 }
