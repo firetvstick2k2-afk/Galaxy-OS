@@ -142,6 +142,8 @@ bool fmFrequencySavePending = false;
 int32_t pendingTuneDelta = 0;
 uint32_t pendingTuneChangedAtMs = 0;
 constexpr uint32_t kEncoderTuneSettleMs = 2000;
+constexpr uint32_t kLiveTuneMinIntervalMs=80; // single coalesced tune per interval
+uint32_t lastLiveTuneAtMs=0;
 uint8_t lastObservedVolume = 32;
 uint32_t volumeChangedAtMs = 0;
 bool volumeSavePending = false;
@@ -152,7 +154,7 @@ bool quickMenuActive = false;
 uint8_t physSelectedArea=0;
 bool physDigitEditing=false;
 uint8_t quickMenuSelection = 0;
-static constexpr uint8_t kQuickMenuItemCount = 7;
+bool quickWaterfallSpeedActive = false;
 bool sliderAdjustmentActive = false;
 bool bfoAdjustmentActive = false;
 bool bfoSavePending = false;
@@ -402,23 +404,47 @@ MiniOsMenu::ChoiceList currentRadioMenuChoices(uint8_t page) {
     modulation == RadioModulation::USB || modulation == RadioModulation::LSB,
     radio.canUseModulation(RadioModulation::USB));
 }
+bool quickWaterfallAvailable() {
+  return AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::LiveWaterfallTest;
+}
 void quickMenuOpen() {
   quickMenuActive = true;
+  quickWaterfallSpeedActive = false;
   quickMenuSelection = 0;
   Serial.println("[QUICK MENU] opened");
 }
 void quickMenuClose() {
   quickMenuActive = false;
+  quickWaterfallSpeedActive = false;
   Serial.println("[QUICK MENU] closed");
 }
 void quickMenuRotate(int16_t steps) {
-  int next = (static_cast<int>(quickMenuSelection) + steps) % kQuickMenuItemCount;
-  if (next < 0) next += kQuickMenuItemCount;
+  const int count=quickWaterfallSpeedActive?MiniOsMenu::kLiveWaterfallClockCount+1:MiniOsMenu::quickMenuItemCount(quickWaterfallAvailable());
+  int next = (static_cast<int>(quickMenuSelection) + steps) % count;
+  if (next < 0) next += count;
   quickMenuSelection = static_cast<uint8_t>(next);
 }
 void quickMenuSelect() {
+  const bool live=quickWaterfallAvailable();
+  if(quickWaterfallSpeedActive){
+    if(!live){quickMenuClose();return;}
+    if(quickMenuSelection>=MiniOsMenu::kLiveWaterfallClockCount){
+      quickWaterfallSpeedActive=false;quickMenuSelection=MiniOsMenu::kQuickWaterfallIndex;return;
+    }
+    const uint8_t mhz=MiniOsMenu::kLiveWaterfallClockChoices[quickMenuSelection];
+    if(performance.setFastWaterfallClock(mhz)){
+      const bool saved=settingsStore.saveLiveWaterfallClock(mhz);
+      Serial.printf("[SETTINGS] live waterfall CPU=%u MHz %s\n",static_cast<unsigned>(mhz),saved?"saved":"save failed");
+    }
+    quickMenuClose();return;
+  }
+  if(live&&quickMenuSelection==MiniOsMenu::kQuickWaterfallIndex){
+    quickWaterfallSpeedActive=true;
+    quickMenuSelection=MiniOsMenu::liveWaterfallClockIndex(performance.fastWaterfallClock());
+    return;
+  }
   // Exit leaves the radio screen untouched and opens no submenu.
-  if (quickMenuSelection == kQuickMenuItemCount - 1) {
+  if (quickMenuSelection >= MiniOsMenu::quickMenuItemCount(live) - 1) {
     quickMenuClose();
     return;
   }
@@ -1158,6 +1184,7 @@ void setup() {
   const uint8_t savedCpuProfile = settingsStore.cpuProfile(0);
   const uint8_t savedPatchProfile = settingsStore.patchProfile(0);
   performance.setProfile(static_cast<CpuProfile>(savedCpuProfile));
+  performance.setFastWaterfallClock(settingsStore.liveWaterfallClock());
   if (display.begin(savedBrightness)) {
     display.setTheme(savedTheme);
     display.setLayout(savedLayout);
@@ -1549,8 +1576,9 @@ void loop() {
         } else if(frequencyCursorActive){if(tuneFrequencyDigit(rotationDelta))Serial.printf("[FREQ CURSOR] pos=%u step=%lu kHz\n",frequencyCursorPos,static_cast<unsigned long>(frequencyCursorStepKHz(frequencyCursorPos,radio.snapshot().modulation)));} else {
           pendingTuneDelta = constrain(pendingTuneDelta + rotationDelta, -32767, 32767);
           pendingTuneChangedAtMs = millis();
-          Serial.printf("[INPUT] tune queued delta=%ld; waiting %lu ms\n",
-            static_cast<long>(pendingTuneDelta), static_cast<unsigned long>(kEncoderTuneSettleMs));
+          if(display.layout()!=AtsLayouts::LiveWaterfallTest)
+            Serial.printf("[INPUT] tune queued delta=%ld; waiting %lu ms\n",
+              static_cast<long>(pendingTuneDelta), static_cast<unsigned long>(kEncoderTuneSettleMs));
         }
         break;
       }
@@ -2577,12 +2605,18 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] before radio.update");
   // Native spectrum owns the tuner during point sampling; no competing regular RDS/RSQ polls.
   if(!nativeSpectrum.sampling()&&!webReceiver.sampling())radio.update();
-  if (pendingTuneDelta != 0 && millis() - pendingTuneChangedAtMs >= kEncoderTuneSettleMs) {
+  const bool liveEncoderTune=!menuOpen&&display.layout()==AtsLayouts::LiveWaterfallTest;
+  const uint32_t tuneNow=millis();
+  const bool tuneDue=liveEncoderTune?(!lastLiveTuneAtMs||tuneNow-lastLiveTuneAtMs>=kLiveTuneMinIntervalMs):
+    tuneNow-pendingTuneChangedAtMs>=kEncoderTuneSettleMs;
+  if (pendingTuneDelta != 0 && tuneDue) {
     const int32_t settledDelta = pendingTuneDelta;
     pendingTuneDelta = 0;
-    if (radio.nextChannel(static_cast<int16_t>(constrain(settledDelta, -32767, 32767)))) {
+    const bool tuned=radio.nextChannel(static_cast<int16_t>(constrain(settledDelta,-32767,32767)));
+    if(liveEncoderTune)lastLiveTuneAtMs=millis();
+    if(tuned){
       display.notifyTuning();
-      Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
+      if(!liveEncoderTune)Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
         static_cast<long>(settledDelta), radio.snapshot().frequencyKHz / 1000.0f);
     }
   }
@@ -2702,17 +2736,23 @@ void loop() {
   const uint8_t effectiveLayout=AtsLayouts::effective(display.layout(),currentSnapshot.modulation==RadioModulation::FM);
   if(effectiveLayout!=AtsLayouts::Phys1cs)physDigitEditing=false;
   const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
-  // Same independent subscriber; no sampling/FFT/decoder changes. It owns
-  // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
-  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
+  // Independent visualization subscriber, never a decoder/menu. Live mode
+  // owns its small PSRAM history only while selected and audio is available.
+  const bool fastLiveSelected=effectiveLayout==AtsLayouts::LiveWaterfallTest;
+  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&(effectiveLayout==AtsLayouts::NeonBars||fastLiveSelected);
   if (fmAudioFftSelected) {
-    if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
-      BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
-    fmAudioFft.update(currentSnapshot.rssi, currentSnapshot.frequencyKHz);
+    if(fmAudioFft.active()&&fmAudioFft.liveMode()!=fastLiveSelected)fmAudioFft.exit();
+    if (!fmAudioFft.active()&&!fmAudioFft.startAttempted()&&!fmAudioFft.enter(audioCapture,fastLiveSelected))
+      BootDiagnostics::write("[AUDIO FFT][START_FAIL] audio capture / PSRAM unavailable");
+    // Prioritize actual tuning; ADC capture continues, but avoid the FFT
+    // immediately following a tuner transaction. No backlog replay.
+    if(!fastLiveSelected||!lastLiveTuneAtMs||millis()-lastLiveTuneAtMs>=25)
+      fmAudioFft.update(currentSnapshot.rssi, currentSnapshot.frequencyKHz);
   } else {
     fmAudioFft.exit();
   }
   const bool waterfallVisible = !menuOpen && (decoderWaterfallSelected || fmAudioFftSelected);
+  performance.setFastWaterfallActive(fmAudioFftSelected&&fastLiveSelected&&fmAudioFft.active());
   performance.setWaterfallActive(waterfallVisible||cwSession.spectrum()||rttySession.spectrum()||wefaxDecoder.active());
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;
@@ -2813,6 +2853,9 @@ void loop() {
   // The ATS layouts consume the actual separate PS/PI/PTY/RT/CT fields through
   // a read-only adapter. Raw radio state and all decoder services are unchanged.
   AtsLayouts::State layoutState;
+  layoutState.fastTuneActive=fastLiveSelected&&(pendingTuneDelta!=0||(pendingTuneChangedAtMs&&millis()-pendingTuneChangedAtMs<180));
+  layoutState.quickWaterfallAvailable=fastLiveSelected;
+  layoutState.quickWaterfallSpeed=quickWaterfallSpeedActive&&fastLiveSelected;
   const auto stepChoices=currentRadioMenuChoices(9);
   const auto bwChoices=currentRadioMenuChoices(7);
   const uint8_t stepIndex=MiniOsMenu::radioChoiceIndex(stepChoices,radio.stepChoice());

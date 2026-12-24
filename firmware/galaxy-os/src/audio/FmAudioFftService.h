@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 #include "AudioCaptureService.h"
+#include "LiveWaterfallModel.h"
 
 // Continuous, independent audio FFT for the FM live waterfall.
 // It consumes the shared audio stream but never touches the FT8/FT4 decoder.
@@ -12,19 +13,32 @@ public:
   static constexpr size_t kFftSize = 512;
   static constexpr uint32_t kSamplesPerRow = 333; // About 12 rows/s at 4 kHz.
 
-  bool enter(AudioCaptureService& capture);
+  bool enter(AudioCaptureService& capture, bool live = false);
   void exit();
   void update(int16_t rssi, uint32_t frequencyKHz);
   bool active() const { return active_; }
   bool available() const { portENTER_CRITICAL(&mux_); const bool ready = rowsFilled_ != 0; portEXIT_CRITICAL(&mux_); return ready; }
   void copyWaterfall(uint8_t* destination) const;
   bool copyLatestBins(uint8_t* destination) const;
+  bool liveMode() const { return live_ != nullptr; }
+  bool startAttempted() const { return attempted_; }
+  // Read only from the radio/main task, never from the ADC callback.
+  const LiveWaterfall::History* liveHistory() const { return active_&&live_?&live_->history:nullptr; }
 
 private:
   static void onAudioSamples(void* context, const int16_t* samples, size_t count, int64_t utcStartMicros);
   void pushSamples(const int16_t* samples, size_t count);
   void processFrame(int16_t rssi);
+  void processLiveFrame();
 
+  struct LiveState {
+    LiveWaterfall::History history;
+    LiveWaterfall::Contrast contrast;
+    float real[kFftSize]{},imag[kFftSize]{};
+    uint8_t measured[LiveWaterfall::kBins]{};
+    uint32_t rateAt=0,rateGeneration=0;
+  };
+  LiveState* live_ = nullptr;
   AudioCaptureService* capture_ = nullptr;
   mutable portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;
   int16_t sampleRing_[kFftSize]{};

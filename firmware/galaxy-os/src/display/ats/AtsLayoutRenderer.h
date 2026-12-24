@@ -8,6 +8,7 @@
 #include "../../radio/RadioSnapshot.h"
 #include "AtsLayoutCatalog.h"
 #include "AtsLayoutState.h"
+#include "../../audio/LiveWaterfallModel.h"
 #include "AtsThemes.h"
 #include "Phys1csFontData.h"
 
@@ -25,6 +26,7 @@ class Renderer {
   bool logoIsJpg,logoSearching;
   const uint8_t* audioBins;
   bool audioBinsAvailable;
+  const LiveWaterfall::History* liveWaterfall;
   enum { FM=0,LSB=1,USB=2,AM=3 };
   enum { CMD_NONE=0,CMD_BAND=1,CMD_FREQ=2,CMD_SCAN=3,CMD_SEEK=4,CMD_VOLUME=5,CMD_SQUELCH=6,CMD_BFO=7,CMD_FREQ_KEYPAD=8 };
   enum { FM_BAND_TYPE=0,OTHER_BAND_TYPE=1,NET_AP_ONLY=1,NET_AP_CONNECT=2,FM_STEREO_MONO=2,MUTE_MAIN=0,MUTE_SQUELCH=1,SEEK_SCHEDULE=1 };
@@ -142,13 +144,14 @@ class Renderer {
 #include "Layout-DABStyle.h"
 #include "Layout-MultiSpectrum.h"
 #include "Layout-Phys1cs.h"
+#include "Layout-LiveWaterfallTest.h"
 public:
   Renderer(Canvas& canvas,const RadioSnapshot& state,const State& extra,uint8_t layout,uint8_t themeIndex,uint8_t cursor,
            bool ready,bool connected,const uint8_t* logo,size_t bytes,bool jpg,bool searching,
-           const uint8_t* bins,bool binsAvailable,const char* eibi)
+           const uint8_t* bins,bool binsAvailable,const char* eibi,const LiveWaterfall::History* live=nullptr)
     :spr(canvas),snapshot(state),ui(extra),TH(effective(layout,state.modulation==RadioModulation::FM)==Phys1cs?PHYS1CS_LAYOUT_THEME:themeAt(themeIndex)),
     radioReady(ready),wifiConnected(connected),logoData(logo),logoLength(bytes),logoIsJpg(jpg),logoSearching(searching),
-    audioBins(bins),audioBinsAvailable(binsAvailable),
+    audioBins(bins),audioBinsAvailable(binsAvailable),liveWaterfall(live),
     band{state.bandName,state.modulation==RadioModulation::FM?state.bandMinimumKHz/10:state.bandMinimumKHz,
       state.modulation==RadioModulation::FM?state.bandMaximumKHz/10:state.bandMaximumKHz,
       state.modulation==RadioModulation::FM?FM_BAND_TYPE:OTHER_BAND_TYPE,BandManager::current().type},
@@ -172,6 +175,7 @@ public:
       case DAB:drawLayoutDABStyle();break;
       case NeonBars:drawLayoutMultiSpectrum();break;
       case Phys1cs:drawLayoutPhys1cs();break;
+      case LiveWaterfallTest:drawLiveWaterfallTest();break;
       default:drawLayoutDefault();break;
     }
     spr.setTextSize(1.0f);spr.setTextDatum(TL_DATUM);spr.clearClipRect();

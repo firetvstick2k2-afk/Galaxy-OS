@@ -149,26 +149,27 @@ void drawFittedMenuText(Canvas& d, const char* value, int left, int right, int y
   drawMenuDigitalText(d, rendered, x, y, color, selected);
 }
 template <typename Canvas>
-void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
-  static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
+void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection, bool live, bool speed) {
+  const int count=speed?MiniOsMenu::kLiveWaterfallClockCount+1:MiniOsMenu::quickMenuItemCount(live);
+  if(selection>=count)selection=count-1;
   (void)themeIndex;
   constexpr uint16_t panelBg=0x0000, accent=0x07FF, line=0x001F, fg=0xFFFF;
   constexpr int panelW=224,panelH=162;
   const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
   canvas.fillRect(x,y,panelW,panelH,panelBg);
   canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
-  drawFittedMenuText(canvas,"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
+  drawFittedMenuText(canvas,speed?"WASSERFALL TAKT":"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
   canvas.drawFastHLine(x+9,y+29,panelW-18,line);
-  const int first=max(0,min(4,static_cast<int>(selection)-1));
+  const int first=max(0,min(count-3,static_cast<int>(selection)-1));
   for (int row=0;row<3;++row) {
     const int i=first+row,rowY=y+35+row*32;
     if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,accent);
     char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
     drawFittedMenuText(canvas,number,x+13,x+41,rowY+7,accent,&lgfx::fonts::Font2);
-    drawFittedMenuText(canvas,labels[i],x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
+    drawFittedMenuText(canvas,speed?MiniOsMenu::liveWaterfallClockLabel(i):MiniOsMenu::quickMenuLabel(live,i),x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
   }
   drawFittedMenuText(canvas,"DREHEN: WÄHLEN",x+10,x+panelW/2,y+146,accent,&lgfx::fonts::Font0);
-  drawFittedMenuText(canvas,selection==6?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(canvas,selection==count-1?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
   canvas.setTextDatum(TL_DATUM);
 }
 
@@ -673,9 +674,9 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
 // same canvas as the radio (before the transfer) avoids intermediate frames.
 template <typename Canvas>
 void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t volume,
-                           uint8_t brightness, const RadioSnapshot& r, uint8_t themeIndex) {
+                           uint8_t brightness, const RadioSnapshot& r, uint8_t themeIndex, const AtsLayouts::State* layoutState) {
   if (page == MiniOsMenu::kQuickOverlayPage) {
-    drawQuickMenuOverlay(c, themeIndex, selection);
+    drawQuickMenuOverlay(c, themeIndex, selection, layoutState&&layoutState->quickWaterfallAvailable, layoutState&&layoutState->quickWaterfallSpeed);
     return;
   }
   constexpr uint16_t bg=0x0821, cyan=0x07FF, blue=0x001F, white=0xFFFF;
@@ -1898,12 +1899,14 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // Redraw the file manager promptly while the encoder is moving; this also
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
-  const uint32_t redrawInterval = menuOpen && menuPage==WefaxSession::kPage ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (liveWaterfallLayout ? 120 : 40);
+  const bool fastLiveLayout=layout_==AtsLayouts::LiveWaterfallTest;
+  const uint32_t redrawInterval = menuOpen && menuPage==WefaxSession::kPage ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
   // panel if it is already visible, then redraws the radio once on closing.
   if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
   if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
+  if(fastLiveLayout&&!menuOpen&&!overlayPage&&!menuStateChanged&&!returningToRadio&&now-lastDrawMs_<(useSprite_?(layoutState&&layoutState->fastTuneActive?60UL:40UL):80UL))return;
   if(menuOpen&&menuPage==WefaxSession::kPage&&wefaxView&&!menuStateChanged&&now-lastDrawMs_<150)return;
   if(menuOpen&&menuPage==NavtexSession::kPage&&navtexView&&!menuStateChanged&&now-lastDrawMs_<100)return;
   if(menuOpen&&menuPage==RttySession::kPage&&rttyView&&!menuStateChanged&&now-lastDrawMs_<(rttyView->spectrum?33UL:100UL))return;
@@ -2070,7 +2073,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
 void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,uint8_t overlayPage,uint8_t overlaySelection,uint8_t volume,bool overlayOnly,const WifiNoticeView* wifiNotice,const AtsLayouts::State* layoutState) {
   auto paintOverlay=[&](auto& canvas) {
     if (overlayPage==254 && wifiNotice) drawWifiNoticeOverlay(canvas,*wifiNotice);
-    else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_);
+    else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_,layoutState);
   };
   if (overlayOnly) { paintOverlay(device_); return; }
   AtsLayouts::State state=layoutState?*layoutState:AtsLayouts::State{};
@@ -2088,7 +2091,8 @@ void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnect
   auto paintRadio=[&](auto& canvas) {
     // One instantiation for both sprite and TFT; avoid doubling the large layout/font code.
     AtsLayouts::Renderer<lgfx::LGFXBase> renderer(canvas,s,state,previewLayout,previewTheme,frequencyCursor_,radioReady,wifiConnected,
-      logoData,logoLength,logoIsJpg,logoSearching,latestAudioBins_,binsReady&&previewLayout==layout_,eibiStation);
+      logoData,logoLength,logoIsJpg,logoSearching,latestAudioBins_,binsReady&&previewLayout==layout_,eibiStation,
+      previewLayout==AtsLayouts::LiveWaterfallTest&&previewLayout==layout_&&fmAudioFft_?fmAudioFft_->liveHistory():nullptr);
     renderer.render(previewLayout);
     paintOverlay(canvas);
   };

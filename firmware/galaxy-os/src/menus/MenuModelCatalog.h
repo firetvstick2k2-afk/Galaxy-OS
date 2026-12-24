@@ -8,6 +8,24 @@
 
 namespace MiniOsMenu {
 
+// Quick-menu positions 0..5 stay identical on every layout. The extra
+// waterfall-only action precedes BACK, and all input/rendering uses this list.
+constexpr uint8_t kQuickWaterfallIndex=6;
+constexpr uint8_t kLiveWaterfallClockCount=3;
+constexpr uint8_t kLiveWaterfallClockChoices[]={80,160,240};
+constexpr uint8_t quickMenuItemCount(bool live){return live?8:7;}
+inline const char* quickMenuLabel(bool live,uint8_t index){
+  static const char* const base[]={"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN"};
+  if(index<6)return base[index];
+  if(live&&index==kQuickWaterfallIndex)return "WASSERFALL";
+  return "BACK";
+}
+constexpr uint8_t liveWaterfallClockIndex(uint8_t mhz){return mhz==80?0:mhz==240?2:1;}
+inline const char* liveWaterfallClockLabel(uint8_t index){
+  static const char* const labels[]={"80 MHz ECO","160 MHz NORMAL","240 MHz TURBO","BACK"};
+  return labels[index<4?index:3];
+}
+
 struct MenuDefinition {
   MenuId id;
   const MenuEntryDefinition *entries;
@@ -155,7 +173,8 @@ static const MenuChoice kLayoutChoices[] = {{"BACK",255,false},
   {"HJB",7,false},
   {"DAB",8,false},
   {"Neon Bars",9,false},
-  {"phys1cs",10,false}
+  {"phys1cs",10,false},
+  {"Robo Rocky Waterfall",11,false}
 };
 static const MenuChoice kThemeChoices[] = {{"BACK",255,false},
   {"Default",0,false},

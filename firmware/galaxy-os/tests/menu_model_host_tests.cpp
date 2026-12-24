@@ -12,6 +12,7 @@
 #include "../src/programmes/VfoRecord.h"
 #include "../src/programmes/FrequencyDigits.h"
 #include "../src/programmes/SpectrumPlan.h"
+#include "../src/audio/LiveWaterfallModel.h"
 
 // Host-side regression test for the Amberwave-derived 6 kHz CW decoder.
 // Copyright (c) 2025 ESP32-SI4732 Radio. MIT License; see repository LICENSE.
@@ -296,9 +297,50 @@ int main() {
   assert(choiceList(kAgcPage).choices[10].value == 25 && choiceList(kAgcPage).choices[10].alternate);
   assert(currentChoiceIndex(kAgcPage, 25, true) != currentChoiceIndex(kAgcPage, 25, false));
   assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);
-  // One common layout selection uses the eleven stable ATS IDs.
+  // Original eleven stable ATS IDs plus additive live test layout.
+  static_assert(AtsLayouts::LiveWaterfallTest==11,"Layout IDs remain compatible");
+  static_assert(quickMenuItemCount(false)==7&&quickMenuItemCount(true)==8,"Only live waterfall adds a quick action");
+  assert(strcmp(quickMenuLabel(false,6),"BACK")==0&&strcmp(quickMenuLabel(true,6),"WASSERFALL")==0&&strcmp(quickMenuLabel(true,7),"BACK")==0);
+  for(uint8_t i=0;i<kLiveWaterfallClockCount;++i)assert(liveWaterfallClockIndex(kLiveWaterfallClockChoices[i])==i);
+  assert(liveWaterfallClockIndex(0)==1&&strcmp(liveWaterfallClockLabel(3),"BACK")==0);
+  {
+    LiveWaterfall::History history;LiveWaterfall::Contrast contrast;
+    float re[LiveWaterfall::kFftSize]{},im[LiveWaterfall::kFftSize]{};
+    uint8_t measured[LiveWaterfall::kBins]{};
+    auto tone=[&](float f){
+      for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048.0f+180.0f*sinf(6.28318530718f*f*i/LiveWaterfall::kSampleRate);im[i]=0;}
+      LiveWaterfall::window(re);LiveWaterfall::transform(re,im);contrast.consume(re,im,measured);
+      size_t maxBin=0;for(size_t b=1;b<LiveWaterfall::kBins;++b)if(measured[b]>measured[maxBin])maxBin=b;
+      // Saturated neighbor bins can tie; still require the real tone peak at its frequency.
+      const size_t expected=static_cast<size_t>(f/LiveWaterfall::kBinHz);
+      assert(measured[expected]>=200);assert(measured[10]<100);assert(maxBin+4>=expected&&maxBin<=expected+4);
+      history.add(measured);return expected;
+    };
+    const size_t a=tone(550.0f),b=tone(1100.0f);
+    assert(history.generation==2&&history.count==2&&history.newest(2)==nullptr);
+    assert(history.newest(0)[b]>=200&&history.newest(1)[a]>=200);
+    for(size_t i=0;i<LiveWaterfall::kRows+2;++i){memset(measured,static_cast<int>(i),sizeof(measured));history.add(measured);}
+    assert(history.count==LiveWaterfall::kRows&&history.newest(0)[0]==LiveWaterfall::kRows+1&&history.newest(1)[0]==LiveWaterfall::kRows);
+    LiveWaterfall::Contrast quiet;
+    for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048;im[i]=0;}
+    LiveWaterfall::window(re);LiveWaterfall::transform(re,im);quiet.consume(re,im,measured);
+    for(auto level:measured)assert(level==0);
+    assert(LiveWaterfall::color(0)==0x0005&&LiveWaterfall::color(255)==0xFFFF);
+    // Confirm earlier visible blue/cyan for weaker measurements, without
+    // lighting up bins at the measured background level.
+    assert(LiveWaterfall::color(60)==0x01BF&&LiveWaterfall::color(115)==0x07FF&&LiveWaterfall::color(190)==0xFFE0);
+    LiveWaterfall::Contrast weak;
+    for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=262.144f;im[i]=0;}
+    re[50]=658.0f; // approximately 8 dB above the measured background
+    re[100]=4650.0f; // approximately 25 dB above background
+    weak.consume(re,im,measured);
+    assert(measured[9]==0&&measured[49]>=50&&measured[99]>measured[49]);
+    assert(LiveWaterfall::color(measured[49])!=LiveWaterfall::color(0));
+    puts("Live waterfall: actual audio tone shift, weak-bin contrast, ring wrap and silence passed");
+  }
   const auto commonLayouts=choiceList(kDirectLayoutPage);
   assert(commonLayouts.count==AtsLayouts::kCount+1);
+  assert(strcmp(commonLayouts.choices[AtsLayouts::LiveWaterfallTest+1].label,"Robo Rocky Waterfall")==0);
   for(uint8_t id=0;id<AtsLayouts::kCount;++id) {
     assert(currentChoiceIndex(kDirectLayoutPage,id)==id+1);
     assert(commonLayouts.choices[id+1].value==id&&!commonLayouts.choices[id+1].alternate);
