@@ -116,13 +116,13 @@ static const char pageEnd[] PROGMEM = R"HTML(
 inline constexpr const char* pageStatusTitle=GalaxyLocale::WebText::TitleStatus;
 
 static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
-  <DIV CLASS="BRAND"><DIV CLASS="LOGO">&#9673;</DIV><DIV><H1>GALAXY OS <SPAN STYLE="color:#80a0ff">CONTROLLER</SPAN></H1><DIV CLASS="SUB">Local radio control center</DIV></DIV></DIV>
+  <DIV CLASS="BRAND"><DIV CLASS="LOGO">&#9673;</DIV><DIV><H1>GALAXY OS <SPAN STYLE="color:#80a0ff">CONTROLLER</SPAN></H1><DIV CLASS="SUB">{{web:RadioControlCenter}}</DIV></DIV></DIV>
   <SPAN CLASS="PILL">&#9679; {{connection}}</SPAN>
 </DIV>
 {{{navigation}}}
 <SECTION CLASS="HERO" STYLE="padding:20px 14px 22px">
   <DIV ID="rdsStation" CLASS="FREQ LED-FREQ" STYLE="line-height:1.2;min-height:1.2em;overflow-wrap:anywhere;text-align:center"> </DIV>
-  <DIV CLASS="EYEBROW" STYLE="margin:4px 0 8px">Now receiving</DIV>
+  <DIV CLASS="EYEBROW" STYLE="margin:4px 0 8px">{{web:NowReceiving}}</DIV>
   <DIV ID="receiverFrequency" CLASS="FREQ LED-FREQ">{{{led_frequency}}}</DIV>
   <DIV ID="receiverMode" CLASS="MODE">{{band}} &nbsp;·&nbsp; {{mode}} {{{stereo}}}</DIV>
   <DIV ID="rdsText" CLASS="FREQ LED-FREQ" STYLE="line-height:1.2;margin-top:12px;min-height:1.2em;overflow-wrap:anywhere;text-align:center"></DIV>
@@ -131,63 +131,63 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
   </DIV>
 </SECTION>
 <SECTION CLASS="STAT" ID="frequencyKeypadPanel" STYLE="margin-top:14px;padding:14px">
-  <DIV CLASS="EYEBROW" STYLE="margin-bottom:12px">FREQUENCY KEYPAD</DIV>
+  <DIV CLASS="EYEBROW" STYLE="margin-bottom:12px">{{web:FrequencyKeypad}}</DIV>
   <FORM ID="manualTuneForm" STYLE="display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,.55fr);gap:8px;margin:0">
-    <LABEL STYLE="grid-column:1/-1">Frequency / Band</LABEL>
-    <INPUT ID="manualTuneFrequency" TYPE="text" INPUTMODE="decimal" AUTOCOMPLETE="off" PLACEHOLDER="e.g. 14100 or 88.50" REQUIRED STYLE="width:100%;min-width:0">
-    <SELECT ID="manualTuneMode" aria-label="Band and modulation" STYLE="width:100%;min-width:0">
+    <LABEL STYLE="grid-column:1/-1">{{web:FrequencyBand}}</LABEL>
+    <INPUT ID="manualTuneFrequency" TYPE="text" INPUTMODE="decimal" AUTOCOMPLETE="off" PLACEHOLDER="{{web:FrequencyExample}}" REQUIRED STYLE="width:100%;min-width:0">
+    <SELECT ID="manualTuneMode" aria-label="{{web:BandModulation}}" STYLE="width:100%;min-width:0">
       <OPTION VALUE="FM" SELECTED>FM · MHz</OPTION>
       <OPTION VALUE="AM">AM · kHz</OPTION>
       <OPTION VALUE="USB">USB · kHz</OPTION>
       <OPTION VALUE="LSB">LSB · kHz</OPTION>
     </SELECT>
-    <BUTTON ID="manualTuneButton" TYPE="submit" STYLE="grid-column:1/-1">TUNE FREQUENCY</BUTTON>
-    <DIV ID="manualTuneStatus" CLASS="LABEL" ROLE="status" STYLE="grid-column:1/-1">Enter a frequency and select its band / modulation.</DIV>
+    <BUTTON ID="manualTuneButton" TYPE="submit" STYLE="grid-column:1/-1">{{web:TuneFrequency}}</BUTTON>
+    <DIV ID="manualTuneStatus" CLASS="LABEL" ROLE="status" STYLE="grid-column:1/-1">{{web:EnterFrequencyBand}}</DIV>
   </FORM>
 </SECTION>
 <SECTION CLASS="STAT" ID="memoryQuickPanel" STYLE="margin-top:14px;padding:0;overflow:hidden">
   <BUTTON ID="memoryQuickToggle" TYPE="button" aria-expanded="false" aria-controls="memoryQuickList" STYLE="display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer">
-    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#80a0ff;font-size:1.15em">&#9835;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">MEMORIES</SPAN><SMALL ID="memoryQuickCount" CLASS="LABEL">Loading…</SMALL></SPAN>
+    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#80a0ff;font-size:1.15em">&#9835;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">{{web:MemoriesUpper}}</SPAN><SMALL ID="memoryQuickCount" CLASS="LABEL">{{web:Loading}}</SMALL></SPAN>
     <SPAN ID="memoryQuickArrow" STYLE="color:#80a0ff;font-size:1.1em">&#9662;</SPAN>
   </BUTTON>
   <DIV ID="memoryQuickList" hidden STYLE="padding:0 12px 12px">
     <DIV ID="memoryQuickItems" STYLE="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px"></DIV>
-    <DIV ID="memoryQuickStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:8px">Loading saved stations…</DIV>
+    <DIV ID="memoryQuickStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:8px">{{web:LoadingStations}}</DIV>
   </DIV>
 </SECTION>
 <SECTION CLASS="STAT" ID="frequencyGuidePanel" STYLE="margin-top:14px;padding:0;overflow:hidden">
   <BUTTON ID="frequencyGuideToggle" TYPE="button" aria-expanded="false" aria-controls="frequencyGuideList" STYLE="display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer">
-    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#35e8ff;font-size:1.15em">&#128225;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">{{web:FrequencyCollection}}</SPAN><SMALL ID="frequencyGuideCount" CLASS="LABEL">World DX</SMALL></SPAN>
+    <SPAN STYLE="display:flex;align-items:center;gap:10px"><SPAN STYLE="color:#35e8ff;font-size:1.15em">&#128225;</SPAN><SPAN CLASS="EYEBROW" STYLE="margin:0">{{web:FrequencyCollection}}</SPAN><SMALL ID="frequencyGuideCount" CLASS="LABEL">{{web:WorldDx}}</SMALL></SPAN>
     <SPAN ID="frequencyGuideArrow" STYLE="color:#35e8ff;font-size:1.1em">&#9662;</SPAN>
   </BUTTON>
   <DIV ID="frequencyGuideList" hidden STYLE="padding:0 12px 12px">
-    <DIV CLASS="LABEL" STYLE="margin:0 4px 10px">Worldwide reference frequencies · Tap an entry to tune. Reception and activity depend on propagation and schedule.</DIV>
+    <DIV CLASS="LABEL" STYLE="margin:0 4px 10px">{{web:GuideIntro}}</DIV>
     <DIV ID="frequencyGuideGroups" STYLE="display:grid;gap:12px"></DIV>
-    <DIV ID="frequencyGuideStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:10px">Select a frequency to tune the receiver.</DIV>
+    <DIV ID="frequencyGuideStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:10px">{{web:GuideSelect}}</DIV>
   </DIV>
 </SECTION>
 <SECTION CLASS="STAT" STYLE="margin-top:14px">
-  <DIV CLASS="EYEBROW">Radio controls</DIV>
+  <DIV CLASS="EYEBROW">{{web:RadioControls}}</DIV>
   <FORM ID="radioTune" STYLE="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px">
-    <LABEL FOR="radioFrequency" CLASS="LABEL" STYLE="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px">Frequency
-      <SELECT ID="radioFrequencyUnit" aria-label="Frequency unit" STYLE="width:auto;min-width:86px"><OPTION VALUE="khz" SELECTED>kHz</OPTION><OPTION VALUE="mhz">MHz</OPTION></SELECT>
+    <LABEL FOR="radioFrequency" CLASS="LABEL" STYLE="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px">{{web:FrequencyLabel}}
+      <SELECT ID="radioFrequencyUnit" aria-label="{{web:FrequencyUnit}}" STYLE="width:auto;min-width:86px"><OPTION VALUE="khz" SELECTED>kHz</OPTION><OPTION VALUE="mhz">MHz</OPTION></SELECT>
     </LABEL>
     <INPUT ID="radioFrequency" NAME="freq" TYPE="text" INPUTMODE="decimal" AUTOCOMPLETE="off" VALUE="{{frequency_hz}}" STYLE="width:100%;min-width:0" REQUIRED>
-    <BUTTON TYPE="submit">TUNE</BUTTON>
+    <BUTTON TYPE="submit">{{web:TuneLabel}}</BUTTON>
   </FORM>
-  <DIV ID="radioControlStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:8px">Enter a frequency supported by the current band.</DIV>
+  <DIV ID="radioControlStatus" CLASS="LABEL" ROLE="status" STYLE="margin-top:8px">{{web:EnterBandFrequency}}</DIV>
   <DIV STYLE="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-    <BUTTON ID="radioStepDown" TYPE="button" aria-label="Tune down one step">− STEP</BUTTON>
-    <BUTTON ID="radioStepUp" TYPE="button" aria-label="Tune up one step">+ STEP</BUTTON>
+    <BUTTON ID="radioStepDown" TYPE="button" aria-label="{{web:StepDown}}">{{web:StepMinus}}</BUTTON>
+    <BUTTON ID="radioStepUp" TYPE="button" aria-label="{{web:StepUp}}">{{web:StepPlus}}</BUTTON>
   </DIV>
   <DIV STYLE="margin-top:16px;border:1px solid #223b68;border-radius:8px;overflow:hidden">
     <BUTTON ID="radioVolumeToggle" TYPE="button" aria-expanded="false" aria-controls="radioVolumePanel" STYLE="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px;background:#091326;color:#eaf0ff;border:0;text-align:left;cursor:pointer">
-      <SPAN STYLE="display:flex;align-items:center;gap:9px"><SPAN STYLE="color:#80a0ff;font-size:1.1em">&#128266;</SPAN><SPAN CLASS="LABEL" STYLE="margin:0">Volume</SPAN></SPAN>
+      <SPAN STYLE="display:flex;align-items:center;gap:9px"><SPAN STYLE="color:#80a0ff;font-size:1.1em">&#128266;</SPAN><SPAN CLASS="LABEL" STYLE="margin:0">{{web:VolumeLabel}}</SPAN></SPAN>
       <SPAN STYLE="display:flex;align-items:center;gap:12px"><STRONG ID="radioVolumeValue" STYLE="color:#80a0ff;font-family:monospace;font-weight:900;font-variant-numeric:tabular-nums">{{volume}}</STRONG><SPAN ID="radioVolumeArrow" STYLE="color:#80a0ff">&#9662;</SPAN></SPAN>
     </BUTTON>
     <DIV ID="radioVolumePanel" hidden STYLE="padding:12px;background:#060d1b">
       <INPUT ID="radioVolume" TYPE="range" MIN="0" MAX="63" STEP="1" VALUE="{{volume}}" STYLE="width:100%;accent-color:#167bff;margin:2px 0 8px">
-      <DIV ID="radioVolumeStatus" CLASS="LABEL" ROLE="status">Adjust volume · 0–63</DIV>
+      <DIV ID="radioVolumeStatus" CLASS="LABEL" ROLE="status">{{web:AdjustVolume}}</DIV>
     </DIV>
   </DIV>
 </SECTION>
@@ -228,26 +228,26 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
   <DIV ID="allBandStatus" CLASS="SCAN-STATUS" ROLE="status">Choose a shortwave range and modulation, then scan. Tap a red peak to tune the receiver.</DIV>
 </SECTION>
 <DIV CLASS="GRID">
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal strength</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverRssi">{{rssi}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dBµV</SMALL></SPAN></DIV>
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Signal / noise</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverSnr">{{snr}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dB</SMALL></SPAN></DIV>
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Battery</SPAN><SPAN CLASS="VALUE">{{battery}} V</SPAN></DIV>
-  <DIV CLASS="STAT"><SPAN CLASS="LABEL">Receiver clock</SPAN><SPAN CLASS="VALUE">{{time}}</SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">{{web:SignalStrength}}</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverRssi">{{rssi}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dBµV</SMALL></SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">{{web:SignalNoise}}</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverSnr">{{snr}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dB</SMALL></SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">{{web:BatteryLabel}}</SPAN><SPAN CLASS="VALUE">{{battery}} V</SPAN></DIV>
+  <DIV CLASS="STAT"><SPAN CLASS="LABEL">{{web:ReceiverClock}}</SPAN><SPAN CLASS="VALUE">{{time}}</SPAN></DIV>
 </DIV>
-<DIV CLASS="SECTION">Radio tools</DIV>
+<DIV CLASS="SECTION">{{web:RadioTools}}</DIV>
 <DIV CLASS="ACTIONS">
-  <A CLASS="ACTION" HREF="/memory"><SPAN CLASS="ICON">&#9776;</SPAN><SPAN><STRONG>Memories</STRONG><SMALL>Manage and organize slots</SMALL></SPAN></A>
-  <A CLASS="ACTION" HREF="/config"><SPAN CLASS="ICON">&#9881;</SPAN><SPAN><STRONG>Configuration</STRONG><SMALL>Network and display settings</SMALL></SPAN></A>
-  <A CLASS="ACTION" HREF="/update"><SPAN CLASS="ICON">&#8593;</SPAN><SPAN><STRONG>Firmware</STRONG><SMALL>Update and status</SMALL></SPAN></A>
-  <A CLASS="ACTION" HREF="/patches"><SPAN CLASS="ICON">&#9638;</SPAN><SPAN><STRONG>Patch sets</STRONG><SMALL>Manage radio patches</SMALL></SPAN></A>
+  <A CLASS="ACTION" HREF="/memory"><SPAN CLASS="ICON">&#9776;</SPAN><SPAN><STRONG>{{web:MemoriesLabel}}</STRONG><SMALL>{{web:ManageSlots}}</SMALL></SPAN></A>
+  <A CLASS="ACTION" HREF="/config"><SPAN CLASS="ICON">&#9881;</SPAN><SPAN><STRONG>{{web:ConfigurationLabel}}</STRONG><SMALL>{{web:NetworkDisplaySettings}}</SMALL></SPAN></A>
+  <A CLASS="ACTION" HREF="/update"><SPAN CLASS="ICON">&#8593;</SPAN><SPAN><STRONG>{{web:FirmwareLabel}}</STRONG><SMALL>{{web:UpdateStatus}}</SMALL></SPAN></A>
+  <A CLASS="ACTION" HREF="/patches"><SPAN CLASS="ICON">&#9638;</SPAN><SPAN><STRONG>{{web:PatchSets}}</STRONG><SMALL>{{web:ManagePatches}}</SMALL></SPAN></A>
 </DIV>
-<DIV CLASS="SECTION">Connection</DIV>
+<DIV CLASS="SECTION">{{web:ConnectionLabel}}</DIV>
 <DIV CLASS="STAT">
-  <SPAN CLASS="LABEL">Network</SPAN><SPAN CLASS="VALUE">{{ssid}}</SPAN>
-  <SPAN CLASS="LABEL" STYLE="margin-top:10px">Open controller</SPAN><SPAN CLASS="VALUE"><A HREF="http://{{ip}}">{{ip}}</A></SPAN>
-  <SPAN CLASS="LABEL" STYLE="margin-top:10px">MAC address</SPAN><SPAN CLASS="VALUE">{{mac}}</SPAN>
-  <SPAN CLASS="LABEL" STYLE="margin-top:10px">Firmware version</SPAN><SPAN CLASS="VALUE">{{version}}</SPAN>
+  <SPAN CLASS="LABEL">{{web:NetworkLabel}}</SPAN><SPAN CLASS="VALUE">{{ssid}}</SPAN>
+  <SPAN CLASS="LABEL" STYLE="margin-top:10px">{{web:OpenController}}</SPAN><SPAN CLASS="VALUE"><A HREF="http://{{ip}}">{{ip}}</A></SPAN>
+  <SPAN CLASS="LABEL" STYLE="margin-top:10px">{{web:MacAddress}}</SPAN><SPAN CLASS="VALUE">{{mac}}</SPAN>
+  <SPAN CLASS="LABEL" STYLE="margin-top:10px">{{web:FirmwareVersion}}</SPAN><SPAN CLASS="VALUE">{{version}}</SPAN>
 </DIV>
-<P CLASS="SUB" STYLE="text-align:center;margin:16px 0 0">Offline-ready interface · Served directly by your Galaxy OS</P>
+<P CLASS="SUB" STYLE="text-align:center;margin:16px 0 0">{{web:OfflineInterface}}</P>
 <SCRIPT>
 (()=>{
  const LOG_KEY='galaxyControlDebugLog';
@@ -286,13 +286,13 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  async function refreshQuickMemories(){
    try{
      const response=await fetch('/memories.json',{cache:'no-store'});
-     if(!response.ok)throw Error('Could not load memories.');
+     if(!response.ok)throw Error({{webjs:LoadMemoriesFailed}});
      const data=await response.json();
      memoryItems.replaceChildren();
      const saved=Array.isArray(data.memories)?data.memories:[];
-     memoryCount.textContent=saved.length+' saved';
-     if(!saved.length){memoryStatus.textContent='No named stations saved yet.';return;}
-     memoryStatus.textContent='Tap a station to tune the receiver.';
+     memoryCount.textContent=saved.length+{{webjs:SavedSuffix}};
+     if(!saved.length){memoryStatus.textContent={{webjs:NoNamedStations}};return;}
+     memoryStatus.textContent={{webjs:TapStation}};
      saved.forEach(memory=>{
        const button=document.createElement('button');
        button.type='button';
@@ -306,15 +306,15 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
        button.append(icon,label);
        button.title=memory.name+' · '+memory.displayFrequency+' · '+memory.mode;
        button.addEventListener('click',async()=>{
-         memoryStatus.textContent='Tuning to '+memory.name+'…';
+         memoryStatus.textContent={{webjs:TuningTo}}+memory.name+'…';
          memoryItems.querySelectorAll('button').forEach(item=>item.disabled=true);
          const ok=await postRadioCommand('/radio/tune',{freq:String(memory.freq),mode:memory.mode},memoryStatus);
-         if(ok)memoryStatus.textContent='Tuned to '+memory.name+'.';
+         if(ok)memoryStatus.textContent={{webjs:TunedTo}}+memory.name+'.';
          memoryItems.querySelectorAll('button').forEach(item=>item.disabled=false);
        });
        memoryItems.append(button);
      });
-   }catch(error){memoryCount.textContent='Unavailable';memoryStatus.textContent=error.message||'Could not load memories.';}
+   }catch(error){memoryCount.textContent={{webjs:UnavailableLabel}};memoryStatus.textContent=error.message||{{webjs:LoadMemoriesFailed}};}
  }
  refreshQuickMemories();
 
@@ -412,17 +412,17 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
      button.append(name,freq,detail);
      button.title=entry.name+' · '+entry.detail;
      button.addEventListener('click',async()=>{
-       guideStatus.textContent='Tuning to '+(entry.freq>=1000000?(entry.freq/1000000).toFixed(4)+' MHz':(entry.freq/1000).toFixed(1)+' kHz')+' ('+entry.mode+')…';
+       guideStatus.textContent={{webjs:TuningTo}}+(entry.freq>=1000000?(entry.freq/1000000).toFixed(4)+' MHz':(entry.freq/1000).toFixed(1)+' kHz')+' ('+entry.mode+')…';
        guideGroups.querySelectorAll('button').forEach(item=>item.disabled=true);
        const ok=await postRadioCommand('/radio/tune',{freq:String(entry.freq),mode:entry.mode},guideStatus);
-       if(ok)guideStatus.textContent='Tuned to '+entry.name+'.';
+       if(ok)guideStatus.textContent={{webjs:TunedTo}}+entry.name+'.';
        guideGroups.querySelectorAll('button').forEach(item=>item.disabled=false);
      });
      items.append(button);
    });
    section.append(heading,items);guideGroups.append(section);
  });
- guideToggle.querySelector('#frequencyGuideCount').textContent=guideEntries.reduce((sum,group)=>sum+group.items.length,0)+' frequencies';
+ guideToggle.querySelector('#frequencyGuideCount').textContent=guideEntries.reduce((sum,group)=>sum+group.items.length,0)+{{webjs:FrequencyCountSuffix}};
 
  const tuneForm=document.getElementById('radioTune');
  const tuneInput=document.getElementById('radioFrequency');
@@ -476,15 +476,15 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
      if(window.atsDebugLog) window.atsDebugLog('REQUEST',path+' '+JSON.stringify(params));
      const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),cache:'no-store'});
      const data=await response.json().catch(()=>({}));
-     if(!response.ok) throw new Error((data.message||data.error||'Radio command failed.')+' [HTTP '+response.status+']');
+     if(!response.ok) throw new Error((data.message||data.error||{{webjs:RadioCommandFailed}})+' [HTTP '+response.status+']');
      if(window.atsDebugLog) window.atsDebugLog('RESPONSE',path+' HTTP '+response.status+' '+JSON.stringify(data));
-     statusElement.textContent=data.message||'Command accepted.';
+     statusElement.textContent=data.message||{{webjs:CommandAccepted}};
      if(Number.isFinite(Number(data.request_id))){
        const requestId=Number(data.request_id);
-       statusElement.textContent='Command accepted; waiting for receiver confirmation…';
+       statusElement.textContent={{webjs:WaitingConfirmation}};
        const deadline=Date.now()+15000;
        let lastState=null;
-       const phaseNames={0:'idle',1:'queued',2:'processing',3:'switching band',4:'configuring receiver',5:'reading receiver',6:'identifying station',7:'complete',8:'selectBand: mute on',9:'selectBand: load DSP patch',10:'selectBand: configure receiver',11:'selectBand: bandwidth and station info',12:'selectBand: unmute'};
+       const phaseNames={0:{{webjs:PhaseIdle}},1:{{webjs:PhaseQueued}},2:{{webjs:PhaseProcessing}},3:{{webjs:PhaseBand}},4:{{webjs:PhaseConfigure}},5:{{webjs:PhaseReading}},6:{{webjs:PhaseStation}},7:{{webjs:PhaseComplete}},8:{{webjs:PhaseMute}},9:{{webjs:PhasePatch}},10:{{webjs:PhaseBandConfig}},11:{{webjs:PhaseBandInfo}},12:{{webjs:PhaseUnmute}}};
        while(Date.now()<deadline){
          await new Promise(resolve=>setTimeout(resolve,250));
          const stateResponse=await fetch('/radio/tune-status.json?ts='+Date.now(),{cache:'no-store'});
@@ -493,30 +493,30 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
          lastState=state;
          if(Number(state.completed_id)!==requestId) continue;
          const modeNames={0:'FM',1:'LSB',2:'USB',3:'AM'};
-         const actualMode=modeNames[Number(state.actual_mode)]||'unknown mode';
+         const actualMode=modeNames[Number(state.actual_mode)]||{{webjs:UnknownMode}};
          const actualHz=Number(state.actual_hz);
          const targetHz=Number(state.target_hz);
          const fmt=hz=>hz>=64000000?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(0)+' kHz';
          if(Number(state.result)===1){
-           statusElement.textContent='Confirmed: '+fmt(actualHz)+' '+actualMode+'.';
+           statusElement.textContent={{webjs:ConfirmedPrefix}}+fmt(actualHz)+' '+actualMode+'.';
            updateReceiver(state);
            refreshRds();
            if(window.atsDebugLog) window.atsDebugLog('CONFIRMED','/radio/tune '+JSON.stringify(state));
            return true;
          }
-         statusElement.textContent='Receiver mismatch: requested '+fmt(targetHz)+', receiver reports '+fmt(actualHz)+' '+actualMode+'.';
+         statusElement.textContent={{webjs:MismatchRequested}}+fmt(targetHz)+{{webjs:MismatchActual}}+fmt(actualHz)+' '+actualMode+'.';
          if(window.atsDebugLog) window.atsDebugLog('TUNE MISMATCH','/radio/tune '+JSON.stringify(state));
          return false;
        }
-       const lastPhase=lastState?phaseNames[Number(lastState.phase)]||'unknown':'status unavailable';
-       statusElement.textContent='Tune confirmation timed out. Last phase: '+lastPhase+'. Check the debug log.';
+       const lastPhase=lastState?phaseNames[Number(lastState.phase)]||{{webjs:UnknownPhase}}:{{webjs:StatusUnavailable}};
+       statusElement.textContent={{webjs:TuneTimeout}}+lastPhase+{{webjs:CheckDebugLog}};
        if(window.atsDebugLog) window.atsDebugLog('TUNE TIMEOUT','/radio/tune request_id='+requestId+' last_state='+JSON.stringify(lastState));
        return false;
      }
      return true;
    }catch(error){
      if(window.atsDebugLog) window.atsDebugLog('REQUEST ERROR',path+' '+(error.message||error));
-     statusElement.textContent=error.message||'Radio command failed.';
+     statusElement.textContent=error.message||{{webjs:RadioCommandFailed}};
      return false;
    }
  }
@@ -530,8 +530,8 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const maxFrequency=currentMode==='FM'?{{fm_max_hz}}:30000000;
    if(!Number.isFinite(frequency)||frequency<minFrequency||frequency>maxFrequency){
      controlStatus.textContent=currentMode==='FM'
-       ?'Invalid frequency for FM ({{fm_min}}–{{fm_max}} MHz). Receiver frequency was not changed.'
-       :'Invalid frequency for '+currentMode+' (150 kHz–30 MHz). Receiver frequency was not changed.';
+       ?{{webjs:InvalidFmPrefix}}+'{{fm_min}}–{{fm_max}} MHz'+{{webjs:FrequencyUnchanged}}
+       :{{webjs:InvalidBandPrefix}}+currentMode+' (150 kHz–30 MHz'+{{webjs:FrequencyUnchanged}};
      return;
    }
    const button=tuneForm.querySelector('button[type=submit]');
@@ -550,7 +550,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
  let volumeTimer=0;
  volumeInput.addEventListener('input',()=>{
    volumeValue.textContent=volumeInput.value;
-   volumeStatus.textContent='Setting volume to '+volumeInput.value+'…';
+   volumeStatus.textContent={{webjs:SettingVolume}}+volumeInput.value+'…';
    clearTimeout(volumeTimer);
    volumeTimer=setTimeout(async()=>{
      volumeTimer=0;
@@ -565,7 +565,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
   const manualTuneButton=document.getElementById('manualTuneButton');
   const manualTuneStatus=document.getElementById('manualTuneStatus');
   manualTuneMode.addEventListener('change',()=>{
-    manualTuneFrequency.placeholder=manualTuneMode.value==='FM'?'e.g. 88.50 (MHz)':'e.g. 14100 (kHz)';
+    manualTuneFrequency.placeholder=manualTuneMode.value==='FM'?{{webjs:FmExample}}:{{webjs:HfExample}};
   });
   manualTuneForm.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -573,7 +573,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
     const raw=String(manualTuneFrequency.value).trim().replace(',','.');
     const value=Number(raw);
     if(!raw||!Number.isFinite(value)||value<=0){
-      manualTuneStatus.textContent='Enter a valid frequency.';
+      manualTuneStatus.textContent={{webjs:ValidFrequency}};
       return;
     }
     const hz=Math.round(value*(mode==='FM'?1000000:1000));
@@ -581,16 +581,16 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
     const maxHz=mode==='FM'?{{fm_max_hz}}:30000000;
     if(hz<minHz||hz>maxHz){
       manualTuneStatus.textContent=mode==='FM'
-        ?'FM frequency must be between 64 and 108 MHz.'
-        :'Frequency must be between 150 kHz and 30000 kHz for AM/USB/LSB.';
+        ?{{webjs:FmFrequencyRange}}
+        :{{webjs:HfFrequencyRange}};
       return;
     }
     manualTuneButton.disabled=true;
-    manualTuneStatus.textContent='Tuning to '+(mode==='FM'?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(1)+' kHz')+' '+mode+'…';
+    manualTuneStatus.textContent={{webjs:TuningTo}}+(mode==='FM'?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(1)+' kHz')+' '+mode+'…';
     const ok=await postRadioCommand('/radio/tune',{freq:String(hz),mode},manualTuneStatus);
     manualTuneButton.disabled=false;
     if(ok){
-      manualTuneStatus.textContent='Tuned to '+(mode==='FM'?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(1)+' kHz')+' '+mode+'.';
+      manualTuneStatus.textContent={{webjs:TunedTo}}+(mode==='FM'?(hz/1000000).toFixed(2)+' MHz':(hz/1000).toFixed(1)+' kHz')+' '+mode+'.';
 
     }
   });

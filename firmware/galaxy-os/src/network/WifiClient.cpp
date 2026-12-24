@@ -542,17 +542,17 @@ void WifiClient::handleWebTuneStatus(){
 }
 void WifiClient::handleWebCommand(uint8_t kind){
   if(!webGuard(true))return;
-  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"application/json","{\"message\":\"Receiver busy; close active menus or scans.\"}");return;}
+  if(!webReceiver_||!webReceiver_->canQueue()){server_.send(409,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::ReceiverBusy)+"\"}");return;}
   auto& r=*webReceiver_;bool ok=false;uint32_t n=0;
   if(kind==0){
     const bool provided=server_.hasArg("mode");const String m=server_.arg("mode");
     auto mode=r.snapshot().modulation;
-    if(provided){if(m=="FM")mode=RadioModulation::FM;else if(m=="AM")mode=RadioModulation::AM;else if(m=="USB")mode=RadioModulation::USB;else if(m=="LSB")mode=RadioModulation::LSB;else{server_.send(422,"application/json","{\"message\":\"Unsupported modulation\"}");return;}}
+    if(provided){if(m=="FM")mode=RadioModulation::FM;else if(m=="AM")mode=RadioModulation::AM;else if(m=="USB")mode=RadioModulation::USB;else if(m=="LSB")mode=RadioModulation::LSB;else{server_.send(422,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::UnsupportedModulation)+"\"}");return;}}
     ok=GalaxyWeb::number(server_.arg("freq"),n)&&r.tune(n,mode,provided);
   }else if(kind==1){const String dir=server_.arg("direction");ok=(dir=="up"||dir=="down")&&r.step(dir=="up"?1:-1);}
   else if(kind==2)ok=GalaxyWeb::number(server_.arg("volume"),n)&&n<=63&&r.volume(n);
-  if(!ok){server_.send(422,"application/json","{\"message\":\"Invalid frequency, range or command; receiver unchanged.\"}");return;}
-  server_.send(202,"application/json",String("{\"message\":\"Command queued\",\"request_id\":")+r.requestId()+"}");
+  if(!ok){server_.send(422,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::InvalidRadioCommand)+"\"}");return;}
+  server_.send(202,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::CommandQueued)+"\",\"request_id\":"+r.requestId()+"}");
 }
 void WifiClient::handleWebSweep(bool fm,bool start){
   if(!webGuard(start))return;
