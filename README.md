@@ -1,5 +1,7 @@
 <div align="center">
 
+[🇩🇪 Deutsch](README.md) | [🇬🇧 English](README.en.md) | [🇮🇹 Italiano](README.it.md) | [🇷🇺 Русский](README.ru.md)
+
 <img src="firmware/galaxy-os/assets/splash.png" alt="Galaxy OS Startbild" width="360">
 
 # Galaxy OS 1.0
@@ -17,6 +19,8 @@
 </div>
 
 ---
+
+> **Sprachversionen (Entwicklung):** Deutsch, Englisch, Italienisch und Russisch werden als separate BINs mit einheitlichem Funktionsumfang und der jeweils benötigten Schrift bereitgestellt. Stand #202: 965 Geräte- und 416 Web-Textschlüssel geprüft; DE und RU kompiliert. Die vollständige Vierfach-Kompilierung und Gerätetests stehen noch aus. Das offizielle v1.0-Image unten ist davon unabhängig. [Sprachplan](docs/LOCALIZATION_PLAN.md).
 
 ## Willkommen bei Galaxy OS
 
@@ -110,18 +114,18 @@ Viele interessante Funksignale bestehen nicht aus Sprache, sondern aus Tönen, d
 
 Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisation. Die Frequenzsammlung unter Programme enthält neben Decoderfrequenzen auch Rundfunk, Baken und weitere Empfangsvorgaben. Eigene Actions-Menüs mit Hörvorschau und Empfangsprotokolle erleichtern den Einstieg. FT4 benötigt eine gültige UTC-Zeit. Die tatsächliche Dekodierung hängt von Empfang, Antenne, Zeitabgleich und Signalqualität ab.
 
-**JS8 auf dem Entwicklungsbranch:** NORMAL ist der Standardmodus. Unter MODE sind NORMAL, SLOW, FAST, TURBO, experimentell ULTRA und AUTO wählbar. Alle verwenden dasselbe lokale MIT-lizenzierte Wörterbuch (`/js8.jsc`) und denselben RX-Worker. NORMAL und SLOW wurden anhand offizieller WAV-Referenzen in CI geprüft; NORMAL wurde am Gerät geöffnet. FAST wurde in CI mit einer aus der offiziellen SLOW-Datei frequenzverschobenen und beschleunigten Referenz geprüft. TURBO wurde mit demselben Testansatz geprüft. ULTRA nutzt ebenfalls eine zeitlich/frequenziell umgerechnete Referenz und bleibt ausdrücklich experimentell; native FAST-/TURBO-/ULTRA-Aufnahmen fehlen. AUTO prüft dieselben empfangenen Audiodaten nacheinander auf die fünf Signalformen. Ein gültiger Rahmen bestimmt den Modus, der im Empfangslog angezeigt wird. Bewusst begrenzte 30-Sekunden-Fenster und ein Zeitbudget von 18 Sekunden schützen den kleinen ATS; schnelle oder kurz einmalig gesendete Nachrichten können dabei übersehen werden, kein vollständiger gleichzeitiger Desktop-MULTI-Ersatz. Einzelmodi bleiben für gezielten Empfang verfügbar. AUTO ist noch im CI-/Gerätetest. JS8 gehört noch nicht zum veröffentlichten v1.0-Image. [Entwicklungsdetails](docs/JS8_RX_IMPLEMENTATION.md).
+**JS8 auf dem Entwicklungsbranch:** NORMAL ist der Standardmodus. Unter MODE sind NORMAL, SLOW, FAST, TURBO, experimentell ULTRA und AUTO wählbar. Alle verwenden dasselbe lokale MIT-lizenzierte Wörterbuch (`/js8.jsc`) und denselben RX-Worker. NORMAL und SLOW wurden anhand offizieller WAV-Referenzen in CI geprüft; NORMAL wurde am Gerät geöffnet. FAST wurde in CI mit einer aus der offiziellen SLOW-Datei frequenzverschobenen und beschleunigten Referenz geprüft. TURBO wurde mit demselben Testansatz geprüft. ULTRA nutzt ebenfalls eine zeitlich/frequenziell umgerechnete Referenz und bleibt ausdrücklich experimentell; native FAST-/TURBO-/ULTRA-Aufnahmen fehlen. AUTO prüft dieselben empfangenen Audiodaten nacheinander auf die fünf Signalformen. Ein gültiger Rahmen bestimmt den Modus, der im Empfangslog angezeigt wird. Bewusst begrenzte 30-Sekunden-Fenster und ein Zeitbudget von 18 Sekunden schützen den kleinen ATS; schnelle oder kurz einmalig gesendete Nachrichten können dabei übersehen werden, kein vollständiger gleichzeitiger Desktop-MULTI-Ersatz. Einzelmodi bleiben für gezielten Empfang verfügbar. Alle fünf Einzelmodi und die AUTO-Moduserkennung wurden in CI geprüft; der reale JS8-Empfang am ATS Mini steht noch aus. JS8 gehört noch nicht zum veröffentlichten v1.0-Image. [Entwicklungsdetails](docs/JS8_RX_IMPLEMENTATION.md).
 
-**Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.**
+**Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.** Die nächsten RX-Decoder (PSK, HF-APRS, SSTV sofern ohne Hardwaremodifikation möglich, Olivia/Contestia, WSPR und Feld-Hell) sind geplant, noch nicht implementiert. [Decoder-Fahrplan](docs/DECODER_ROADMAP.md).
 
 ### 🌍 Mehr als Radio
 
 - **EiBi ON AIR:** zeigt geplante laufende Kurzwellensendungen nach Uhrzeit, Band und Sprache und erlaubt das direkte Abstimmen. Bei fehlendem Plan kann das Gerät ihn über WLAN laden. Ein Sendeplan-Treffer ist noch kein bestätigter Empfang.
 - **HF-Bandmonitor:** Ausbreitungsprognosen und aktuelle Aktivitätsdaten als Hilfe bei der Bandsuche.
 - **CW-Trainer:** Morsezeichen spielerisch lernen, mit Encoder und ergänzender lokaler Browseransicht.
-- **Wetterbericht:** aktuelle Wetterwerte und Vorschau für den eingestellten Ort, über WLAN.
+- **Wetterbericht:** aktuelle Wetterwerte und Vorschau für den eingestellten Ort über WLAN. Der Ort kann weltweit über Länderkennzeichen + Postleitzahl/Ortsname (z. B. `DE:48143`, `IT:Roma`) oder Koordinaten gewählt werden; echter Netztest der neuen weltweiten Suche steht noch aus.
 - **Mondkalender:** Mondphase, Beleuchtungsgrad sowie kommende Voll- und Neumondtermine.
-- **Dateimanager, Uhrzeit und Einstellungen:** lokale Dateien verwalten, UTC und Zeitzone einstellen, Helligkeit, Lautstärke, Designs und CPU-Profil speichern.
+- **Dateimanager, Uhrzeit und Einstellungen:** lokale Dateien verwalten, UTC und unabhängige lokale Zeitzone einstellen, Helligkeit, Lautstärke, Designs und CPU-Profil speichern.
 
 ### 🌐 Dein Radio im Browser
 
