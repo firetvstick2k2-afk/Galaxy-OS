@@ -6,7 +6,7 @@
 
 **Die ganze Welt des Radioempfangs in einem kleinen Gerät.**
 
-Moderne, eigenständige Firmware für den **ATS Mini V4 mit ESP32-S3 und SI4732/4735**.
+**Von Grund auf entwickelte, eigenständige Firmware** für den ATS Mini V4 mit ESP32-S3 und SI4732/4735.
 
 [![Version](https://img.shields.io/badge/Version-1.0%20in%20Vorbereitung-1479D6)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases)
 [![Plattform](https://img.shields.io/badge/Plattform-ESP32--S3-202A44)](docs/HARDWARE_INVENTORY.md)
@@ -168,9 +168,9 @@ Weitere Einzelheiten stehen in der [Architektur](docs/ARCHITECTURE.md), der [Lay
 
 Galaxy OS lebt von der großartigen Arbeit vieler Radio-Enthusiasten und Entwickler. Ein großes, ehrliches Dankeschön an:
 
-- **[Phys1csGamez](https://github.com/phys1csgamez/phys1cs-radio)** ([phys1cs.com RADIO](https://www.phys1cs.com/radio.html)) für das ausdrucksstarke Phys1cs-Design und die grafische Grundlage aus r0.13. Das Layout wurde über ATS MiniDev angepasst und bleibt als eigenes Design erkennbar.
+- **[Phys1csGamez](https://github.com/phys1csgamez/phys1cs-radio)** ([phys1cs.com RADIO](https://www.phys1cs.com/radio.html)) für das ausdrucksstarke Phys1cs-Design und die grafische Grundlage aus r0.13. Das Layout wurde für Galaxy OS angepasst und bleibt als eigenes Design erkennbar.
 - **[lsongdev / TinyRadio](https://github.com/lsongdev/tinyradio)** für die Inspiration zum TinyRadio-Layout. Unsere Darstellung orientiert sich an diesem Projekt und ist als eigenes ATS-Layout umgesetzt.
-- **[ESP32-SI4732 / ATS Mini](https://github.com/esp32-si4732/ats-mini)**, Max Arnold (R9UCL), Marat Fayzullin und allen Mitwirkenden für das Fundament der ATS-Mini-Firmware, sowie an die ATS MiniDev-Entwickler für die übernommenen und angepassten Menüs, Layouts, Decoder und Programme.
+- **Max Arnold (R9UCL)**, Marat Fayzullin und allen Mitwirkenden des ursprünglichen [ESP32-SI4732 / ATS Mini](https://github.com/esp32-si4732/ats-mini)-Projekts für ihre wichtige Grundlagenarbeit an der ATS-Mini-Firmware und die Weiterentwicklung des Radioempfangs auf dieser Plattform.
 - **[hoanb1 / Amberwave](https://github.com/hoanb1/amberwave)** für die Inspiration und Referenz der FFT-orientierten FT8-Oberfläche.
 - **[Kārlis Goba / ft8_lib](https://github.com/kgoba/ft8_lib)**, Mark Borgerding (KISS FFT), joaquimorg und die Decoder-Autoren für ihre Signalverarbeitungsarbeit.
 - **[PU2CLR SI4735](https://github.com/pu2clr/SI4735)**, **[LovyanGFX](https://github.com/lovyan03/LovyanGFX)**, **[ArduinoJson](https://github.com/bblanchon/ArduinoJson)** und den Roboto-Projektautoren für die Bibliotheken, Treiber und Schriften.
