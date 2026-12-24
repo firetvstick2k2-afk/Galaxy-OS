@@ -50,6 +50,8 @@ public:
   bool saveBfoOffsetHz(int16_t offsetHz);
   uint8_t cpuProfile(uint8_t fallback = 0);
   bool saveCpuProfile(uint8_t profile);
+  uint8_t liveWaterfallClock();
+  bool saveLiveWaterfallClock(uint8_t mhz);
   bool usbLoggingEnabled(bool fallback = false);
   bool saveUsbLoggingEnabled(bool enabled);
   bool usbRemoteEnabled(bool fallback = false);
@@ -97,6 +99,7 @@ private:
   static constexpr char kBfoOffsetKey[] = "ssb_bfo";
   static constexpr char kPatchProfileKey[] = "dsp_patch";
   static constexpr char kCpuProfileKey[] = "cpu_prof";
+  static constexpr char kLiveWaterfallClockKey[] = "live_wf_clk";
   static constexpr char kUsbLoggingEnabledKey[] = "usb_log";
   static constexpr char kUsbRemoteEnabledKey[] = "usb_remote";
   static constexpr char kBleAdhocKey[] = "ble_adhoc"; // legacy #140 preference

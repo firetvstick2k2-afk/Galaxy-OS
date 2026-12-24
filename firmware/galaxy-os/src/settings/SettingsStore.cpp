@@ -202,6 +202,15 @@ bool SettingsStore::saveCpuProfile(uint8_t profile) {
   return ready_ && profile <= 3 &&
          preferences_.putUChar(kCpuProfileKey, profile) == sizeof(uint8_t);
 }
+uint8_t SettingsStore::liveWaterfallClock() {
+  if(!ready_)return 160;
+  const uint8_t mhz=preferences_.getUChar(kLiveWaterfallClockKey,160);
+  return mhz==80||mhz==160||mhz==240?mhz:160;
+}
+bool SettingsStore::saveLiveWaterfallClock(uint8_t mhz) {
+  return ready_&&(mhz==80||mhz==160||mhz==240)&&
+    preferences_.putUChar(kLiveWaterfallClockKey,mhz)==sizeof(uint8_t);
+}
 
 bool SettingsStore::usbLoggingEnabled(bool fallback) {
   return ready_ ? preferences_.getBool(kUsbLoggingEnabledKey, fallback) : fallback;

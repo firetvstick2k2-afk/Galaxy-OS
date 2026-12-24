@@ -154,7 +154,7 @@ bool quickMenuActive = false;
 uint8_t physSelectedArea=0;
 bool physDigitEditing=false;
 uint8_t quickMenuSelection = 0;
-static constexpr uint8_t kQuickMenuItemCount = 7;
+bool quickWaterfallSpeedActive = false;
 bool sliderAdjustmentActive = false;
 bool bfoAdjustmentActive = false;
 bool bfoSavePending = false;
@@ -404,23 +404,47 @@ MiniOsMenu::ChoiceList currentRadioMenuChoices(uint8_t page) {
     modulation == RadioModulation::USB || modulation == RadioModulation::LSB,
     radio.canUseModulation(RadioModulation::USB));
 }
+bool quickWaterfallAvailable() {
+  return AtsLayouts::effective(display.layout(),radio.snapshot().modulation==RadioModulation::FM)==AtsLayouts::LiveWaterfallTest;
+}
 void quickMenuOpen() {
   quickMenuActive = true;
+  quickWaterfallSpeedActive = false;
   quickMenuSelection = 0;
   Serial.println("[QUICK MENU] opened");
 }
 void quickMenuClose() {
   quickMenuActive = false;
+  quickWaterfallSpeedActive = false;
   Serial.println("[QUICK MENU] closed");
 }
 void quickMenuRotate(int16_t steps) {
-  int next = (static_cast<int>(quickMenuSelection) + steps) % kQuickMenuItemCount;
-  if (next < 0) next += kQuickMenuItemCount;
+  const int count=quickWaterfallSpeedActive?MiniOsMenu::kLiveWaterfallClockCount+1:MiniOsMenu::quickMenuItemCount(quickWaterfallAvailable());
+  int next = (static_cast<int>(quickMenuSelection) + steps) % count;
+  if (next < 0) next += count;
   quickMenuSelection = static_cast<uint8_t>(next);
 }
 void quickMenuSelect() {
+  const bool live=quickWaterfallAvailable();
+  if(quickWaterfallSpeedActive){
+    if(!live){quickMenuClose();return;}
+    if(quickMenuSelection>=MiniOsMenu::kLiveWaterfallClockCount){
+      quickWaterfallSpeedActive=false;quickMenuSelection=MiniOsMenu::kQuickWaterfallIndex;return;
+    }
+    const uint8_t mhz=MiniOsMenu::kLiveWaterfallClockChoices[quickMenuSelection];
+    if(performance.setFastWaterfallClock(mhz)){
+      const bool saved=settingsStore.saveLiveWaterfallClock(mhz);
+      Serial.printf("[SETTINGS] live waterfall CPU=%u MHz %s\n",static_cast<unsigned>(mhz),saved?"saved":"save failed");
+    }
+    quickMenuClose();return;
+  }
+  if(live&&quickMenuSelection==MiniOsMenu::kQuickWaterfallIndex){
+    quickWaterfallSpeedActive=true;
+    quickMenuSelection=MiniOsMenu::liveWaterfallClockIndex(performance.fastWaterfallClock());
+    return;
+  }
   // Exit leaves the radio screen untouched and opens no submenu.
-  if (quickMenuSelection == kQuickMenuItemCount - 1) {
+  if (quickMenuSelection >= MiniOsMenu::quickMenuItemCount(live) - 1) {
     quickMenuClose();
     return;
   }
@@ -1160,6 +1184,7 @@ void setup() {
   const uint8_t savedCpuProfile = settingsStore.cpuProfile(0);
   const uint8_t savedPatchProfile = settingsStore.patchProfile(0);
   performance.setProfile(static_cast<CpuProfile>(savedCpuProfile));
+  performance.setFastWaterfallClock(settingsStore.liveWaterfallClock());
   if (display.begin(savedBrightness)) {
     display.setTheme(savedTheme);
     display.setLayout(savedLayout);
@@ -2829,6 +2854,8 @@ void loop() {
   // a read-only adapter. Raw radio state and all decoder services are unchanged.
   AtsLayouts::State layoutState;
   layoutState.fastTuneActive=fastLiveSelected&&(pendingTuneDelta!=0||(pendingTuneChangedAtMs&&millis()-pendingTuneChangedAtMs<180));
+  layoutState.quickWaterfallAvailable=fastLiveSelected;
+  layoutState.quickWaterfallSpeed=quickWaterfallSpeedActive&&fastLiveSelected;
   const auto stepChoices=currentRadioMenuChoices(9);
   const auto bwChoices=currentRadioMenuChoices(7);
   const uint8_t stepIndex=MiniOsMenu::radioChoiceIndex(stepChoices,radio.stepChoice());

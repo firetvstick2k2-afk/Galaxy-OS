@@ -79,6 +79,14 @@ void PerformanceManager::setFastWaterfallActive(bool active) {
   fastWaterfallActive_=active;applyPolicy();
 }
 
+bool PerformanceManager::setFastWaterfallClock(uint8_t mhz) {
+  if(mhz!=80&&mhz!=160&&mhz!=240)return false;
+  if(fastWaterfallClockMHz_==mhz)return true;
+  fastWaterfallClockMHz_=mhz;
+  if(fastWaterfallActive_)applyPolicy();
+  return true;
+}
+
 bool PerformanceManager::anyLeaseActive() const {
   for (const auto &lease : leases_) {
     if (lease.active) return true;
@@ -91,9 +99,9 @@ void PerformanceManager::applyPolicy() {
   // Leaving it restores the user's selected fixed profile, or the startup
   // clock when Auto is selected.
   uint32_t targetMHz = autoClockMHz_ ? autoClockMHz_ : 240;
-  // Compare live FFT throughput at 160 MHz on the real device. Keep this
-  // scoped override independent from all other CPU profiles and leases.
-  if (fastWaterfallActive_) targetMHz = 160;
+  // User's independent live-waterfall speed; leaving the layout restores
+  // the existing waterfall/profile/lease policy.
+  if (fastWaterfallActive_) targetMHz = fastWaterfallClockMHz_;
   else if (waterfallActive_) targetMHz = 160;
   else {
     switch (selectedProfile_) {

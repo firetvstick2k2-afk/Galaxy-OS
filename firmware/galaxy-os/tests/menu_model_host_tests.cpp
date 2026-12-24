@@ -299,6 +299,10 @@ int main() {
   assert(choiceList(kSoftMutePage).count == 5 && choiceList(kSoftMutePage).choices[4].value == 12);
   // Original eleven stable ATS IDs plus additive live test layout.
   static_assert(AtsLayouts::LiveWaterfallTest==11,"Layout IDs remain compatible");
+  static_assert(quickMenuItemCount(false)==7&&quickMenuItemCount(true)==8,"Only live waterfall adds a quick action");
+  assert(strcmp(quickMenuLabel(false,6),"BACK")==0&&strcmp(quickMenuLabel(true,6),"WASSERFALL")==0&&strcmp(quickMenuLabel(true,7),"BACK")==0);
+  for(uint8_t i=0;i<kLiveWaterfallClockCount;++i)assert(liveWaterfallClockIndex(kLiveWaterfallClockChoices[i])==i);
+  assert(liveWaterfallClockIndex(0)==1&&strcmp(liveWaterfallClockLabel(3),"BACK")==0);
   {
     LiveWaterfall::History history;LiveWaterfall::Contrast contrast;
     float re[LiveWaterfall::kFftSize]{},im[LiveWaterfall::kFftSize]{};

@@ -8,6 +8,7 @@ struct State {
  uint8_t volume=0,agcGain=0,attenuation=0,softMute=0,avc=0,fmStereoMode=0;
  uint8_t wifiMode=0,rdsMode=0,physArea=0;
  bool fastTuneActive=false;
+ bool quickWaterfallAvailable=false,quickWaterfallSpeed=false;
  bool agcAuto=true,muted=false,wifiActive=false,wifiApActive=false,savePending=false,physEditing=false,seekSchedule=false,themePreview=false,eibiDownloading=false;
 };
 }

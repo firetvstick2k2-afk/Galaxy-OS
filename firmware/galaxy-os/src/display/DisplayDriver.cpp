@@ -149,26 +149,27 @@ void drawFittedMenuText(Canvas& d, const char* value, int left, int right, int y
   drawMenuDigitalText(d, rendered, x, y, color, selected);
 }
 template <typename Canvas>
-void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection) {
-  static const char* const labels[] = {"DECODER","LAUTSTÄRKE","BAND","MODULATION","KEYPAD","EINSTELLUNGEN","BACK"};
+void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection, bool live, bool speed) {
+  const int count=speed?MiniOsMenu::kLiveWaterfallClockCount+1:MiniOsMenu::quickMenuItemCount(live);
+  if(selection>=count)selection=count-1;
   (void)themeIndex;
   constexpr uint16_t panelBg=0x0000, accent=0x07FF, line=0x001F, fg=0xFFFF;
   constexpr int panelW=224,panelH=162;
   const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
   canvas.fillRect(x,y,panelW,panelH,panelBg);
   canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
-  drawFittedMenuText(canvas,"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
+  drawFittedMenuText(canvas,speed?"WASSERFALL TAKT":"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
   canvas.drawFastHLine(x+9,y+29,panelW-18,line);
-  const int first=max(0,min(4,static_cast<int>(selection)-1));
+  const int first=max(0,min(count-3,static_cast<int>(selection)-1));
   for (int row=0;row<3;++row) {
     const int i=first+row,rowY=y+35+row*32;
     if(i==selection) canvas.drawRoundRect(x+6,rowY,panelW-12,29,3,accent);
     char number[5]; snprintf(number,sizeof(number),"%02u",static_cast<unsigned>(i+1));
     drawFittedMenuText(canvas,number,x+13,x+41,rowY+7,accent,&lgfx::fonts::Font2);
-    drawFittedMenuText(canvas,labels[i],x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
+    drawFittedMenuText(canvas,speed?MiniOsMenu::liveWaterfallClockLabel(i):MiniOsMenu::quickMenuLabel(live,i),x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
   }
   drawFittedMenuText(canvas,"DREHEN: WÄHLEN",x+10,x+panelW/2,y+146,accent,&lgfx::fonts::Font0);
-  drawFittedMenuText(canvas,selection==6?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(canvas,selection==count-1?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
   canvas.setTextDatum(TL_DATUM);
 }
 
@@ -673,9 +674,9 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
 // same canvas as the radio (before the transfer) avoids intermediate frames.
 template <typename Canvas>
 void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t volume,
-                           uint8_t brightness, const RadioSnapshot& r, uint8_t themeIndex) {
+                           uint8_t brightness, const RadioSnapshot& r, uint8_t themeIndex, const AtsLayouts::State* layoutState) {
   if (page == MiniOsMenu::kQuickOverlayPage) {
-    drawQuickMenuOverlay(c, themeIndex, selection);
+    drawQuickMenuOverlay(c, themeIndex, selection, layoutState&&layoutState->quickWaterfallAvailable, layoutState&&layoutState->quickWaterfallSpeed);
     return;
   }
   constexpr uint16_t bg=0x0821, cyan=0x07FF, blue=0x001F, white=0xFFFF;
@@ -2072,7 +2073,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
 void DisplayDriver::draw(const RadioSnapshot& s,bool radioReady,bool wifiConnected,const char* lastInputEvent,uint32_t inputEventCount,const uint8_t* logoData,size_t logoLength,bool logoIsJpg,bool logoSearching,int16_t radioTextOffset,bool scrollRadioText,bool frequencyBlue,const char* eibiStation,const char* eibiStatus,bool eibiAvailable,bool eibiDownloading,uint8_t overlayPage,uint8_t overlaySelection,uint8_t volume,bool overlayOnly,const WifiNoticeView* wifiNotice,const AtsLayouts::State* layoutState) {
   auto paintOverlay=[&](auto& canvas) {
     if (overlayPage==254 && wifiNotice) drawWifiNoticeOverlay(canvas,*wifiNotice);
-    else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_);
+    else if (overlayPage) drawRadioValueOverlay(canvas,overlayPage,overlaySelection,volume,brightness_,s,themeIndex_,layoutState);
   };
   if (overlayOnly) { paintOverlay(device_); return; }
   AtsLayouts::State state=layoutState?*layoutState:AtsLayouts::State{};
