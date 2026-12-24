@@ -160,9 +160,25 @@ Weitere Einzelheiten stehen in der [Architektur](docs/ARCHITECTURE.md), der [Lay
 | Referenzgerät | ATS Mini V4, ESP32-S3 mit OSPI-PSRAM |
 | Aktuelles Image | `Galaxy-OS_v1.0.bin`, 2.514.352 Byte (App-BIN) |
 | Buildprofil | OSPI-DE mit 8-MB-Flash-Einstellung |
-| Dual-Boot | Entwickelt für die vorhandene App-Slot-Umgebung; Bootloader und Partitionen bleiben unberührt |
+| Dual-Boot | Speziell für GNBD DBFM (DualBoot Firmware Manager), Referenz v4.2.2 (DES) |
 
-**Wichtig:** Das veröffentlichte BIN ist ein App-Image, kein vollständiges Flash-Image. Vor dem Installieren bitte Gerät, Speicherbus (OSPI/QSPI), vorhandenen Bootloader und zulässige App-Slot-Größe prüfen und eine Sicherung anlegen. Nicht blind auf andere ATS-Versionen übertragen oder an unbekannte Flash-Adressen schreiben. Ausschließlich ein passendes, bekanntes Installationsverfahren verwenden. Die Kompatibilität aller Hardwarevarianten ist nicht bestätigt.
+### ⚠️ Installation mit DBFM (DualBoot Firmware Manager)
+
+> **Wichtig:** Galaxy OS v1.0 wurde für den Einsatz mit dem [GNBD DualBoot Firmware Manager (DBFM)](https://github.com/GNBD/ats-mini-dualboot/tree/v4.2.2-dualboot) optimiert. Das Referenzgerät ist der ATS Mini V4 mit ESP32-S3 N16R8 (16 MB Flash und 8 MB OPI-PSRAM). Andere Flashverfahren, Bootloader und Hardwarevarianten wurden nicht ausreichend geprüft und erfolgen ausdrücklich **ohne Gewähr**.
+
+**Warum die Partitionsgröße so wichtig ist:** Galaxy OS hat viele zusätzliche Funktionen und die Datei ist mit **2.514.352 Byte (ca. 2,51 MB / 2,40 MiB)** größer als manche Standard-Firmwareimages. Die App-Slots des DBFM v4.2.2 (DES) haben jeweils **3,5 MiB (3.670.016 Byte)**. Unser Release passt nachweislich in diese Grenze. Ein grüner Build garantiert aber nicht, dass die BIN auch in die anders partitionierten oder kleineren Slots anderer Flashmethoden passt. Die 8-MB-Flash-Einstellung des Buildprofils ist nicht die physische Flash-Größe oder die DBFM-App-Slotgröße.
+
+**Empfohlener Installationsweg (DBFM bereits eingerichtet):**
+
+1. Prüfe Gerät, PSRAM-Variante und vorhandenen DBFM-Stand. Bei einem noch nicht eingerichteten Gerät folge zunächst ausschließlich der [offiziellen DBFM-Dokumentation](https://github.com/GNBD/ats-mini-dualboot/tree/v4.2.2-dualboot). Die Galaxy-OS-BIN installiert nicht den Bootmanager.
+2. Sichere den vollständigen Flash und wichtige Einstellungen. Lasse einen bekannten funktionierenden Firmware-Slot als Rückfallmöglichkeit unangetastet.
+3. Lade [Galaxy-OS_v1.0.bin](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/download/v1.0/Galaxy-OS_v1.0.bin) herunter. Öffne DBFM durch Gedrückthalten des Encoders beim Einschalten. Bei DBFM v4.2.2 kannst du das Image entweder über das OTA-Menü von DBFM oder über die DBFM-Weboberfläche im lokalen WLAN laden.
+4. Über die Weboberfläche: **Firmware → Upload** öffnen, die BIN auswählen und den vorgesehenen freien bzw. bewusst zum Überschreiben gewählten App-Slot (App0 oder App1) wählen. Kontrolliere die angezeigte Slotgröße und den Zielslot vor dem Start.
+5. Warte den erfolgreichen Flashvorgang vollständig ab und schalte das Gerät dabei nicht aus. Starte anschließend Galaxy OS aus dem neuen Slot. Falls der Start fehlschlägt, nutze den zuvor erhaltenen funktionierenden Slot über DBFM.
+
+**Kein vollständiges Flash-Image:** Die veröffentlichte BIN ist ausschließlich ein App-Image. Sie darf nicht als Merged-/Full-Flash-Image verwendet werden. Keine Partitionstabellen, Bootloader, Recovery-Daten oder unbekannten Flash-Adressen damit überschreiben. Insbesondere das vorhandene DBFM-/DES-Layout und der andere App-Slot sollen erhalten bleiben.
+
+Weitere Informationen: [DBFM-Originalprojekt und Installationsanleitung](https://github.com/GNBD/ats-mini-dualboot/tree/v4.2.2-dualboot), [technischer Kompatibilitätsabgleich](docs/DBFM_4_2_2_COMPATIBILITY_CHECK.md).
 
 ## Danksagung
 
@@ -171,6 +187,7 @@ Galaxy OS lebt von der großartigen Arbeit vieler Radio-Enthusiasten und Entwick
 - **[Phys1csGamez](https://github.com/phys1csgamez/phys1cs-radio)** ([phys1cs.com RADIO](https://www.phys1cs.com/radio.html)) für das ausdrucksstarke Phys1cs-Design und die grafische Grundlage aus r0.13. Das Layout wurde für Galaxy OS angepasst und bleibt als eigenes Design erkennbar.
 - **[lsongdev / TinyRadio](https://github.com/lsongdev/tinyradio)** für die Inspiration zum TinyRadio-Layout. Unsere Darstellung orientiert sich an diesem Projekt und ist als eigenes ATS-Layout umgesetzt.
 - **Max Arnold (R9UCL)**, Marat Fayzullin und allen Mitwirkenden des ursprünglichen [ESP32-SI4732 / ATS Mini](https://github.com/esp32-si4732/ats-mini)-Projekts für ihre wichtige Grundlagenarbeit an der ATS-Mini-Firmware und die Weiterentwicklung des Radioempfangs auf dieser Plattform.
+- **[GNBD / DBFM](https://github.com/GNBD/ats-mini-dualboot)** für den DualBoot Firmware Manager, der den Betrieb mehrerer Firmware-Slots und einen Rückfall auf ein vorhandenes Image ermöglicht.
 - **[hoanb1 / Amberwave](https://github.com/hoanb1/amberwave)** für die Inspiration und Referenz der FFT-orientierten FT8-Oberfläche.
 - **[Kārlis Goba / ft8_lib](https://github.com/kgoba/ft8_lib)**, Mark Borgerding (KISS FFT), joaquimorg und die Decoder-Autoren für ihre Signalverarbeitungsarbeit.
 - **[PU2CLR SI4735](https://github.com/pu2clr/SI4735)**, **[LovyanGFX](https://github.com/lovyan03/LovyanGFX)**, **[ArduinoJson](https://github.com/bblanchon/ArduinoJson)** und den Roboto-Projektautoren für die Bibliotheken, Treiber und Schriften.
