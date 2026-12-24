@@ -24,7 +24,15 @@ Ob Musik auf UKW, entfernte Rundfunkstationen auf Kurzwelle, die ersten Morsezei
 
 Unser Ziel ist eine attraktive, übersichtliche Bedienoberfläche mit großen Ziffern, vielen wählbaren Designs und leistungsfähigen Empfangswerkzeugen. Alles lässt sich direkt am Radio bedienen. Für zusätzliche Funktionen steht eine eigene Weboberfläche zur Verfügung, die das Gerät selbst bereitstellt.
 
-Entstanden aus Begeisterung für den Funkempfang, aus praktischen Tests am ATS Mini und mit viel Respekt vor der Arbeit der Entwickler, auf deren Ideen und Quellcode wir aufbauen.
+### Von der ersten Zeile zum vollständigen System
+
+**Galaxy OS wurde als eigenständiges Firmwareprojekt von Grund auf entwickelt.** Am Anfang stand kein fertiger Firmware-Fork, sondern ein neues Repository mit eigener Architektur, einem modularen Systemgerüst und einem klaren Ziel: einen stabilen, erweiterbaren Radioempfänger aufzubauen.
+
+Zuerst entstand das Fundament von Galaxy OS: Hardware-Anbindung, Empfangslogik, Bedienung, Anzeige, Einstellungsverwaltung und ein kontrollierter Umgang mit Speicher und Hintergrundaufgaben. Nachdem die Basis aufgebaut war und sich in ersten erfolgreichen Stabilitätstests am realen ATS Mini bewährt hatte, wurde das System Schritt für Schritt erweitert.
+
+In dieser zweiten Phase kamen digitale Decoder, zusätzliche Empfangsprogramme, die Weboberfläche und weitere Layouts hinzu. Ein Teil wurde speziell für Galaxy OS entwickelt, ein anderer Teil gezielt aus bewährten Community-Projekten übernommen, angepasst und in die eigene Architektur integriert. Bei jeder Erweiterung stand die Stabilität des Gesamtsystems im Vordergrund.
+
+So verbindet Galaxy OS eine selbst entwickelte Systembasis mit der wertvollen Arbeit und den Ideen der Funk- und Open-Source-Community.
 
 ## Was kann Galaxy OS?
 
