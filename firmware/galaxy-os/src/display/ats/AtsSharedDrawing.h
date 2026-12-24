@@ -359,12 +359,13 @@ float batteryMonitor()
   // Return current voltage
   return(batteryVolts);
 }
-bool drawBattery(int x, int y, bool showVoltage=true)
+bool drawBattery(int x, int y, bool showVoltage=true, bool refresh=true)
 {
   if(sleepOn()) return false;
 
-  // Measure battery voltage and status
-  batteryMonitor();
+  // Measure battery voltage and status unless a high-rate visualization
+  // explicitly reuses the most recent measurement.
+  if(refresh||batteryState==255)batteryMonitor();
 
   // Set display information
   spr.drawRoundRect(x, y + 1, 28, 14, 3, TH.batt_border);

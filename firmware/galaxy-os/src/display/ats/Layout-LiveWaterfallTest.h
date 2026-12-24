@@ -6,7 +6,11 @@ void drawLiveWaterfallTest(){
   spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(TL_DATUM);spr.setTextColor(cyan,bg);
   char header[48];snprintf(header,sizeof(header),"%s  %s  BW %s",band.bandName,bandModeDesc[currentMode],bandwidth.desc);
   spr.setClipRect(5,1,242,19);spr.drawString(header,5,2);spr.clearClipRect();
-  drawWiFiIndicator(252,1);drawBattery(288,1,false);
+  drawWiFiIndicator(252,1);
+  static uint32_t lastBatteryRead=0;
+  const uint32_t now=millis();const bool refreshBattery=!lastBatteryRead||now-lastBatteryRead>=1000;
+  if(refreshBattery)lastBatteryRead=now;
+  drawBattery(288,1,false,refreshBattery);
   // Same normal-radio digit editing and encoder control as the ATS layouts.
   // Reserve the right side for SSB fractional digits and the frequency unit.
   drawFrequency(currentFrequency,220,44,274,38,currentCmd==CMD_FREQ?(getFreqInputPos()+(pushAndRotate?0x80:0)):100);
@@ -36,7 +40,9 @@ void drawLiveWaterfallTest(){
   if(liveWaterfall&&liveWaterfall->count){
     // One bounded RGB565 row, one bulk image write per actual history row.
     // No per-pixel SPI transactions, extra framebuffer or fake signal data.
-    uint16_t pixels[width];
+    // Native RGB565 typed pixels explicitly bypass the uint16_t overload's
+    // default byte-swapping ambiguity (blue 0x001F otherwise becomes green).
+    lgfx::rgb565_t pixels[width];
     for(int y=0;y<height;++y){
       const size_t age=static_cast<size_t>(y)*LiveWaterfall::kRows/height;
       const uint8_t* measured=liveWaterfall->newest(age);
@@ -45,8 +51,8 @@ void drawLiveWaterfallTest(){
       spr.pushImage(x0,y0+y,width,1,pixels);
     }
   }else{
-    spr.fillRect(x0,y0,width,height,0x000B);
-    spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(MC_DATUM);spr.setTextColor(cyan,0x000B);
+    spr.fillRect(x0,y0,width,height,0x0009);
+    spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(MC_DATUM);spr.setTextColor(cyan,0x0009);
     spr.drawString("WARTE AUF AUDIO FFT",160,136);
   }
   spr.setTextDatum(TL_DATUM);

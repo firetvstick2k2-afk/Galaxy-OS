@@ -308,7 +308,7 @@ int main() {
       LiveWaterfall::window(re);LiveWaterfall::transform(re,im);contrast.consume(re,im,measured);
       size_t maxBin=0;for(size_t b=1;b<LiveWaterfall::kBins;++b)if(measured[b]>measured[maxBin])maxBin=b;
       // Saturated neighbor bins can tie; still require the real tone peak at its frequency.
-      const size_t expected=static_cast<size_t>(f/(2.0f*LiveWaterfall::kBinHz));
+      const size_t expected=static_cast<size_t>(f/LiveWaterfall::kBinHz);
       assert(measured[expected]>=200);assert(measured[10]<100);assert(maxBin+4>=expected&&maxBin<=expected+4);
       history.add(measured);return expected;
     };
@@ -321,7 +321,9 @@ int main() {
     for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=2048;im[i]=0;}
     LiveWaterfall::window(re);LiveWaterfall::transform(re,im);quiet.consume(re,im,measured);
     for(auto level:measured)assert(level==0);
-    assert(LiveWaterfall::color(0)==0x000B&&LiveWaterfall::color(255)==0xFFFF);
+    assert(LiveWaterfall::color(0)==0x0009&&LiveWaterfall::color(255)==0xFFFF);
+    // Blue remains blue at mid intensities, not a yellow/green palette.
+    assert(LiveWaterfall::color(85)==0x001F&&LiveWaterfall::color(190)==0x07FF);
     puts("Live waterfall: actual audio tone shift, contrast, ring wrap and silence passed");
   }
   const auto commonLayouts=choiceList(kDirectLayoutPage);

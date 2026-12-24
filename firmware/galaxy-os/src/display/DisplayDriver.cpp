@@ -1905,7 +1905,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // panel if it is already visible, then redraws the radio once on closing.
   if(overlayPage && !overlayChanged && !menuStateChanged && !overlayValueChanged && !wifiNoticeChanged)return;
   if(!returningToRadio && !overlayChanged && !overlayValueChanged && !wifiNoticeChanged && s.generation==lastGeneration_ && now-lastDrawMs_<redrawInterval && !menuStateChanged)return;
-  if(fastLiveLayout&&!menuOpen&&!overlayPage&&!menuStateChanged&&!returningToRadio&&now-lastDrawMs_<(useSprite_?30UL:50UL))return;
+  if(fastLiveLayout&&!menuOpen&&!overlayPage&&!menuStateChanged&&!returningToRadio&&now-lastDrawMs_<(useSprite_?(layoutState&&layoutState->fastTuneActive?60UL:40UL):80UL))return;
   if(menuOpen&&menuPage==WefaxSession::kPage&&wefaxView&&!menuStateChanged&&now-lastDrawMs_<150)return;
   if(menuOpen&&menuPage==NavtexSession::kPage&&navtexView&&!menuStateChanged&&now-lastDrawMs_<100)return;
   if(menuOpen&&menuPage==RttySession::kPage&&rttyView&&!menuStateChanged&&now-lastDrawMs_<(rttyView->spectrum?33UL:100UL))return;

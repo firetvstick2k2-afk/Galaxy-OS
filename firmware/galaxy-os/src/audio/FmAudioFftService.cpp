@@ -79,7 +79,30 @@ void FmAudioFftService::update(int16_t rssi, uint32_t frequencyKHz) {
   portEXIT_CRITICAL(&mux_);
   if (seen < kFftSize || seen - lastFrameAt_ < (live_?LiveWaterfall::kHopSamples:kSamplesPerRow)) return;
   lastFrameAt_ = seen;
-  processFrame(rssi);
+  if(live_)processLiveFrame();else processFrame(rssi);
+}
+
+void FmAudioFftService::processLiveFrame(){
+  // Only the visualizer uses these on-demand PSRAM work arrays. Leave the
+  // normal loop stack and original decoder/capture services untouched.
+  if(!live_)return;
+  portENTER_CRITICAL(&mux_);
+  const uint32_t end=samplesSeen_;
+  if(end<kFftSize){portEXIT_CRITICAL(&mux_);return;}
+  for(size_t i=0;i<kFftSize;++i)
+    live_->real[i]=static_cast<float>(sampleRing_[(end-kFftSize+i)%kFftSize]);
+  portEXIT_CRITICAL(&mux_);
+  memset(live_->imag,0,sizeof(live_->imag));
+  LiveWaterfall::window(live_->real);
+  LiveWaterfall::transform(live_->real,live_->imag);
+  live_->contrast.consume(live_->real,live_->imag,live_->measured);
+  live_->history.add(live_->measured);
+  const uint32_t now=millis();
+  if(!live_->rateAt){live_->rateAt=now;live_->rateGeneration=live_->history.generation;}
+  else if(now-live_->rateAt>=1000){
+    live_->history.measuredRowsPerSec=static_cast<uint16_t>((live_->history.generation-live_->rateGeneration)*1000UL/(now-live_->rateAt));
+    live_->rateAt=now;live_->rateGeneration=live_->history.generation;
+  }
 }
 
 void FmAudioFftService::processFrame(int16_t rssi) {
@@ -101,19 +124,6 @@ void FmAudioFftService::processFrame(int16_t rssi) {
   static_assert(kFftSize==LiveWaterfall::kFftSize,"FFT visualization length");
   LiveWaterfall::window(real);
   LiveWaterfall::transform(real,imag);
-
-  if(live_){
-    uint8_t measured[LiveWaterfall::kBins]{};
-    live_->contrast.consume(real,imag,measured);
-    live_->history.add(measured);
-    const uint32_t now=millis();
-    if(!live_->rateAt){live_->rateAt=now; live_->rateGeneration=live_->history.generation;}
-    else if(now-live_->rateAt>=1000){
-      live_->history.measuredRowsPerSec=static_cast<uint16_t>((live_->history.generation-live_->rateGeneration)*1000UL/(now-live_->rateAt));
-      live_->rateAt=now; live_->rateGeneration=live_->history.generation;
-    }
-    return;
-  }
 
   uint8_t row[kBins]{};
   for (size_t bin = 0; bin < kBins; ++bin) {

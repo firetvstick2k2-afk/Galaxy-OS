@@ -142,6 +142,8 @@ bool fmFrequencySavePending = false;
 int32_t pendingTuneDelta = 0;
 uint32_t pendingTuneChangedAtMs = 0;
 constexpr uint32_t kEncoderTuneSettleMs = 2000;
+constexpr uint32_t kLiveTuneMinIntervalMs=80; // single coalesced tune per interval
+uint32_t lastLiveTuneAtMs=0;
 uint8_t lastObservedVolume = 32;
 uint32_t volumeChangedAtMs = 0;
 bool volumeSavePending = false;
@@ -1549,8 +1551,9 @@ void loop() {
         } else if(frequencyCursorActive){if(tuneFrequencyDigit(rotationDelta))Serial.printf("[FREQ CURSOR] pos=%u step=%lu kHz\n",frequencyCursorPos,static_cast<unsigned long>(frequencyCursorStepKHz(frequencyCursorPos,radio.snapshot().modulation)));} else {
           pendingTuneDelta = constrain(pendingTuneDelta + rotationDelta, -32767, 32767);
           pendingTuneChangedAtMs = millis();
-          Serial.printf("[INPUT] tune queued delta=%ld; waiting %lu ms\n",
-            static_cast<long>(pendingTuneDelta), static_cast<unsigned long>(kEncoderTuneSettleMs));
+          if(display.layout()!=AtsLayouts::LiveWaterfallTest)
+            Serial.printf("[INPUT] tune queued delta=%ld; waiting %lu ms\n",
+              static_cast<long>(pendingTuneDelta), static_cast<unsigned long>(kEncoderTuneSettleMs));
         }
         break;
       }
@@ -2577,12 +2580,18 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] before radio.update");
   // Native spectrum owns the tuner during point sampling; no competing regular RDS/RSQ polls.
   if(!nativeSpectrum.sampling()&&!webReceiver.sampling())radio.update();
-  if (pendingTuneDelta != 0 && millis() - pendingTuneChangedAtMs >= kEncoderTuneSettleMs) {
+  const bool liveEncoderTune=!menuOpen&&display.layout()==AtsLayouts::LiveWaterfallTest;
+  const uint32_t tuneNow=millis();
+  const bool tuneDue=liveEncoderTune?(!lastLiveTuneAtMs||tuneNow-lastLiveTuneAtMs>=kLiveTuneMinIntervalMs):
+    tuneNow-pendingTuneChangedAtMs>=kEncoderTuneSettleMs;
+  if (pendingTuneDelta != 0 && tuneDue) {
     const int32_t settledDelta = pendingTuneDelta;
     pendingTuneDelta = 0;
-    if (radio.nextChannel(static_cast<int16_t>(constrain(settledDelta, -32767, 32767)))) {
+    const bool tuned=radio.nextChannel(static_cast<int16_t>(constrain(settledDelta,-32767,32767)));
+    if(liveEncoderTune)lastLiveTuneAtMs=millis();
+    if(tuned){
       display.notifyTuning();
-      Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
+      if(!liveEncoderTune)Serial.printf("[INPUT] settled tune delta=%ld -> %.1f MHz\n",
         static_cast<long>(settledDelta), radio.snapshot().frequencyKHz / 1000.0f);
     }
   }
@@ -2710,7 +2719,10 @@ void loop() {
     if(fmAudioFft.active()&&fmAudioFft.liveMode()!=fastLiveSelected)fmAudioFft.exit();
     if (!fmAudioFft.active()&&!fmAudioFft.startAttempted()&&!fmAudioFft.enter(audioCapture,fastLiveSelected))
       BootDiagnostics::write("[AUDIO FFT][START_FAIL] audio capture / PSRAM unavailable");
-    fmAudioFft.update(currentSnapshot.rssi, currentSnapshot.frequencyKHz);
+    // Prioritize actual tuning; ADC capture continues, but avoid the FFT
+    // immediately following a tuner transaction. No backlog replay.
+    if(!fastLiveSelected||!lastLiveTuneAtMs||millis()-lastLiveTuneAtMs>=25)
+      fmAudioFft.update(currentSnapshot.rssi, currentSnapshot.frequencyKHz);
   } else {
     fmAudioFft.exit();
   }
@@ -2816,6 +2828,7 @@ void loop() {
   // The ATS layouts consume the actual separate PS/PI/PTY/RT/CT fields through
   // a read-only adapter. Raw radio state and all decoder services are unchanged.
   AtsLayouts::State layoutState;
+  layoutState.fastTuneActive=fastLiveSelected&&(pendingTuneDelta!=0||(pendingTuneChangedAtMs&&millis()-pendingTuneChangedAtMs<180));
   const auto stepChoices=currentRadioMenuChoices(9);
   const auto bwChoices=currentRadioMenuChoices(7);
   const uint8_t stepIndex=MiniOsMenu::radioChoiceIndex(stepChoices,radio.stepChoice());

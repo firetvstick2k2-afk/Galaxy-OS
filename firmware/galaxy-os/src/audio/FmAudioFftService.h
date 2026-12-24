@@ -29,8 +29,15 @@ private:
   static void onAudioSamples(void* context, const int16_t* samples, size_t count, int64_t utcStartMicros);
   void pushSamples(const int16_t* samples, size_t count);
   void processFrame(int16_t rssi);
+  void processLiveFrame();
 
-  struct LiveState { LiveWaterfall::History history; LiveWaterfall::Contrast contrast; uint32_t rateAt=0,rateGeneration=0; };
+  struct LiveState {
+    LiveWaterfall::History history;
+    LiveWaterfall::Contrast contrast;
+    float real[kFftSize]{},imag[kFftSize]{};
+    uint8_t measured[LiveWaterfall::kBins]{};
+    uint32_t rateAt=0,rateGeneration=0;
+  };
   LiveState* live_ = nullptr;
   AudioCaptureService* capture_ = nullptr;
   mutable portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;

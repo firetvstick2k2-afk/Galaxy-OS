@@ -6,7 +6,7 @@
 
 // Independent audio visualization only. No RF scan, decoder or audio-driver state.
 namespace LiveWaterfall {
-constexpr size_t kFftSize=512, kBins=128, kRows=64;
+constexpr size_t kFftSize=512, kBins=256, kRows=64;
 constexpr uint32_t kSampleRate=4000, kHopSamples=120; // target 33.3 measured rows/s
 constexpr float kBinHz=static_cast<float>(kSampleRate)/kFftSize;
 inline float clamp(float x,float low,float high){return x<low?low:x>high?high:x;}
@@ -43,27 +43,26 @@ inline void transform(float* real,float* imag) {
 struct Contrast {
   float floorDb=-84.0f;
   bool ready=false;
-  // A low percentile tracks the local noise floor without letting narrow
-  // signals set the range. Only the background follows this slow estimate;
-  // peaks respond instantly. Exact silence remains dark.
+  int16_t db[kBins]{};
+  uint16_t hist[101]{};
+  // Track median background rather than the lower quartile for clearer
+  // separation between empty regions and narrow signals, also on FM.
   void consume(const float* real,const float* imag,uint8_t* out){
-    int16_t db[kBins]{};
-    uint16_t hist[101]{};
+    memset(hist,0,sizeof(hist));
     for(size_t b=0;b<kBins;++b){
-      const size_t a=1+b*2;
-      const float p0=real[a]*real[a]+imag[a]*imag[a],p1=real[a+1]*real[a+1]+imag[a+1]*imag[a+1];
-      const float power=p0>p1?p0:p1;
+      const size_t a=1+b; // one true FFT bin per displayed column, no peak broadening
+      const float power=real[a]*real[a]+imag[a]*imag[a];
       const float mag=sqrtf(power)/(static_cast<float>(kFftSize)*0.25f*2048.0f);
       db[b]=static_cast<int16_t>(lroundf(clamp(20.0f*log10f(mag+0.000003f),-100.0f,0.0f)));
       ++hist[db[b]+100];
     }
     unsigned count=0;int q=0;
-    for(;q<100;++q){count+=hist[q];if(count>=kBins/4)break;}
-    const float floor=clamp(static_cast<float>(q-100),-86.0f,-30.0f);
+    for(;q<100;++q){count+=hist[q];if(count>=kBins/2)break;}
+    const float floor=clamp(static_cast<float>(q-100),-86.0f,-22.0f);
     if(!ready){floorDb=floor;ready=true;}
     else floorDb+=(floor-floorDb)*0.12f;
     for(size_t b=0;b<kBins;++b)
-      out[b]=static_cast<uint8_t>(clamp((static_cast<float>(db[b])-floorDb+3.0f)*(255.0f/38.0f),0.0f,255.0f)+0.5f);
+      out[b]=static_cast<uint8_t>(clamp((static_cast<float>(db[b])-floorDb-5.0f)*(255.0f/43.0f),0.0f,255.0f)+0.5f);
   }
 };
 struct History {
@@ -81,7 +80,7 @@ inline uint16_t blend(uint16_t a,uint16_t b,unsigned n){
 }
 inline uint16_t color(uint8_t v){
   constexpr uint8_t stops[]={0,35,85,135,190,255};
-  constexpr uint16_t colors[]={0x000B,0x001F,0x03FF,0x07FF,0xFFE0,0xFFFF};
+  constexpr uint16_t colors[]={0x0009,0x000F,0x001F,0x02BF,0x07FF,0xFFFF};
   for(unsigned i=0;i<5;++i)if(v<=stops[i+1])return blend(colors[i],colors[i+1],static_cast<unsigned>(v-stops[i])*255/(stops[i+1]-stops[i]));
   return colors[5];
 }
