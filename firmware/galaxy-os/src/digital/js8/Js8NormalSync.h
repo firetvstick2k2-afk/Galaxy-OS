@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Js8Mode.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -24,5 +25,5 @@ public:
   // Pilot metric only; it does not decode payload bits or validate a CRC.
   static bool evaluate(const int16_t* samples, size_t sampleCount,
                        size_t frameStart, float firstToneHz,
-                       float frequencyOffsetHz, Result& result);
+                       float frequencyOffsetHz, Result& result, Js8Mode::Mode mode=Js8Mode::Mode::Normal);
 };

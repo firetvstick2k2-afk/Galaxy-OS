@@ -4,13 +4,15 @@
 #include "../../programmes/ManualTuning.h"
 #include "../../system/BootDiagnostics.h"
 namespace Js8Session {
-constexpr uint8_t kPage=85,kActions=7;
+constexpr uint8_t kPage=85,kActions=8;
 constexpr uint32_t kPreviewDelayMs=2000;
 enum class Stage:uint8_t{Idle,Waiting,Preparing,Suspending,Tuning,Active,Restarting,Closing,Restoring,Error};
 struct View{
  Stage stage=Stage::Idle;
  bool actions=false,presets=false,volumeEdit=false,speaker=false,offline=false;
- bool previewPending=false,previewBusy=false,previewed=false;
+ bool previewPending=false,previewBusy=false,previewed=false,modeMenu=false;
+ Js8Mode::Mode mode=Js8Mode::Mode::Normal;
+ uint8_t modeChoice=0;
  uint8_t action=0,preset=0,history=0,volume=0;
  uint32_t frequency=0;
  const Js8RxService::Status* status=nullptr;
@@ -30,6 +32,7 @@ public:
    stage_=Stage::Waiting;started_=now;actions_=presets_=volumeEdit_=false;forceOffline_=false;
    action_=history_=0;error_="";
    previewPending_=previewActive_=previewOnly_=clearOnTune_=retune_=false;
+   mode_=Js8Mode::Mode::Normal;modeChoice_=0;modeMenu_=false;
    committedFrequency_=targetFrequency_;return true;
  }
  View view(RadioCore& radio,Js8RxService& service){
@@ -38,6 +41,7 @@ public:
    View v;v.stage=stage_;v.actions=actions_;v.presets=presets_;v.volumeEdit=volumeEdit_;
    v.speaker=speaker_;v.offline=forceOffline_;v.action=action_;v.preset=preset_;v.history=history_;
    v.frequency=radio.snapshot().frequencyKHz;v.volume=radio.volume();v.status=&status_;v.error=error_;
+   v.mode=mode_;v.modeMenu=modeMenu_;v.modeChoice=modeChoice_;
    v.previewPending=previewPending_;v.previewBusy=presets_&&(stage_==Stage::Restarting||stage_==Stage::Tuning);
    v.previewed=previewActive_&&!previewPending_&&preset_<Js8Presets::count&&v.frequency==Js8Presets::entries[preset_].kHz;
    return v;
@@ -70,14 +74,15 @@ public:
      if(!radio.setAudioOutputState(true,!speaker_)){fail("AUDIO OUTPUT FAILED",s);return false;}
      if(previewOnly_){previewActive_=true;stage_=Stage::Active;return false;}
      if(clearOnTune_){s.clearHistory();history_=0;clearOnTune_=false;}
-     if(!s.beginCapture(utc&&!forceOffline_)){fail("JS8 CAPTURE FAILED",s);return false;}
+     if(!s.beginCapture(utc&&!forceOffline_,mode_)){fail("JS8 CAPTURE FAILED",s);return false;}
      committedFrequency_=targetFrequency_;previewActive_=false;stage_=Stage::Active;return false;
    }
    case Stage::Restarting:
      if(now-started_>15000){fail("JS8 WORKER BUSY",s);return false;}
      if(!s.captureStopped())return false;
      if(retune_){startTune(radio);return false;}
-     if(!s.beginCapture(utc&&!forceOffline_)){fail("JS8 CAPTURE RESTART FAILED",s);return false;}
+     if(clearOnTune_){s.clearHistory();history_=0;clearOnTune_=false;}
+     if(!s.beginCapture(utc&&!forceOffline_,mode_)){fail("JS8 CAPTURE RESTART FAILED",s);return false;}
      stage_=Stage::Active;return false;
    case Stage::Active:
      if(presets_&&previewPending_&&now-previewAt_>=kPreviewDelayMs){
@@ -109,6 +114,7 @@ public:
      preset_=wrap(preset_,delta,Js8Presets::count+1);
      previewPending_=preset_<Js8Presets::count;previewAt_=now;return;
    }
+   if(modeMenu_){modeChoice_=wrap(modeChoice_,delta,3);return;}
    if(volumeEdit_){int v=int(radio.volume())+delta;radio.setVolume(static_cast<uint8_t>(v<0?0:v>63?63:v));return;}
    if(actions_){action_=wrap(action_,delta,kActions);return;}
    if(status_.count)history_=wrap(history_,delta,status_.count);
@@ -126,6 +132,12 @@ public:
       actions_=false;
       startPresetSwitch(radio,service,Js8Presets::entries[preset_].kHz,false,true,now);return;
     }
+    if(modeMenu_){
+      modeMenu_=false;if(modeChoice_>=2)return;
+      const auto next=modeChoice_==0?Js8Mode::Mode::Normal:Js8Mode::Mode::Slow;
+      if(next!=mode_){mode_=next;service.pauseCapture();retune_=false;clearOnTune_=true;stage_=Stage::Restarting;started_=now;actions_=false;}
+      return;
+    }
     if(volumeEdit_){volumeEdit_=false;return;}
     if(!actions_){actions_=true;action_=0;return;}
     switch(action_){
@@ -134,8 +146,9 @@ public:
       case 1:speaker_=!speaker_;if(!radio.setAudioOutputState(true,!speaker_))fail("AUDIO OUTPUT FAILED",service);return;
       case 2:volumeEdit_=true;return;
       case 3:forceOffline_=!forceOffline_;service.pauseCapture();retune_=false;stage_=Stage::Restarting;started_=now;actions_=false;return;
-      case 4:service.clearHistory();history_=0;actions_=false;return;
-      case 5:actions_=false;return;
+      case 4:modeMenu_=true;modeChoice_=Js8Mode::slow(mode_)?1:0;return;
+      case 5:service.clearHistory();history_=0;actions_=false;return;
+      case 6:actions_=false;return;
       default:close(service);return;
     }
  }
@@ -160,7 +173,9 @@ private:
  Stage stage_=Stage::Idle;
  bool actions_=false,presets_=false,volumeEdit_=false,speaker_=false,forceOffline_=false,retune_=false;
  uint8_t action_=0,preset_=2,history_=0,originalVolume_=0;
- bool previewPending_=false,previewActive_=false,previewOnly_=false,clearOnTune_=false;
+ bool previewPending_=false,previewActive_=false,previewOnly_=false,clearOnTune_=false,modeMenu_=false;
+ Js8Mode::Mode mode_=Js8Mode::Mode::Normal;
+ uint8_t modeChoice_=0;
  uint32_t started_=0,targetFrequency_=7078,committedFrequency_=7078,previewAt_=0;
  const char* error_="";
 };

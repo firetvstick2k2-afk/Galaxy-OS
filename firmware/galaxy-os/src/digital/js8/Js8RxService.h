@@ -21,7 +21,7 @@ public:
     Line lines[kHistory]{};
   };
   bool prepare(AudioCaptureService& capture,bool allowDownload);
-  bool beginCapture(bool utcSynchronized);
+  bool beginCapture(bool utcSynchronized,Js8Mode::Mode mode=Js8Mode::Mode::Normal);
   void pauseCapture();
   bool captureStopped()const;
   void exit();
@@ -44,6 +44,7 @@ private:
   std::atomic<uint16_t> fillPercent_{0};
   uint32_t workerGeneration_=0,progressTicks_=0;
   bool allowDownload_=false;
+  Js8Mode::Mode mode_=Js8Mode::Mode::Normal;
   int writeSlot_=-1;
   size_t filled_=0;
   uint64_t nextUtcUs_=0;

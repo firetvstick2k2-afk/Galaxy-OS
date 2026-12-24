@@ -12,7 +12,7 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   c.fillScreen(0);
   if(v.stage!=Stage::Active&&!v.previewBusy){
     c.drawRect(8,8,304,154,0x001F);c.setTextDatum(MC_DATUM);c.setFont(&lgfx::fonts::Font2);c.setTextColor(0x07FF);
-    c.drawString("JS8 NORMAL RX",160,35);
+    c.drawString(Js8Mode::slow(v.mode)?"JS8 SLOW RX":"JS8 NORMAL RX",160,35);
     const char* msg=v.stage==Stage::Error?v.error:v.stage==Stage::Preparing?"VERIFY / DOWNLOAD JSC":v.stage==Stage::Suspending?"WLAN STOPPING":v.stage==Stage::Closing||v.stage==Stage::Restoring?"STOP / RESTORE RECEIVER":"WAIT / TUNE RECEIVER";
     c.setTextColor(0xFFFF);c.drawString(msg,160,79);
     c.setTextColor(0x07FF);c.drawString("HOLD: EXIT",160,144);return;
@@ -26,10 +26,15 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
       v.previewBusy?"TUNING...":v.previewPending?"PREVIEW IN 2 SEC":v.previewed?"LIVE PREVIEW":"USB RX");
     return;
   }
+  if(v.modeMenu){
+    const char* labels[]={"NORMAL","SLOW","BACK"};
+    const char* values[]={"15 s","30 s",nullptr};
+    CwMenuUi::draw(c,"JS8 MODE",labels,values,3,v.modeChoice,"TURN: MODE","CLICK: APPLY","RX ONLY");return;
+  }
   if(v.actions){
-    const char* labels[kActions]={"FREQUENCIES","SPEAKER","VOLUME","SYNCHRONISATION","CLEAR LOG","BACK","EXIT JS8"};
+    const char* labels[kActions]={"FREQUENCIES","SPEAKER","VOLUME","SYNCHRONISATION","MODE","CLEAR LOG","BACK","EXIT JS8"};
     char vol[8];snprintf(vol,sizeof(vol),"%u",unsigned(v.volume));
-    const char* values[kActions]={nullptr,v.speaker?"ON":"OFF",vol,v.offline?"OFFLINE":"AUTO",nullptr,nullptr,nullptr};
+    const char* values[kActions]={nullptr,v.speaker?"ON":"OFF",vol,v.offline?"OFFLINE":"AUTO",Js8Mode::label(v.mode),nullptr,nullptr,nullptr};
     CwMenuUi::draw(c,"JS8 ACTIONS",labels,values,kActions,v.action,"TURN: SELECT",v.volumeEdit?"CLICK: OK":"CLICK: OPEN");
     return;
   }
@@ -37,7 +42,7 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   char frequency[22];snprintf(frequency,sizeof(frequency),"%lu",static_cast<unsigned long>(v.frequency));
   const int width=c.drawString(frequency,8,3);
   c.setFont(&lgfx::fonts::Font0);c.setTextColor(CwMenuUi::kCyan);c.drawString("kHz",width+13,17);
-  c.setTextDatum(TR_DATUM);c.setFont(&lgfx::fonts::Font2);c.drawString("JS8 NORMAL",312,8);
+  c.setTextDatum(TR_DATUM);c.setFont(&lgfx::fonts::Font2);c.drawString(Js8Mode::slow(v.mode)?"JS8 SLOW":"JS8 NORMAL",312,8);
   c.setTextDatum(TL_DATUM);c.setFont(&lgfx::fonts::Font0);
   if(!v.status)return;
   const auto& s=*v.status;

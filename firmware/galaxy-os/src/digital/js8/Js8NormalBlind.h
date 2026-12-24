@@ -1,18 +1,20 @@
 #pragma once
+#include "Js8Mode.h"
 #include <cstddef>
 #include <cstdint>
 
-// Fixed NORMAL-slot coarse search. Caller owns the scratch; on-device use
-// will require PSRAM, bounded time slices and worker lifecycle validation.
+// Bounded coarse search for selected slot geometry. Caller owns the shared
+// scratch; on-device it resides in PSRAM.
 class Js8NormalBlind {
 public:
   static constexpr size_t kSlotSamples=60000, kWindow=640, kHop=160, kFft=2048;
   static constexpr size_t kRows=(kSlotSamples-kWindow)/kHop+1, kBins=625, kMaxCandidates=8;
   struct Workspace {
-    uint8_t spectrum[kRows][kBins];
-    float real[kFft],imag[kFft],window[kWindow];
-    float cosTable[kFft/2],sinTable[kFft/2];
-    uint16_t bitReverse[kFft];
+    static constexpr size_t maxFft=4096,maxWindow=1280,maxBins=1250;
+    uint8_t spectrum[kRows][maxBins];
+    float real[maxFft],imag[maxFft],window[maxWindow];
+    float cosTable[maxFft/2],sinTable[maxFft/2];
+    uint16_t bitReverse[maxFft];
   };
   struct Candidate {
     size_t start=0;
@@ -25,5 +27,5 @@ public:
     size_t count=0;
   };
   using Progress=bool(*)(void*);
-  static bool discover(const int16_t* samples,size_t count,Workspace& workspace,Result& result,Progress progress=nullptr,void* context=nullptr);
+  static bool discover(const int16_t* samples,size_t count,Workspace& workspace,Result& result,Progress progress=nullptr,void* context=nullptr,Js8Mode::Mode mode=Js8Mode::Mode::Normal);
 };

@@ -7,13 +7,13 @@
 bool Js8NormalReceiver::receive(const int16_t* slotSamples,size_t sampleCount,
                                const Js8NormalAcquire::Search& search,Result& result){
   result=Result{};
-  if(!slotSamples||sampleCount<Js8NormalSync::kFrameSamples)return false;
+  if(!slotSamples||!Js8Mode::valid(search.mode)||sampleCount<Js8Mode::frameSamples(search.mode))return false;
   if(!Js8NormalAcquire::search(slotSamples,sampleCount,search,result.acquisition))return true;
   if(!result.acquisition.syncCandidate)return true;
   result.synchronized=true;
   result.softBitsReady=Js8NormalDemod::demodulate(slotSamples,sampleCount,
       result.acquisition.frameStart,search.firstToneHz,result.acquisition.frequencyOffsetHz,
-      result.channelLlr,result.demodulation);
+      result.channelLlr,result.demodulation,search.mode);
   if(!result.softBitsReady)return false;
   uint8_t hard[Js8NormalCrc12::kCodewordBits]{};
   for(size_t i=0;i<Js8NormalCrc12::kCodewordBits;++i){

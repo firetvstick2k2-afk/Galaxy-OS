@@ -4,7 +4,7 @@
 #include "Js8NormalFec.h"
 #include "Js8DataParser.h"
 
-// One fixed NORMAL window -> parity-and-CRC-validated RX frame list.
+// One selected-mode window -> parity-and-CRC-validated RX frame list.
 class Js8RxPipeline {
 public:
   static constexpr size_t kMaxFrames=8;
@@ -20,6 +20,7 @@ public:
     bool textReady=false,dictionaryRequired=false;
   };
   struct Config{
+    Js8Mode::Mode mode=Js8Mode::Mode::Normal;
     uint8_t candidateLimit=8;
     size_t startStep=20;
     float frequencyStep=0.5f;

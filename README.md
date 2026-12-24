@@ -101,8 +101,12 @@ Viele interessante Funksignale bestehen nicht aus Sprache, sondern aus Tönen, d
 | **FT4** | Schnellere digitale Betriebsart mit zeitbasierter Synchronisation |
 | **NAVTEX** | Seefunk-Nachrichten und nautische Warnmeldungen |
 | **WEFAX** | Wetterfax-Bildzeilen aus empfangenen Funksignalen |
+| **JS8 CALL – NORMAL (Development)** | Digitale Textmeldungen, Rufzeichen und Heartbeats, 15-Sekunden-Zeitfenster |
+| **JS8 CALL – SLOW (Development, neuer Teststand)** | Gleiche Meldungsarten, 30 Sekunden für schwächere Signale |
 
 Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisation. Decoder-Frequenzvorgaben, eigene Aktionsmenüs und Empfangsprotokolle erleichtern den Einstieg. FT4 benötigt eine gültige UTC-Zeit. Die tatsächliche Dekodierung hängt von Empfang, Antenne, Zeitabgleich und Signalqualität ab.
+
+**JS8 auf dem Entwicklungsbranch:** NORMAL ist der Standardmodus. SLOW kann im JS8-Actions-Menü unter MODE gewählt werden. Beide verwenden dasselbe lokale MIT-lizenzierte Wörterbuch (`/js8.jsc`) und denselben RX-Worker. NORMAL wurde anhand offizieller WAV-Referenzen geprüft und am Gerät geöffnet; SLOW befindet sich im CI-/Gerätetest. FAST, TURBO (JS8 40), ULTRA (JS8 60) und automatische Moduserkennung sind geplant, noch nicht verfügbar. JS8 gehört noch nicht zum veröffentlichten v1.0-Image. [Entwicklungsdetails](docs/JS8_RX_IMPLEMENTATION.md).
 
 **Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.**
 
@@ -189,6 +193,7 @@ Galaxy OS lebt von der großartigen Arbeit vieler Radio-Enthusiasten und Entwick
 - **Max Arnold (R9UCL)**, Marat Fayzullin und allen Mitwirkenden des ursprünglichen [ESP32-SI4732 / ATS Mini](https://github.com/esp32-si4732/ats-mini)-Projekts für ihre wichtige Grundlagenarbeit an der ATS-Mini-Firmware und die Weiterentwicklung des Radioempfangs auf dieser Plattform.
 - **[GNBD / DBFM](https://github.com/GNBD/ats-mini-dualboot)** für den DualBoot Firmware Manager, der den Betrieb mehrerer Firmware-Slots und einen Rückfall auf ein vorhandenes Image ermöglicht.
 - **[hoanb1 / Amberwave](https://github.com/hoanb1/amberwave)** für die Inspiration und Referenz der FFT-orientierten FT8-Oberfläche.
+- **[JS8Call / Jordan Sherer (KN4CRD)](https://js8call.com/)** und den Mitwirkenden für das dokumentierte JS8-Protokoll, die offiziellen WAV-Referenzen und die MIT-Neulizenzierung des [JSC-Wörterbuchs](https://github.com/js8call/jsc). Die JS8-RX-Signalverarbeitung ist eine eigenständige Implementierung. [JSC MIT-Lizenz](firmware/galaxy-os/src/digital/js8/JSC-MIT.LICENSE.txt).
 - **[Kārlis Goba / ft8_lib](https://github.com/kgoba/ft8_lib)**, Mark Borgerding (KISS FFT), joaquimorg und die Decoder-Autoren für ihre Signalverarbeitungsarbeit.
 - **[PU2CLR SI4735](https://github.com/pu2clr/SI4735)**, **[LovyanGFX](https://github.com/lovyan03/LovyanGFX)**, **[ArduinoJson](https://github.com/bblanchon/ArduinoJson)** und den Roboto-Projektautoren für die Bibliotheken, Treiber und Schriften.
 - **EiBi**, Radio-Browser, den Anbietern von Senderlogos, Bright Sky/DWD, Open-Meteo (Geocoding), OpenPLZ, MapForHAM, WSPR.live und Skeds für die zugänglichen Datenquellen.

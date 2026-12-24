@@ -20,5 +20,5 @@ public:
   static bool demodulate(const int16_t* samples, size_t sampleCount,
                          size_t frameStart, float firstToneHz,
                          float frequencyOffsetHz, float llrOut[kCodewordBits],
-                         Result& result);
+                         Result& result,Js8Mode::Mode mode=Js8Mode::Mode::Normal);
 };

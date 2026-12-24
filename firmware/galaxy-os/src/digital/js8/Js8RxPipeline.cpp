@@ -40,22 +40,24 @@ void interpret(Js8RxPipeline::Frame& f,const Js8DataParser::Dictionary& dict){
 }
 bool Js8RxPipeline::decode(const int16_t* samples,size_t count,const Config& cfg,const Js8DataParser::Dictionary& dict,Workspace& w,Result& out){
   out.count=0;out.candidateCount=0;
-  if(!samples||count!=Js8NormalBlind::kSlotSamples||!cfg.candidateLimit||
+  if(!Js8Mode::valid(cfg.mode)||!samples||count!=Js8Mode::slotSamples(cfg.mode)||!cfg.candidateLimit||
      cfg.candidateLimit>kMaxFrames||cfg.startStep<20||cfg.startStep>160||
      !std::isfinite(cfg.frequencyStep)||cfg.frequencyStep<0.5f||cfg.frequencyStep>3.125f)return false;
   Js8NormalBlind::Result blind{};
-  if(!Js8NormalBlind::discover(samples,count,w.blind,blind,cfg.progress,cfg.progressContext))return false;
+  if(!Js8NormalBlind::discover(samples,count,w.blind,blind,cfg.progress,cfg.progressContext,cfg.mode))return false;
   out.candidateCount=blind.count;
   for(size_t i=0;i<blind.count&&i<cfg.candidateLimit;++i){
     if(cfg.progress&&!cfg.progress(cfg.progressContext)){out.count=0;out.candidateCount=0;return false;}
     const auto c=blind.candidates[i];
     Js8NormalAcquire::Search local;
-    local.firstStart=c.start>=160?c.start-160:0;
-    local.lastStart=std::min(c.start+160,count-Js8NormalSync::kFrameSamples);
-    local.startStep=cfg.startStep;local.firstToneHz=c.firstToneHz;
-    local.minFrequencyOffsetHz=-3.125f;local.maxFrequencyOffsetHz=3.125f;
-    local.frequencyStepHz=cfg.frequencyStep;local.maxCandidates=256;
-    local.minimumMatchedPilots=17;local.minimumMeanExpectedToBest=0.55f;local.minimumMeanExpectedToTotal=0.25f;
+    local.mode=cfg.mode;
+    const size_t radius=Js8Mode::hop(cfg.mode);
+    local.firstStart=c.start>=radius?c.start-radius:0;
+    local.lastStart=std::min(c.start+radius,count-Js8Mode::frameSamples(cfg.mode));
+    local.startStep=cfg.startStep*(Js8Mode::slow(cfg.mode)?2u:1u);local.firstToneHz=c.firstToneHz;
+    local.minFrequencyOffsetHz=-Js8Mode::grid(cfg.mode);local.maxFrequencyOffsetHz=Js8Mode::grid(cfg.mode);
+    local.frequencyStepHz=cfg.frequencyStep*(Js8Mode::slow(cfg.mode)?0.5f:1.0f);local.maxCandidates=256;
+    local.minimumMatchedPilots=Js8Mode::minimumPilots(cfg.mode);local.minimumMeanExpectedToBest=0.55f;local.minimumMeanExpectedToTotal=0.25f;
     local.progress=cfg.progress;local.progressContext=cfg.progressContext;
     if(!Js8NormalReceiver::receive(samples,count,local,w.receiver)||!w.receiver.softBitsReady)continue;
     Js8NormalFec::Result fec{};

@@ -113,3 +113,7 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 - [ ] JS8-Gerätesession/Worker/Quick-Menü noch aktiv verbinden und testen. DBFM-Reserve soll auch bei anderen LittleFS-Schreibfunktionen stets unangetastet bleiben: EiBi, Logos, sonstige persistente Dateien prüfen und nötigenfalls budgetieren; kein Format, keine Partitionsänderung, kein FT8-DSP-Umbau.
 
 - [x] JS8 NORMAL als eigener RX-Decoder mit PSRAM-Worker, Preset-Actions, UTC/Offline-Phasensuche, LittleFS-Wörterbuch vor Audioaufnahme. Erster Firmware-Geräte-Build noch zu verifizieren; Hardwaretest danach. Weitere JS8-Modi, Fragment-Zusammenbau und lokaler Original-WAV-Testmodus später.
+
+- [x] SLOW (30 s) als zweiter JS8-RX-Modus implementiert, Auswahl im Actions-Menü MODE. NORMAL bleibt Standard. CI/Gerätetest ausstehend; [Details](JS8_RX_IMPLEMENTATION.md).
+- [ ] Danach FAST, TURBO, ULTRA (experimentell), AUTO – jeweils zuerst Referenztests und begrenzte gemeinsame Ressourcen. AUTO nicht als verfügbar anzeigen, bevor verifiziert.
+- [ ] Nutzer 24.12.2026 16:34 MEZ: Nach JS8 direkt drei vollständige Sprachen DE/EN/IT für das gesamte Menü, in drei Builds, ohne Main vor Freigabe.

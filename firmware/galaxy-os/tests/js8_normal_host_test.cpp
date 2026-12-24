@@ -34,7 +34,7 @@ static uint16_t le16(const std::vector<uint8_t>& v,size_t i){
 static bool chunk(const std::vector<uint8_t>& v,size_t i,const char id[5]){
   return i+4<=v.size()&&std::memcmp(v.data()+i,id,4)==0;
 }
-static std::vector<int16_t> readMono12k(const char* path){
+static std::vector<int16_t> readMono12k(const char* path,size_t expectedSamples=180000){
   std::ifstream in(path,std::ios::binary);
   assert(in.good());
   std::vector<uint8_t> v((std::istreambuf_iterator<char>(in)),{});
@@ -59,7 +59,7 @@ static std::vector<int16_t> readMono12k(const char* path){
     }
     p=start+n+(n&1);
   }
-  assert(pcm.size()==180000);
+  assert(pcm.size()==expectedSamples);
   return pcm;
 }
 static std::vector<int16_t> decimateTo4k(const std::vector<int16_t>& pcm){
@@ -204,7 +204,7 @@ int main(int argc,char** argv){
   assert(!StorageBudget::canWrite(reserve+margin+file,1,file));
   assert(!StorageBudget::canWrite(1000,2000,file));
   assert(StorageBudget::reserveIntact(reserve,0)&&!StorageBudget::reserveIntact(reserve,1));
-  assert(argc==6);
+  assert(argc==7);
   checkObservedParity(argv[4]);
   HostDict dictionary(argv[5]);checkDictionary(dictionary);
   checkGenericLdpc();
@@ -343,5 +343,31 @@ int main(int argc,char** argv){
   assert(Js8NormalReceiver::receive(silence.data(),silence.size(),cfg,result));
   assert(!result.synchronized&&!result.softBitsReady&&!result.crcMatched);
   assert(!Js8NormalReceiver::receive(pcm.data(),100,cfg,result));
-  std::puts("JS8 host checks: official recording, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
+  // The upstream E (SLOW) test vector is 30 s; its first two seconds
+  // are silent in the provided file. Expected payload and
+  // CRC were independently measured from the remaining 8-FSK tones.
+  const auto slowPcm=decimateTo4k(readMono12k(argv[6],360000));
+  assert(slowPcm.size()==120000);
+  config.progress=nullptr;
+  config.mode=Js8Mode::Mode::Slow;
+  config.startStep=40;config.frequencyStep=0.75f; // actual device budget
+  assert(!Js8RxPipeline::decode(pcm.data(),pcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  assert(Js8RxPipeline::decode(slowPcm.data(),slowPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded));
+  constexpr char slowPayload[]="011101110101010110100110011101001000111111111111111111111111111111111111111";
+  bool foundSlow=false;
+  for(size_t j=0;j<decoded.count;++j){
+    const auto& frame=decoded.frames[j];bool exact=frame.flags==7;
+    for(size_t k=0;k<75;++k)exact=exact&&frame.payload[k]==static_cast<uint8_t>(slowPayload[k]-'0');
+    if(exact){uint16_t crc=0;assert(Js8NormalCrc12::compute(frame.payload,75,crc)&&crc==3660);
+      assert(std::fabs(frame.firstToneHz-1291.0f)<4.0f);
+      std::printf("JS8 SLOW E_1_1: full parity + CRC %u, exact 75-bit payload, first tone %.2f Hz, text [%s].\n",unsigned(crc),frame.firstToneHz,frame.text);
+      foundSlow=true;break;}
+  }
+  std::printf("JS8 SLOW: %zu coarse candidates, %zu verified frames.\n",decoded.candidateCount,decoded.count);
+  assert(foundSlow);
+  std::vector<int16_t> slowSilence(120000,0);
+  assert(Js8RxPipeline::decode(slowSilence.data(),slowSilence.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  config.progress=abortImmediately;
+  assert(!Js8RxPipeline::decode(slowPcm.data(),slowPcm.size(),config,{&dictionary,HostDict::lookup},*pipeline,decoded)&&decoded.count==0);
+  std::puts("JS8 host checks: official NORMAL and SLOW references, corrupted CRC, silence, bounded window and generic LDPC toy graph passed.");
 }

@@ -7,7 +7,6 @@
 
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
-constexpr uint8_t kNormalCostas[7] = {4, 2, 5, 6, 1, 3, 0};
 constexpr uint8_t kPilotStarts[3] = {0, 36, 72};
 
 float goertzelEnergy(const int16_t* samples, size_t count, float frequencyHz) {
@@ -30,13 +29,16 @@ float goertzelEnergy(const int16_t* samples, size_t count, float frequencyHz) {
 
 bool Js8NormalSync::evaluate(const int16_t* samples, size_t sampleCount,
                              size_t frameStart, float firstToneHz,
-                             float frequencyOffsetHz, Result& result) {
+                             float frequencyOffsetHz, Result& result, Js8Mode::Mode mode) {
   result = Result{};
+  if (!Js8Mode::valid(mode))return false;
+  const size_t symbolSamples=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
+  const float spacing=Js8Mode::spacing(mode);
   if (!samples || frameStart > sampleCount ||
-      sampleCount - frameStart < kFrameSamples ||
+      sampleCount - frameStart < frameSamples ||
       !isfinite(firstToneHz) || !isfinite(frequencyOffsetHz)) return false;
   const float lowest=firstToneHz+frequencyOffsetHz;
-  if(lowest<=0.0f||lowest+7.0f*kToneSpacingHz>=kSampleRate*0.5f)return false;
+  if(lowest<=0.0f||lowest+7.0f*spacing>=kSampleRate*0.5f)return false;
 
   float expectedToBestSum = 0.0f;
   float expectedToTotalSum = 0.0f;
@@ -47,15 +49,15 @@ bool Js8NormalSync::evaluate(const int16_t* samples, size_t sampleCount,
     for (uint8_t pilot = 0; pilot < 7; ++pilot) {
       const uint8_t symbol = static_cast<uint8_t>(kPilotStarts[block] + pilot);
       const int16_t* symbolSamples = samples + frameStart +
-          static_cast<size_t>(symbol) * kSymbolSamples;
+          static_cast<size_t>(symbol) * symbolSamples;
       float expectedEnergy = 0.0f, bestEnergy = 0.0f, totalEnergy = 0.0f;
       for (uint8_t tone = 0; tone < 8; ++tone) {
         const float hz = firstToneHz + frequencyOffsetHz +
-                         static_cast<float>(tone) * kToneSpacingHz;
-        const float energy = goertzelEnergy(symbolSamples, kSymbolSamples, hz);
+                         static_cast<float>(tone) * spacing;
+        const float energy = goertzelEnergy(symbolSamples, symbolSamples, hz);
         totalEnergy += energy;
         if (energy > bestEnergy) bestEnergy = energy;
-        if (tone == kNormalCostas[pilot]) expectedEnergy = energy;
+        if (tone == Js8Mode::pilot(mode,block,pilot)) expectedEnergy = energy;
       }
       if (bestEnergy <= 1.0f || totalEnergy <= 1.0f) continue;
       const float ratio = expectedEnergy / bestEnergy;

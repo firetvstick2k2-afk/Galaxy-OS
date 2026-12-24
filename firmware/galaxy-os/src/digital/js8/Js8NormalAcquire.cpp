@@ -8,7 +8,7 @@
 bool Js8NormalAcquire::search(const int16_t* samples, size_t sampleCount,
                               const Search& cfg, Result& result) {
   result = Result{};
-  if (!samples || !cfg.startStep || !cfg.maxCandidates ||
+  if (!Js8Mode::valid(cfg.mode) || !samples || !cfg.startStep || !cfg.maxCandidates ||
       !isfinite(cfg.firstToneHz) || !isfinite(cfg.minFrequencyOffsetHz) ||
       !isfinite(cfg.maxFrequencyOffsetHz) || !isfinite(cfg.frequencyStepHz) ||
       cfg.frequencyStepHz <= 0.0f ||
@@ -32,13 +32,13 @@ bool Js8NormalAcquire::search(const int16_t* samples, size_t sampleCount,
       if(cfg.progress&&!cfg.progress(cfg.progressContext)){result=Result{};return false;}
       ++result.candidatesEvaluated;
       if (start <= sampleCount &&
-          sampleCount - start >= Js8NormalSync::kFrameSamples) {
+          sampleCount - start >= Js8Mode::frameSamples(cfg.mode)) {
         const float lowest = cfg.firstToneHz + offset;
-        const float highest = lowest + 7.0f * Js8NormalSync::kToneSpacingHz;
+        const float highest = lowest + 7.0f * Js8Mode::spacing(cfg.mode);
         if (lowest > 0.0f && highest < Js8NormalSync::kSampleRate * 0.5f) {
           Js8NormalSync::Result metric{};
           if (Js8NormalSync::evaluate(samples, sampleCount, start,
-                                      cfg.firstToneHz, offset, metric)) {
+                                      cfg.firstToneHz, offset, metric,cfg.mode)) {
             // Rank pilot agreement first; energy concentration breaks ties.
             const float score =
                 static_cast<float>(metric.matchedPilots) * 2.0f +

@@ -10,14 +10,13 @@
 
 namespace {
 constexpr uint8_t Free=0,Filling=1,Ready=2,Decoding=3;
-constexpr uint32_t slotSamples=60000,slotUs=15000000;
-constexpr uint32_t offlineStride=68000,expectedStart=2000;
+constexpr uint32_t maxSlotSamples=Js8Mode::slotSamples(Js8Mode::Mode::Slow),expectedStart=2000;
 }
 struct Js8RxService::Runtime{
   Js8RxPipeline::Workspace pipeline;
   Js8RxPipeline::Result result;
   Js8DictionaryStorage dictionary;
-  int16_t samples[2][slotSamples];
+  int16_t samples[2][maxSlotSamples];
   std::atomic<uint8_t> states[2]{{Free},{Free}};
   uint32_t slotStart[2]{},epochs[2]{};
 };
@@ -46,8 +45,9 @@ bool Js8RxService::prepare(AudioCaptureService& capture,bool download){
   return true;
 #endif
 }
-bool Js8RxService::beginCapture(bool utcSync){
-  if(!active()||!prepared()||!rt_||!capture_||!captureStopped()||!capture_->begin())return false;
+bool Js8RxService::beginCapture(bool utcSync,Js8Mode::Mode mode){
+  if(!Js8Mode::valid(mode)||!active()||!prepared()||!rt_||!capture_||!captureStopped()||!capture_->begin())return false;
+  mode_=mode;offlineMisses_=0;
   for(auto& state:rt_->states)state.store(Free);
   writeSlot_=-1;filled_=0;nextUtcUs_=0;sampleCounter_=nextOffline_=0;appliedPhaseVersion_=0;
   offlineLocked_.store(false);phaseVersion_.store(0);offlinePhase_.store(0);
@@ -55,7 +55,7 @@ bool Js8RxService::beginCapture(bool utcSync){
   if(!capture_->subscribe(this,onAudio)){
     captureOn_.store(false);return false;
   }
-  BootDiagnostics::printf("[JS8][AUDIO] start %s",utcSync?"UTC":"offline phase search");
+  BootDiagnostics::printf("[JS8][AUDIO] %s start %s",Js8Mode::label(mode_),utcSync?"UTC":"offline phase search");
   return true;
 }
 void Js8RxService::pauseCapture(){
@@ -88,6 +88,7 @@ bool Js8RxService::progress(void* context){
   return true;
 }
 void Js8RxService::advanceOffline(uint32_t now){
+  const uint32_t slotSamples=Js8Mode::slotSamples(mode_);
   const uint32_t phase=offlinePhase_.load()%slotSamples;
   if(offlineLocked_.load()){
     const uint32_t delta=(phase+slotSamples-now%slotSamples)%slotSamples;
@@ -97,6 +98,7 @@ void Js8RxService::advanceOffline(uint32_t now){
 void Js8RxService::consume(const int16_t* samples,size_t n,int64_t utcStart){
   if(!rt_||!samples||!captureOn_.load())return;
   const bool utcMode=utc_.load()&&utcStart>=0;
+  const uint32_t slotSamples=Js8Mode::slotSamples(mode_),slotUs=Js8Mode::slotUs(mode_),offlineStride=slotSamples+8000u;
   for(size_t i=0;i<n;++i){
     if(!captureOn_.load())return;
     const uint32_t index=sampleCounter_++;
@@ -158,16 +160,16 @@ void Js8RxService::task(){
     workerGeneration_=rt_->epochs[slot];
     decoding_.store(true);
     const uint32_t started=millis();
-    Js8RxPipeline::Config cfg;cfg.candidateLimit=4;cfg.startStep=40;cfg.frequencyStep=0.75f;
+    Js8RxPipeline::Config cfg;cfg.mode=mode_;cfg.candidateLimit=4;cfg.startStep=40;cfg.frequencyStep=0.75f;
     cfg.progress=progress;cfg.progressContext=this;
     const bool current=workerGeneration_==generation_.load();
-    const bool ok=current&&Js8RxPipeline::decode(rt_->samples[slot],slotSamples,cfg,rt_->dictionary.dictionary(),rt_->pipeline,rt_->result);
+    const bool ok=current&&Js8RxPipeline::decode(rt_->samples[slot],Js8Mode::slotSamples(cfg.mode),cfg,rt_->dictionary.dictionary(),rt_->pipeline,rt_->result);
     if(ok&&active()&&workerGeneration_==generation_.load()){
       windows_.fetch_add(1);
       const uint32_t elapsed=millis()-started;
       publish(rt_->result,rt_->slotStart[slot],elapsed);
-      BootDiagnostics::printf("[JS8][WINDOW] ms=%lu candidates=%u verified=%u stack_hwm=%u drops=%lu",
-        static_cast<unsigned long>(elapsed),static_cast<unsigned>(rt_->result.candidateCount),
+      BootDiagnostics::printf("[JS8][WINDOW] %s ms=%lu candidates=%u verified=%u stack_hwm=%u drops=%lu",
+        Js8Mode::label(cfg.mode),static_cast<unsigned long>(elapsed),static_cast<unsigned>(rt_->result.candidateCount),
         static_cast<unsigned>(rt_->result.count),static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
         static_cast<unsigned long>(dropped_.load()));
     }
@@ -180,6 +182,7 @@ void Js8RxService::task(){
 }
 void Js8RxService::publish(const Js8RxPipeline::Result& r,uint32_t start,uint32_t elapsed){
   frames_.fetch_add(r.count);
+  const uint32_t slotSamples=Js8Mode::slotSamples(mode_);
   if(!utc_.load()){
     if(r.count){
       const uint32_t phase=(start%slotSamples+static_cast<uint32_t>(r.frames[0].start)+slotSamples-expectedStart)%slotSamples;

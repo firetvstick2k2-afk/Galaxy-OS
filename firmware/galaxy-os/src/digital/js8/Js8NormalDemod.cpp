@@ -30,14 +30,17 @@ float toneEnergy(const int16_t* samples, size_t count, float frequencyHz) {
 bool Js8NormalDemod::demodulate(const int16_t* samples, size_t sampleCount,
                                 size_t frameStart, float firstToneHz,
                                 float frequencyOffsetHz, float llrOut[kCodewordBits],
-                                Result& result) {
+                                Result& result,Js8Mode::Mode mode) {
   result = Result{};
+  if(!Js8Mode::valid(mode))return false;
+  const size_t symbolSamples=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
+  const float spacing=Js8Mode::spacing(mode);
   if (!samples || !llrOut || frameStart > sampleCount ||
-      sampleCount - frameStart < Js8NormalSync::kFrameSamples ||
+      sampleCount - frameStart < frameSamples ||
       !isfinite(firstToneHz) || !isfinite(frequencyOffsetHz)) return false;
 
   const float lowestHz = firstToneHz + frequencyOffsetHz;
-  const float highestHz = lowestHz + 7.0f * Js8NormalSync::kToneSpacingHz;
+  const float highestHz = lowestHz + 7.0f * spacing;
   if (lowestHz <= 0.0f || highestHz >= Js8NormalSync::kSampleRate * 0.5f)
     return false;
 
@@ -47,11 +50,11 @@ bool Js8NormalDemod::demodulate(const int16_t* samples, size_t sampleCount,
     for (uint8_t symbolInBlock = 0; symbolInBlock < 29; ++symbolInBlock) {
       const uint8_t symbol = static_cast<uint8_t>(kDataStarts[block] + symbolInBlock);
       const int16_t* symbolSamples = samples + frameStart +
-          static_cast<size_t>(symbol) * Js8NormalSync::kSymbolSamples;
+          static_cast<size_t>(symbol) * symbolSamples;
       float energy[8]{};
       for (uint8_t tone = 0; tone < 8; ++tone) {
-        energy[tone] = toneEnergy(symbolSamples, Js8NormalSync::kSymbolSamples,
-            lowestHz + static_cast<float>(tone) * Js8NormalSync::kToneSpacingHz);
+        energy[tone] = toneEnergy(symbolSamples, symbolSamples,
+            lowestHz + static_cast<float>(tone) * spacing);
         energySum += energy[tone];
       }
 

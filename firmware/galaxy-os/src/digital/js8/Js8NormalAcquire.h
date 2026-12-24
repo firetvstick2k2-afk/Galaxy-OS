@@ -7,6 +7,7 @@
 class Js8NormalAcquire {
 public:
   struct Search {
+    Js8Mode::Mode mode=Js8Mode::Mode::Normal;
     size_t firstStart = 0;
     size_t lastStart = 0;
     size_t startStep = 640;
