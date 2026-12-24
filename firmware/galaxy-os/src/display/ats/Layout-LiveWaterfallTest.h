@@ -11,9 +11,30 @@ void drawLiveWaterfallTest(){
   const uint32_t now=millis();const bool refreshBattery=!lastBatteryRead||now-lastBatteryRead>=1000;
   if(refreshBattery)lastBatteryRead=now;
   drawBattery(288,1,false,refreshBattery);
-  // Same normal-radio digit editing and encoder control as the ATS layouts.
-  // Reserve the right side for SSB fractional digits and the frequency unit.
-  drawFrequency(currentFrequency,220,44,274,38,currentCmd==CMD_FREQ?(getFreqInputPos()+(pushAndRotate?0x80:0)):100);
+  // Keep the existing digit rendering and cursor math; calculate its right
+  // anchor from the actual formatted readout to put the left edge at x=7.
+  char freqLabel[20];
+  if(currentMode==FM)snprintf(freqLabel,sizeof(freqLabel),"%.2f",currentFrequency/100.0);
+  else if(isSSB())snprintf(freqLabel,sizeof(freqLabel),"%3.3lu",static_cast<unsigned long>((currentFrequency*1000+currentBFO)/1000));
+  else snprintf(freqLabel,sizeof(freqLabel),"%lu",static_cast<unsigned long>(currentFrequency));
+  constexpr int freqY=44;
+  const int freqRight=7+spr.textWidth(freqLabel,FONT_DIGITS);
+  spr.setFont(FONT_DIGITS);
+  const int freqTop=freqY-spr.fontHeight()/2;
+  // Unit sits below the RDS name, never on top of it.
+  drawFrequency(currentFrequency,freqRight,freqY,274,50,currentCmd==CMD_FREQ?(getFreqInputPos()+(pushAndRotate?0x80:0)):100);
+  if(currentMode==FM&&snapshot.rdsAvailable){
+    const char* station=getStationName();
+    if(station&&static_cast<uint8_t>(*station)==0xFF)++station;
+    const int stationLeft=freqRight+8,stationWidth=314-stationLeft;
+    if(station&&*station&&stationWidth>16){
+      const auto* font=spr.textWidth(station,FONT_LARGE)<=stationWidth?FONT_LARGE:FONT_SMALL;
+      spr.setFont(font);spr.setTextDatum(TC_DATUM);spr.setTextColor(white,bg);
+      spr.setClipRect(stationLeft,freqTop,stationWidth,29);
+      spr.drawString(station,stationLeft+stationWidth/2,freqTop);
+      spr.clearClipRect();
+    }
+  }
   spr.setFont(&lgfx::fonts::Font0);spr.setTextColor(cyan,bg);spr.setTextDatum(TL_DATUM);
   char info[48];snprintf(info,sizeof(info),"STEP %s  VOL %u  RSSI %d SNR %d",ui.stepLabel,volume,rssi,snr);
   spr.drawString(info,5,76);

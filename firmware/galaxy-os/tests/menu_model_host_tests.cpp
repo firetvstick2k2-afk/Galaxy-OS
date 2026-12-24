@@ -324,7 +324,7 @@ int main() {
     assert(LiveWaterfall::color(0)==0x0005&&LiveWaterfall::color(255)==0xFFFF);
     // Confirm earlier visible blue/cyan for weaker measurements, without
     // lighting up bins at the measured background level.
-    assert(LiveWaterfall::color(60)==0x01BF&&LiveWaterfall::color(190)==0x07FF);
+    assert(LiveWaterfall::color(60)==0x01BF&&LiveWaterfall::color(115)==0x07FF&&LiveWaterfall::color(190)==0xFFE0);
     LiveWaterfall::Contrast weak;
     for(size_t i=0;i<LiveWaterfall::kFftSize;++i){re[i]=262.144f;im[i]=0;}
     re[50]=658.0f; // approximately 8 dB above the measured background

@@ -79,9 +79,11 @@ inline uint16_t blend(uint16_t a,uint16_t b,unsigned n){
     ((a&31)+((static_cast<int>(b&31)-static_cast<int>(a&31))*static_cast<int>(n))/255));
 }
 inline uint16_t color(uint8_t v){
-  constexpr uint8_t stops[]={0,24,60,115,190,255};
-  constexpr uint16_t colors[]={0x0005,0x0015,0x01BF,0x047F,0x07FF,0xFFFF};
-  for(unsigned i=0;i<5;++i)if(v<=stops[i+1])return blend(colors[i],colors[i+1],static_cast<unsigned>(v-stops[i])*255/(stops[i+1]-stops[i]));
-  return colors[5];
+  // Weak blue/cyan, stronger warm yellow, strongest white; pale cyan
+  // before yellow avoids a saturated green transition.
+  constexpr uint8_t stops[]={0,24,60,115,145,190,255};
+  constexpr uint16_t colors[]={0x0005,0x0015,0x01BF,0x07FF,0xBFFF,0xFFE0,0xFFFF};
+  for(unsigned i=0;i<6;++i)if(v<=stops[i+1])return blend(colors[i],colors[i+1],static_cast<unsigned>(v-stops[i])*255/(stops[i+1]-stops[i]));
+  return colors[6];
 }
 }
