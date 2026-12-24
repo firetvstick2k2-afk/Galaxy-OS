@@ -2,6 +2,7 @@
 #include "WefaxSession.h"
 #include "../../cw/CwMenuUi.h"
 #include "../../locale/DecoderText.h"
+#include "../../radio/DecoderFrequencyPresentation.h"
 namespace WefaxUi {
 template<class Canvas> void draw(Canvas& c,const WefaxSession::View& v){
   using namespace WefaxSession;
@@ -15,7 +16,7 @@ template<class Canvas> void draw(Canvas& c,const WefaxSession::View& v){
   if(v.presets){
     const uint8_t n=presetCount(),count=n+1;
     const char* labels[17]{};
-    for(uint8_t i=0;i<n&&i<16;++i){const auto* p=presetAt(i);labels[i]=p?p->label:"";}
+    for(uint8_t i=0;i<n&&i<16;++i){const auto* p=presetAt(i);labels[i]=p?DecoderFrequencyPresentation::label(*p):"";}
     if(n<=16)labels[n]=GalaxyLocale::DecoderText::Back;
     CwMenuUi::draw(c,GalaxyLocale::DecoderText::FaxFreq,labels,nullptr,count>17?17:count,v.preset,GalaxyLocale::DecoderText::TurnFreq,GalaxyLocale::DecoderText::ClickApply,v.busy?GalaxyLocale::DecoderText::Tuning:v.preset==n?GalaxyLocale::DecoderText::Back:v.previewed?GalaxyLocale::DecoderText::Tuned:GalaxyLocale::DecoderText::Ready);
     return;

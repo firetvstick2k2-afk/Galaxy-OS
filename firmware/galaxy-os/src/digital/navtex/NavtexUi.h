@@ -3,7 +3,26 @@
 #include "../../cw/CwPageLayout.h"
 #include "../../cw/CwMenuUi.h"
 #include "../../locale/DecoderText.h"
+#include "../../radio/DecoderFrequencyPresentation.h"
 namespace NavtexUi {
+// Presentation only: keep the original message type byte and decoder untouched.
+inline const char* localizedType(char type){
+  using namespace GalaxyLocale::ProgramText;
+  switch(type){
+    case 'A':case 'L':return NavWarning;
+    case 'B':return NavWeatherWarning;
+    case 'C':return NavIce;
+    case 'D':return NavRescue;
+    case 'E':return NavWeatherForecast;
+    case 'F':return NavPilot;
+    case 'J':return NavSat;
+    case 'K':return NavAid;
+    case 'T':return NavTest;
+    case 'V':case 'W':case 'X':case 'Y':return NavSpecial;
+    case 'Z':return NavNoMessage;
+    default:return navtex::typeName(type);
+  }
+}
 template<class Canvas> void fitHeaderText(Canvas& c,const char* text,int x,int y,int width){
   c.setTextDatum(TL_DATUM);GalaxyLocale::Font::drawFit(c,text,x,y,width,&lgfx::fonts::Font2);
 }
@@ -21,10 +40,10 @@ template<class Canvas> void drawHeader(Canvas& c,const NavtexSession::View& v){
   if(311-c.textWidth(counter)-left<46)c.setFont(&lgfx::fonts::Font0);
   const int counterLeft=311-c.textWidth(counter);
   c.setTextDatum(TR_DATUM);c.drawString(counter,311,1);
-  const char* state=v.synced?"SYNC ":v.signal?"SIGNAL ":"";
+  const char* state=v.synced?GalaxyLocale::ProgramText::NavSyncShort:v.signal?GalaxyLocale::ProgramText::NavSignalShort:"";
   if(v.header.station){
     snprintf(top,sizeof(top),"%sSTN %c",state,v.header.station);
-    snprintf(bottom,sizeof(bottom),"%c%02u %s",v.header.type,static_cast<unsigned>(v.header.serial),navtex::typeName(v.header.type));
+    snprintf(bottom,sizeof(bottom),"%c%02u %s",v.header.type,static_cast<unsigned>(v.header.serial),localizedType(v.header.type));
   }else{
     snprintf(top,sizeof(top),"%sSITOR-B",state);snprintf(bottom,sizeof(bottom),"100 Bd");
   }
@@ -47,7 +66,7 @@ template<class Canvas> void draw(Canvas& c,const NavtexSession::View& v){
   if(v.presets){
     // All three reference presets plus direct BACK cancellation.
     const uint8_t n=presetCount(),count=n+1;const char* labels[4]{};
-    for(uint8_t i=0;i<n&&i<3;++i){const auto* p=presetAt(i);labels[i]=p?p->label:"";}
+    for(uint8_t i=0;i<n&&i<3;++i){const auto* p=presetAt(i);labels[i]=p?DecoderFrequencyPresentation::label(*p):"";}
     if(n<=3)labels[n]=GalaxyLocale::DecoderText::Back;
     CwMenuUi::draw(c,GalaxyLocale::DecoderText::NavFreq,labels,nullptr,count>4?4:count,v.preset,GalaxyLocale::DecoderText::TurnSelect,GalaxyLocale::DecoderText::ClickApply,v.busy?GalaxyLocale::DecoderText::Tuning:v.preset==n?GalaxyLocale::DecoderText::Back:v.previewed?GalaxyLocale::DecoderText::Tuned:GalaxyLocale::DecoderText::Ready);
   }else{

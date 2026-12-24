@@ -25,6 +25,7 @@
 #include "../radio/BandManager.h"
 #include "../radio/MemoryService.h"
 #include "../radio/DecoderFrequencyList.h"
+#include "../radio/DecoderFrequencyPresentation.h"
 #include "../menus/MenuSSB.h"
 #include "../menus/MenuModelCatalog.h"
 #include <WiFi.h>
@@ -1335,7 +1336,7 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     return;
   }
   if(page==22) {
-    snprintf(line,sizeof(line),"SLOT %02u / %02u",static_cast<unsigned>(memorySlot+1),static_cast<unsigned>(MemoryService::kSlotCount)); c.drawString(line,160,43);
+    snprintf(line,sizeof(line),GalaxyLocale::ProgramText::MemorySlotFmt,static_cast<unsigned>(memorySlot+1),static_cast<unsigned>(MemoryService::kSlotCount)); GalaxyLocale::Font::drawFit(c,line,160,43,284,&lgfx::fonts::Font2);
     snprintf(line,sizeof(line),GalaxyLocale::ProgramText::OccupiedCount,static_cast<unsigned>(memoryCount)); GalaxyLocale::Font::drawFit(c,line,160,65,290,&lgfx::fonts::Font2);
     if(memoryEditActive && memoryEditCursor == sizeof(MemoryService::Entry::name)-1) {
       drawFittedMenuText(c, GalaxyLocale::MenuText::BackCancel, 28, 292, 88, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
@@ -1445,14 +1446,17 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
     GalaxyLocale::Font::drawFit(c,GalaxyLocale::ProgramText::CategoryBack,160,101,280,&lgfx::fonts::Font2);
   } else {
     const DecoderFrequencyPreset& preset=kDecoderFrequencyPresets[group.firstPreset+selection-1];
-    c.setTextColor(green,navy); drawFittedMenuText(c,preset.label,18,302,43,green,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    c.setTextColor(green,navy); drawFittedMenuText(c,DecoderFrequencyPresentation::label(preset),18,302,43,green,&lgfx::fonts::Font2,MenuTextAlign::Center);
     c.setTextColor(white,navy); c.setFont(&lgfx::fonts::Font2);
     snprintf(line,sizeof(line),"%lu kHz  |  %s",static_cast<unsigned long>(preset.frequencyKHz),
       preset.modulation==RadioModulation::USB?"USB":preset.modulation==RadioModulation::LSB?"LSB":"AM");
     c.drawString(line,160,88);
-    const char* decoder=preset.decoder==DecoderKind::CW?"CW DECODER":
-      preset.decoder==DecoderKind::FT8?"FT8 DECODER":
-      preset.decoder==DecoderKind::FT4?"FT4 DECODER":preset.decoder==DecoderKind::RTTY?"RTTY DECODER":preset.decoder==DecoderKind::NAVTEX?"NAVTEX DECODER":preset.decoder==DecoderKind::WEFAX?"WEFAX DECODER":GalaxyLocale::ProgramText::RxOnly;
+    const char* kind=preset.decoder==DecoderKind::CW?"CW":
+      preset.decoder==DecoderKind::FT8?"FT8":
+      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":nullptr;
+    char decoderLabel[64];
+    if(kind)snprintf(decoderLabel,sizeof(decoderLabel),GalaxyLocale::ProgramText::PresetDecoderKindFmt,kind);
+    const char* decoder=kind?decoderLabel:GalaxyLocale::ProgramText::RxOnly;
     c.setTextColor(yellow,navy); c.setFont(&lgfx::fonts::Font0); GalaxyLocale::Font::drawFit(c,decoder,160,113,284,&lgfx::fonts::Font0);
     if(preset.bfoOffsetHz!=0){snprintf(line,sizeof(line),"BFO %+d Hz",static_cast<int>(preset.bfoOffsetHz));c.drawString(line,160,126);}
   }
