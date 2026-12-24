@@ -559,17 +559,17 @@ void WifiClient::handleWebSweep(bool fm,bool start){
   if(!webReceiver_){server_.send(503);return;}
   auto& r=*webReceiver_;
   if(start){
-    if(!r.canQueue()){server_.send(409,"application/json","{\"error\":\"Receiver busy\"}");return;}
+    if(!r.canQueue()){server_.send(409,"application/json",String("{\"error\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::ReceiverBusyShort)+"\"}");return;}
     uint32_t first=0,last=0,step=0;const String mode=server_.arg("mode");
     bool valid=GalaxyWeb::number(server_.arg(fm?"start_hz":"start_khz"),first)&&GalaxyWeb::number(server_.arg(fm?"end_hz":"end_khz"),last)&&GalaxyWeb::number(server_.arg(fm?"step_hz":"step_khz"),step);
     const auto modulation=mode=="FM"?RadioModulation::FM:mode=="AM"?RadioModulation::AM:mode=="USB"?RadioModulation::USB:RadioModulation::LSB;
     valid=valid&&(fm?mode=="FM":mode=="AM"||mode=="USB"||mode=="LSB");
     if(fm){valid=valid&&first%100000==0&&last%100000==0&&step==100000;first/=1000;last/=1000;step/=1000;}
-    if(!valid||step>1000||!r.scan(fm,first,last,step,modulation)){server_.send(422,"application/json","{\"error\":\"Range invalid, outside receiver region, or insufficient memory.\"}");return;}
+    if(!valid||step>1000||!r.scan(fm,first,last,step,modulation)){server_.send(422,"application/json",String("{\"error\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::SweepBadRange)+"\"}");return;}
     server_.send(202,"application/json","{\"ready\":false}");return;
   }
   const auto& sweep=r.sweep(fm);server_.sendHeader("Cache-Control","no-store");
-  if(sweep.error){server_.send(409,"application/json","{\"ready\":false,\"error\":\"Sweep cancelled or measurement/restore failed.\"}");return;}
+  if(sweep.error){server_.send(409,"application/json",String("{\"ready\":false,\"error\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::SweepCancelled)+"\"}");return;}
   if(!sweep.ready||!sweep.points){server_.send(200,"application/json","{\"ready\":false}");return;}
   server_.setContentLength(CONTENT_LENGTH_UNKNOWN);server_.send(200,"application/json","");
   server_.sendContent(String("{\"ready\":true,\"fm\":")+(fm?"true":"false")+",\"mode\":\""+WebReceiver::modeName(sweep.mode)+"\",\"samples\":[");

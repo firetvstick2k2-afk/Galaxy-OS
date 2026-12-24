@@ -46,7 +46,7 @@ jobs:
       - name: Validate browser text catalogue (DE EN IT RU)
         run: |
           set -euo pipefail
-          python3 tools/check_web_text.py
+          python3 tools/check_web_text.py --check-js
           for lang in 0 1 2 3; do
             g++ -std=c++17 -Wall -Wextra -Werror -DGALAXY_LOCALE="$lang" \
               firmware/galaxy-os/tests/web_locale_host_test.cpp -o "$RUNNER_TEMP/web-locales-$lang"

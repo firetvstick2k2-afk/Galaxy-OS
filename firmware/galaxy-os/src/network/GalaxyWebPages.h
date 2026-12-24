@@ -193,39 +193,39 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
 </SECTION>
 <SECTION CLASS="SPECTRUM-PANEL">
   <DIV CLASS="PANEL-HEAD">
-    <DIV><DIV CLASS="EYEBROW">01 / RF ANALYSIS</DIV><H2>SPECTRUM SCAN</H2><DIV CLASS="SUB">FM spectrum scan · {{fm_min}}–{{fm_max}} MHz</DIV></DIV>
-    <DIV CLASS="LIVE-MARK"><SPAN></SPAN> RECEIVER</DIV>
+    <DIV><DIV CLASS="EYEBROW">{{web:RfAnalysis}}</DIV><H2>{{web:SpectrumScan}}</H2><DIV CLASS="SUB">{{web:FmSpectrumPrefix}}{{fm_min}}–{{fm_max}} MHz</DIV></DIV>
+    <DIV CLASS="LIVE-MARK"><SPAN></SPAN>{{web:ReceiverBadge}}</DIV>
   </DIV>
     <FORM ID="spectrumRange" CLASS="RANGE-FORM">
-    <LABEL>START <SPAN ID="spectrumUnitStart">MHz</SPAN><INPUT ID="spectrumStartMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_min}}" REQUIRED></LABEL>
-    <LABEL>STOP <SPAN ID="spectrumUnitEnd">MHz</SPAN><INPUT ID="spectrumEndMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_max}}" REQUIRED></LABEL>
-    <LABEL>MODULATION<DIV STYLE="margin-top:6px;padding:10px 12px;border:1px solid #167bff;background:#102a55;color:#eaf0ff;font-weight:800;text-align:center">FM ONLY</DIV></LABEL>
-    <LABEL>STEP<SELECT ID="spectrumStep" STYLE="width:100%;margin-top:6px"><OPTION VALUE="100000" SELECTED>100 kHz</OPTION></SELECT></LABEL>
-    <BUTTON ID="spectrumStart" TYPE="submit">▶ SCAN RANGE</BUTTON>
+    <LABEL>{{web:ScanStart}} <SPAN ID="spectrumUnitStart">MHz</SPAN><INPUT ID="spectrumStartMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_min}}" REQUIRED></LABEL>
+    <LABEL>{{web:ScanStop}} <SPAN ID="spectrumUnitEnd">MHz</SPAN><INPUT ID="spectrumEndMHz" TYPE="number" INPUTMODE="decimal" MIN="{{fm_min}}" MAX="{{fm_max}}" STEP="0.1" VALUE="{{fm_max}}" REQUIRED></LABEL>
+    <LABEL>{{web:ModulationLabel}}<DIV STYLE="margin-top:6px;padding:10px 12px;border:1px solid #167bff;background:#102a55;color:#eaf0ff;font-weight:800;text-align:center">{{web:FmOnly}}</DIV></LABEL>
+    <LABEL>{{web:StepLabel}}<SELECT ID="spectrumStep" STYLE="width:100%;margin-top:6px"><OPTION VALUE="100000" SELECTED>100 kHz</OPTION></SELECT></LABEL>
+    <BUTTON ID="spectrumStart" TYPE="submit">{{web:ScanRangeButton}}</BUTTON>
   </FORM>
   <DIV CLASS="SPECTRUM-FRAME">
-    <DIV CLASS="SPECTRUM-META"><SPAN>FIELD STRENGTH / RSSI</SPAN><SPAN>PEAKS ARE SELECTABLE</SPAN></DIV>
-    <CANVAS ID="spectrumCanvas" HEIGHT="230" STYLE="display:block;width:100%;height:230px;cursor:crosshair" aria-label="Clickable all-band spectrum plot"></CANVAS>
+    <DIV CLASS="SPECTRUM-META"><SPAN>{{web:FieldStrengthRssi}}</SPAN><SPAN>{{web:PeaksSelectable}}</SPAN></DIV>
+    <CANVAS ID="spectrumCanvas" HEIGHT="230" STYLE="display:block;width:100%;height:230px;cursor:crosshair" aria-label="{{web:ClickableSpectrum}}"></CANVAS>
   </DIV>
-  <DIV ID="spectrumStatus" CLASS="SCAN-STATUS" ROLE="status">Choose a modulation and frequency range, then scan. Tap a red peak to tune the receiver.</DIV>
+  <DIV ID="spectrumStatus" CLASS="SCAN-STATUS" ROLE="status">{{web:FmScanHelp}}</DIV>
 </SECTION>
 <SECTION CLASS="SPECTRUM-PANEL" ID="allBandScannerPanel" STYLE="margin-top:14px">
   <DIV CLASS="PANEL-HEAD">
-    <DIV><DIV CLASS="EYEBROW">02 / HF &amp; SHORTWAVE</DIV><H2>ALL BAND SCANNER</H2><DIV CLASS="SUB">AM / USB / LSB · 150–30000 kHz</DIV></DIV>
-    <DIV CLASS="LIVE-MARK"><SPAN></SPAN> RECEIVER</DIV>
+    <DIV><DIV CLASS="EYEBROW">{{web:HfAnalysis}}</DIV><H2>{{web:AllBandScanner}}</H2><DIV CLASS="SUB">AM / USB / LSB · 150–30000 kHz</DIV></DIV>
+    <DIV CLASS="LIVE-MARK"><SPAN></SPAN>{{web:ReceiverBadge}}</DIV>
   </DIV>
   <FORM ID="allBandSpectrumForm" CLASS="RANGE-FORM">
-    <LABEL>START <SPAN>kHz</SPAN><INPUT ID="allBandStart" TYPE="number" MIN="150" MAX="29995" STEP="1" VALUE="" PLACEHOLDER="Start kHz" REQUIRED></LABEL>
-    <LABEL>STOP <SPAN>kHz</SPAN><INPUT ID="allBandEnd" TYPE="number" MIN="151" MAX="30000" STEP="1" VALUE="" PLACEHOLDER="Stop kHz" REQUIRED></LABEL>
-    <LABEL>MODULATION<SELECT ID="allBandMode" STYLE="width:100%;margin-top:6px"><OPTION VALUE="AM" SELECTED>AM</OPTION><OPTION VALUE="USB">USB</OPTION><OPTION VALUE="LSB">LSB</OPTION></SELECT></LABEL>
-    <LABEL>STEP<SELECT ID="allBandStep" STYLE="width:100%;margin-top:6px"><OPTION VALUE="5" SELECTED>5 kHz</OPTION><OPTION VALUE="10">10 kHz</OPTION><OPTION VALUE="25">25 kHz</OPTION><OPTION VALUE="50">50 kHz</OPTION><OPTION VALUE="100">100 kHz</OPTION><OPTION VALUE="250">250 kHz</OPTION><OPTION VALUE="500">500 kHz</OPTION><OPTION VALUE="1000">1000 kHz</OPTION></SELECT></LABEL>
-    <BUTTON ID="allBandStartScan" TYPE="submit">▶ SCAN ALL BAND</BUTTON>
+    <LABEL>{{web:ScanStart}} <SPAN>kHz</SPAN><INPUT ID="allBandStart" TYPE="number" MIN="150" MAX="29995" STEP="1" VALUE="" PLACEHOLDER="{{web:StartKhz}}" REQUIRED></LABEL>
+    <LABEL>{{web:ScanStop}} <SPAN>kHz</SPAN><INPUT ID="allBandEnd" TYPE="number" MIN="151" MAX="30000" STEP="1" VALUE="" PLACEHOLDER="{{web:StopKhz}}" REQUIRED></LABEL>
+    <LABEL>{{web:ModulationLabel}}<SELECT ID="allBandMode" STYLE="width:100%;margin-top:6px"><OPTION VALUE="AM" SELECTED>AM</OPTION><OPTION VALUE="USB">USB</OPTION><OPTION VALUE="LSB">LSB</OPTION></SELECT></LABEL>
+    <LABEL>{{web:StepLabel}}<SELECT ID="allBandStep" STYLE="width:100%;margin-top:6px"><OPTION VALUE="5" SELECTED>5 kHz</OPTION><OPTION VALUE="10">10 kHz</OPTION><OPTION VALUE="25">25 kHz</OPTION><OPTION VALUE="50">50 kHz</OPTION><OPTION VALUE="100">100 kHz</OPTION><OPTION VALUE="250">250 kHz</OPTION><OPTION VALUE="500">500 kHz</OPTION><OPTION VALUE="1000">1000 kHz</OPTION></SELECT></LABEL>
+    <BUTTON ID="allBandStartScan" TYPE="submit">{{web:AllBandButton}}</BUTTON>
   </FORM>
   <DIV CLASS="SPECTRUM-FRAME">
-    <DIV CLASS="SPECTRUM-META"><SPAN>FIELD STRENGTH / RSSI</SPAN><SPAN>PEAKS ARE SELECTABLE</SPAN></DIV>
-    <CANVAS ID="allBandCanvas" HEIGHT="230" STYLE="display:block;width:100%;height:230px;cursor:crosshair" aria-label="Clickable ALL Band spectrum plot"></CANVAS>
+    <DIV CLASS="SPECTRUM-META"><SPAN>{{web:FieldStrengthRssi}}</SPAN><SPAN>{{web:PeaksSelectable}}</SPAN></DIV>
+    <CANVAS ID="allBandCanvas" HEIGHT="230" STYLE="display:block;width:100%;height:230px;cursor:crosshair" aria-label="{{web:ClickableAllBand}}"></CANVAS>
   </DIV>
-  <DIV ID="allBandStatus" CLASS="SCAN-STATUS" ROLE="status">Choose a shortwave range and modulation, then scan. Tap a red peak to tune the receiver.</DIV>
+  <DIV ID="allBandStatus" CLASS="SCAN-STATUS" ROLE="status">{{web:HfScanHelp}}</DIV>
 </SECTION>
 <DIV CLASS="GRID">
   <DIV CLASS="STAT"><SPAN CLASS="LABEL">{{web:SignalStrength}}</SPAN><SPAN CLASS="VALUE"><SPAN ID="receiverRssi">{{rssi}}</SPAN> <SMALL STYLE="color:#8ea2ae;font-size:.72rem">dBµV</SMALL></SPAN></DIV>
@@ -331,59 +331,59 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    guideArrow.innerHTML='&#9652;';
  }
  const guideEntries=[
-   {group:'DX BEACONS · NCDXF / IARU',items:[
-     {name:'20 m international beacon network',freq:14100000,mode:'USB',detail:'14.100 MHz · one of five coordinated beacon bands'},
-     {name:'17 m international beacon network',freq:18110000,mode:'USB',detail:'18.110 MHz · propagation beacon'},
-     {name:'15 m international beacon network',freq:21150000,mode:'USB',detail:'21.150 MHz · propagation beacon'},
-     {name:'12 m international beacon network',freq:24930000,mode:'USB',detail:'24.930 MHz · propagation beacon'},
-     {name:'10 m international beacon network',freq:28200000,mode:'USB',detail:'28.200 MHz · propagation beacon'}
+   {group:{{webjs:GuideBeacons}},items:[
+     {name:'20'+{{webjs:InternationalBeacon}},freq:14100000,mode:'USB',detail:'14.100 MHz · '+{{webjs:BeaconFive}}},
+     {name:'17'+{{webjs:InternationalBeacon}},freq:18110000,mode:'USB',detail:'18.110 MHz · '+{{webjs:PropagationBeacon}}},
+     {name:'15'+{{webjs:InternationalBeacon}},freq:21150000,mode:'USB',detail:'21.150 MHz · '+{{webjs:PropagationBeacon}}},
+     {name:'12'+{{webjs:InternationalBeacon}},freq:24930000,mode:'USB',detail:'24.930 MHz · '+{{webjs:PropagationBeacon}}},
+     {name:'10'+{{webjs:InternationalBeacon}},freq:28200000,mode:'USB',detail:'28.200 MHz · '+{{webjs:PropagationBeacon}}}
    ]},
-   {group:'DWD PINNEBERG · WEATHER / DATA',items:[
-     {name:'DWD RTTY / weather data',freq:3855000,mode:'USB',detail:'3.855 MHz · data signal; external decoder needed'},
-     {name:'DWD RTTY / weather data',freq:4583000,mode:'USB',detail:'4.583 MHz · data signal; external decoder needed'},
-     {name:'DWD RTTY / weather data',freq:7646000,mode:'USB',detail:'7.646 MHz · data signal; external decoder needed'},
-     {name:'DWD weather fax',freq:7880000,mode:'USB',detail:'7.880 MHz · scheduled weather fax; decoder needed'},
-     {name:'DWD RTTY / weather data',freq:10100800,mode:'USB',detail:'10.1008 MHz · data signal; external decoder needed'},
-     {name:'DWD RTTY / weather data',freq:11039000,mode:'USB',detail:'11.039 MHz · data signal; external decoder needed'},
-     {name:'DWD weather fax',freq:13882500,mode:'USB',detail:'13.8825 MHz · scheduled weather fax; decoder needed'},
-     {name:'DWD RTTY / weather data',freq:14467300,mode:'USB',detail:'14.4673 MHz · data signal; external decoder needed'}
+   {group:{{webjs:GuideDwd}},items:[
+     {name:{{webjs:DwdRtty}},freq:3855000,mode:'USB',detail:'3.855 MHz · '+{{webjs:DataDecoderNeeded}}},
+     {name:{{webjs:DwdRtty}},freq:4583000,mode:'USB',detail:'4.583 MHz · '+{{webjs:DataDecoderNeeded}}},
+     {name:{{webjs:DwdRtty}},freq:7646000,mode:'USB',detail:'7.646 MHz · '+{{webjs:DataDecoderNeeded}}},
+     {name:{{webjs:DwdFax}},freq:7880000,mode:'USB',detail:'7.880 MHz · '+{{webjs:FaxDecoderNeeded}}},
+     {name:{{webjs:DwdRtty}},freq:10100800,mode:'USB',detail:'10.1008 MHz · '+{{webjs:DataDecoderNeeded}}},
+     {name:{{webjs:DwdRtty}},freq:11039000,mode:'USB',detail:'11.039 MHz · '+{{webjs:DataDecoderNeeded}}},
+     {name:{{webjs:DwdFax}},freq:13882500,mode:'USB',detail:'13.8825 MHz · '+{{webjs:FaxDecoderNeeded}}},
+     {name:{{webjs:DwdRtty}},freq:14467300,mode:'USB',detail:'14.4673 MHz · '+{{webjs:DataDecoderNeeded}}}
    ]},
-   {group:'TIME SIGNALS · AM',items:[
-     {name:'WWV / WWVH',freq:2500000,mode:'AM',detail:'2.500 MHz · international time and frequency signal'},
-     {name:'WWV / WWVH',freq:5000000,mode:'AM',detail:'5.000 MHz · international time and frequency signal'},
-     {name:'WWV / WWVH',freq:10000000,mode:'AM',detail:'10.000 MHz · international time and frequency signal'},
-     {name:'WWV / WWVH',freq:15000000,mode:'AM',detail:'15.000 MHz · international time and frequency signal'},
-     {name:'WWV',freq:20000000,mode:'AM',detail:'20.000 MHz · US time and frequency signal'},
-     {name:'WWV experimental',freq:25000000,mode:'AM',detail:'25.000 MHz · experimental; availability may change'}
+   {group:{{webjs:GuideTime}},items:[
+     {name:'WWV / WWVH',freq:2500000,mode:'AM',detail:'2.500 MHz · '+{{webjs:IntlTimeSignal}}},
+     {name:'WWV / WWVH',freq:5000000,mode:'AM',detail:'5.000 MHz · '+{{webjs:IntlTimeSignal}}},
+     {name:'WWV / WWVH',freq:10000000,mode:'AM',detail:'10.000 MHz · '+{{webjs:IntlTimeSignal}}},
+     {name:'WWV / WWVH',freq:15000000,mode:'AM',detail:'15.000 MHz · '+{{webjs:IntlTimeSignal}}},
+     {name:'WWV',freq:20000000,mode:'AM',detail:'20.000 MHz · '+{{webjs:UsTimeSignal}}},
+     {name:{{webjs:WwvExperimental}},freq:25000000,mode:'AM',detail:'25.000 MHz · '+{{webjs:ExperimentalAvailability}}}
    ]},
-   {group:'SHORTWAVE · BROADCAST / DX',items:[
-     {name:'Shortwave broadcast band',freq:3950000,mode:'AM',detail:'3.950 MHz · evening listening; activity varies'},
-     {name:'60 m broadcast / utility region',freq:5000000,mode:'AM',detail:'5.000 MHz · signals vary by region and allocation'},
-     {name:'49 m broadcast band',freq:6000000,mode:'AM',detail:'6.000 MHz · often useful after sunset'},
-     {name:'41 m broadcast band',freq:7300000,mode:'AM',detail:'7.300 MHz · international broadcast region'},
-     {name:'31 m broadcast band',freq:9500000,mode:'AM',detail:'9.500 MHz · international shortwave broadcasts'},
-     {name:'25 m broadcast band',freq:11800000,mode:'AM',detail:'11.800 MHz · often useful in daytime'},
-     {name:'19 m broadcast band',freq:15100000,mode:'AM',detail:'15.100 MHz · daytime DX opportunities'},
-     {name:'16 m broadcast band',freq:17500000,mode:'AM',detail:'17.500 MHz · daytime DX opportunities'}
+   {group:{{webjs:GuideSw}},items:[
+     {name:{{webjs:SwBroadcast}},freq:3950000,mode:'AM',detail:'3.950 MHz · '+{{webjs:EveningListening}}},
+     {name:{{webjs:SwBroadcast60}},freq:5000000,mode:'AM',detail:'5.000 MHz · '+{{webjs:SignalsRegion}}},
+     {name:'49'+{{webjs:BroadcastBand}},freq:6000000,mode:'AM',detail:'6.000 MHz · '+{{webjs:AfterSunset}}},
+     {name:'41'+{{webjs:BroadcastBand}},freq:7300000,mode:'AM',detail:'7.300 MHz · '+{{webjs:InternationalBroadcastRegion}}},
+     {name:'31'+{{webjs:BroadcastBand}},freq:9500000,mode:'AM',detail:'9.500 MHz · '+{{webjs:InternationalSwBroadcast}}},
+     {name:'25'+{{webjs:BroadcastBand}},freq:11800000,mode:'AM',detail:'11.800 MHz · '+{{webjs:UsefulDaytime}}},
+     {name:'19'+{{webjs:BroadcastBand}},freq:15100000,mode:'AM',detail:'15.100 MHz · '+{{webjs:DaytimeDx}}},
+     {name:'16'+{{webjs:BroadcastBand}},freq:17500000,mode:'AM',detail:'17.500 MHz · '+{{webjs:DaytimeDx}}}
    ]},
-   {group:'AMATEUR RADIO · DX / BEACONS',items:[
-     {name:'80 m amateur band (SSB activity)',freq:3700000,mode:'LSB',detail:'3.700 MHz · regional contacts, mainly evening'},
-     {name:'40 m amateur band (SSB activity)',freq:7100000,mode:'LSB',detail:'7.100 MHz · regional and long-distance contacts'},
-     {name:'20 m amateur band (SSB activity)',freq:14200000,mode:'USB',detail:'14.200 MHz · international activity'},
-     {name:'17 m amateur band (SSB activity)',freq:18130000,mode:'USB',detail:'18.130 MHz · long-distance contacts'},
-     {name:'15 m amateur band (SSB activity)',freq:21285000,mode:'USB',detail:'21.285 MHz · DX when the band is open'},
-     {name:'12 m amateur band (SSB activity)',freq:24950000,mode:'USB',detail:'24.950 MHz · DX when the band is open'},
-     {name:'10 m amateur band (SSB activity)',freq:28400000,mode:'USB',detail:'28.400 MHz · highly dependent on propagation'}
+   {group:{{webjs:GuideHam}},items:[
+     {name:'80'+{{webjs:HamBand}},freq:3700000,mode:'LSB',detail:'3.700 MHz · '+{{webjs:RegionalEvening}}},
+     {name:'40'+{{webjs:HamBand}},freq:7100000,mode:'LSB',detail:'7.100 MHz · '+{{webjs:RegionalAndDx}}},
+     {name:'20'+{{webjs:HamBand}},freq:14200000,mode:'USB',detail:'14.200 MHz · '+{{webjs:InternationalActivity}}},
+     {name:'17'+{{webjs:HamBand}},freq:18130000,mode:'USB',detail:'18.130 MHz · '+{{webjs:LongDistance}}},
+     {name:'15'+{{webjs:HamBand}},freq:21285000,mode:'USB',detail:'21.285 MHz · '+{{webjs:DxBandOpen}}},
+     {name:'12'+{{webjs:HamBand}},freq:24950000,mode:'USB',detail:'24.950 MHz · '+{{webjs:DxBandOpen}}},
+     {name:'10'+{{webjs:HamBand}},freq:28400000,mode:'USB',detail:'28.400 MHz · '+{{webjs:PropagationDependent}}}
    ]},
-   {group:'MYSTERY SIGNALS · NUMBERS STATIONS',items:[
-     {name:'The Buzzer · UVB-76 / UZB-76',freq:4625000,mode:'USB',detail:'4.625 MHz · Russian military channel marker; voice messages sometimes interrupt the buzzing'},
-     {name:'V32 · Persian numbers station',freq:7910000,mode:'USB',detail:'7.910 MHz · Persian number groups; reported daily at 02:00 and 18:00 UTC in 2026'},
-     {name:'V32 · alternate / interference frequency',freq:7842000,mode:'USB',detail:'7.842 MHz · reported alternate frequency after jamming; activity may vary'}
+   {group:{{webjs:GuideMystery}},items:[
+     {name:'The Buzzer · UVB-76 / UZB-76',freq:4625000,mode:'USB',detail:'4.625 MHz · '+{{webjs:BuzzerDescription}}},
+     {name:{{webjs:V32Numbers}},freq:7910000,mode:'USB',detail:'7.910 MHz · '+{{webjs:V32Description}}},
+     {name:{{webjs:V32Alternate}},freq:7842000,mode:'USB',detail:'7.842 MHz · '+{{webjs:V32AlternateDescription}}}
    ]},
-   {group:'SIGNAL HUNTING · IDENTIFY BEFORE ASSUMING',items:[
-     {name:'HF data / buzzer hunting',freq:10150000,mode:'USB',detail:'10.150 MHz · listening spot only; no activity guaranteed'},
-     {name:'HF data / buzzer hunting',freq:14070000,mode:'USB',detail:'14.070 MHz · common digital-mode activity nearby; decoder needed'},
-     {name:'HF data / buzzer hunting',freq:21070000,mode:'USB',detail:'21.070 MHz · common digital-mode activity nearby; decoder needed'}
+   {group:{{webjs:GuideSignalHunting}},items:[
+     {name:{{webjs:HfDataHunting}},freq:10150000,mode:'USB',detail:'10.150 MHz · '+{{webjs:ListeningSpot}}},
+     {name:{{webjs:HfDataHunting}},freq:14070000,mode:'USB',detail:'14.070 MHz · '+{{webjs:DigitalNearby}}},
+     {name:{{webjs:HfDataHunting}},freq:21070000,mode:'USB',detail:'21.070 MHz · '+{{webjs:DigitalNearby}}}
    ]}
  ];
  guideToggle.addEventListener('click',()=>{
@@ -645,7 +645,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    ctx.fillStyle='#a5b9e1';ctx.font='10px system-ui';
    if(samples.length<2){
      for(let i=0;i<5;i++){const y=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
-     ctx.fillStyle='#8ea2ae';ctx.font='12px system-ui';ctx.fillText('No sweep data yet',left+8,top+22);return;
+     ctx.fillStyle='#8ea2ae';ctx.font='12px system-ui';ctx.fillText({{webjs:NoSweepData}},left+8,top+22);return;
    }
    const minF=samples[0].f,maxF=samples[samples.length-1].f;
    const values=samples.map(p=>p.r);
@@ -677,7 +677,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const fmt=f=>fmMode?(f/100).toFixed(2)+' MHz':f+' kHz';
    ctx.textAlign='left';ctx.fillText(fmt(minF),left,h-8);
    ctx.textAlign='right';ctx.fillText(fmt(maxF),w-right,h-8);
-   ctx.textAlign='center';ctx.fillStyle='#167bff';ctx.fillText('TAP RED PEAK TO TUNE',w/2, h-8);
+   ctx.textAlign='center';ctx.fillStyle='#167bff';ctx.fillText({{webjs:TapRedPeak}},w/2, h-8);
  }
  async function start(event){
    event.preventDefault();
@@ -694,23 +694,23 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const startHz=Math.round(startValue*1000000);
    const endHz=Math.round(endValue*1000000);
    if(!Number.isFinite(startValue)||!Number.isFinite(endValue)||startValue<minValue||endValue>maxValue||endValue<=startValue){
-     status.textContent='Enter a valid FM range: {{fm_min}}–{{fm_max}} MHz.';
+     status.textContent={{webjs:ValidFmRange}}+'{{fm_min}}–{{fm_max}} MHz.';
      return;
    }
    if(Math.floor((endHz-startHz)/stepHz)+1>441){
-     status.textContent='Range is too wide for 441 samples at this step. Choose a narrower range.';
+     status.textContent={{webjs:FmRangeTooWide}};
      return;
    }
    button.disabled=true;
    const tuneButton=tuneForm.querySelector('button[type=submit]');
    tuneButton.disabled=true;stepDown.disabled=true;stepUp.disabled=true;volumeInput.disabled=true;
    startInput.disabled=true;endInput.disabled=true;stepInput.disabled=true;modeButtons.forEach(item=>item.disabled=true);
-   status.textContent='⏳ FM SPECTRUM SCAN RUNNING — PLEASE WAIT · Initializing receiver…';
+   status.textContent={{webjs:FmScanInit}};
    try{
      const params=new URLSearchParams({start_hz:String(startHz),end_hz:String(endHz),mode:selectedMode,step_hz:String(stepHz)});
      const start=await fetch('/spectrum/start',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params,cache:'no-store'});
      if(window.atsDebugLog) window.atsDebugLog('SCAN RESPONSE','/spectrum/start HTTP '+start.status);
-     if(!start.ok){const e=await start.json().catch(()=>({}));throw new Error((e.message||e.error||'Scan could not be started.')+' [HTTP '+start.status+']');}
+     if(!start.ok){const e=await start.json().catch(()=>({}));throw new Error((e.message||e.error||{{webjs:ScanStartFailed}})+' [HTTP '+start.status+']');}
      for(let i=0;i<210;i++){
        await new Promise(resolve=>setTimeout(resolve,1000));
        const response=await fetch('/spectrum.json',{cache:'no-store'});
@@ -720,14 +720,14 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
          draw(data.samples,!!data.fm);
          lastSpectrumMode=data.mode||selectedMode;
          try{sessionStorage.setItem('atsSpectrumSnapshotV2',JSON.stringify({fm:!!data.fm,mode:lastSpectrumMode,samples:data.samples}));}catch(_){}
-         status.textContent='Sweep complete · '+data.samples.length+' real RSSI samples. Run again to refresh.';
+         status.textContent={{webjs:SweepComplete}}+data.samples.length+{{webjs:RssiSamplesSuffix}};
          if(window.atsDebugLog) window.atsDebugLog('SCAN COMPLETE','mode='+lastSpectrumMode+', samples='+data.samples.length);
          return;
        }
-       status.textContent='⏳ FM SPECTRUM SCAN RUNNING — PLEASE WAIT · Measuring signal… '+(i+1)+' s';
+       status.textContent={{webjs:FmScanRunning}}+(i+1)+' s';
      }
-     throw new Error('Sweep timed out. Try again.');
-   }catch(error){if(window.atsDebugLog) window.atsDebugLog('SCAN ERROR',error.message||error);status.textContent=error.message||'Spectrum request failed.';}
+     throw new Error({{webjs:SweepTimeout}});
+   }catch(error){if(window.atsDebugLog) window.atsDebugLog('SCAN ERROR',error.message||error);status.textContent=error.message||{{webjs:SpectrumRequestFailed}};}
    finally{button.disabled=false;tuneButton.disabled=false;stepDown.disabled=false;stepUp.disabled=false;volumeInput.disabled=false;startInput.disabled=false;endInput.disabled=false;stepInput.disabled=false;modeButtons.forEach(item=>item.disabled=false);}
  }
  function saveSpectrumRange(){
@@ -774,14 +774,14 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
      lastSamples=[];peakPoints=[];lastSpectrumMode=selectedMode;
      try{sessionStorage.removeItem('atsSpectrumSnapshotV2');}catch(_){}
      draw([]);
-     status.textContent='Spectrum reset for '+selectedMode+'. Set the range and scan again.';
+     status.textContent={{webjs:SpectrumReset}}+selectedMode+{{webjs:RangeAndScan}};
      if(window.atsDebugLog) window.atsDebugLog('SPECTRUM RESET','mode changed '+previousMode+' -> '+selectedMode);
    }
    try{sessionStorage.setItem('atsSpectrumMode',selectedMode);}catch(_){}
    if(modeSwitchBusy) return;
    modeSwitchBusy=true;
    modeButtons.forEach(item=>item.disabled=true);
-   status.textContent='Switching receiver to '+selectedMode+'…';
+   status.textContent={{webjs:SwitchingReceiver}}+selectedMode+'…';
    // Non-FM modes use a safe shortwave starting frequency (3000 kHz).
    // FM keeps the receiver at 88 MHz until the scan is explicitly started.
    const rangeStart=Number(startInput.value);
@@ -789,7 +789,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const ok=await postRadioCommand('/radio/tune',{freq:String(targetHz),mode:selectedMode},status);
    if(ok){
      saveSpectrumRange();
-     status.textContent='Receiver switched to '+selectedMode+' and tuned to '+startInput.value+' '+(selectedMode==='FM'?'MHz':'kHz')+'. Press SCAN RANGE to scan this range.';
+     status.textContent={{webjs:ReceiverSwitched}}+selectedMode+{{webjs:AndTuned}}+startInput.value+' '+(selectedMode==='FM'?'MHz':'kHz')+{{webjs:PressScanRange}};
    }
    modeSwitchBusy=false;
    modeButtons.forEach(item=>item.disabled=false);
@@ -802,12 +802,12 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const x=(event.clientX-rect.left)*scaleX;
    let nearest=null,distance=Infinity;
    peakPoints.forEach(p=>{const d=Math.abs(p.x-x);if(d<distance){distance=d;nearest=p;}});
-   if(!nearest||distance>22){status.textContent='Tap one of the red peaks to tune to that station.';return;}
+   if(!nearest||distance>22){status.textContent={{webjs:TapStationPeak}};return;}
    const sample=lastSamples[nearest.index];
    const frequencyHz=Math.round(sample.f*(fmMode?10000:1000));
-   status.textContent='Tuning to '+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'…';
+   status.textContent={{webjs:TuningTo}}+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'…';
    const ok=await postRadioCommand('/radio/tune',{freq:String(frequencyHz),mode:lastSpectrumMode},status);
-   if(ok)status.textContent='Tuned to '+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+'. Spectrum remains visible.';
+   if(ok)status.textContent={{webjs:TunedTo}}+(fmMode?(sample.f/100).toFixed(2)+' MHz':sample.f+' kHz')+{{webjs:SpectrumRemains}};
  });
  
 // Separate ALL Band scanner UI and state. It uses its own API and result buffer.
@@ -831,7 +831,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const left=36,right=10,top=14,bottom=30,pw=w-left-right,ph=h-top-bottom;
    ctx.strokeStyle='#293958';ctx.lineWidth=1;ctx.fillStyle='#a5b9e1';ctx.font='10px system-ui';
    for(let i=0;i<5;i++){const y=top+ph*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
-   if(samples.length<2){ctx.fillStyle='#8ea2ae';ctx.font='12px system-ui';ctx.fillText('No ALL Band sweep data yet',left+8,top+22);return;}
+   if(samples.length<2){ctx.fillStyle='#8ea2ae';ctx.font='12px system-ui';ctx.fillText({{webjs:NoAllBandData}},left+8,top+22);return;}
    const vals=samples.map(p=>p.r),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max(4,(hi-lo)*.15),minR=Math.max(0,lo-pad),maxR=hi+pad,span=Math.max(10,maxR-minR);
    for(let i=0;i<5;i++){const y=top+ph*i/4;ctx.fillStyle='#a5b9e1';ctx.fillText(String(Math.round(maxR-(maxR-minR)*i/4)),3,y+3);}
    ctx.fillStyle='#8ea2ae';ctx.fillText('RSSI',4,10);
@@ -840,7 +840,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='#167bff';ctx.lineWidth=2.5;ctx.shadowColor='#087cff';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
    const threshold=lo+(hi-lo)*.22;
    samples.forEach((p,i)=>{if(i===0||i===samples.length-1||p.r<samples[i-1].r||p.r<=samples[i+1].r||p.r<threshold)return;const q=pts[i];peaks.push(q);ctx.beginPath();ctx.arc(q.x,q.y,4,0,Math.PI*2);ctx.fillStyle='#ff4c50';ctx.shadowColor='#ff334b';ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffd4dc';ctx.lineWidth=1;ctx.stroke();});
-   ctx.fillStyle='#8ea2ae';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText(samples[0].f+' kHz',left,h-8);ctx.textAlign='right';ctx.fillText(samples[samples.length-1].f+' kHz',w-right,h-8);ctx.textAlign='center';ctx.fillStyle='#167bff';ctx.fillText('TAP RED PEAK TO TUNE',w/2,h-8);ctx.textAlign='left';
+   ctx.fillStyle='#8ea2ae';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText(samples[0].f+' kHz',left,h-8);ctx.textAlign='right';ctx.fillText(samples[samples.length-1].f+' kHz',w-right,h-8);ctx.textAlign='center';ctx.fillStyle='#167bff';ctx.fillText({{webjs:TapRedPeak}},w/2,h-8);ctx.textAlign='left';
  }
  // Keep the receiver synchronized with the current ALL Band settings.
  // Empty frequency fields on page load and after every completed/failed scan
@@ -854,14 +854,14 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    const key=String(start)+'|'+mode;
    if(key===preTuneKey)return true;
    preTuneKey=key;
-   status.textContent='Preparing receiver: '+start+' kHz '+mode+'…';
+   status.textContent={{webjs:PreparingReceiver}}+start+' kHz '+mode+'…';
    if(window.atsDebugLog)window.atsDebugLog('ALL BAND PRE-TUNE','Settings changed: '+start+' kHz '+mode);
    try{
      const ok=await postRadioCommand('/radio/tune',{freq:String(start*1000),mode},status);
-     if(ok)status.textContent='Receiver ready at '+start+' kHz '+mode+'.';
+     if(ok)status.textContent={{webjs:ReceiverReadyAt}}+start+' kHz '+mode+'.';
      else preTuneKey='';
      return !!ok;
-   }catch(_){preTuneKey='';status.textContent='Could not prepare receiver at '+start+' kHz '+mode+'.';return false;}
+   }catch(_){preTuneKey='';status.textContent={{webjs:PrepareReceiverFailed}}+start+' kHz '+mode+'.';return false;}
  }
  function scheduleAllBandTune(){
    if(tuneTimer)clearTimeout(tuneTimer);
@@ -876,36 +876,36 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    event.preventDefault();if(scanBusy)return;
    const start=Number(startInput.value),end=Number(endInput.value),step=Number(stepInput.value),mode=modeInput.value;
    const points=Math.floor((end-start)/step)+1;
-   if(!Number.isInteger(start)||!Number.isInteger(end)||start<150||end>30000||end<=start){status.textContent='Enter a valid range between 150 and 30000 kHz.';return;}
-   if(end-start>1000||(end-start)%step!==0||points<6||points>201){status.textContent=points<6?'Scan range too small. Choose at least 5 measurement steps (6 points).':'Range must be at most 1000 kHz wide and align exactly to the selected step (maximum 201 points).';return;}
-   status.textContent='Preparing receiver at '+start+' kHz '+mode+' before scan…';
+   if(!Number.isInteger(start)||!Number.isInteger(end)||start<150||end>30000||end<=start){status.textContent={{webjs:ValidHfRange}};return;}
+   if(end-start>1000||(end-start)%step!==0||points<6||points>201){status.textContent=points<6?{{webjs:ScanRangeSmall}}:{{webjs:ScanRangeStep}};return;}
+   status.textContent={{webjs:PrepareReceiverAt}}+start+' kHz '+mode+{{webjs:BeforeScan}};
    const tuned=await syncAllBandReceiver();
-   if(!tuned){status.textContent='Could not tune receiver to '+start+' kHz '+mode+'. Scan not started.';return;}
-   scanBusy=true;button.disabled=true;button.textContent='⏳ SCAN RUNNING…';startInput.disabled=endInput.disabled=modeInput.disabled=stepInput.disabled=true;draw([]);status.textContent='⏳ ALL BAND SCAN RUNNING — PLEASE WAIT · Initializing receiver…';
+   if(!tuned){status.textContent={{webjs:TuneReceiverFailed}}+start+' kHz '+mode+{{webjs:ScanNotStarted}};return;}
+   scanBusy=true;button.disabled=true;button.textContent={{webjs:ScanRunning}};startInput.disabled=endInput.disabled=modeInput.disabled=stepInput.disabled=true;draw([]);status.textContent={{webjs:AllBandInit}};
    try{
      const body=new URLSearchParams({start_khz:String(start),end_khz:String(end),step_khz:String(step),mode});
      const response=await fetch('/all-spectrum/start',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,cache:'no-store'});
      const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.error||'ALL Band scan could not be started.');
+     if(!response.ok)throw new Error(result.error||{{webjs:AllBandStartFailed}});
      let completed=false;
      for(let i=0;i<210;i++){
        await new Promise(resolve=>setTimeout(resolve,1000));
        const res=await fetch('/all-spectrum.json',{cache:'no-store'});const data=await res.json();if(data.error)throw Error(data.error);
-       if(data.ready&&Array.isArray(data.samples)&&data.samples.length){plotMode=data.mode||mode;draw(data.samples);status.textContent='ALL Band sweep complete · '+data.samples.length+' samples · '+plotMode+'. Tap a red peak to tune.';completed=true;break;}
-       status.textContent='⏳ ALL BAND SCAN RUNNING — PLEASE WAIT · Measuring signal… '+(i+1)+' s';
+       if(data.ready&&Array.isArray(data.samples)&&data.samples.length){plotMode=data.mode||mode;draw(data.samples);status.textContent={{webjs:AllBandComplete}}+data.samples.length+{{webjs:SamplesMiddle}}+plotMode+{{webjs:TapPeakSuffix}};completed=true;break;}
+       status.textContent={{webjs:AllBandRunning}}+(i+1)+' s';
      }
-     if(!completed)throw new Error('ALL Band sweep timed out. Try a narrower range or larger step.');
-   }catch(error){status.textContent=error.message||'ALL Band scan failed.';}
-   finally{scanBusy=false;button.disabled=false;button.textContent='▶ SCAN ALL BAND';startInput.disabled=endInput.disabled=modeInput.disabled=stepInput.disabled=false;startInput.value='';endInput.value='';preTuneKey='';}
+     if(!completed)throw new Error({{webjs:AllBandTimeout}});
+   }catch(error){status.textContent=error.message||{{webjs:AllBandFailed}};}
+   finally{scanBusy=false;button.disabled=false;button.textContent={{webjs:AllBandButton}};startInput.disabled=endInput.disabled=modeInput.disabled=stepInput.disabled=false;startInput.value='';endInput.value='';preTuneKey='';}
  });
  canvas.addEventListener('click',async event=>{
    if(!peaks.length||!samples.length||scanBusy)return;
    const rect=canvas.getBoundingClientRect(),scaleX=canvas.width/(window.devicePixelRatio||1)/rect.width,x=(event.clientX-rect.left)*scaleX;
    let near=null,distance=Infinity;peaks.forEach(p=>{const d=Math.abs(p.x-x);if(d<distance){distance=d;near=p;}});
-   if(!near||distance>22){status.textContent='Tap one of the red peaks to tune to that frequency.';return;}
-   const p=samples[near.index];status.textContent='Tuning to '+p.f+' kHz '+plotMode+'…';
-   try{const ok=await postRadioCommand('/radio/tune',{freq:String(Math.round(p.f*1000)),mode:plotMode},status);if(ok){status.textContent='Tuned to '+p.f+' kHz '+plotMode+'. Spectrum peaks remain visible; scan again when you want fresh measurements.';}}
-   catch(_){status.textContent='Could not tune to selected peak.';}
+   if(!near||distance>22){status.textContent={{webjs:TapFrequencyPeak}};return;}
+   const p=samples[near.index];status.textContent={{webjs:TuningTo}}+p.f+' kHz '+plotMode+'…';
+   try{const ok=await postRadioCommand('/radio/tune',{freq:String(Math.round(p.f*1000)),mode:plotMode},status);if(ok){status.textContent={{webjs:TunedTo}}+p.f+' kHz '+plotMode+{{webjs:PeaksRemain}};}}
+   catch(_){status.textContent={{webjs:PeakTuneFailed}};}
  });
  draw([]);window.addEventListener('resize',()=>draw(samples));
 })();
@@ -916,7 +916,7 @@ static const char pageStatus[] PROGMEM = R"HTML(<DIV CLASS="TOP">
    if(saved&&saved.fm===true&&Array.isArray(saved.samples)&&saved.samples.length>1){
      draw(saved.samples,true);
      lastSpectrumMode='FM';
-     status.textContent='Previous FM sweep restored · '+saved.samples.length+' samples. Scan again whenever you want fresh measurements.';
+     status.textContent={{webjs:PreviousFmRestored}}+saved.samples.length+{{webjs:RefreshSamplesSuffix}};
      restored=true;
    }
  }catch(_){}
