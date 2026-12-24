@@ -1014,17 +1014,17 @@ static const char pageMemory[] PROGMEM=R"HTML(<STYLE>
 </STYLE>
 <H1>{{title}}</H1>
 {{{navigation}}}
-<P CLASS="MEMORY-HELP">Edit frequencies in the selected unit (0 clears a slot). Names: up to 15 printable ASCII characters. Use the up/down buttons to reorder slots. Press Save to apply changes. Galaxy OS stores whole kHz.</P>
-<DIV CLASS="MEMORY-NAV"><LABEL FOR="memoryFrequencyUnit">Frequency display</LABEL>
-  <SELECT ID="memoryFrequencyUnit" aria-label="Memory frequency display unit"><OPTION VALUE="khz" SELECTED>kHz</OPTION><OPTION VALUE="mhz">MHz</OPTION></SELECT>
+<P CLASS="MEMORY-HELP">{{web:MemoryHelp}}</P>
+<DIV CLASS="MEMORY-NAV"><LABEL FOR="memoryFrequencyUnit">{{web:MemoryFrequencyDisplay}}</LABEL>
+  <SELECT ID="memoryFrequencyUnit" aria-label="{{web:MemoryUnit}}"><OPTION VALUE="khz" SELECTED>kHz</OPTION><OPTION VALUE="mhz">MHz</OPTION></SELECT>
 </DIV>
 <FORM ID="memories" AUTOCOMPLETE="off"><DIV CLASS="MEMORY-NAV">
-<A HREF="#" DATA-ACTION="export">Export</A><A HREF="#" DATA-ACTION="import">Import</A>
-<BUTTON TYPE="submit" disabled>Save</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN></DIV>
-<P ID="memory-status" ROLE="status">Loading memories…</P><INPUT TYPE="file" ID="memory-file" ACCEPT=".json,application/json" HIDDEN>
-<TABLE CLASS="MEMORY"><THEAD><TR><TH>#</TH><TH>Name</TH><TH>Band</TH><TH>Frequency (<SPAN ID="memoryFrequencyUnitLabel">kHz</SPAN>)</TH><TH>Mode</TH><TH>Move</TH></TR></THEAD><TBODY></TBODY></TABLE><DIV CLASS="MEMORY-NAV">
-<A HREF="#" DATA-ACTION="export">Export</A><A HREF="#" DATA-ACTION="import">Import</A>
-<BUTTON TYPE="submit" disabled>Save</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN></DIV></FORM>
+<A HREF="#" DATA-ACTION="export">{{web:MemoryExport}}</A><A HREF="#" DATA-ACTION="import">{{web:MemoryImport}}</A>
+<BUTTON TYPE="submit" disabled>{{web:Save}}</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN></DIV>
+<P ID="memory-status" ROLE="status">{{web:LoadingMemories}}</P><INPUT TYPE="file" ID="memory-file" ACCEPT=".json,application/json" HIDDEN>
+<TABLE CLASS="MEMORY"><THEAD><TR><TH>#</TH><TH>{{web:MemoryName}}</TH><TH>{{web:MemoryBand}}</TH><TH>{{web:FrequencyLabel}} (<SPAN ID="memoryFrequencyUnitLabel">kHz</SPAN>)</TH><TH>{{web:MemoryMode}}</TH><TH>{{web:MemoryMove}}</TH></TR></THEAD><TBODY></TBODY></TABLE><DIV CLASS="MEMORY-NAV">
+<A HREF="#" DATA-ACTION="export">{{web:MemoryExport}}</A><A HREF="#" DATA-ACTION="import">{{web:MemoryImport}}</A>
+<BUTTON TYPE="submit" disabled>{{web:Save}}</BUTTON><SPAN CLASS="MEMORY-STATE" ROLE="status"></SPAN></DIV></FORM>
 <SCRIPT>
 (()=>{
 const form=document.getElementById('memories'),body=form.querySelector('tbody'),status=document.getElementById('memory-status'),file=document.getElementById('memory-file'),unit=document.getElementById('memoryFrequencyUnit'),unitLabel=document.getElementById('memoryFrequencyUnitLabel');
@@ -1034,18 +1034,18 @@ const cell=(row,field)=>row.querySelector('[data-field="'+field+'"]');
 const scale=()=>unit.value==='mhz'?1000000:1000;
 const toHz=value=>Math.round(Number(value)*scale());
 const fromHz=value=>Number(value)/scale();
-function changed(){if(!loaded||busy)return;form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent='Unsaved changes');status.textContent='';}
+function changed(){if(!loaded||busy)return;form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent={{webjs:UnsavedChanges}});status.textContent='';}
 function buttons(enable){form.querySelectorAll('button[type=submit]').forEach(x=>x.disabled=!enable);}
 function displayFrequencies(){rows.forEach(row=>{const f=cell(row,'freq');f.step=unit.value==='mhz'?'0.001':'1';f.max=String(108000000/scale());f.value=fromHz(f.dataset.hz||0);});}
 function bandOption(select,id,label){const o=document.createElement('option');o.value=id;o.textContent=label;select.append(o);}
 function addRow(m,i){
   const row=body.insertRow(),th=document.createElement('th');th.scope='row';th.textContent=i+1;row.append(th);
-  const name=document.createElement('input');name.dataset.field='name';name.size=9;name.maxLength=15;name.pattern='[ -~]{0,15}';name.value=m.name||'';name.setAttribute('aria-label','Name');row.insertCell().append(name);
-  const band=document.createElement('select');band.dataset.field='band';band.setAttribute('aria-label','Band');bandOption(band,'255','');bands.forEach(b=>bandOption(band,b.id,b.label));band.value=m.freq?String(m.bandIndex):'255';row.insertCell().append(band);
-  const freq=document.createElement('input');freq.dataset.field='freq';freq.type='number';freq.min='0';freq.required=true;freq.inputMode='decimal';freq.dataset.hz=String(m.freq||0);freq.setAttribute('aria-label','Frequency');freq.addEventListener('input',()=>{freq.dataset.hz=String(toHz(freq.value));});row.insertCell().append(freq);
-  const mode=document.createElement('select');mode.dataset.field='mode';mode.setAttribute('aria-label','Mode');bandOption(mode,'','');modes.forEach(m=>bandOption(mode,m,m));mode.value=m.freq?m.mode:'';row.insertCell().append(mode);
+  const name=document.createElement('input');name.dataset.field='name';name.size=9;name.maxLength=15;name.pattern='[ -~]{0,15}';name.value=m.name||'';name.setAttribute('aria-label',{{webjs:MemoryName}});row.insertCell().append(name);
+  const band=document.createElement('select');band.dataset.field='band';band.setAttribute('aria-label',{{webjs:MemoryBand}});bandOption(band,'255','');bands.forEach(b=>bandOption(band,b.id,b.label));band.value=m.freq?String(m.bandIndex):'255';row.insertCell().append(band);
+  const freq=document.createElement('input');freq.dataset.field='freq';freq.type='number';freq.min='0';freq.required=true;freq.inputMode='decimal';freq.dataset.hz=String(m.freq||0);freq.setAttribute('aria-label',{{webjs:FrequencyLabel}});freq.addEventListener('input',()=>{freq.dataset.hz=String(toHz(freq.value));});row.insertCell().append(freq);
+  const mode=document.createElement('select');mode.dataset.field='mode';mode.setAttribute('aria-label',{{webjs:MemoryMode}});bandOption(mode,'','');modes.forEach(m=>bandOption(mode,m,m));mode.value=m.freq?m.mode:'';row.insertCell().append(mode);
   const move=row.insertCell();move.className='MOVE';
-  [-1,1].forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d<0?'↑':'↓';b.title=d<0?'Move up':'Move down';b.disabled=d<0?i===0:i===98;b.onclick=()=>moveRow(row,d);move.append(b)});
+  [-1,1].forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d<0?'↑':'↓';b.title=d<0?{{webjs:MoveUp}}:{{webjs:MoveDown}};b.disabled=d<0?i===0:i===98;b.onclick=()=>moveRow(row,d);move.append(b)});
 }
 function moveRow(row,d){
   const target=d<0?row.previousElementSibling:row.nextElementSibling;if(!target)return;
@@ -1056,15 +1056,15 @@ function resolveBand(m){
   if(!m.freq)return 255;
   if(Number.isInteger(m.bandIndex)){const b=bands.find(b=>b.id===m.bandIndex&&(!m.band||b.name===m.band));if(b&&m.freq>=b.min*1000&&m.freq<=b.max*1000)return b.id;}
   const options=bands.filter(b=>b.name===m.band&&m.freq>=b.min*1000&&m.freq<=b.max*1000&&(b.fm===(m.mode==='FM')));
-  if(options.length!==1)throw Error('Band is unknown or ambiguous for '+m.freq+' Hz.');
+  if(options.length!==1)throw Error({{webjs:BandUnknown}}+m.freq+' Hz.');
   return options[0].id;
 }
 function valid(m,i){
-  if(!m||typeof m.name!=='string'||!/^[\x20-\x7e]{0,15}$/.test(m.name)||!Number.isInteger(m.freq)||m.freq<0||m.freq>108000000||m.freq%1000)throw Error('Slot '+(i+1)+': invalid name or frequency (whole kHz required).');
+  if(!m||typeof m.name!=='string'||!/^[\x20-\x7e]{0,15}$/.test(m.name)||!Number.isInteger(m.freq)||m.freq<0||m.freq>108000000||m.freq%1000)throw Error({{webjs:SlotPrefix}}+(i+1)+{{webjs:SlotInvalid}});
   if(!m.freq)return {band:'',bandIndex:255,freq:0,mode:'',name:''};
-  if(!modes.includes(m.mode))throw Error('Slot '+(i+1)+': choose a modulation.');
+  if(!modes.includes(m.mode))throw Error({{webjs:SlotPrefix}}+(i+1)+{{webjs:SlotModulation}});
   const id=resolveBand(m),b=bands.find(b=>b.id===id);
-  if(!b||b.fm!==(m.mode==='FM')||(b.fm&&m.freq%10000)||((m.mode==='USB'||m.mode==='LSB')&&(m.freq<1800000||m.freq>30000000)))throw Error('Slot '+(i+1)+': unsupported frequency/band/mode.');
+  if(!b||b.fm!==(m.mode==='FM')||(b.fm&&m.freq%10000)||((m.mode==='USB'||m.mode==='LSB')&&(m.freq<1800000||m.freq>30000000)))throw Error({{webjs:SlotPrefix}}+(i+1)+{{webjs:SlotUnsupported}});
   return {band:b.name,bandIndex:id,freq:m.freq,mode:m.mode,name:m.name};
 }
 function read(){return rows.map((row,i)=>{
@@ -1074,25 +1074,25 @@ function read(){return rows.map((row,i)=>{
 function assign(data){rows.forEach((row,i)=>{const m=data[i];cell(row,'name').value=m.name;cell(row,'band').value=String(m.bandIndex);cell(row,'mode').value=m.mode;const f=cell(row,'freq');f.dataset.hz=String(m.freq);f.value=fromHz(m.freq)});}
 async function load(){
   loaded=false;buttons(false);
-  try{const r=await fetch('/memory/data.json',{cache:'no-store'});if(!r.ok)throw Error('Memory unavailable.');const j=await r.json();if(j.memories.length!==99)throw Error('Invalid memory slot count.');
-    bands=j.bands;revision=j.revision;body.replaceChildren();j.memories.forEach(addRow);rows=Array.from(body.rows);displayFrequencies();loaded=true;buttons(true);status.textContent='99 memory slots ready.';form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent='Saved');
+  try{const r=await fetch('/memory/data.json',{cache:'no-store'});if(!r.ok)throw Error({{webjs:MemoryUnavailable}});const j=await r.json();if(j.memories.length!==99)throw Error({{webjs:InvalidSlotCount}});
+    bands=j.bands;revision=j.revision;body.replaceChildren();j.memories.forEach(addRow);rows=Array.from(body.rows);displayFrequencies();loaded=true;buttons(true);status.textContent={{webjs:MemoryReady}};form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent={{webjs:SavedState}});
   }catch(e){status.textContent=e.message}
 }
 function exportMemories(){if(!loaded||busy||!form.reportValidity())return;try{const url=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memories.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){status.textContent=e.message}}
 form.querySelectorAll('[data-action]').forEach(a=>a.onclick=e=>{e.preventDefault();if(!loaded||busy)return;if(a.dataset.action==='export')exportMemories();else file.click()});
 file.onchange=async()=>{if(!loaded||busy||!file.files.length)return;try{
-  if(file.files[0].size>65536)throw Error('Memory file too large.');
-  const data=JSON.parse(await file.files[0].text());if(!Array.isArray(data)||data.length!==99)throw Error('The file must contain exactly 99 slots. No existing slot was changed.');
-  const validated=data.map((m,i)=>valid({...m,name:m.name??''},i));assign(validated);changed();status.textContent='Imported in editor only. Press Save to apply.';
-}catch(e){status.textContent='Import failed: '+e.message;}finally{file.value=''}};
+  if(file.files[0].size>65536)throw Error({{webjs:MemoryFileLarge}});
+  const data=JSON.parse(await file.files[0].text());if(!Array.isArray(data)||data.length!==99)throw Error({{webjs:MemoryFileSlots}});
+  const validated=data.map((m,i)=>valid({...m,name:m.name??''},i));assign(validated);changed();status.textContent={{webjs:ImportedEditor}};
+}catch(e){status.textContent={{webjs:ImportFailed}}+e.message;}finally{file.value=''}};
 unit.onchange=()=>{unitLabel.textContent=unit.value;displayFrequencies()};
 form.oninput=changed;
 form.onsubmit=async e=>{e.preventDefault();if(!loaded||busy||!form.reportValidity())return;
   let data;try{data=read()}catch(e){status.textContent=e.message;return}
-  busy=true;buttons(false);status.textContent='Saving…';
+  busy=true;buttons(false);status.textContent={{webjs:Saving}};
   // One compact form argument rather than 396 individual form arguments.
   const text=data.map(m=>[m.bandIndex,m.freq,m.mode,m.name].join('\t')).join('\n');
-  try{const response=await fetch('/memory',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({revision:String(revision),rows:text})});const j=await response.json();if(!response.ok)throw Error(j.message||'Save failed.');revision=j.revision;assign(data);status.textContent='All memory changes saved.';form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent='Saved');}
+  try{const response=await fetch('/memory',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({revision:String(revision),rows:text})});const j=await response.json();if(!response.ok)throw Error(j.message||{{webjs:SaveFailed}});revision=j.revision;assign(data);status.textContent={{webjs:AllMemorySaved}};form.querySelectorAll('.MEMORY-STATE').forEach(x=>x.textContent={{webjs:SavedState}});}
   catch(e){status.textContent=e.message}finally{busy=false;buttons(true)}
 };
 load();

@@ -18,7 +18,7 @@ for line in (src / "locale/WebTextCatalog.h").read_text(encoding="utf-8").splitl
     assert len(values) == 4 and all(isinstance(v, str) and v for v in values), key
     assert all(not any(ord(c) < 32 for c in value) for value in values), key
     rows[key] = values
-files = ["network/GalaxyWebPages.h", "network/GalaxyWebRender.h", "network/WifiClient.cpp"]
+files = ["network/GalaxyWebPages.h", "network/GalaxyWebRender.h", "network/WifiClient.cpp", "programmes/CwTrainerPage.h"]
 for filename in files:
     text = (src / filename).read_text(encoding="utf-8")
     # Ignore explanatory C++ lines (not actual template markers).
@@ -32,7 +32,7 @@ print(f"{len(rows)} aligned browser text keys across DE/EN/IT/RU")
 # Parse the rendered JavaScript for each language in CI (no browser/hardware).
 # Runtime numeric region fields are represented by valid sample values.
 if "--check-js" in sys.argv:
-    page = (src / "network/GalaxyWebPages.h").read_text(encoding="utf-8")
+    page = (src / "network/GalaxyWebPages.h").read_text(encoding="utf-8") + "\n" + (src / "programmes/CwTrainerPage.h").read_text(encoding="utf-8")
     fields = {"fm_min": "64.0", "fm_max": "108.0",
               "fm_min_hz": "64000000", "fm_max_hz": "108000000"}
     scripts = re.findall(r"<SCRIPT>(.*?)</SCRIPT>", page, re.I | re.S)

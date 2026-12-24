@@ -331,24 +331,27 @@ void WifiClient::startWebServer() {
     server_.on("/morse/paddle.json", HTTP_GET, [this]() {
       if(!webGuard())return;
       server_.sendHeader("Cache-Control", "no-store");
-      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
-      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwTrainerClosed);return;}
+      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwCodeRequired);return;}
       cwTrainer_->poll(millis());
       char json[48];snprintf(json,sizeof(json),"{\"connected\":true,\"event\":%u}",static_cast<unsigned>(cwTrainer_->take()));
       server_.send(200,"application/json",json);
     });
     server_.on("/morse/exit", HTTP_POST, [this]() {
       if(!webGuard(true))return;
-      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","Trainer geschlossen");return;}
-      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain","Code erforderlich");return;}
-      cwTrainer_->requestClose();server_.send(200,"text/plain","Trainer geschlossen");
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwTrainerClosed);return;}
+      if(!cwTrainer_->authenticated(server_.arg("key").c_str())){server_.send(403,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwCodeRequired);return;}
+      cwTrainer_->requestClose();server_.send(200,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwTrainerClosed);
     });
     server_.on("/morse", HTTP_GET, [this]() {
       if(!webGuard())return;
       server_.sendHeader("Cache-Control","no-store");server_.sendHeader("Referrer-Policy","no-referrer");
-      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain","CW TRAINER am Galaxy OS oeffnen");return;}
-      if(cwTrainer_->authenticated(server_.arg("key").c_str()))server_.send_P(200,"text/html; charset=utf-8",pageMorseRemote);
-      else server_.send_P(200,"text/html; charset=utf-8",pageMorseLogin);
+      if(!cwTrainer_||!cwTrainer_->active()||!cwTrainerNetworkAvailable()){server_.send(404,"text/plain; charset=utf-8",GalaxyLocale::WebText::CwOpenOnDevice);return;}
+      const char* page=cwTrainer_->authenticated(server_.arg("key").c_str())?pageMorseRemote:pageMorseLogin;
+      server_.setContentLength(CONTENT_LENGTH_UNKNOWN);
+      server_.send(200,"text/html; charset=utf-8","");
+      GalaxyWeb::render(server_,page,{});
+      server_.sendContent("",0);
     });
     server_.onNotFound([this]() { server_.send(404, "text/plain; charset=utf-8",GalaxyLocale::WebText::NotFound); });
     routesRegistered_ = true;
@@ -615,15 +618,15 @@ bool isFtxLogName(const String& name){
 }
 void WifiClient::handleMemorySave(){
   if(!webGuard(true))return;
-  if(!webReceiver_||!webReceiver_->canQueue()||!webReceiver_->memories()){server_.send(409,"application/json","{\"message\":\"Receiver busy; close active menus or scans.\"}");return;}
+  if(!webReceiver_||!webReceiver_->canQueue()||!webReceiver_->memories()){server_.send(409,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::ReceiverBusy)+"\"}");return;}
   uint32_t revision=0;
   const String rows=server_.arg("rows");
-  if(rows.length()>6000||!GalaxyWeb::number(server_.arg("revision"),revision)){server_.send(400,"application/json","{\"message\":\"Invalid memory payload\"}");return;}
+  if(rows.length()>6000||!GalaxyWeb::number(server_.arg("revision"),revision)){server_.send(400,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::InvalidMemoryPayload)+"\"}");return;}
   auto& memory=*webReceiver_->memories();
-  if(revision!=memory.revision()){server_.send(409,"application/json","{\"message\":\"Memories changed at the receiver. Reload before editing.\"}");return;}
+  if(revision!=memory.revision()){server_.send(409,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryRevisionChanged)+"\"}");return;}
   const size_t bytes=MemoryService::kSlotCount*sizeof(MemoryService::Entry);
   auto* candidate=static_cast<MemoryService::Entry*>(MemoryManager::allocate(bytes,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT,"WebMemoryEdit"));
-  if(!candidate){server_.send(503,"application/json","{\"message\":\"Insufficient memory; nothing saved.\"}");return;}
+  if(!candidate){server_.send(503,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryInsufficient)+"\"}");return;}
   for(uint8_t n=0;n<MemoryService::kSlotCount;++n)new(candidate+n)MemoryService::Entry{};
   const char* at=rows.c_str();uint8_t slot=0;
   for(;slot<MemoryService::kSlotCount;++slot){
@@ -645,14 +648,14 @@ void WifiClient::handleMemorySave(){
     if(slot+1<MemoryService::kSlotCount){if(!*end)break;at=end+1;}
     else if(*end)break;
   }
-  if(slot!=MemoryService::kSlotCount){MemoryManager::deallocate(candidate);server_.send(400,"application/json",String("{\"message\":\"Invalid slot ")+static_cast<unsigned>(slot+1)+". Nothing saved.\"}");return;}
+  if(slot!=MemoryService::kSlotCount){MemoryManager::deallocate(candidate);server_.send(400,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::InvalidSlotPrefix)+static_cast<unsigned>(slot+1)+GalaxyWeb::json(GalaxyLocale::WebText::NothingSavedSuffix)+"\"}");return;}
   const auto result=memory.replaceAll(candidate,MemoryService::kSlotCount,revision);
   MemoryManager::deallocate(candidate);
   using Result=MemoryService::ReplaceResult;
   if(result==Result::Ok){server_.send(200,"application/json",String("{\"revision\":")+memory.revision()+"}");return;}
-  if(result==Result::Conflict){server_.send(409,"application/json","{\"message\":\"Memories changed. Reload first.\"}");return;}
-  if(result==Result::Invalid){server_.send(422,"application/json","{\"message\":\"Unsupported band, mode or frequency. Nothing saved.\"}");return;}
-  server_.send(500,"application/json",result==Result::RollbackFailed?"{\"message\":\"Storage error; rollback could not be verified. Do not retry until checked.\"}":"{\"message\":\"Storage write failed; previous slots restored.\"}");
+  if(result==Result::Conflict){server_.send(409,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryConflict)+"\"}");return;}
+  if(result==Result::Invalid){server_.send(422,"application/json",String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryInvalid)+"\"}");return;}
+  server_.send(500,"application/json",result==Result::RollbackFailed?String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryRollbackFailed)+"\"}":String("{\"message\":\"")+GalaxyWeb::json(GalaxyLocale::WebText::MemoryWriteFailed)+"\"}");
 }
 void WifiClient::handleFtxLogs(bool download){
   if(!webGuard())return;
