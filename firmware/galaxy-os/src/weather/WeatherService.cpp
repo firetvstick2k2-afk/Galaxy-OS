@@ -1,4 +1,6 @@
 #include "WeatherService.h"
+#include "../locale/LocaleConfig.h"
+#include "../locale/ProgramText.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -15,7 +17,7 @@ constexpr char kWeatherNamespace[] = "weather";
 constexpr uint32_t kRefreshIntervalMs = 15UL * 60UL * 1000UL;
 constexpr uint32_t kRetryIntervalMs = 60UL * 1000UL;
 
-constexpr size_t kMaxJsonBytes = 65535;
+constexpr size_t kMaxJsonBytes = 16384; // only five geocoding results and current + five daily records
 
 // HTTPClient::getString() buffers an entire response before the caller can
 // enforce a size limit. This Stream accepts response bytes only while the
@@ -59,21 +61,31 @@ private:
   size_t reservedCapacity_ = 0;
 };
 
-int32_t civilDayNumber(int year, unsigned month, unsigned day) {
-  year -= month <= 2;
-  const int era = (year >= 0 ? year : year - 399) / 400;
-  const unsigned yearOfEra = static_cast<unsigned>(year - era * 400);
-  const unsigned adjustedMonth = month > 2 ? month - 3 : month + 9;
-  const unsigned dayOfYear = (153 * adjustedMonth + 2) / 5 + day - 1;
-  const unsigned dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
-  return era * 146097 + static_cast<int>(dayOfEra) - 719468;
-}
 int16_t roundedTemperature(JsonVariantConst value) {
-  return value.isNull() ? 0 : static_cast<int16_t>(lroundf(value.as<float>()));
+  if(value.isNull()||(!value.is<float>()&&!value.is<int>()))return INT16_MIN;
+  const float v=value.as<float>();
+  return isfinite(v)&&v>=-150&&v<=100?static_cast<int16_t>(lroundf(v)):INT16_MIN;
 }
 uint8_t boundedPercent(JsonVariantConst value) {
-  if (value.isNull()) return 0;
-  return static_cast<uint8_t>(constrain(value.as<int>(), 0, 100));
+  if(value.isNull()||(!value.is<float>()&&!value.is<int>()))return 255;
+  const float v=value.as<float>();
+  return isfinite(v)&&v>=0&&v<=100?static_cast<uint8_t>(lroundf(v)):255;
+}
+uint16_t boundedMetric(JsonVariantConst value,float maximum) {
+  if(value.isNull()||(!value.is<float>()&&!value.is<int>()))return UINT16_MAX;
+  const float v=value.as<float>();
+  return isfinite(v)&&v>=0&&v<=maximum?static_cast<uint16_t>(lroundf(v)):UINT16_MAX;
+}
+uint8_t weatherCode(JsonVariantConst value) {
+  if(value.isNull()||(!value.is<float>()&&!value.is<int>()))return 255;
+  const int c=value.as<int>();
+  switch(c){
+    case 0:case 1:case 2:case 3:case 45:case 48:
+    case 51:case 53:case 55:case 56:case 57:case 61:case 63:case 65:case 66:case 67:
+    case 71:case 73:case 75:case 77:case 80:case 81:case 82:case 85:case 86:
+    case 95:case 96:case 99:return static_cast<uint8_t>(c);
+    default:return 255;
+  }
 }
 String urlEncode(const String& input) {
   static const char hex[] = "0123456789ABCDEF";
@@ -93,16 +105,51 @@ String urlEncode(const String& input) {
   return encoded;
 }
 const char* weatherDescription(uint8_t code) {
-  if (code == 0) return "Klar";
-  if (code <= 3) return "Teilweise bewölkt";
-  if (code == 45 || code == 48) return "Nebel";
-  if (code >= 51 && code <= 57) return "Nieselregen";
-  if (code >= 61 && code <= 67) return "Regen";
-  if (code >= 71 && code <= 77) return "Schnee";
-  if (code >= 80 && code <= 82) return "Regenschauer";
-  if (code >= 85 && code <= 86) return "Schneeschauer";
-  if (code >= 95) return "Gewitter";
-  return "Wetter";
+  using namespace GalaxyLocale::ProgramText;
+  if(code==0)return WeatherClear;
+  if(code==1)return WeatherMainlyClear;
+  if(code==2)return WeatherCloudy;
+  if(code==3)return WeatherOvercast;
+  if(code==45||code==48)return WeatherFog;
+  if(code>=51&&code<=57)return WeatherDrizzle;
+  if(code>=61&&code<=67)return WeatherRain;
+  if(code>=71&&code<=77)return WeatherSnow;
+  if(code>=80&&code<=82)return WeatherRainShower;
+  if(code==85||code==86)return WeatherSnowShower;
+  if(code==95||code==96||code==99)return WeatherStorm;
+  return WeatherUnknown;
+}
+const char* weekdayName(int day) {
+  using namespace GalaxyLocale::ProgramText;
+  const char* const names[]={WeekSun,WeekMon,WeekTue,WeekWed,WeekThu,WeekFri,WeekSat};
+  return day>=0&&day<7?names[day]:"--";
+}
+// Return a compact display label; unsupported writing systems fall back to
+// precise coordinates rather than a row of unsupported glyphs.
+bool nameFitsFont(const char* name) {
+  const auto* p=reinterpret_cast<const uint8_t*>(name);
+  while(*p){
+    if(*p<0x80){if(*p<0x20)return false;++p;continue;}
+#if GALAXY_LOCALE == GALAXY_LOCALE_EN
+    return false;
+#else
+    if(*p<0xc2||*p>0xdf||!p[1]||(p[1]&0xc0)!=0x80)return false;
+    const unsigned code=((*p&0x1f)<<6)|(p[1]&0x3f);
+    if(!(code>=0xa0&&code<=0xff)
+#if GALAXY_LOCALE == GALAXY_LOCALE_RU
+      &&!(code==0x401||(code>=0x410&&code<=0x44f)||code==0x451)
+#endif
+      )return false;
+    p+=2;
+#endif
+  }
+  return *name!=0;
+}
+void copyUtf8(char* out,size_t cap,const char* in){
+  if(!cap)return;
+  size_t n=strlen(in);
+  if(n>=cap){n=cap-1;while(n>0&&(static_cast<uint8_t>(in[n])&0xc0)==0x80)--n;}
+  memcpy(out,in,n);out[n]=0;
 }
 
 }
@@ -146,7 +193,8 @@ void WeatherService::loadSettings() {
   if (!opened) return;
   String saved = preferences.getString("postal", "");
   saved.trim();
-  if (saved.length() == 5) {
+  WeatherLocation::Query parsed;
+  if (WeatherLocation::parse(saved.c_str(),parsed)) {
     char savedCode[POSTAL_CODE_BYTES] = {};
     saved.toCharArray(savedCode, sizeof(savedCode));
     portENTER_CRITICAL(&controlMux_);
@@ -163,16 +211,12 @@ bool WeatherService::setPostalCode(const char* value) {
   BootDiagnostics::printf("[WEATHER] setPostalCode called value='%s'\n", value ? value : "(null)");
   if (!value) return false;
   String code(value); code.trim();
-  if (code.length() != 5) {
-    BootDiagnostics::printf("[WEATHER] rejected postal: length=%u (expected 5)\n", static_cast<unsigned>(code.length()));
+  WeatherLocation::Query parsed;
+  if(!WeatherLocation::parse(code.c_str(),parsed)){
+    BootDiagnostics::write("[WEATHER] rejected invalid location");
     return false;
   }
-  for (size_t i=0; i<code.length(); ++i) {
-    if (code[i] < '0' || code[i] > '9') {
-      BootDiagnostics::printf("[WEATHER] rejected postal: non-digit at index=%u\n", static_cast<unsigned>(i));
-      return false;
-    }
-  }
+  if(code==postalCode())return true; // do not rewrite flash for an unchanged setting
   Preferences preferences;
   if (!preferences.begin(kWeatherNamespace, false, "settings")) {
     BootDiagnostics::write("[WEATHER] ERROR: Preferences.begin for write failed");
@@ -195,6 +239,7 @@ bool WeatherService::setPostalCode(const char* value) {
   ++configGeneration_;
   ++refreshGeneration_;
   wifiConnected = wifiConnected_;
+  publish(Snapshot{}); // invalidate old-location weather atomically with configuration change
   portEXIT_CRITICAL(&controlMux_);
   BootDiagnostics::printf("[WEATHER] postal accepted; refresh requested; wifi_connected=%s\n",
     wifiConnected ? "yes" : "no");
@@ -212,7 +257,8 @@ bool WeatherService::hasConfiguredLocation() const {
   portENTER_CRITICAL(&controlMux_);
   memcpy(copy, postalCode_, sizeof(copy));
   portEXIT_CRITICAL(&controlMux_);
-  return strlen(copy) == 5;
+  WeatherLocation::Query parsed;
+  return WeatherLocation::parse(copy,parsed);
 }
 bool WeatherService::stopRequested() const {
   portENTER_CRITICAL(&controlMux_);
@@ -233,6 +279,13 @@ WeatherService::Snapshot WeatherService::snapshot() const {
 }
 void WeatherService::publish(const Snapshot& value) {
   portENTER_CRITICAL(&snapshotMux_); snapshot_ = value; portEXIT_CRITICAL(&snapshotMux_);
+}
+bool WeatherService::publishForConfig(const Snapshot& value,uint32_t generation){
+  portENTER_CRITICAL(&controlMux_);
+  const bool current=configGeneration_==generation&&!stopRequested_;
+  if(current)publish(value);
+  portEXIT_CRITICAL(&controlMux_);
+  return current;
 }
 void WeatherService::requestRefresh() {
   portENTER_CRITICAL(&controlMux_);
@@ -270,10 +323,9 @@ bool WeatherService::pollLifecycle() {
   stopRequested_ = false;
   portEXIT_CRITICAL(&controlMux_);
 
-  Snapshot current = snapshot();
-  current.fetching = false;
-  current.stale = true;
-  publish(current);
+  portENTER_CRITICAL(&snapshotMux_);
+  snapshot_.fetching=false; snapshot_.stale=true;
+  portEXIT_CRITICAL(&snapshotMux_);
   BootDiagnostics::write("[WEATHER][TASK] worker externally retired; task memory released");
   return true;
 }
@@ -344,16 +396,16 @@ void WeatherService::taskLoop() {
     if (stop) {
       BootDiagnostics::printf("[WEATHER][STACK] stage=before_stop high_water_raw=%u",
         static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
-      Snapshot current = snapshot();
-      current.fetching = false;
-      current.stale = true;
-      publish(current);
+      portENTER_CRITICAL(&snapshotMux_);
+      snapshot_.fetching=false; snapshot_.stale=true;
+      portEXIT_CRITICAL(&snapshotMux_);
       BootDiagnostics::write("[WEATHER][TASK] stop requested; worker retiring");
       return;
     }
 
     const uint32_t now = millis();
-    const bool configured = strlen(postal) == 5;
+    WeatherLocation::Query parsed;
+    const bool configured = WeatherLocation::parse(postal,parsed);
     const bool refreshDue = refreshGeneration != handledRefreshGeneration;
     const bool configChanged = configGeneration != handledConfigGeneration;
     const bool intervalDue = !lastAttemptMs_ || now - lastAttemptMs_ >= kRefreshIntervalMs;
@@ -380,7 +432,7 @@ void WeatherService::taskLoop() {
       lastAttemptMs_ = now;
       Snapshot current = snapshot();
       current.fetching = true;
-      publish(current);
+      if(!publishForConfig(current,configGeneration))continue;
 
       Snapshot fresh;
       const bool refreshed = fetchWeather(postal, fresh);
@@ -397,14 +449,14 @@ void WeatherService::taskLoop() {
         fresh.stale = false;
         fresh.fetching = false;
         fresh.updatedAtMs = millis();
-        publish(fresh);
+        if(!publishForConfig(fresh,configGeneration))continue;
         BootDiagnostics::printf("[WEATHER] updated location=%s temperature=%d C", fresh.location, fresh.temperatureC);
       } else {
         current = snapshot();
         current.fetching = false;
         current.stale = true;
-        publish(current);
-        BootDiagnostics::write("[WEATHER] update failed; keeping last successful snapshot");
+        if(!publishForConfig(current,configGeneration))continue;
+        BootDiagnostics::write("[WEATHER] update failed; keeping only same-location snapshot");
         lastAttemptMs_ = millis() - kRefreshIntervalMs + kRetryIntervalMs;
       }
     }
@@ -485,252 +537,118 @@ bool WeatherService::fetchJson(const String& url, String& body) {
   return true;
 }
 
-bool WeatherService::fetchWeather(const char* postalCode, Snapshot& result) {
-  // Keep each HTTP body and parsed JSON document inside its own phase. The
-  // published Snapshot contains the only data that must survive each phase.
-  auto logMemory = [](const char* stage) {
-    BootDiagnostics::printf("[WEATHER][MEM] stage=%s free_heap=%u max_block=%u min_free=%u task_stack_high_water=%u\n",
-      stage,
-      static_cast<unsigned>(ESP.getFreeHeap()),
-      static_cast<unsigned>(ESP.getMaxAllocHeap()),
-      static_cast<unsigned>(ESP.getMinFreeHeap()),
-      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
-  };
-
-  logMemory("postcode_before");
-  String searchName;
-  {
-    // Resolve German postcodes through the postal-code directory first.
-    String localityBody;
-    const String localityUrl = String("https://openplzapi.org/de/Localities?postalCode=") +
-      postalCode + "&page=1&pageSize=5";
-    if (stopRequested() || !fetchJson(localityUrl, localityBody)) {
-      BootDiagnostics::write("[WEATHER] OpenPLZ postcode lookup failed");
+bool WeatherService::fetchWeather(const char* location, Snapshot& result) {
+  WeatherLocation::Query query;
+  if(!WeatherLocation::parse(location,query))return false;
+  double latitude=query.latitude,longitude=query.longitude;
+  if(query.coordinates){
+    snprintf(result.location,sizeof(result.location),"%.4f, %.4f",latitude,longitude);
+  }else{
+    auto geocode=[&](const String& name)->bool{
+      String body;
+      String url=String("https://geocoding-api.open-meteo.com/v1/search?name=")+
+        urlEncode(name)+"&count=5&language="+GalaxyLocale::code()+"&format=json";
+      if(query.country[0])url+=String("&countryCode=")+query.country;
+      if(stopRequested()||!fetchJson(url,body))return false;
+      JsonDocument filter;
+      filter["results"][0]["latitude"]=true;filter["results"][0]["longitude"]=true;
+      filter["results"][0]["name"]=true;filter["results"][0]["country_code"]=true;
+      filter["results"][0]["admin1"]=true;
+      JsonDocument doc;
+      if(deserializeJson(doc,body,DeserializationOption::Filter(filter)))return false;
+      body=String();
+      const JsonArrayConst matches=doc["results"].as<JsonArrayConst>();
+      for(JsonObjectConst place:matches){
+        if(place["latitude"].isNull()||place["longitude"].isNull())continue;
+        const double lat=place["latitude"].as<double>(),lon=place["longitude"].as<double>();
+        if(!isfinite(lat)||!isfinite(lon)||lat<-90||lat>90||lon<-180||lon>180)continue;
+        const char* country=place["country_code"]|"";
+        if(query.country[0]&&strcmp(country,query.country)!=0)continue;
+        latitude=lat;longitude=lon;
+        copyUtf8(result.country,sizeof(result.country),country);
+        const char* city=place["name"]|"";
+        const char* region=place["admin1"]|"";
+        if(nameFitsFont(city)){
+          char label[96]{};
+          if(region[0]&&nameFitsFont(region)&&strcmp(city,region)!=0)
+            snprintf(label,sizeof(label),"%s, %s",city,region);
+          else snprintf(label,sizeof(label),"%s",city);
+          copyUtf8(result.location,sizeof(result.location),label);
+        }else snprintf(result.location,sizeof(result.location),"%.4f, %.4f",lat,lon);
+        return true;
+      }
       return false;
-    }
-
-    JsonDocument localityDoc;
-    if (deserializeJson(localityDoc, localityBody)) {
-      BootDiagnostics::write("[WEATHER] OpenPLZ JSON parse failed");
-      return false;
-    }
-    // The parsed document owns the values needed below. Release the HTTP
-    // response buffer before doing any further string processing.
-    localityBody = String();
-
-    JsonArrayConst localities = localityDoc.as<JsonArrayConst>();
-    if (localities.isNull() || localities.size() == 0) {
-      BootDiagnostics::printf("[WEATHER] no locality found for postal code %s", postalCode);
-      return false;
-    }
-
-    JsonObjectConst locality = localities[0];
-    const char* localityName = locality["name"] | "";
-    const char* municipalityName = locality["municipality"]["name"] | "";
-    searchName = municipalityName[0] ? String(municipalityName) : String(localityName);
-    searchName.trim();
-    // OpenPLZ may return administrative labels such as "Münster, Stadt".
-    if (searchName.endsWith(", Stadt")) {
-      searchName.remove(searchName.length() - 7);
-      searchName.trim();
-    }
-    if (!searchName.length()) {
-      BootDiagnostics::write("[WEATHER] OpenPLZ result has no locality name");
-      return false;
-    }
-    BootDiagnostics::printf("[WEATHER] postcode resolved geocoding_name='%s' municipality='%s'",
-      searchName.c_str(), municipalityName);
-  }
-  logMemory("postcode_parsed");
-
-  // Open-Meteo is used only as a place-name geocoder; weather data comes
-  // from Bright Sky / DWD.
-  double latitude = 0.0;
-  double longitude = 0.0;
-  logMemory("geocoding_before");
-  {
-    String geoBody;
-    const String geoUrl = String("https://geocoding-api.open-meteo.com/v1/search?name=") +
-      urlEncode(searchName) + "&count=5&language=de&countryCode=DE&format=json";
-    if (stopRequested() || !fetchJson(geoUrl, geoBody)) return false;
-
-    JsonDocument geo;
-    if (deserializeJson(geo, geoBody)) {
-      BootDiagnostics::write("[WEATHER] locality geocoding JSON parse failed");
-      return false;
-    }
-    geoBody = String();
-
-    JsonArrayConst matches = geo["results"].as<JsonArrayConst>();
-    if (matches.isNull() || matches.size() == 0) {
-      BootDiagnostics::printf("[WEATHER] locality geocoding returned no coordinates for '%s'",
-        searchName.c_str());
-      return false;
-    }
-
-    JsonObjectConst place = matches[0];
-    latitude = place["latitude"] | 0.0;
-    longitude = place["longitude"] | 0.0;
-    if (latitude == 0.0 && longitude == 0.0) {
-      BootDiagnostics::write("[WEATHER] locality geocoding returned invalid coordinates");
-      return false;
-    }
-  }
-  strlcpy(result.location, searchName.c_str(), sizeof(result.location));
-  strlcpy(result.country, "Deutschland", sizeof(result.country));
-  BootDiagnostics::printf("[WEATHER] location coordinates lat=%.4f lon=%.4f", latitude, longitude);
-  logMemory("geocoding_parsed");
-
-  const String locationArgs = String("?lat=") + String(latitude, 4) +
-    "&lon=" + String(longitude, 4) + "&tz=Europe%2FBerlin";
-
-  // Current conditions are copied into the fixed-size Snapshot. The response
-  // String and JsonDocument are released before the forecast request begins.
-  logMemory("current_before");
-  {
-    String currentBody;
-    if (stopRequested() || !fetchJson(String("https://api.brightsky.dev/current_weather") + locationArgs, currentBody))
-      return false;
-
-    JsonDocument currentDoc;
-    if (deserializeJson(currentDoc, currentBody)) {
-      BootDiagnostics::write("[WEATHER] Bright Sky current-weather JSON parse failed");
-      return false;
-    }
-    currentBody = String();
-
-    JsonObjectConst current = currentDoc["weather"];
-    if (current.isNull()) {
-      BootDiagnostics::write("[WEATHER] Bright Sky current-weather record missing");
-      return false;
-    }
-    result.temperatureC = roundedTemperature(current["temperature"]);
-    result.feelsLikeC = result.temperatureC;
-    result.humidity = boundedPercent(current["relative_humidity"]);
-    result.pressureHpa = static_cast<uint16_t>(
-      constrain(current["pressure_msl"] | 0.0f, 0.0f, 1500.0f));
-    result.windKmh = static_cast<uint16_t>(
-      constrain(lroundf(current["wind_speed_10"] | 0.0f), 0L, 500L));
-    const char* condition = current["condition"] | "dry";
-    if (!strcmp(condition, "fog")) result.weatherCode = 45;
-    else if (!strcmp(condition, "rain")) result.weatherCode = 61;
-    else if (!strcmp(condition, "sleet")) result.weatherCode = 66;
-    else if (!strcmp(condition, "snow")) result.weatherCode = 71;
-    else if (!strcmp(condition, "hail")) result.weatherCode = 96;
-    else if (!strcmp(condition, "thunderstorm")) result.weatherCode = 95;
-    else result.weatherCode = 0;
-    strlcpy(result.description, weatherDescription(result.weatherCode), sizeof(result.description));
-  }
-  logMemory("current_parsed");
-
-  // Bright Sky's /weather endpoint returns hourly observations and forecasts.
-  // Request six calendar days so the display can reliably fill five day slots.
-  time_t now = time(nullptr);
-  if (now < 1704067200) {
-    BootDiagnostics::write("[WEATHER] system clock not synchronized; cannot request dated DWD forecast");
-    return false;
-  }
-  struct tm dateParts;
-  gmtime_r(&now, &dateParts);
-  char firstDate[12] = {};
-  strftime(firstDate, sizeof(firstDate), "%Y-%m-%d", &dateParts);
-  time_t endTime = now + 5 * 24 * 60 * 60;
-  struct tm endParts;
-  gmtime_r(&endTime, &endParts);
-  char lastDate[12] = {};
-  strftime(lastDate, sizeof(lastDate), "%Y-%m-%d", &endParts);
-
-  const String forecastUrl = String("https://api.brightsky.dev/weather") + locationArgs +
-    "&date=" + firstDate + "&last_date=" + lastDate;
-  logMemory("forecast_before");
-  {
-    String forecastBody;
-    if (stopRequested() || !fetchJson(forecastUrl, forecastBody)) return false;
-
-    JsonDocument forecast;
-    {
-      // Filter out provider metadata and retain only fields used by the display.
-      JsonDocument forecastFilter;
-      forecastFilter["weather"][0]["timestamp"] = true;
-      forecastFilter["weather"][0]["temperature"] = true;
-      forecastFilter["weather"][0]["precipitation_probability"] = true;
-      forecastFilter["weather"][0]["icon"] = true;
-      if (deserializeJson(forecast, forecastBody, DeserializationOption::Filter(forecastFilter))) {
-        BootDiagnostics::write("[WEATHER] Bright Sky forecast JSON parse failed");
-        return false;
+    };
+    bool resolved=geocode(query.place);
+    // Keep the existing German-postcode migration/fallback, without imposing
+    // Germany on an explicitly selected foreign location.
+    if(!resolved&&query.germanPostal&&!stopRequested()){
+      String localityBody;
+      if(fetchJson(String("https://openplzapi.org/de/Localities?postalCode=")+query.place+"&page=1&pageSize=5",localityBody)){
+        String city;
+        {
+          JsonDocument doc;
+          if(!deserializeJson(doc,localityBody)){
+            JsonArrayConst localities=doc.as<JsonArrayConst>();
+            JsonObjectConst first=localities[0];
+            const char* municipality=first["municipality"]["name"]|"";
+            city=municipality[0]?municipality:(first["name"]|"");
+            city.trim();
+            if(city.endsWith(", Stadt"))city.remove(city.length()-7);
+          }
+        }
+        localityBody=String();
+        if(city.length())resolved=geocode(city);
       }
     }
-    // The filtered document now owns the required fields; drop the full
-    // response buffer before aggregating the five daily summaries.
-    forecastBody = String();
-
-    JsonArrayConst records = forecast["weather"].as<JsonArrayConst>();
-    if (records.isNull() || records.size() == 0) {
-      BootDiagnostics::write("[WEATHER] Bright Sky returned no hourly forecast records");
-      return false;
-    }
-
-    static const char* const names[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
-    int16_t highs[FORECAST_DAYS];
-    int16_t lows[FORECAST_DAYS];
-    uint8_t rain[FORECAST_DAYS] = {};
-    uint8_t codes[FORECAST_DAYS] = {};
-    bool found[FORECAST_DAYS] = {};
-    for (uint8_t i = 0; i < FORECAST_DAYS; ++i) {
-      highs[i] = INT16_MIN;
-      lows[i] = INT16_MAX;
-    }
-
-    int firstYear = 0, firstMonth = 0, firstDay = 0;
-    if (sscanf(firstDate, "%4d-%2d-%2d", &firstYear, &firstMonth, &firstDay) != 3)
-      return false;
-    const int32_t startDay = civilDayNumber(firstYear, firstMonth, firstDay);
-
-    for (JsonObjectConst record : records) {
-      const char* timestamp = record["timestamp"] | "";
-      if (strlen(timestamp) < 10) continue;
-      int year = 0, month = 0, day = 0;
-      if (sscanf(timestamp, "%4d-%2d-%2d", &year, &month, &day) != 3) continue;
-      const int32_t recordDay = civilDayNumber(year, month, day);
-      const int dayIndex = recordDay - startDay;
-      if (dayIndex < 0 || dayIndex >= FORECAST_DAYS) continue;
-
-      const int16_t temperature = roundedTemperature(record["temperature"]);
-      if (temperature > highs[dayIndex]) highs[dayIndex] = temperature;
-      if (temperature < lows[dayIndex]) lows[dayIndex] = temperature;
-      const uint8_t probability = boundedPercent(record["precipitation_probability"]);
-      if (probability > rain[dayIndex]) rain[dayIndex] = probability;
-      const char* icon = record["icon"] | "";
-      uint8_t code = 0;
-      if (strstr(icon, "thunderstorm")) code = 95;
-      else if (strstr(icon, "snow")) code = 71;
-      else if (strstr(icon, "sleet")) code = 66;
-      else if (strstr(icon, "hail")) code = 96;
-      else if (strstr(icon, "rain")) code = 61;
-      else if (strstr(icon, "fog")) code = 45;
-      else if (strstr(icon, "cloud")) code = 2;
-      if (!found[dayIndex] || code > codes[dayIndex]) codes[dayIndex] = code;
-      found[dayIndex] = true;
-    }
-
-    for (uint8_t i = 0; i < FORECAST_DAYS; ++i) {
-      if (!found[i] || highs[i] == INT16_MIN || lows[i] == INT16_MAX) {
-        BootDiagnostics::printf("[WEATHER] forecast day %u missing from Bright Sky response",
-          static_cast<unsigned>(i + 1));
-        return false;
-      }
-      result.days[i].maximumC = highs[i];
-      result.days[i].minimumC = lows[i];
-      result.days[i].precipitationChance = rain[i];
-      result.days[i].weatherCode = codes[i];
-      const int weekday = (startDay + i + 4) % 7;
-      if (i == 0) strlcpy(result.weekdays[i], "Heute", sizeof(result.weekdays[i]));
-      else strlcpy(result.weekdays[i], names[weekday], sizeof(result.weekdays[i]));
-    }
-    result.precipitation = rain[0];
-    BootDiagnostics::printf("[WEATHER] Bright Sky forecast parsed hourly_records=%u days=%u",
-      static_cast<unsigned>(records.size()), static_cast<unsigned>(FORECAST_DAYS));
+    if(!resolved)return false;
   }
-  logMemory("forecast_parsed");
+  if(stopRequested())return false;
+  // Open-Meteo automatically resolves the selected location's timezone for
+  // daily boundaries. The station's clock/UTC decoder synchronization is untouched.
+  const String forecastUrl=String("https://api.open-meteo.com/v1/forecast?latitude=")+String(latitude,4)+
+    "&longitude="+String(longitude,4)+
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code"
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code"
+    "&forecast_days=5&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh";
+  String body;
+  if(!fetchJson(forecastUrl,body)||stopRequested())return false;
+  JsonDocument filter;
+  for(const char* field:{"temperature_2m","apparent_temperature","relative_humidity_2m","pressure_msl","wind_speed_10m","weather_code"})
+    filter["current"][field]=true;
+  for(const char* field:{"time","temperature_2m_max","temperature_2m_min","precipitation_probability_max","weather_code"})
+    filter["daily"][field][0]=true;
+  JsonDocument doc;
+  if(deserializeJson(doc,body,DeserializationOption::Filter(filter)))return false;
+  body=String();
+  const JsonObjectConst current=doc["current"];
+  const JsonObjectConst daily=doc["daily"];
+  const JsonArrayConst dates=daily["time"].as<JsonArrayConst>();
+  if(current.isNull()||dates.size()!=FORECAST_DAYS)return false;
+  result.temperatureC=roundedTemperature(current["temperature_2m"]);
+  if(result.temperatureC==INT16_MIN)return false;
+  result.feelsLikeC=roundedTemperature(current["apparent_temperature"]);
+  result.humidity=boundedPercent(current["relative_humidity_2m"]);
+  result.pressureHpa=boundedMetric(current["pressure_msl"],1500);
+  result.windKmh=boundedMetric(current["wind_speed_10m"],500);
+  result.weatherCode=weatherCode(current["weather_code"]);
+  copyUtf8(result.description,sizeof(result.description),weatherDescription(result.weatherCode));
+  int previousDay=0;
+  for(uint8_t i=0;i<FORECAST_DAYS;++i){
+    const char* date=dates[i]|"";
+    int year=0,month=0,day=0;
+    if(strlen(date)!=10||date[4]!='-'||date[7]!='-'||sscanf(date,"%4d-%2d-%2d",&year,&month,&day)!=3||!WeatherLocation::validDate(year,month,day))return false;
+    const int serial=WeatherLocation::civilDayNumber(year,unsigned(month),unsigned(day));
+    if(i&&serial!=previousDay+1)return false;
+    previousDay=serial;
+    auto& d=result.days[i];
+    d.maximumC=roundedTemperature(daily["temperature_2m_max"][i]);
+    d.minimumC=roundedTemperature(daily["temperature_2m_min"][i]);
+    d.precipitationChance=boundedPercent(daily["precipitation_probability_max"][i]);
+    d.weatherCode=weatherCode(daily["weather_code"][i]);
+    copyUtf8(result.weekdays[i],sizeof(result.weekdays[i]),i==0?GalaxyLocale::ProgramText::WeatherToday:weekdayName(WeatherLocation::weekday(year,month,day)));
+  }
+  result.precipitation=result.days[0].precipitationChance;
+  BootDiagnostics::write("[WEATHER] Open-Meteo current + 5 local forecast days parsed");
   return true;
 }

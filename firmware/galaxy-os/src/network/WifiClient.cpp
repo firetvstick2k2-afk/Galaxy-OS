@@ -1,4 +1,5 @@
 #include "WifiClient.h"
+#include "../locale/ProgramText.h"
 #include "../system/BootDiagnostics.h"
 #include <ESPmDNS.h>
 #include "TcpRemoteService.h"
@@ -436,6 +437,7 @@ void WifiClient::handleConfig(){
     {"title",GalaxyWebPages::pageConfigTitle},{"navigation",GalaxyWeb::navigation("/config"),true},
     {"ssid1",ssid_[0]},{"ssid2",ssid_[1]},{"ssid3",ssid_[2]},
     {"username",login_.user},{"weather_postal",weatherService_?weatherService_->postalCode():String("")},
+    {"weather_input_label",GalaxyLocale::ProgramText::WeatherInput},{"weather_input_help",GalaxyLocale::ProgramText::WeatherHelp},
     {"scan_hidden",wifiScanHidden_?"checked":""},{"tcp_on",tcpRemoteEnabled_?"checked":""},
     {"utc_time",utc},{"utc_options",zones,true},{"theme_options",themes,true},
     {"splash",webReceiver_&&webReceiver_->splashLength()?"<IMG SRC=\"/splash.png\" ALT=\"Current splash screen\" STYLE=\"max-width:100%;height:auto;\">":"No image",true}
@@ -487,8 +489,8 @@ void WifiClient::handleConfigSave(){
     if((!next.user[0])!=(!next.password[0])){server_.send(400,"text/plain","Provide both username and password or explicitly disable login.");return;}
   }
   if(postal.length()){
-    if(postal.length()!=5||strspn(postal.c_str(),"0123456789")!=5||!weatherService_||!weatherService_->setPostalCode(postal.c_str())){
-      server_.send(400,"text/plain","Invalid postal code or weather setting unavailable.");return;
+    if(!weatherService_||!weatherService_->setPostalCode(postal.c_str())){
+      server_.send(400,"text/plain",GalaxyLocale::ProgramText::WeatherInvalid);return;
     }
     weatherService_->requestRefresh();
   }
@@ -762,7 +764,7 @@ void WifiClient::handleWeatherSave() {
   BootDiagnostics::write("[WEATHER] POST /weather/save received");
   if (!weatherService_) {
     BootDiagnostics::write("[WEATHER] ERROR: service pointer is null");
-    server_.send(503, "text/plain; charset=utf-8", "Wetterdienst nicht verfügbar.");
+    server_.send(503, "text/plain; charset=utf-8", GalaxyLocale::ProgramText::WeatherServiceUnavailable);
     return;
   }
   const String postal = server_.arg("postal");
@@ -771,12 +773,12 @@ void WifiClient::handleWeatherSave() {
   const bool saved = weatherService_->setPostalCode(postal.c_str());
   BootDiagnostics::printf("[WEATHER] POST save result=%s", saved ? "success" : "FAILED");
   if (!saved) {
-    server_.send(400, "text/plain; charset=utf-8", "Bitte eine gültige fünfstellige deutsche Postleitzahl eingeben oder Speichern prüfen.");
+    server_.send(400, "text/plain; charset=utf-8", GalaxyLocale::ProgramText::WeatherInvalid);
     return;
   }
   weatherService_->requestRefresh();
   server_.send(200, "text/html; charset=utf-8",
-    "<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/config'><p>Wetter-Standort gespeichert. Die Wetterdaten werden neu geladen.</p>");
+    String("<meta charset='utf-8'><meta http-equiv='refresh' content='2;url=/config'><p>")+GalaxyLocale::ProgramText::WeatherSaved+"</p>");
 }
 
 void WifiClient::handleStatus() {

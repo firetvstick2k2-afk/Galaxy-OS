@@ -383,9 +383,10 @@ void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t
 template <typename Canvas>
 void drawWeatherIcon(Canvas& c, int cx, int cy, uint8_t code, int scale) {
   const uint16_t cloud = 0xBDF7;
-  const bool storm = code >= 95;
-  const bool rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 85 && code <= 86);
-  const bool snow = code >= 71 && code <= 77;
+  if(code==255)return;
+  const bool storm = code == 95 || code == 96 || code == 99;
+  const bool rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+  const bool snow = (code >= 71 && code <= 77) || code == 85 || code == 86;
   const bool fog = code == 45 || code == 48;
   if (code == 0 || code == 1 || code == 2) {
     c.fillCircle(cx, cy-8*scale, 9*scale, 0xFFE0);
@@ -424,18 +425,24 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   c.setTextColor(WHITE_TEXT,PANEL);
   if (!weather || !weather->valid) {
-    c.drawString(GalaxyLocale::MenuText::Weather,12,12);
+    GalaxyLocale::Font::drawFit(c,GalaxyLocale::MenuText::Weather,12,12,w-24,&lgfx::fonts::FreeSansBold9pt7b);
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(MUTED_TEXT,PANEL);
-    drawFittedMenuText(c,weather && weather->fetching ? "Wetterdaten werden geladen..." : "Keine Wetterdaten vorhanden",12,w-12,66,MUTED_TEXT,&lgfx::fonts::Font2);
-    drawFittedMenuText(c,"PLZ in der WLAN-Webseite einstellen",12,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,weather && weather->fetching ? GalaxyLocale::ProgramText::WeatherLoading : GalaxyLocale::ProgramText::WeatherUnavailable,12,w-12,66,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,GalaxyLocale::ProgramText::WeatherLocationHint,12,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
     drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
-  drawFittedMenuText(c,weather->location,12,w-100,8,WHITE_TEXT,&lgfx::fonts::Font2);
+  char location[86];
+  if(weather->country[0])snprintf(location,sizeof(location),"%s [%s]",weather->location,weather->country);
+  else snprintf(location,sizeof(location),"%s",weather->location);
+  c.setTextColor(WHITE_TEXT,PANEL);c.setTextDatum(TL_DATUM);
+  GalaxyLocale::Font::drawFit(c,location,12,8,w-124,&lgfx::fonts::Font2);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,PANEL);
-  c.drawRightString(weather->stale ? "LETZTE DATEN" : (page == 0 ? "AKTUELL 1/2" : "2/2"),w-12,12);
+  c.setTextDatum(TR_DATUM);
+  GalaxyLocale::Font::drawFit(c,weather->stale ? GalaxyLocale::ProgramText::WeatherOld : (page == 0 ? GalaxyLocale::ProgramText::WeatherNow : "2/2"),w-12,12,100,&lgfx::fonts::Font0);
+  c.setTextDatum(TL_DATUM);
   c.drawFastHLine(10,27,w-20,FRAME);
 
   if (page == 0) {
@@ -451,22 +458,23 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
     c.drawString("C",235,48);
     c.drawCircle(229,48,3,WHITE_TEXT);
     drawFittedMenuText(c,weather->description,126,w-10,83,WHITE_TEXT,&lgfx::fonts::Font2);
-    char feels[32];
-    snprintf(feels,sizeof(feels),"Gefühlt %d C",weather->feelsLikeC);
+    char feels[64];
+    if(weather->feelsLikeC==INT16_MIN)snprintf(feels,sizeof(feels),"%s","--");
+    else snprintf(feels,sizeof(feels),GalaxyLocale::ProgramText::WeatherFeels,weather->feelsLikeC);
     drawFittedMenuText(c,feels,126,w-10,105,MUTED_TEXT,&lgfx::fonts::Font2);
 
     const int x0=9, y=119, gap=4, boxW=(w-18-3*gap)/4, boxH=30;
-    const char* labels[]={"FEUCHTE","WIND","REGEN","DRUCK"};
+    const char* labels[]={GalaxyLocale::ProgramText::WeatherHumidity,GalaxyLocale::ProgramText::WeatherWind,GalaxyLocale::ProgramText::WeatherChance,GalaxyLocale::ProgramText::WeatherPressure};
     char values[4][20];
-    snprintf(values[0],sizeof(values[0]),"%u%%",weather->humidity);
-    snprintf(values[1],sizeof(values[1]),"%u km/h",weather->windKmh);
-    snprintf(values[2],sizeof(values[2]),"%u%%",weather->precipitation);
-    snprintf(values[3],sizeof(values[3]),"%u hPa",weather->pressureHpa);
+    if(weather->humidity==255)snprintf(values[0],sizeof(values[0]),"%s","--");else snprintf(values[0],sizeof(values[0]),"%u%%",weather->humidity);
+    if(weather->windKmh==UINT16_MAX)snprintf(values[1],sizeof(values[1]),"%s","--");else snprintf(values[1],sizeof(values[1]),"%u km/h",weather->windKmh);
+    if(weather->precipitation==255)snprintf(values[2],sizeof(values[2]),"%s","--");else snprintf(values[2],sizeof(values[2]),"%u%%",weather->precipitation);
+    if(weather->pressureHpa==UINT16_MAX)snprintf(values[3],sizeof(values[3]),"%s","--");else snprintf(values[3],sizeof(values[3]),"%u hPa",weather->pressureHpa);
     for(int i=0;i<4;++i) {
       const int x=x0+i*(boxW+gap);
       c.drawRoundRect(x,y,boxW,boxH,2,FRAME);
       c.setFont(&lgfx::fonts::Font0); c.setTextColor(MUTED_TEXT,PANEL);
-      c.drawString(labels[i],x+4,y+3);
+      GalaxyLocale::Font::drawFit(c,labels[i],x+4,y+3,boxW-8,&lgfx::fonts::Font0);
       c.setFont(&lgfx::fonts::Font2); c.setTextColor(WHITE_TEXT,PANEL);
       c.drawString(values[i],x+4,y+15);
     }
@@ -480,18 +488,19 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       const uint8_t code=weather->days[i].weatherCode;
       drawWeatherIcon(c,x+cardW/2,top+(code<=2?45:31),code,1);
       char value[12];
-      snprintf(value,sizeof(value),"%d",weather->days[i].maximumC);
+      if(weather->days[i].maximumC==INT16_MIN)snprintf(value,sizeof(value),"%s","--");else snprintf(value,sizeof(value),"%d",weather->days[i].maximumC);
       c.setFont(&lgfx::fonts::Font4); c.drawCenterString(value,x+cardW/2,top+72);
-      snprintf(value,sizeof(value),"%d",weather->days[i].minimumC);
+      if(weather->days[i].minimumC==INT16_MIN)snprintf(value,sizeof(value),"%s","--");else snprintf(value,sizeof(value),"%d",weather->days[i].minimumC);
       c.setFont(&lgfx::fonts::Font2); c.setTextColor(MUTED_TEXT,PANEL);
       c.drawCenterString(value,x+cardW/2,top+95);
-      snprintf(value,sizeof(value),"%u%%",weather->days[i].precipitationChance);
+      if(weather->days[i].precipitationChance==255)snprintf(value,sizeof(value),"%s","--");else snprintf(value,sizeof(value),"%u%%",weather->days[i].precipitationChance);
       c.setFont(&lgfx::fonts::Font0); c.drawCenterString(value,x+cardW/2,top+108);
       c.drawFastHLine(x+5,top+113,cardW-10,0x5DDF);
     }
   }
-  drawFittedMenuText(c,GalaxyLocale::MenuText::TurnPage,12,160,h-12,0x07FF,&lgfx::fonts::Font0);
-  drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::TurnPage,12,118,h-12,0x07FF,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,"Open-Meteo",120,198,h-12,MUTED_TEXT,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,200,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>

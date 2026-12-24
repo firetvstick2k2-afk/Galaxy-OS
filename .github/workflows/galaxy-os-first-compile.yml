@@ -43,6 +43,11 @@ jobs:
             echo "Locale $lang: menu UTF-8 and routing $hash verified"
           done
 
+      - name: Validate worldwide weather location and local calendar (host only)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror firmware/galaxy-os/tests/weather_location_host_test.cpp -o "$RUNNER_TEMP/weather_location_host"
+          "$RUNNER_TEMP/weather_location_host"
+
       - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
         run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
 

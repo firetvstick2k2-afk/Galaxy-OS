@@ -945,7 +945,7 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TD CLASS="LABEL">Username</TD><TD><INPUT TYPE="TEXT" NAME="username" VALUE="{{username}}" MAXLENGTH="32"></TD></TR>
     <TR><TD CLASS="LABEL">Password</TD><TD><INPUT TYPE="PASSWORD" NAME="password" MAXLENGTH="63" PLACEHOLDER="Leave blank to keep saved password"></TD></TR>
     <TR><TH COLSPAN="2" CLASS="HEADING">Weather report</TH></TR>
-    <TR><TD CLASS="LABEL">German postal code</TD><TD><INPUT TYPE="TEXT" NAME="postal" VALUE="{{weather_postal}}" INPUTMODE="numeric" MAXLENGTH="5" PATTERN="[0-9]{5}"><SMALL>Optional; enter five digits to enable the weather report.</SMALL></TD></TR>
+    <TR><TD CLASS="LABEL">{{weather_input_label}}</TD><TD><INPUT TYPE="TEXT" NAME="postal" VALUE="{{weather_postal}}" MAXLENGTH="95"><SMALL>{{weather_input_help}}</SMALL><BR><SMALL><A HREF="https://open-meteo.com/" TARGET="_blank">Open-Meteo</A> (CC BY 4.0) / <A HREF="https://www.geonames.org/" TARGET="_blank">GeoNames</A></SMALL></TD></TR>
     <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
     <TR><TD CLASS="LABEL">Scan Hidden SSIDs</TD><TD><INPUT TYPE="CHECKBOX" NAME="wifiscanhidden" VALUE="on" {{scan_hidden}}></TD></TR>
     <TR><TD CLASS="LABEL">TCP remote (60000)</TD><TD><INPUT TYPE="CHECKBOX" NAME="tcpon" VALUE="on" {{tcp_on}}></TD></TR>

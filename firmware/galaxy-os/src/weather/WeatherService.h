@@ -1,32 +1,33 @@
 #pragma once
 
 #include <Arduino.h>
+#include "WeatherLocation.h"
 
 class WeatherService {
 public:
-  static constexpr size_t POSTAL_CODE_BYTES = 12;
+  static constexpr size_t POSTAL_CODE_BYTES = WeatherLocation::kBytes;
   static constexpr uint8_t FORECAST_DAYS = 5;
 
   struct Day {
-    int16_t maximumC = 0;
-    int16_t minimumC = 0;
-    uint8_t precipitationChance = 0;
-    uint8_t weatherCode = 0;
+    int16_t maximumC = INT16_MIN;
+    int16_t minimumC = INT16_MIN;
+    uint8_t precipitationChance = 255;
+    uint8_t weatherCode = 255;
   };
 
   struct Snapshot {
     char location[48] = {};
     char country[32] = {};
-    char description[32] = {};
-    int16_t temperatureC = 0;
-    int16_t feelsLikeC = 0;
-    uint8_t humidity = 0;
-    uint8_t precipitation = 0;
-    uint16_t pressureHpa = 0;
-    uint16_t windKmh = 0;
-    uint8_t weatherCode = 0;
+    char description[48] = {};
+    int16_t temperatureC = INT16_MIN;
+    int16_t feelsLikeC = INT16_MIN;
+    uint8_t humidity = 255;
+    uint8_t precipitation = 255;
+    uint16_t pressureHpa = UINT16_MAX;
+    uint16_t windKmh = UINT16_MAX;
+    uint8_t weatherCode = 255;
     Day days[FORECAST_DAYS] = {};
-    char weekdays[FORECAST_DAYS][8] = {};
+    char weekdays[FORECAST_DAYS][16] = {};
     uint32_t updatedAtMs = 0;
     bool valid = false;
     bool stale = true;
@@ -54,6 +55,7 @@ private:
   bool fetchWeather(const char* postalCode, Snapshot& result);
   bool fetchJson(const String& url, String& body);
   void publish(const Snapshot& value);
+  bool publishForConfig(const Snapshot& value,uint32_t generation);
   void loadSettings();
   bool stopRequested() const;
   bool isConfigGenerationCurrent(uint32_t generation) const;
