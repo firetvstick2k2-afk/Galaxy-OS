@@ -339,4 +339,27 @@ inline constexpr const char* WeatherSaved = "Wetter-Standort gespeichert. Wetter
 inline constexpr const char* WeatherInvalid = "Ungültiger Standort oder Speichern fehlgeschlagen.";
 inline constexpr const char* WeatherServiceUnavailable = "Wetterdienst nicht verfügbar.";
 inline constexpr const char* WeatherHelp = "Beispiele: DE:48143, IT:Roma, GB:SW1A 1AA, @51.5,-0.12. Ort optional mit Land/Region eingrenzen; alte 5-stellige PLZ = DE.";
+inline constexpr const char* MoonNew = "Neumond";
+inline constexpr const char* MoonWaxCrescent = "Zunehmende Sichel";
+inline constexpr const char* MoonFirstQuarter = "Erstes Viertel";
+inline constexpr const char* MoonWaxGibbous = "Zunehmender Mond";
+inline constexpr const char* MoonFull = "Vollmond";
+inline constexpr const char* MoonWanGibbous = "Abnehmender Mond";
+inline constexpr const char* MoonLastQuarter = "Letztes Viertel";
+inline constexpr const char* MoonWanCrescent = "Abnehmende Sichel";
+inline constexpr const char* MoonNoTime = "Keine Uhrzeit";
+inline constexpr const char* MoonWaitTime = "Warte auf gültige Uhrzeit";
+inline constexpr const char* MoonSyncNeeded = "UTC-Zeit einstellen oder WLAN nutzen";
+inline constexpr const char* MoonIllumination = "%u%% beleuchtet";
+inline constexpr const char* MoonAge = "Mondalter: %.1f Tage";
+inline constexpr const char* MoonNextFull = "NÄCHSTER VOLLMOND";
+inline constexpr const char* MoonNextNew = "NÄCHSTER NEUMOND";
+inline constexpr const char* MoonLocalTimes = "Zeiten: Lokalzeit";
+inline constexpr const char* ZoneAutomatic = "Europe/Berlin (automatisch MEZ/MESZ)";
+inline constexpr const char* ZoneLabel = "Lokale Zeitzone";
+inline constexpr const char* ZoneBrowserLabel = "Browser-Zeitzone verwenden";
+inline constexpr const char* ZoneBrowserButton = "BROWSER NUTZEN";
+inline constexpr const char* ZoneHint = "Berlin mit Sommerzeit oder weltweiter fester UTC-Versatz (auch Viertelstunden). Unabhängig von Sprache, Wetter und Decoder-UTC.";
+inline constexpr const char* ZoneBrowserSelected = "Aktueller fester Browser-Versatz gewählt. Einstellungen speichern.";
+inline constexpr const char* ZoneBrowserMissing = "Kein passender fester UTC-Versatz; bitte manuell wählen.";
 }

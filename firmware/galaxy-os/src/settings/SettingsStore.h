@@ -70,6 +70,7 @@ public:
   bool saveFtxOfflineSync(bool enabled);
   bool fftOfflineSync(bool fallback = true);
   bool saveFftOfflineSync(bool enabled);
+  // Returns true only for a valid saved locator; outputs an editor seed otherwise.
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
   bool saveFtxQthLocator(const char* locator);
   bool isReady() const { return ready_; }

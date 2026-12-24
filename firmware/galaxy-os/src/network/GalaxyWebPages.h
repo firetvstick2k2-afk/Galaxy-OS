@@ -957,8 +957,8 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
  <TABLE COLUMNS="2">
   <TR><TH COLSPAN="2" CLASS="HEADING">Settings</TH></TR>
   <TR><TD CLASS="LABEL">UTC Date/Time</TD><TD><INPUT TYPE="TEXT" VALUE="{{utc_time}}" READONLY><SMALL>UTC is synchronized by NTP with WLAN active. Manual UTC adjustment remains available on the receiver with WLAN off.</SMALL></TD></TR>
-  <TR><TD CLASS="LABEL">Use Browser Time Zone</TD><TD><BUTTON TYPE="button" ID="browserzone">USE BROWSER</BUTTON><SMALL ID="zonehint"></SMALL></TD></TR>
-  <TR><TD CLASS="LABEL">Time Zone</TD><TD><SELECT ID="utcoffset" NAME="zone">{{{utc_options}}}</SELECT></TD></TR>
+  <TR><TD CLASS="LABEL">{{zone_browser_label}}</TD><TD><BUTTON TYPE="button" ID="browserzone">{{zone_browser_button}}</BUTTON><SMALL ID="zonehint" DATA-SELECTED="{{zone_browser_selected}}" DATA-MISSING="{{zone_browser_missing}}"></SMALL></TD></TR>
+  <TR><TD CLASS="LABEL">{{zone_label}}</TD><TD><SELECT ID="utcoffset" NAME="zone">{{{utc_options}}}</SELECT><SMALL>{{zone_explanation}}</SMALL></TD></TR>
   <TR><TD CLASS="LABEL">Theme</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>
   <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save Settings"><DIV ID="displayConfigStatus" ROLE="status" CLASS="LABEL"></DIV></TH></TR>
  </TABLE>
@@ -983,7 +983,7 @@ for(const [id,statusId,network] of [['networkConfigForm','networkConfigStatus',t
    finally{button.disabled=false;}
  });
 }
-document.getElementById('browserzone').onclick=()=>{const minutes=-new Date().getTimezoneOffset(),options=Array.from(document.getElementById('utcoffset').options),m=options.find(o=>o.dataset.minutes!==undefined&&Number(o.dataset.minutes)===minutes);if(m){document.getElementById('utcoffset').value=m.value;document.getElementById('zonehint').textContent='Browser UTC offset selected. Press Save Settings.'}else document.getElementById('zonehint').textContent='No matching fixed UTC offset; choose the time zone manually.'};
+document.getElementById('browserzone').onclick=()=>{const minutes=-new Date().getTimezoneOffset(),options=Array.from(document.getElementById('utcoffset').options),m=options.find(o=>o.dataset.minutes!==undefined&&Number(o.dataset.minutes)===minutes);if(m){document.getElementById('utcoffset').value=m.value;document.getElementById('zonehint').textContent=document.getElementById('zonehint').dataset.selected}else document.getElementById('zonehint').textContent=document.getElementById('zonehint').dataset.missing};
 </SCRIPT>
 )HTML";
 

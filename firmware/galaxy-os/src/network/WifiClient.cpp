@@ -424,7 +424,7 @@ void WifiClient::handleConfig(){
   char utc[32]="Not synchronized";struct tm t{};
   if(clock&&clock->getUtc(t))strftime(utc,sizeof(utc),"%Y-%m-%d %H:%M:%S",&t);
   String zones,themes;zones.reserve(3400);themes.reserve(800);
-  zones=String("<OPTION VALUE=\"0\"")+(zone==0?" SELECTED":"")+">Europe/Berlin (automatic CET/CEST)</OPTION>";
+  zones=String("<OPTION VALUE=\"0\"")+(zone==0?" SELECTED":"")+">"+GalaxyWeb::escape(GalaxyLocale::ProgramText::ZoneAutomatic)+"</OPTION>";
   for(const int8_t q:ClockZoneOptions::kFixedQuarters){
     const uint8_t code=q+ClockZoneOptions::kBias;const int n=q<0?-q:q;char option[112];
     snprintf(option,sizeof(option),"<OPTION VALUE=\"%u\" DATA-MINUTES=\"%d\"%s>UTC%s%d:%02d</OPTION>",static_cast<unsigned>(code),static_cast<int>(q)*15,code==zone?" SELECTED":"",q<0?"-":"+",n/4,n%4*15);
@@ -440,6 +440,9 @@ void WifiClient::handleConfig(){
     {"weather_input_label",GalaxyLocale::ProgramText::WeatherInput},{"weather_input_help",GalaxyLocale::ProgramText::WeatherHelp},
     {"scan_hidden",wifiScanHidden_?"checked":""},{"tcp_on",tcpRemoteEnabled_?"checked":""},
     {"utc_time",utc},{"utc_options",zones,true},{"theme_options",themes,true},
+    {"zone_label",GalaxyLocale::ProgramText::ZoneLabel},{"zone_browser_label",GalaxyLocale::ProgramText::ZoneBrowserLabel},
+    {"zone_browser_button",GalaxyLocale::ProgramText::ZoneBrowserButton},{"zone_explanation",GalaxyLocale::ProgramText::ZoneHint},
+    {"zone_browser_selected",GalaxyLocale::ProgramText::ZoneBrowserSelected},{"zone_browser_missing",GalaxyLocale::ProgramText::ZoneBrowserMissing},
     {"splash",webReceiver_&&webReceiver_->splashLength()?"<IMG SRC=\"/splash.png\" ALT=\"Current splash screen\" STYLE=\"max-width:100%;height:auto;\">":"No image",true}
   });
   GalaxyWeb::flash(server_,"<SECTION CLASS=\"STAT\"><SPAN CLASS=\"LABEL\">Setup Wi-Fi</SPAN><SPAN CLASS=\"VALUE\">GALAXY-OS-WEB · 10.1.1.1</SPAN><P><A HREF=\"http://galaxy-os.local\">galaxy-os.local</A></P><DIV ID=\"wifiState\">Loading…</DIV></SECTION><SCRIPT>async function wifiState(){try{const r=await fetch('/wifi/status',{cache:'no-store'});const j=await r.json();document.getElementById('wifiState').textContent=j.connected?'Router: '+j.ssid+' · '+j.sta_ip:(j.ap_active?'Setup WiFi · '+j.ap_ip:'Not connected')}catch(_){}}wifiState();setInterval(wifiState,3000)</SCRIPT>");

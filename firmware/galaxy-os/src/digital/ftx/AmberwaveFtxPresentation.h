@@ -28,7 +28,7 @@ public:
   struct Snapshot {
     Message messages[kMessageCapacity]{};
     size_t messageCount = 0;
-    char qthLocator[7] = "JO31TV";
+    char qthLocator[7] = {};
     uint8_t waterfall[kWaterfallRows * kWaterfallBins]{};
     uint16_t waterfallRows = 0;
     uint16_t waterfallBins = 0;
@@ -48,7 +48,7 @@ public:
   bool capture(FtxDecoderService& service, Snapshot& out, const char* qthLocator = nullptr) {
     // The caller owns a persistent snapshot; zero it in place without stack copies.
     memset(&out, 0, sizeof(out));
-    const char* qth = qthLocator && qthLocator[0] ? qthLocator : "JO31TV";
+    const char* qth = qthLocator ? qthLocator : "";
     strncpy(out.qthLocator, qth, sizeof(out.qthLocator) - 1);
     static FtxDecodedMessage decoded[kMessageCapacity]{};
     out.messageCount = service.copyResults(decoded, kMessageCapacity);

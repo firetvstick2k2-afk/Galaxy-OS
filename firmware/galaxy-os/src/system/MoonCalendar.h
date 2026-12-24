@@ -9,7 +9,7 @@ public:
     float ageDays = 0.0f;
     uint8_t illuminationPercent = 0;
     float phase = 0.0f;
-    char phaseName[24] = "Keine Zeit";
+    char phaseName[48] = {};
     time_t nextNewMoon = 0;
     time_t nextFullMoon = 0;
     bool valid = false;

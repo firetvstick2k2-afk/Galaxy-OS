@@ -1,4 +1,5 @@
 #include "MoonCalendar.h"
+#include "../locale/ProgramText.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,20 +11,23 @@ constexpr double kKnownNewMoonUtc = 947182440.0; // 2000-01-06 18:14 UTC
 constexpr time_t kValidEpochFloor = 1700000000;
 
 const char* phaseName(double phase) {
-  if (phase < 0.03 || phase >= 0.97) return "Neumond";
-  if (phase < 0.22) return "Zunehmende Sichel";
-  if (phase < 0.28) return "Erstes Viertel";
-  if (phase < 0.47) return "Zunehmender Mond";
-  if (phase < 0.53) return "Vollmond";
-  if (phase < 0.72) return "Abnehmender Mond";
-  if (phase < 0.78) return "Letztes Viertel";
-  return "Abnehmende Sichel";
+  if (phase < 0.03 || phase >= 0.97) return GalaxyLocale::ProgramText::MoonNew;
+  if (phase < 0.22) return GalaxyLocale::ProgramText::MoonWaxCrescent;
+  if (phase < 0.28) return GalaxyLocale::ProgramText::MoonFirstQuarter;
+  if (phase < 0.47) return GalaxyLocale::ProgramText::MoonWaxGibbous;
+  if (phase < 0.53) return GalaxyLocale::ProgramText::MoonFull;
+  if (phase < 0.72) return GalaxyLocale::ProgramText::MoonWanGibbous;
+  if (phase < 0.78) return GalaxyLocale::ProgramText::MoonLastQuarter;
+  return GalaxyLocale::ProgramText::MoonWanCrescent;
 }
 }
 
 MoonCalendar::Snapshot MoonCalendar::calculate(time_t now) {
   Snapshot result;
-  if (now < kValidEpochFloor) return result;
+  if (now < kValidEpochFloor) {
+    strlcpy(result.phaseName, GalaxyLocale::ProgramText::MoonNoTime, sizeof(result.phaseName));
+    return result;
+  }
 
   const double elapsedDays =
     (static_cast<double>(now) - kKnownNewMoonUtc) / 86400.0;

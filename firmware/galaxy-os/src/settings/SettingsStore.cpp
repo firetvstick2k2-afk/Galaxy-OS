@@ -282,10 +282,11 @@ bool validFtxQthLocator(const char* locator) {
 bool SettingsStore::ftxQthLocator(char* output, size_t capacity, const char* fallback) {
   if (!output || capacity < 7) return false;
   const char* safeFallback = validFtxQthLocator(fallback) ? fallback : "JO31TV";
-  String saved = ready_ ? preferences_.getString(kFtxQthLocatorKey, safeFallback) : String(safeFallback);
-  if (!validFtxQthLocator(saved.c_str())) saved = safeFallback;
+  String saved = ready_ ? preferences_.getString(kFtxQthLocatorKey, "") : String("");
+  const bool configured = validFtxQthLocator(saved.c_str());
+  if (!configured) saved = safeFallback; // seed editor, never assert this is the receiver location
   saved.toCharArray(output, capacity);
-  return ready_;
+  return configured;
 }
 
 bool SettingsStore::saveFtxQthLocator(const char* locator) {

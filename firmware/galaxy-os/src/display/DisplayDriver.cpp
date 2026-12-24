@@ -1,4 +1,5 @@
 #include "DisplayDriver.h"
+#include "QthPresentation.h"
 #include "../network/BleAdhocUi.h"
 #include "../programmes/ManualTuningUi.h"
 #include "../programmes/NativeSpectrumUi.h"
@@ -513,14 +514,14 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   c.setTextDatum(TL_DATUM);
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   c.setTextColor(CYAN,BLACK);
-  c.drawString(GalaxyLocale::MenuText::Moon,12,8);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::Moon,12,w-12,8,CYAN,&lgfx::fonts::FreeSansBold9pt7b);
   c.drawFastHLine(10,28,w-20,BLUE);
   if (!moon || !moon->valid) {
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(MUTED_TEXT,BLACK);
-    drawFittedMenuText(c,"Warte auf gültige Uhrzeit",18,w-12,65,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,GalaxyLocale::ProgramText::MoonWaitTime,18,w-12,65,MUTED_TEXT,&lgfx::fonts::Font2);
     c.setFont(&lgfx::fonts::Font2);
-    drawFittedMenuText(c,"WLAN-Zeitsynchronisation erforderlich",18,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
+    drawFittedMenuText(c,GalaxyLocale::ProgramText::MoonSyncNeeded,18,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
     drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
@@ -544,16 +545,16 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
 
   c.setTextColor(GREEN,BLACK);
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  c.drawString(moon->phaseName,119,42);
-  char value[32];
-  snprintf(value,sizeof(value),"%u%% beleuchtet",moon->illuminationPercent);
+  drawFittedMenuText(c,moon->phaseName,119,w-12,42,GREEN,&lgfx::fonts::FreeSansBold9pt7b);
+  char value[80];
+  snprintf(value,sizeof(value),GalaxyLocale::ProgramText::MoonIllumination,moon->illuminationPercent);
   c.setTextColor(WHITE_TEXT,BLACK);
   c.setFont(&lgfx::fonts::FreeSans9pt7b);
-  c.drawString(value,119,66);
-  snprintf(value,sizeof(value),"Mondalter: %.1f Tage",moon->ageDays);
+  drawFittedMenuText(c,value,119,w-12,66,WHITE_TEXT,&lgfx::fonts::FreeSans9pt7b);
+  snprintf(value,sizeof(value),GalaxyLocale::ProgramText::MoonAge,moon->ageDays);
   c.setFont(&lgfx::fonts::Font2);
   c.setTextColor(MUTED_TEXT,BLACK);
-  c.drawString(value,119,88);
+  drawFittedMenuText(c,value,119,w-12,88,MUTED_TEXT,&lgfx::fonts::Font2);
 
   auto drawEvent = [&](const char* label, time_t epoch, int y) {
     struct tm local{};
@@ -563,14 +564,15 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
     }
     c.setFont(&lgfx::fonts::Font0);
     drawFittedMenuText(c,label,12,w-114,y,CYAN,&lgfx::fonts::Font0);
+    c.setFont(&lgfx::fonts::Font0);
     c.setTextColor(WHITE_TEXT,BLACK);
     c.drawRightString(dateText,w-12,y);
   };
-  drawEvent("NÄCHSTER VOLLMOND",moon->nextFullMoon,119);
-  drawEvent("NÄCHSTER NEUMOND",moon->nextNewMoon,139);
+  drawEvent(GalaxyLocale::ProgramText::MoonNextFull,moon->nextFullMoon,119);
+  drawEvent(GalaxyLocale::ProgramText::MoonNextNew,moon->nextNewMoon,139);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,BLACK);
-  c.drawString("Zeiten: Lokalzeit",12,153);
+  drawFittedMenuText(c,GalaxyLocale::ProgramText::MoonLocalTimes,12,158,153,MUTED_TEXT,&lgfx::fonts::Font0);
   drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,153,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
@@ -1460,32 +1462,6 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
 }
 
 // ATS-compatible locator/country metadata for the ORIGINAL FT8 rows.
-bool ftxIsLocator(const char* token) {
-  const size_t len=strlen(token);
-  if(len!=4 && len!=6) return false;
-  if(token[0]<'A'||token[0]>'R'||token[1]<'A'||token[1]>'R'||
-     !isdigit(static_cast<unsigned char>(token[2]))||!isdigit(static_cast<unsigned char>(token[3]))) return false;
-  return len!=6 || (token[4]>='A'&&token[4]<='X'&&token[5]>='A'&&token[5]<='X');
-}
-bool ftxLocatorCenter(const char* locator,double& lat,double& lon) {
-  if(!ftxIsLocator(locator)) return false;
-  lon=-180.0+(toupper(static_cast<unsigned char>(locator[0]))-'A')*20.0+(locator[2]-'0')*2.0+1.0;
-  lat=-90.0+(toupper(static_cast<unsigned char>(locator[1]))-'A')*10.0+(locator[3]-'0')*1.0+0.5;
-  if(strlen(locator)==6){lon+=(toupper(static_cast<unsigned char>(locator[4]))-'A')*(2.0/24.0)+(1.0/24.0);lat+=(toupper(static_cast<unsigned char>(locator[5]))-'A')*(1.0/24.0)+(1.0/48.0);}
-  return true;
-}
-bool ftxDistanceBetweenKm(double lat1,double lon1,double lat2,double lon2,int& km) {
-  constexpr double rad=0.017453292519943295;
-  const double dLat=(lat1-lat2)*rad,dLon=(lon1-lon2)*rad;
-  const double a=sin(dLat/2)*sin(dLat/2)+cos(lat2*rad)*cos(lat1*rad)*sin(dLon/2)*sin(dLon/2);
-  const double bounded=a<0.0?0.0:(a>1.0?1.0:a);
-  km=static_cast<int>(6371.0*2.0*atan2(sqrt(bounded),sqrt(1.0-bounded))+0.5);
-  return true;
-}
-bool ftxDistanceFromLocator(const char* locator,int& km) {
-  double qLat,qLon,sLat,sLon;
-  return ftxLocatorCenter("JO31TV",qLat,qLon)&&ftxLocatorCenter(locator,sLat,sLon)&&ftxDistanceBetweenKm(sLat,sLon,qLat,qLon,km);
-}
 bool countryCenter(const char* country, double& lat, double& lon)
 {
   struct CountryCenter { const char* code; double lat; double lon; };
@@ -1546,24 +1522,27 @@ bool countryCenter(const char* country, double& lat, double& lon)
   }
   return false;
 }
-bool ftxDistanceFromCountry(const char* country,int& km) {
-  double qLat,qLon,sLat,sLon;
-  return ftxLocatorCenter("JO31TV",qLat,qLon)&&countryCenter(country,sLat,sLon)&&ftxDistanceBetweenKm(sLat,sLon,qLat,qLon,km);
+bool ftxDistanceFromCountry(const char* local,const char* country,int& km) {
+  double sLat,sLon;
+  return countryCenter(country,sLat,sLon)&&QthPresentation::distanceFromPoint(local,sLat,sLon,km);
 }
-void ftxExtractMetadata(const char* message,char* country,size_t countrySize,int& distanceKm,bool& estimated) {
+void ftxExtractMetadata(const char* message,const char* local,char* country,size_t countrySize,int& distanceKm,bool& estimated) {
   country[0]='\0'; distanceKm=-1; estimated=false;
   char copy[FTX_MAX_MESSAGE_LENGTH+1]={};
   strncpy(copy,message,sizeof(copy)-1);
   char* save=nullptr;
   for(char* token=strtok_r(copy," ",&save);token;token=strtok_r(nullptr," ",&save)) {
-    if(distanceKm<0 && ftxIsLocator(token)) ftxDistanceFromLocator(token,distanceKm);
+    if(QthPresentation::receivedLocator(token)) {
+      if(distanceKm<0) QthPresentation::distanceFromLocator(local,token,distanceKm);
+      continue;
+    }
     if(!country[0]) {
       bool hasDigit=false;
       for(const char* p=token;*p;++p) if(isdigit(static_cast<unsigned char>(*p))) {hasDigit=true;break;}
       if(hasDigit) { const char* found=amberwaveCountryForCall(token); if(found&&*found) strncpy(country,found,countrySize-1); }
     }
   }
-  if(distanceKm<0&&country[0]) estimated=ftxDistanceFromCountry(country,distanceKm);
+  if(distanceKm<0&&country[0]) estimated=ftxDistanceFromCountry(local,country,distanceKm);
 }
 
 template <typename Canvas>
@@ -1604,7 +1583,7 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     if(!message||!message->text[0]){if(row==0&&count==0){c.setFont(&lgfx::fonts::FreeSansBold9pt7b);c.setTextDatum(ML_DATUM);c.setTextColor(cyan,bg);GalaxyLocale::Font::drawFit(c,GalaxyLocale::DecoderText::FtxWait,14,y+8,292,&lgfx::fonts::FreeSansBold9pt7b);}continue;}
 
     char country[4]={}; int distanceKm=-1; bool distanceEstimated=false;
-    ftxExtractMetadata(message->text,country,sizeof(country),distanceKm,distanceEstimated);
+    ftxExtractMetadata(message->text,uiState&&uiState->qthConfigured?uiState->qthLocator:nullptr,country,sizeof(country),distanceKm,distanceEstimated);
     // Same flag renderer/fallback as the proven AmberWave implementation:
     // unresolved callsigns deliberately receive the Jolly Roger.
     amberwaveDrawFlag(c,country,12,y+5);
@@ -1617,10 +1596,10 @@ void drawFtxDecoderPage(Canvas& c, const RadioSnapshot& state, uint8_t selection
     c.setTextDatum(ML_DATUM); c.setTextColor(white,bg); c.drawString(rowText,40,y+12);
 
     char distanceText[16];
-    if(distanceKm>=0){if(distanceKm>=10000)snprintf(distanceText,sizeof(distanceText),">9999 km");else snprintf(distanceText,sizeof(distanceText),"%s%d km",distanceEstimated?"~":"",distanceKm);}
+    if(distanceKm>=0){if(distanceKm>=10000)snprintf(distanceText,sizeof(distanceText),"%s>9999 km",distanceEstimated?"~":"");else snprintf(distanceText,sizeof(distanceText),"%s%d km",distanceEstimated?"~":"",distanceKm);}
     else snprintf(distanceText,sizeof(distanceText),"---");
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b); c.setTextDatum(MR_DATUM);
-    c.setTextColor(distanceKm>=0?cyan:muted,bg); c.drawString(distanceText,306,y+12);
+    c.setTextColor(distanceKm>=0?cyan:muted,bg); GalaxyLocale::Font::drawFit(c,distanceText,306,y+12,70,&lgfx::fonts::FreeSansBold9pt7b);
   }
   c.setTextDatum(TL_DATUM);
 }
@@ -1706,10 +1685,10 @@ void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService*
   // first frame. View 0 is SPLIT, followed by WATERFALL, LOG and MAP.
   static AmberwaveFtxPresentation presentation;
   if (!presentation.capture(*service,gAmberwaveFtxSnapshot,
-                            uiState ? uiState->qthLocator : nullptr)) {
+                            uiState && uiState->qthConfigured ? uiState->qthLocator : nullptr)) {
     // Keep the AmberWave layout even while its first snapshot is empty.
     memset(&gAmberwaveFtxSnapshot,0,sizeof(gAmberwaveFtxSnapshot));
-    if (uiState && uiState->qthLocator[0])
+    if (uiState && uiState->qthConfigured && uiState->qthLocator[0])
       strncpy(gAmberwaveFtxSnapshot.qthLocator,uiState->qthLocator,
               sizeof(gAmberwaveFtxSnapshot.qthLocator)-1);
   }
@@ -1732,7 +1711,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
     nullptr, nullptr, nullptr,
     uiState && (uiState->fftEngine ? uiState->fftOfflineSync : uiState->offlineSync) ? GalaxyLocale::DecoderText::On : GalaxyLocale::DecoderText::Off,
     volume,
-    uiState ? uiState->qthLocator : "JO31TV",
+    uiState && uiState->qthConfigured ? uiState->qthLocator : "---",
     nullptr,
     uiState && uiState->logging ? GalaxyLocale::DecoderText::On : GalaxyLocale::DecoderText::Off,
     viewNames[uiState ? uiState->viewSelection % 4 : 0], nullptr, nullptr

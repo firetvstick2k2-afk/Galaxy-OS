@@ -339,4 +339,27 @@ inline constexpr const char* WeatherSaved = "Località meteo salvata. Aggiorname
 inline constexpr const char* WeatherInvalid = "Località non valida o salvataggio fallito.";
 inline constexpr const char* WeatherServiceUnavailable = "Servizio meteo non disponibile.";
 inline constexpr const char* WeatherHelp = "Esempi: DE:48143, IT:Roma, GB:SW1A 1AA, @51.5,-0.12. Specificare paese/regione; vecchio CAP a 5 cifre = DE.";
+inline constexpr const char* MoonNew = "Luna nuova";
+inline constexpr const char* MoonWaxCrescent = "Falce crescente";
+inline constexpr const char* MoonFirstQuarter = "Primo quarto";
+inline constexpr const char* MoonWaxGibbous = "Gibbosa crescente";
+inline constexpr const char* MoonFull = "Luna piena";
+inline constexpr const char* MoonWanGibbous = "Gibbosa calante";
+inline constexpr const char* MoonLastQuarter = "Ultimo quarto";
+inline constexpr const char* MoonWanCrescent = "Falce calante";
+inline constexpr const char* MoonNoTime = "Ora non disponibile";
+inline constexpr const char* MoonWaitTime = "Attesa ora valida";
+inline constexpr const char* MoonSyncNeeded = "Impostare UTC o usare Wi-Fi";
+inline constexpr const char* MoonIllumination = "%u%% illuminata";
+inline constexpr const char* MoonAge = "Età lunare: %.1f giorni";
+inline constexpr const char* MoonNextFull = "PROSSIMA LUNA PIENA";
+inline constexpr const char* MoonNextNew = "PROSSIMA LUNA NUOVA";
+inline constexpr const char* MoonLocalTimes = "Orari: ora locale";
+inline constexpr const char* ZoneAutomatic = "Europe/Berlin (CET/CEST automatico)";
+inline constexpr const char* ZoneLabel = "Fuso orario locale";
+inline constexpr const char* ZoneBrowserLabel = "Usa il fuso del browser";
+inline constexpr const char* ZoneBrowserButton = "USA BROWSER";
+inline constexpr const char* ZoneHint = "Berlino con ora legale o offset UTC fisso mondiale (anche quarti d'ora). Indipendente da lingua, meteo e UTC decoder.";
+inline constexpr const char* ZoneBrowserSelected = "Offset fisso attuale del browser selezionato. Salvare.";
+inline constexpr const char* ZoneBrowserMissing = "Nessun offset UTC fisso corrispondente; scegliere a mano.";
 }

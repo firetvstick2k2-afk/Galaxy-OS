@@ -339,4 +339,27 @@ inline constexpr const char* WeatherSaved = "Место сохранено. Об
 inline constexpr const char* WeatherInvalid = "Неверное место или ошибка сохранения.";
 inline constexpr const char* WeatherServiceUnavailable = "Сервис погоды недоступен.";
 inline constexpr const char* WeatherHelp = "Примеры: DE:48143, IT:Roma, GB:SW1A 1AA, @51.5,-0.12. Уточните страну/регион; старый индекс из 5 цифр = DE.";
+inline constexpr const char* MoonNew = "Новолуние";
+inline constexpr const char* MoonWaxCrescent = "Растущий серп";
+inline constexpr const char* MoonFirstQuarter = "Первая четверть";
+inline constexpr const char* MoonWaxGibbous = "Растущая Луна";
+inline constexpr const char* MoonFull = "Полнолуние";
+inline constexpr const char* MoonWanGibbous = "Убывающая Луна";
+inline constexpr const char* MoonLastQuarter = "Последняя четверть";
+inline constexpr const char* MoonWanCrescent = "Убывающий серп";
+inline constexpr const char* MoonNoTime = "Нет времени";
+inline constexpr const char* MoonWaitTime = "Ожидание времени";
+inline constexpr const char* MoonSyncNeeded = "Задайте UTC или включите Wi-Fi";
+inline constexpr const char* MoonIllumination = "Освещено %u%%";
+inline constexpr const char* MoonAge = "Возраст: %.1f дн.";
+inline constexpr const char* MoonNextFull = "СЛЕД. ПОЛНОЛУНИЕ";
+inline constexpr const char* MoonNextNew = "СЛЕД. НОВОЛУНИЕ";
+inline constexpr const char* MoonLocalTimes = "Местное время";
+inline constexpr const char* ZoneAutomatic = "Europe/Berlin (авто CET/CEST)";
+inline constexpr const char* ZoneLabel = "Местный часовой пояс";
+inline constexpr const char* ZoneBrowserLabel = "Часовой пояс браузера";
+inline constexpr const char* ZoneBrowserButton = "ИЗ БРАУЗЕРА";
+inline constexpr const char* ZoneHint = "Берлин с летним временем или фиксированный сдвиг UTC (включая четверть часа). Не зависит от языка, погоды и UTC декодера.";
+inline constexpr const char* ZoneBrowserSelected = "Выбран текущий сдвиг браузера. Сохраните настройки.";
+inline constexpr const char* ZoneBrowserMissing = "Нет подходящего сдвига UTC; выберите вручную.";
 }

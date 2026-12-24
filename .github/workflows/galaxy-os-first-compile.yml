@@ -48,6 +48,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror firmware/galaxy-os/tests/weather_location_host_test.cpp -o "$RUNNER_TEMP/weather_location_host"
           "$RUNNER_TEMP/weather_location_host"
 
+      - name: Validate QTH presentation and independent timezone (host only)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror firmware/galaxy-os/tests/qth_timezone_host_test.cpp -o "$RUNNER_TEMP/qth_timezone_host"
+          "$RUNNER_TEMP/qth_timezone_host"
+
       - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
         run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
 

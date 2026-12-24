@@ -339,4 +339,27 @@ inline constexpr const char* WeatherSaved = "Weather location saved. Refreshing 
 inline constexpr const char* WeatherInvalid = "Invalid location or save failed.";
 inline constexpr const char* WeatherServiceUnavailable = "Weather service unavailable.";
 inline constexpr const char* WeatherHelp = "Examples: DE:48143, IT:Roma, GB:SW1A 1AA, @51.5,-0.12. Narrow by country/region; legacy 5-digit postcode = DE.";
+inline constexpr const char* MoonNew = "New moon";
+inline constexpr const char* MoonWaxCrescent = "Waxing crescent";
+inline constexpr const char* MoonFirstQuarter = "First quarter";
+inline constexpr const char* MoonWaxGibbous = "Waxing gibbous";
+inline constexpr const char* MoonFull = "Full moon";
+inline constexpr const char* MoonWanGibbous = "Waning gibbous";
+inline constexpr const char* MoonLastQuarter = "Last quarter";
+inline constexpr const char* MoonWanCrescent = "Waning crescent";
+inline constexpr const char* MoonNoTime = "No time";
+inline constexpr const char* MoonWaitTime = "Waiting for valid time";
+inline constexpr const char* MoonSyncNeeded = "Set UTC time or use Wi-Fi";
+inline constexpr const char* MoonIllumination = "%u%% illuminated";
+inline constexpr const char* MoonAge = "Moon age: %.1f days";
+inline constexpr const char* MoonNextFull = "NEXT FULL MOON";
+inline constexpr const char* MoonNextNew = "NEXT NEW MOON";
+inline constexpr const char* MoonLocalTimes = "Times: local time";
+inline constexpr const char* ZoneAutomatic = "Europe/Berlin (automatic CET/CEST)";
+inline constexpr const char* ZoneLabel = "Local time zone";
+inline constexpr const char* ZoneBrowserLabel = "Use browser time zone";
+inline constexpr const char* ZoneBrowserButton = "USE BROWSER";
+inline constexpr const char* ZoneHint = "Berlin with daylight saving or worldwide fixed UTC offset (including quarter hours). Independent of language, weather and decoder UTC.";
+inline constexpr const char* ZoneBrowserSelected = "Current fixed browser offset selected. Save settings.";
+inline constexpr const char* ZoneBrowserMissing = "No matching fixed UTC offset; choose manually.";
 }

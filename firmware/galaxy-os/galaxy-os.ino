@@ -1160,7 +1160,7 @@ void setup() {
   const bool settingsReady = settingsStore.begin();
   systemClock.setLocalZoneCode(settingsStore.localZoneCode());
   rdsViewMode=settingsStore.rdsViewMode();
-  settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
+  ftxUiState.qthConfigured = settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
   ftxUiState.offlineSync = settingsStore.ftxOfflineSync();
   ftxUiState.fftOfflineSync = settingsStore.fftOfflineSync();
   ftxUiState.fftEngine = ftxDecoder.engine() == FtxEngine::Experimental;
@@ -1890,11 +1890,12 @@ void loop() {
           menuPage = 42;
         } else if (menuPage == 45) {
           if (ftxUiState.qthCursor == 6) {
-            settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
+            ftxUiState.qthConfigured = settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator));
             ftxUiState.qthCursor = 0; menuPage = 42; menuSelection = ftxUiState.actionSelection;
           } else if (ftxUiState.qthCursor < 5) {
             ++ftxUiState.qthCursor;
           } else if (settingsStore.saveFtxQthLocator(ftxUiState.qthLocator)) {
+            ftxUiState.qthConfigured = true;
             ftxUiState.qthCursor = 0;
             menuPage = 42;
             BootDiagnostics::printf("[FTX] QTH locator saved: %s", ftxUiState.qthLocator);
@@ -2527,7 +2528,7 @@ void loop() {
               BootDiagnostics::write("[FTX PREVIEW] cancel blocked because radio restore failed");
             }
           }
-          else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
+          else if (menuPage == 44 || menuPage == 45) { if (menuPage == 45) { ftxUiState.qthConfigured = settingsStore.ftxQthLocator(ftxUiState.qthLocator, sizeof(ftxUiState.qthLocator)); ftxUiState.qthCursor = 0; } menuPage = 42; menuSelection = ftxUiState.actionSelection; }
           else if (menuPage == 46) { menuPage=0; menuSelection=MiniOsMenu::menuEntryIndex(MiniOsMenu::MenuId::Main,MiniOsMenu::MenuEntryId::MainProgrammes); }
           else if (menuPage == 47 || menuPage == 48 || menuPage == 18 || menuPage == 20) {
             const auto back = menuPage==47 ? MiniOsMenu::MenuEntryId::ProgrammeDecoder :

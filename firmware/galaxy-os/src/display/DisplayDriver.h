@@ -264,7 +264,8 @@ struct FtxUiState {
   bool fftEngine = false;
   bool logging = false;
   uint8_t volume = 32;
-  char qthLocator[7] = "JO31TV";
+  char qthLocator[7] = "JO31TV"; // editor seed only until a valid QTH was saved
+  bool qthConfigured = false;
   uint8_t actionSelection = 0;
   uint8_t viewSelection = 0;
   uint8_t presetSelection = 0;

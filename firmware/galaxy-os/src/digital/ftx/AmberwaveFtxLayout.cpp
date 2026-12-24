@@ -1,4 +1,5 @@
 #include "AmberwaveFtxLayout.h"
+#include "../../display/QthPresentation.h"
 #include "../../locale/DecoderText.h"
 #include "../../locale/LocaleFont.h"
 #include <ctype.h>
@@ -15,11 +16,9 @@ AmberwaveFtxView selectedView=AmberwaveFtxView::Split;
 uint16_t waterfallColor(uint8_t v){if(v>=224)return 0xFFFF;if(v>=192)return static_cast<uint16_t>(0xF800|(0x07E0&((v-192)<<3)));if(v<48)return static_cast<uint16_t>((v>>2)&0x1F);if(v<112){uint8_t n=v-48;return static_cast<uint16_t>(((n>>1)<<11)|((n>>1)<<5)|0x001F);}uint8_t n=v-112;return static_cast<uint16_t>(0xF800|((n>>1)<<5));}
 template <typename Canvas> void drawHeader(Canvas& canvas,const char* name,const AmberwaveFtxPresentation::Snapshot&s,uint32_t frequencyKHz){char f[20],st[28];snprintf(f,sizeof(f),"%u.%03u",frequencyKHz/1000,frequencyKHz%1000);snprintf(st,sizeof(st),"DEC %lu  SNR %u",static_cast<unsigned long>(s.decodedSlots),s.audioLevel);canvas.fillScreen(kBg);canvas.setFont(&lgfx::fonts::Orbitron_Light_24);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kText,kBg);canvas.drawString(f,7,3);canvas.setFont(&lgfx::fonts::Font2);canvas.setTextColor(kCyan,kBg);canvas.setTextDatum(BL_DATUM);canvas.drawString("kHz",127,27);GalaxyLocale::Font::drawFit(canvas,name,166,27,64,&lgfx::fonts::Font2);canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);canvas.drawString(st,313,27);canvas.drawFastHLine(7,31,306,kGrid);}
 template <typename Canvas> void drawWaterfall(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int h){canvas.fillRect(x,y,w,h,kBg);if(!s.waterfallRows||!s.waterfallBins){canvas.setTextDatum(MC_DATUM);canvas.setTextColor(kMuted,kBg);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitWaterfall,x+w/2,y+h/2,w-4,&lgfx::fonts::Font2);return;}uint16_t rows=s.waterfallRows>AmberwaveFtxPresentation::kWaterfallRows?AmberwaveFtxPresentation::kWaterfallRows:s.waterfallRows,bins=s.waterfallBins>AmberwaveFtxPresentation::kWaterfallBins?AmberwaveFtxPresentation::kWaterfallBins:s.waterfallBins;for(int py=0;py<h;++py){uint16_t row=static_cast<uint16_t>((static_cast<uint32_t>(py)*rows)/h);for(int px=0;px<w;++px){uint16_t bin=static_cast<uint16_t>((static_cast<uint32_t>(px)*bins)/w);const uint8_t level=s.waterfall[row*AmberwaveFtxPresentation::kWaterfallBins+bin];const uint16_t color=waterfallColor(level);canvas.drawPixel(x+px,y+py,color);if(level>=224&&px+1<w)canvas.drawPixel(x+px+1,y+py,color);}}}
-bool validLocator(const char*v){if(!v)return false;size_t n=strlen(v);if(n!=4&&n!=6)return false;char a=toupper(static_cast<unsigned char>(v[0])),b=toupper(static_cast<unsigned char>(v[1]));if(a<'A'||a>'R'||b<'A'||b>'R'||!isdigit(static_cast<unsigned char>(v[2]))||!isdigit(static_cast<unsigned char>(v[3])))return false;return n==4||(toupper(static_cast<unsigned char>(v[4]))>='A'&&toupper(static_cast<unsigned char>(v[4]))<='X'&&toupper(static_cast<unsigned char>(v[5]))>='A'&&toupper(static_cast<unsigned char>(v[5]))<='X');}
-bool toLatLon(const char*v,double&lat,double&lon){if(!validLocator(v))return false;lon=-180.0+(toupper(v[0])-'A')*20.0+(v[2]-'0')*2.0+1.0;lat=-90.0+(toupper(v[1])-'A')*10.0+(v[3]-'0')+0.5;if(strlen(v)==6){lon+=(toupper(v[4])-'A'-11.5)*(2.0/24.0);lat+=(toupper(v[5])-'A'-11.5)*(1.0/24.0);}return true;}
-bool findLocator(const char*m,char*out,size_t cap){out[0]=0;char cp[FTX_MAX_MESSAGE_LENGTH+1]={};strncpy(cp,m,sizeof(cp)-1);char*save=nullptr;for(char*t=strtok_r(cp," ",&save);t;t=strtok_r(nullptr," ",&save))if(validLocator(t)){strncpy(out,t,cap-1);out[cap-1]=0;return true;}return false;}
+bool findLocator(const char*m,char*out,size_t cap){out[0]=0;char cp[FTX_MAX_MESSAGE_LENGTH+1]={};strncpy(cp,m,sizeof(cp)-1);char*save=nullptr;for(char*t=strtok_r(cp," ",&save);t;t=strtok_r(nullptr," ",&save))if(QthPresentation::receivedLocator(t)){strncpy(out,t,cap-1);out[cap-1]=0;return true;}return false;}
 void findCall(const char*m,char*out,size_t cap){out[0]=0;char cp[FTX_MAX_MESSAGE_LENGTH+1]={};strncpy(cp,m,sizeof(cp)-1);char*save=nullptr;for(char*t=strtok_r(cp," ",&save);t;t=strtok_r(nullptr," ",&save)){bool d=false,a=false;size_t n=strlen(t);if(n<3||n>12)continue;for(const char*p=t;*p;++p){d|=isdigit(static_cast<unsigned char>(*p));a|=isalpha(static_cast<unsigned char>(*p));}if(d&&a){strncpy(out,t,cap-1);out[cap-1]=0;return;}}}
-int distanceKm(double a,double b,double c,double d){const double r=0.017453292519943295,dl=(a-c)*r,dn=(b-d)*r;const double q=sin(dl/2)*sin(dl/2)+cos(a*r)*cos(c*r)*sin(dn/2)*sin(dn/2);return static_cast<int>(6371.0*2.0*atan2(sqrt(q),sqrt(1.0-q))+0.5);}
+
 
 bool countryCenter(const char* code,double& lat,double& lon){
   struct Center{const char* code;double lat,lon;};
@@ -66,11 +65,11 @@ bool countryCenter(const char* code,double& lat,double& lon){
 }
 bool resolveDistance(const AmberwaveFtxPresentation::Message&m,double qlat,double qlon,char*out,size_t cap){
   char loc[8]={};
-  if(findLocator(m.text,loc,sizeof(loc))){double lat=0,lon=0;if(toLatLon(loc,lat,lon)){snprintf(out,cap,"%d KM",distanceKm(qlat,qlon,lat,lon));return true;}}
+  if(findLocator(m.text,loc,sizeof(loc))){double lat=0,lon=0;if(QthPresentation::locatorCenter(loc,lat,lon)){snprintf(out,cap,"%d KM",QthPresentation::distanceKm(qlat,qlon,lat,lon));return true;}}
   char call[16]={};findCall(m.text,call,sizeof(call));
   const char* country=call[0]?amberwaveCountryForCall(call):"";
   double lat=0,lon=0;
-  if(countryCenter(country,lat,lon)){snprintf(out,cap,"~%d KM",distanceKm(qlat,qlon,lat,lon));return true;}
+  if(countryCenter(country,lat,lon)){snprintf(out,cap,"~%d KM",QthPresentation::distanceKm(qlat,qlon,lat,lon));return true;}
   out[0]=0;return false;
 }
 
@@ -81,7 +80,7 @@ template <typename Canvas> void drawFitText(Canvas& canvas,const char* text,int 
 }
 template <typename Canvas> void drawSplit(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
   size_t n=s.messageCount<static_cast<size_t>(rows)?s.messageCount:static_cast<size_t>(rows);
-  double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
+  double qlat=0,qlon=0;bool have=QthPresentation::locatorCenter(s.qthLocator,qlat,qlon);
   for(size_t i=0;i<n;++i){
     const auto&m=s.messages[s.messageCount-n+i];int yy=y+static_cast<int>(i)*rh;
     char km[16]={};
@@ -126,7 +125,7 @@ const char* countryDisplayName(const char* code){
   return code;
 }
 template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s,int x,int y,int w,int rows,int rh){
-  double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
+  double qlat=0,qlon=0;bool have=QthPresentation::locatorCenter(s.qthLocator,qlat,qlon);
   const int landTextX=x+26;
   const int decodedX=x+111;
   const int hzRight=x+w-48;
@@ -142,24 +141,7 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
     char call[16]={},country[4]={},dist[16]="---",hz[12]={};
     findCall(m.text,call,sizeof(call));
     if(call[0])strncpy(country,amberwaveCountryForCall(call),sizeof(country)-1);
-    if(!country[0] && have) {
-      char loc[8]={};
-      if(findLocator(m.text,loc,sizeof(loc))) {
-        double lat=0,lon=0;
-        if(toLatLon(loc,lat,lon)) {
-          static const char* nearbyCodes[]={"DE","GB","FR","NL","BE","LU","CH","AT","CZ","DK","PL","IE","GI","ES","PT","IT","NO","SE","FI"};
-          int best=1000000; const char* bestCode="";
-          for(const char* code:nearbyCodes) {
-            double clat=0,clon=0;
-            if(countryCenter(code,clat,clon)) {
-              int d=distanceKm(lat,lon,clat,clon);
-              if(d<best){best=d;bestCode=code;}
-            }
-          }
-          if(best<=80)strncpy(country,bestCode,sizeof(country)-1);
-        }
-      }
-    }
+    // No country inferred from nearest European centre: a locator is not a border lookup.
     if(have)resolveDistance(m,qlat,qlon,dist,sizeof(dist));
     snprintf(hz,sizeof(hz),"%.0f",m.audioFrequencyHz);
     amberwaveDrawFlag(canvas,country,x,yy);
@@ -172,7 +154,7 @@ template <typename Canvas> void drawLog(Canvas& canvas,const AmberwaveFtxPresent
   if(!n){canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kMuted,kBg);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitStations,x,y+27,w,&lgfx::fonts::Font2);}
 }
 template <typename Canvas> void drawMap(Canvas& canvas,const AmberwaveFtxPresentation::Snapshot&s){
-  const int y0=38,h=119;double qlat=0,qlon=0;bool have=toLatLon(s.qthLocator,qlat,qlon);
+  const int y0=38,h=119;double qlat=0,qlon=0;bool have=QthPresentation::locatorCenter(s.qthLocator,qlat,qlon);
   const uint16_t colors[4]={0x0000,0x39E7,0x7BEF,0xFFFF};
   float centerLon=have?static_cast<float>(qlon):0.0f;
   int shift=((static_cast<int>(lroundf(centerLon*(FT8MAP_W/360.0f)))%FT8MAP_W)+FT8MAP_W)%FT8MAP_W;
@@ -190,12 +172,12 @@ template <typename Canvas> void drawMap(Canvas& canvas,const AmberwaveFtxPresent
   auto mapY=[&](double lat){return y0+constrain(static_cast<int>((FT8MAP_NORTH-lat)*(h/(FT8MAP_NORTH-FT8MAP_SOUTH))),0,h-1);};
   if(have){int hx=mapX(qlon),hy=mapY(qlat);canvas.drawCircle(hx,hy,5,kYellow);canvas.drawFastHLine(hx-7,hy,15,kYellow);canvas.drawFastVLine(hx,hy-7,15,kYellow);}
   size_t plotted=0;
-  for(size_t i=0;i<s.messageCount;++i){char loc[8]={};if(!findLocator(s.messages[i].text,loc,sizeof(loc)))continue;double lat=0,lon=0;if(!toLatLon(loc,lat,lon))continue;
+  for(size_t i=0;i<s.messageCount;++i){char loc[8]={};if(!findLocator(s.messages[i].text,loc,sizeof(loc)))continue;double lat=0,lon=0;if(!QthPresentation::locatorCenter(loc,lat,lon))continue;
     int px=mapX(lon),py=mapY(lat);if(px<1||px>=FT8MAP_W-1)continue;
     canvas.fillCircle(px,py,3,kGreen);++plotted;
   }
   canvas.setFont(&lgfx::fonts::Font2);canvas.setTextDatum(TL_DATUM);canvas.setTextColor(kCyan,kBg);
-  char label[32];snprintf(label,sizeof(label),"QTH %s",s.qthLocator);canvas.drawString(label,7,40);
+  char label[32];snprintf(label,sizeof(label),"QTH %s",have?s.qthLocator:"---");canvas.drawString(label,7,40);
   canvas.setTextDatum(BR_DATUM);canvas.setTextColor(kMuted,kBg);snprintf(label,sizeof(label),"%u DX",static_cast<unsigned>(plotted));canvas.drawString(label,313,168);
   if(!plotted){canvas.setTextDatum(MC_DATUM);GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::DecoderText::FtxWaitLocators,160,145,306,&lgfx::fonts::Font2);}
 }
