@@ -259,7 +259,7 @@ public:
 
 struct FtxUiState {
   bool offlineSync = false;
-  bool fftOfflineSync = false;
+  bool fftOfflineSync = true;
   bool fftEngine = false;
   bool logging = false;
   uint8_t volume = 32;

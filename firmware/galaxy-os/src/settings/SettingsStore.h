@@ -66,7 +66,7 @@ public:
   bool saveRdsViewMode(uint8_t mode);
   bool ftxOfflineSync(bool fallback = false);
   bool saveFtxOfflineSync(bool enabled);
-  bool fftOfflineSync(bool fallback = false);
+  bool fftOfflineSync(bool fallback = true);
   bool saveFftOfflineSync(bool enabled);
   bool ftxQthLocator(char* output, size_t capacity, const char* fallback = "JO31TV");
   bool saveFtxQthLocator(const char* locator);

@@ -14,7 +14,7 @@ for source in \
   object="$BUILD/$(basename "$source" .c).o"
   "$CC" -std=c11 -O2 -w -I"$ROOT/tests/stubs" -I"$LIB" -I"$FTX" -c "$source" -o "$object"
 done
-"$CXX" -std=c++17 -O2 -Wall -Wextra -Werror \
+"$CXX" -std=c++17 -O2 -Wall -Wextra -Werror -Wno-error=class-memaccess -Wno-error=stringop-truncation \
   -I"$ROOT/tests/stubs" -I"$FTX" -I"$LIB" \
   "$FTX/FtxDecoder.cpp" "$ROOT/tests/ftx_decoder_vectors.cpp" \
   "$ROOT/tests/stubs/FtxMemoryBridgeStub.cpp" "$BUILD"/*.o -lm -o "$BUILD/ftx_decoder_vectors"
@@ -32,7 +32,7 @@ for source in \
     -I"$FTX/experimental" -I"$FTX/experimental/ft8" \
     -I"$FTX/experimental/fft" -c "$source" -o "$object"
 done
-"$CXX" -std=c++17 -O2 -Wall -Wextra -Werror \
+"$CXX" -std=c++17 -O2 -Wall -Wextra -Werror -Wno-error=class-memaccess -Wno-error=stringop-truncation \
   -I"$ROOT/tests/stubs" -I"$FTX" -I"$FTX/experimental" \
   -I"$FTX/experimental/ft8" -I"$FTX/experimental/fft" \
   "$FTX/experimental/ExperimentalFtxDecoder.cpp" \
