@@ -80,12 +80,14 @@ static void run(){runOne(132,170,false);runOne(132,170,true);runOne(120,450,fals
 }
 
 #include "navtex_host_vectors.h"
+#include "wefax_host_vectors.h"
 
 using namespace MiniOsMenu;
 int main() {
   assert(CwHostRegression::run()==0);
   RttyHostRegression::run();
   NavtexHostRegression::run();
+  WefaxHostRegression::run();
   // Native transport parser: independent partial lines, bounded length, invalidation on busy.
   RemoteCommandLine tcp,usbLine;
   using Result=RemoteCommandLine::Result;
@@ -306,7 +308,8 @@ int main() {
   assert(AtsLayouts::migrateFM(0)==AtsLayouts::DAB && AtsLayouts::migrateFM(2)==AtsLayouts::TEF6686);
   assert(AtsLayouts::migrateFM(1)==AtsLayouts::HJB && AtsLayouts::migrateFM(4)==AtsLayouts::Waterfall);
   assert(AtsLayouts::migrateFM(5)==AtsLayouts::NeonBars && AtsLayouts::migrateFM(255)==AtsLayouts::kDefault);
-  assert(AtsLayouts::normalize(255)==AtsLayouts::TEF6686);
+  static_assert(AtsLayouts::kDefault==AtsLayouts::Phys1cs,"Phys1cs is the new default");
+  assert(AtsLayouts::normalize(255)==AtsLayouts::Phys1cs&&AtsLayouts::normalize(AtsLayouts::TEF6686)==AtsLayouts::TEF6686);
   assert(choiceList(10).count==AtsLayouts::kThemeCount+1);
   for(uint8_t id=0;id<AtsLayouts::kThemeCount;++id)assert(currentChoiceIndex(10,id)==id+1);
   assert(AtsLayouts::migrateTheme(2)==4&&AtsLayouts::normalizeTheme(255)==0);
@@ -449,11 +452,13 @@ int main() {
   assert(GermanMenuGlyph::next("\xC3").bytes==1);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
-  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 7);
+  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 8);
   const auto* cwEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderCw);
   assert(cwEntry&&isMenuEntryRoutable(*cwEntry)&&strchr(cwEntry->label,'*')==nullptr);
   const auto* rttyEntry=findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty);
   assert(rttyEntry&&isMenuEntryRoutable(*rttyEntry)&&strchr(rttyEntry->label,'*')==nullptr);
   const auto* navEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderNavtex);
   assert(navEntry&&isMenuEntryRoutable(*navEntry)&&strchr(navEntry->label,'*')==nullptr);
+  const auto* wxEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderWefax);
+  assert(wxEntry&&isMenuEntryRoutable(*wxEntry)&&strchr(wxEntry->label,'*')==nullptr);
 }

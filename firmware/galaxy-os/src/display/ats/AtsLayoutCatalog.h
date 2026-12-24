@@ -2,7 +2,7 @@
 #include <stdint.h>
 namespace AtsLayouts {
 enum Id:uint8_t { Original=0,SMeter=1,NewUI=2,Waterfall=3,Clean=4,TEF6686=5,TinyRadio=6,HJB=7,DAB=8,NeonBars=9,Phys1cs=10 };
-constexpr uint8_t kCount=11,kThemeCount=11,kDefault=TEF6686;
+constexpr uint8_t kCount=11,kThemeCount=11,kDefault=Phys1cs;
 inline bool valid(uint8_t id){return id<kCount;}
 inline uint8_t normalize(uint8_t id){return valid(id)?id:kDefault;}
 inline uint8_t effective(uint8_t id,bool fm){return normalize(id)==DAB&&!fm?Phys1cs:normalize(id);}

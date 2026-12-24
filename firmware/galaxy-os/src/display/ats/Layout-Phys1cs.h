@@ -60,7 +60,7 @@ void drawPhys1csFooter()
   // Fit the line to the available 306-pixel strip without clipping text.
   while(*footer && phys1csTextWidth(footer, PHYS_SMALL) > 306)
     footer[strlen(footer) - 1] = 0;
-  phys1csText(footer, 160, 151, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.rds_text, PHYS1CS_LAYOUT_THEME.bg, 1);
+  phys1csText(footer, 160, 151, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.rds_text, PHYS1CS_LAYOUT_THEME.bg, 0);
 }
 
 int physDigitX(uint8_t digit, bool compact)
@@ -71,14 +71,13 @@ int physDigitX(uint8_t digit, bool compact)
 
 void drawLayoutPhys1cs()
 {
-  const bool menuOpen = (currentCmd >= CMD_BAND && currentCmd <= CMD_SQUELCH &&
-                         currentCmd != CMD_VOLUME && currentCmd != CMD_SEEK &&
-                         currentCmd != CMD_SCAN) || currentCmd == CMD_BFO;
-  const bool compact = menuOpen;
-  const int mainX = compact ? 97 : 72;
+  // Legacy sidebar no longer exists. Keep the wide geometry when a
+  // frequency digit is selected or edited.
+  constexpr bool compact=false;
+  constexpr int mainX=72;
   const uint16_t bg = PHYS1CS_LAYOUT_THEME.bg;
 
-  phys1csText("MINI-OS", 8, 5, PHYS_BODY, PHYS1CS_LAYOUT_THEME.text_muted, bg);
+  phys1csText("GALAXY OS", 8, 5, PHYS_BODY, PHYS1CS_LAYOUT_THEME.text_muted, bg);
   phys1csText("13HN2709", 151, 7, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.text_muted, bg);
   drawSaveIndicator(190, 0);
   drawBleIndicator(207, 0);
@@ -135,7 +134,7 @@ void drawLayoutPhys1cs()
   int strength = constrain(getStrength(rx.getCurrentRSSI()), 0, 17);
   if(strength) spr.fillRoundRect(179, 78, 129 * strength / 17, 5, 1, PHYS1CS_LAYOUT_THEME.smeter_bar);
 
-  phys1csText(menuOpen ? "FREQ" : "FREQUENCY", mainX, 82, PHYS_BODY, PHYS1CS_LAYOUT_THEME.funit_text, bg);
+  phys1csText("FREQUENCY", mainX, 82, PHYS_BODY, PHYS1CS_LAYOUT_THEME.funit_text, bg);
   char digits[8];
   // currentFrequency already uses the radio core's display units:
   // 10-kHz units for FM and kHz for AM/SSB. Do not divide it again.
@@ -194,5 +193,4 @@ void drawLayoutPhys1cs()
                         selectedArea == area ? 5 : 4, 1,
                         selectedArea == area ? PHYS1CS_LAYOUT_THEME.scale_pointer : PHYS1CS_LAYOUT_THEME.smeter_bar_empty);
   }
-  if(menuOpen) drawSideBar(currentCmd, MENU_OFFSET_X, MENU_OFFSET_Y, MENU_DELTA_X);
 }

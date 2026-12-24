@@ -78,8 +78,8 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
   {MenuId::Decoder, MenuEntryId::DecoderFt8Original, CommandId::OpenFt8Original, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 ORIGINAL"},
   // FT8 FFT ist die kurze sichtbare Bezeichnung der zweiten FT8-Engine; Engine-ID bleibt stabil.
   {MenuId::Decoder, MenuEntryId::DecoderFt8Amberwave, CommandId::OpenFt8Amberwave, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FT8 FFT"},
-  // TODO(PORT): NAVTEX/SITOR-B-Decoder nach ATS portieren.
-  {MenuId::Decoder, MenuEntryId::DecoderNavtex, CommandId::OpenNavtexDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "NAVTEX"}
+  {MenuId::Decoder, MenuEntryId::DecoderNavtex, CommandId::OpenNavtexDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "NAVTEX"},
+  {MenuId::Decoder, MenuEntryId::DecoderWefax, CommandId::OpenWefaxDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WEFAX"}
 };
 
 // PROGRAMME -> RF-MONITOR. Existing FM panorama is not proven equivalent.

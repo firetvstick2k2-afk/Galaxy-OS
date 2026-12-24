@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX };
 
 struct DecoderFrequencyPreset {
   const char* label;
@@ -121,22 +121,22 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   // CB
   {"CB KANAL 24", 27235, RadioModulation::AM, 4},
   {"CB KANAL 25", 27245, RadioModulation::AM, 4},
-  {"JAPAN JMH 3620.6", 3621, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"CHINA XSQ 4197.85", 4198, RadioModulation::USB, 4, DecoderKind::None, -150},
-  {"SOUTH KOREA HLL2 5855.6", 5856, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"THAILAND HSW64 7393.1", 7393, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"SOUTH KOREA HLL2 7431.6", 7432, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"JAPAN JMH 7793.1", 7793, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"GERMANY DDK3 7878.1", 7878, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"CHINA XSQ 8410.6", 8411, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"USA NMC 8680.1", 8680, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"SOUTH KOREA HLL2 9163.1", 9163, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"USA KVM70 9980.6", 9981, RadioModulation::USB, 4, DecoderKind::None, -400},
-  {"AUSTRALIA VMC 11028.1", 11028, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"CHINA XSQ 12627.35", 12627, RadioModulation::USB, 4, DecoderKind::None, 350},
-  {"USA NMC 12784.1", 12784, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"AUSTRALIA VMC 13918.1", 13918, RadioModulation::USB, 4, DecoderKind::None, 100},
-  {"JAPAN JMH 13986.6", 13987, RadioModulation::USB, 4, DecoderKind::None, -400},
+  {"JAPAN JMH Tokyo 3620.6", 3621, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
+  {"CHINA XSQ Guangzhou 4197.85", 4198, RadioModulation::USB, 4, DecoderKind::WEFAX, -150},
+  {"SOUTH KOREA HLL2 Seoul 5855.6", 5856, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
+  {"THAILAND HSW64 Bangkok 7393.1", 7393, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"SOUTH KOREA HLL2 Seoul 7431.6", 7432, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
+  {"JAPAN JMH Tokyo 7793.1", 7793, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"GERMANY DDK3 Hamburg 7878.1", 7878, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"CHINA XSQ Guangzhou 8410.6", 8411, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
+  {"USA NMC Pt Reyes 8680.1", 8680, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"SOUTH KOREA HLL2 Seoul 9163.1", 9163, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"USA KVM70 Honolulu 9980.6", 9981, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
+  {"AUSTRALIA VMC 11028.1", 11028, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"CHINA XSQ Guangzhou 12627.35", 12627, RadioModulation::USB, 4, DecoderKind::WEFAX, 350},
+  {"USA NMC Pt Reyes 12784.1", 12784, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"AUSTRALIA VMC 13918.1", 13918, RadioModulation::USB, 4, DecoderKind::WEFAX, 100},
+  {"JAPAN JMH Tokyo 13986.6", 13987, RadioModulation::USB, 4, DecoderKind::WEFAX, -400},
   // ATS NAVTEX USB dial frequencies. MF USB is scoped to the NAVTEX
   // receiver owner; ordinary SSB limits remain unchanged.
   {"NAVTEX 518 kHz International", 517, RadioModulation::USB, 4, DecoderKind::NAVTEX},

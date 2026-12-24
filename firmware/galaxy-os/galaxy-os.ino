@@ -52,6 +52,7 @@
 #include "src/cw/CwSession.h"
 #include "src/digital/rtty/RttySession.h"
 #include "src/digital/navtex/NavtexSession.h"
+#include "src/digital/wefax/WefaxSession.h"
 #include "src/digital/ftx/FtxDecoderService.h"
 #include "src/digital/ftx/FtxLogService.h"
 
@@ -99,6 +100,8 @@ RttyService rttyDecoder;
 RttySession::Controller rttySession;
 NavtexService navtexDecoder;
 NavtexSession::Controller navtexSession;
+WefaxService wefaxDecoder;
+WefaxSession::Controller wefaxSession;
 FtxDecoderService ftxDecoder;
 FtxLogService ftxLog;
 FtxUiState ftxUiState;
@@ -248,7 +251,7 @@ struct PendingFtxStartRequest {
 };
 PendingFtxStartRequest pendingFtxStart;
 // New monitors only use radio when existing owners are idle; no decoder changes.
-bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
+bool programmeMonitorAllowed(){return radio.isReady()&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&scanner.state()!=ScanService::State::Running&&seeker.state()!=SeekService::State::Running;}
 bool manualRadioOwned(){return vfoAB.ownsRadio()||dualRx.ownsRadio()||nativeSpectrum.ownsRadio();}
 bool nativeSpectrumPage(){return menuOpen&&(menuPage==NativeSpectrum::kVhfPage||menuPage==NativeSpectrum::kAllPage);}
 bool manualProgramAllowed(){return programmeMonitorAllowed()&&!rfSweep.ownsRadio()&&!cwTrainer.active()&&
@@ -870,14 +873,14 @@ uint8_t ftxPresetIndexAt(uint8_t presetDecoder, uint8_t selection) {
 bool startCwSession(){
   // CW owns its separate 6 kHz capture only after the existing GPIO11
   // subscriber + network workers have retired. Never interrupt active FT8.
-  if(cwSession.active()||rttySession.active()||navtexSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(cwSession.active()||rttySession.active()||navtexSession.active()||wefaxSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
   if(!suspendWifiForDecoder("CW start"))return false;
   if(fmAudioFft.active())fmAudioFft.exit();
   if(!cwSession.begin(radio,millis())){restoreWifiAfterDecoder();return false;}
   menuOpen=true;menuPage=CwSession::kPage;menuSelection=0;return true;
 }
 bool startRttySession(float baud=45.45f){
-  if(rttySession.active()||cwSession.active()||navtexSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(rttySession.active()||cwSession.active()||navtexSession.active()||wefaxSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
   if(!suspendWifiForDecoder("RTTY start"))return false;
   if(fmAudioFft.active())fmAudioFft.exit();
   if(!rttySession.begin(radio,millis(),baud)){restoreWifiAfterDecoder();return false;}
@@ -889,7 +892,7 @@ float currentRttyBaud(){
   return 45.45f;
 }
 bool startNavtexSession(int8_t initial=-1){
-  if(navtexSession.active()||cwSession.active()||rttySession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(navtexSession.active()||cwSession.active()||rttySession.active()||wefaxSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
   if(!suspendWifiForDecoder("NAVTEX start"))return false;
   if(fmAudioFft.active())fmAudioFft.exit();
   if(!navtexSession.begin(radio,millis(),initial)){restoreWifiAfterDecoder();return false;}
@@ -900,10 +903,17 @@ int8_t currentNavtexPreset(){
   if(f==490||f==518)--f;
   return NavtexSession::indexForDial(f);
 }
+bool startWefaxSession(){
+  if(wefaxSession.active()||cwSession.active()||rttySession.active()||navtexSession.active()||ftxDecoder.active()||webReceiver.busy()||manualRadioOwned()||rfSweep.ownsRadio()||cwTrainer.active()||scanner.state()==ScanService::State::Running||seeker.state()==SeekService::State::Running||!radio.isReady())return false;
+  if(!suspendWifiForDecoder("WEFAX start"))return false;
+  if(fmAudioFft.active())fmAudioFft.exit();
+  if(!wefaxSession.begin(radio,millis())){restoreWifiAfterDecoder();return false;}
+  menuOpen=true;menuPage=WefaxSession::kPage;menuSelection=0;return true;
+}
 bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Original) {
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
-  if((preset.decoder==DecoderKind::CW||preset.decoder==DecoderKind::RTTY||preset.decoder==DecoderKind::NAVTEX)&&(ftxDecoder.active()||cwSession.active()||rttySession.active()||navtexSession.active()||webReceiver.busy()))return false;
+  if((preset.decoder==DecoderKind::CW||preset.decoder==DecoderKind::RTTY||preset.decoder==DecoderKind::NAVTEX||preset.decoder==DecoderKind::WEFAX)&&(ftxDecoder.active()||cwSession.active()||rttySession.active()||navtexSession.active()||wefaxSession.active()||webReceiver.busy()))return false;
   if(preset.decoder==DecoderKind::NAVTEX){
     if(!restoreDecoderPresetRadioState())return false;
     lastDecoderPreviewSelection=-1;pendingDecoderPreview=-1;
@@ -920,6 +930,11 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     if(!startRttySession(preset.recommendedBaud)){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
     lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=RTTY queued",preset.label);return true;
+  }
+  if(preset.decoder==DecoderKind::WEFAX){
+    if(!startWefaxSession()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
+    lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
+    BootDiagnostics::printf("[DECODER] preset=%s kind=WEFAX queued",preset.label);return true;
   }
   if (preset.decoder == DecoderKind::FT8) {
     const bool offlineSignalSync = settingsStore.ftxOfflineSync() &&
@@ -1463,6 +1478,7 @@ void loop() {
           else if(menuPage==CwSession::kPage){cwSession.rotate(rotationDelta,radio,cwDecoder,millis());++menuSelection;display.notifyTuning();}
           else if(menuPage==RttySession::kPage){rttySession.rotate(rotationDelta,radio,rttyDecoder,millis());++menuSelection;display.notifyTuning();}
           else if(menuPage==NavtexSession::kPage){navtexSession.rotate(rotationDelta,radio,navtexDecoder,millis());++menuSelection;display.notifyTuning();}
+          else if(menuPage==WefaxSession::kPage){wefaxSession.rotate(rotationDelta,radio,wefaxDecoder,millis());++menuSelection;}
           else if(menuPage==19){ frequencyKeypad.rotate(rotationDelta); }
           else if (menuPage == 6) {
             if (fmMode == 1) {
@@ -1853,6 +1869,8 @@ void loop() {
           rttySession.click(radio,rttyDecoder,millis());++menuSelection;
         } else if (menuPage == NavtexSession::kPage) {
           navtexSession.click(radio,navtexDecoder,millis());++menuSelection;
+        } else if (menuPage == WefaxSession::kPage) {
+          wefaxSession.click(radio,wefaxDecoder,millis());++menuSelection;
         } else if (menuPage == 19) {
           const bool back = frequencyKeypad.view().index == 15;
           if (!frequencyKeypad.press(radio)) {
@@ -2008,6 +2026,7 @@ void loop() {
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderCw){startCwSession();}
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderRtty){startRttySession(currentRttyBaud());}
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderNavtex){startNavtexSession(currentNavtexPreset());}
+          else if(entry->id==MiniOsMenu::MenuEntryId::DecoderWefax){startWefaxSession();}
           else if (ft8) {
             // Existing two FT8 start paths remain unchanged.
             const FtxEngine selectedEngine=entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original?FtxEngine::Original:FtxEngine::Experimental;
@@ -2426,6 +2445,7 @@ void loop() {
           else if (menuPage == CwSession::kPage) {cwSession.close(radio,cwDecoder);++menuSelection;}
           else if (menuPage == RttySession::kPage) {rttySession.close(radio,rttyDecoder);++menuSelection;}
           else if (menuPage == NavtexSession::kPage) {navtexSession.close(radio,navtexDecoder);++menuSelection;}
+          else if (menuPage == WefaxSession::kPage) {wefaxSession.close(radio,wefaxDecoder);++menuSelection;}
           else if (menuPage == 41) { stopFtxDecoderSession(); menuPage=0; menuSelection=19; }
           else if (menuPage == 42) { menuPage = 41; menuSelection = ftxUiState.viewSelection; }
           else if (menuPage == 43) {
@@ -2637,6 +2657,10 @@ void loop() {
     if(navtexSession.tick(radio,navtexDecoder,!fmAudioFft.active()&&!audioCapture.running()&&!cwDecoder.running()&&!rttyDecoder.running()&&!ftxDecoder.active()&&networkWorkers.allRetired(),wifi.isOff(),millis())){
       restoreWifiAfterDecoder();closeMenuToRadio("NAVTEX decoder retired");display.notifyTuning();
     }else{menuOpen=true;menuPage=NavtexSession::kPage;}
+  }else if(wefaxSession.active()){
+    if(wefaxSession.tick(radio,wefaxDecoder,!fmAudioFft.active()&&!audioCapture.running()&&!cwDecoder.running()&&!rttyDecoder.running()&&!navtexDecoder.running()&&!ftxDecoder.active()&&networkWorkers.allRetired(),wifi.isOff(),millis())){
+      restoreWifiAfterDecoder();closeMenuToRadio("WEFAX decoder retired");display.notifyTuning();
+    }else{menuOpen=true;menuPage=WefaxSession::kPage;}
   }else updateVolumePersistence();
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] cwDecoder.update done");
   static uint32_t lastFtxUiUpdateMs = 0;
@@ -2654,7 +2678,7 @@ void loop() {
   const bool decoderWaterfallSelected=effectiveLayout==AtsLayouts::Waterfall;
   // Same independent subscriber; no sampling/FFT/decoder changes. It owns
   // audio only in the selected normal-radio Neon Bars view, never a decoder/menu.
-  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
+  const bool fmAudioFftSelected=!webReceiver.busy()&&!menuOpen&&!ftxDecoder.active()&&!cwSession.active()&&!rttySession.active()&&!navtexSession.active()&&!wefaxSession.active()&&!pendingFtxStart.active&&effectiveLayout==AtsLayouts::NeonBars;
   if (fmAudioFftSelected) {
     if (!fmAudioFft.active() && !fmAudioFft.enter(audioCapture))
       BootDiagnostics::write("[FM FFT][START_FAIL] audio capture unavailable");
@@ -2663,7 +2687,7 @@ void loop() {
     fmAudioFft.exit();
   }
   const bool waterfallVisible = !menuOpen && (decoderWaterfallSelected || fmAudioFftSelected);
-  performance.setWaterfallActive(waterfallVisible||cwSession.spectrum()||rttySession.spectrum());
+  performance.setWaterfallActive(waterfallVisible||cwSession.spectrum()||rttySession.spectrum()||wefaxDecoder.active());
   static char logoCheckedKey[40] = {};
   static bool currentLogoIsLocal = false;
   static bool stationLogoLayoutActive = false;
@@ -2807,6 +2831,7 @@ void loop() {
   const auto cwView=cwSession.view(radio,cwDecoder);
   const auto rttyView=rttySession.view(radio,rttyDecoder);
   const auto navtexView=navtexSession.view(radio,navtexDecoder);
+  const auto wefaxView=wefaxSession.view(radio,wefaxDecoder);
   const auto bandMonitorView=menuOpen&&menuPage==BandOpeningService::kPage?bandMonitor.snapshot():BandOpeningService::Snapshot{};
   const auto rfSweepView=rfSweep.view();
   const auto vfoView=vfoAB.view();
@@ -2828,7 +2853,7 @@ void loop() {
   bleView.hidModel=static_cast<uint8_t>(hidView.model);
   memcpy(bleView.hidAddress,hidView.address,sizeof(bleView.hidAddress));
   if (!bootSplashActive) {
-    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, &cwView, selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView,&vfoView,&dualView,&spectrumView,&rttyView,&navtexView);
+    display.render(displaySnapshot,radio.isReady(),wifi.connected(),lastEncoderEvent,encoderEventCount,&stationLogoClient,menuOpen,menuPage,menuSelection,radio.volume(),fmPath,fmEntries,fmCount,fmSelection,fmMode,(fmMode==4?fmEditCursor:fmActionSelection),(fmMode==4?fmEditName:fmSelectedName),fmMessage,sliderAdjustmentActive,eibi.stationName(),eibi.statusText(),eibi.available(),eibi.downloading(),static_cast<uint8_t>(wifi.mode()),currentWifiName.c_str(),currentWifiIp.c_str(),BootDiagnostics::enabled(),&currentWeather, menuPage == 19 ? &frequencyKeypad.view() : nullptr, &currentMoon, &cwView, selectedMemorySlot, memories.count(), scanner.count(), scanner.capacity(), static_cast<uint8_t>(scanner.state()), static_cast<uint8_t>(seeker.state()), scanner.data(), memoryEditActive, memoryEditName, memoryEditCursor, &ftxDecoder, wifi.isOff(), systemClock.synchronized(), &ftxUiState, quickMenuActive, quickMenuSelection, scanBackSelected, selectedMemorySlot < MemoryService::kSlotCount ? &memories.entry(selectedMemorySlot) : nullptr, &wifiNotice, menuPage==MiniOsMenu::kDateTimePage?&dateTimeEditor:nullptr,&layoutState,&programmeMonitorView,&cwTrainerView,&eibiOnAirUiService.view(),&bandMonitorView,bandMonitorPage,&rfSweepView,&bleView,&vfoView,&dualView,&spectrumView,&rttyView,&navtexView,&wefaxView);
   }
   if(!menuOpen || menuPage != 6) fmReleaseEntries();
   if (firstLoopDiagnostics) { BootDiagnostics::write("[LOOP][TRACE] display.render done; first loop complete"); firstLoopDiagnostics = false; }
