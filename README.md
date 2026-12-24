@@ -8,7 +8,7 @@
 
 **Von Grund auf entwickelte, eigenständige Firmware** für den ATS Mini V4 mit ESP32-S3 und SI4732/4735.
 
-[![Version](https://img.shields.io/badge/Version-1.0%20in%20Vorbereitung-1479D6)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases)
+[![Version](https://img.shields.io/badge/Version-1.0-269C5B)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/v1.0)
 [![Plattform](https://img.shields.io/badge/Plattform-ESP32--S3-202A44)](docs/HARDWARE_INVENTORY.md)
 [![Build](https://img.shields.io/badge/Build-169%20bestanden-269C5B)](https://github.com/firetvstick2k2-afk/Galaxy-OS/actions/runs/51497714318)
 
@@ -151,14 +151,14 @@ Weitere Einzelheiten stehen in der [Architektur](docs/ARCHITECTURE.md), der [Lay
 
 ## Download, Hardware und Release-Stand
 
-**Galaxy OS 1.0 ist in Vorbereitung.** Der aktuelle geprüfte Entwicklungsstand ist Build #169 vom 24. Dezember 2026 und wurde inhaltlich identisch auf `main` übernommen. Die Firmware-Kompilierung, die erforderlichen Menü-/Wasserfall-Prüfungen und die FT8-Testvektoren sind bestanden. Die FT4-Diagnose weist noch bekannte Fehler auf; weitere reale Empfangs- und Hardwaretests (insbesondere die drei Wasserfall-Taktstufen) gehören zur Release-Vorbereitung.
+**Galaxy OS 1.0 ist offiziell veröffentlicht.** Die Datei `Galaxy-OS_v1.0.bin` entspricht bitgenau dem erfolgreich gebauten #169 vom 24. Dezember 2026 und wurde ohne Neukompilierung als regulärer [v1.0-Release](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/v1.0) auf dem verifizierten Main-Stand veröffentlicht. Die Firmware-Kompilierung, die erforderlichen Menü-/Wasserfall-Prüfungen und die FT8-Testvektoren sind bestanden. Die FT4-Diagnose weist noch bekannte Fehler auf; weitere reale Empfangs- und Hardwaretests (insbesondere die drei Wasserfall-Taktstufen) bleiben Teil der laufenden Entwicklung.
 
-[![Firmware herunterladen](https://img.shields.io/badge/Download-Galaxy%20OS%20Build%20%23169-1479D6?style=for-the-badge)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/download/galaxy-os-build-169/Galaxy-OS_.169.bin)
+[![Firmware herunterladen](https://img.shields.io/badge/Download-Galaxy%20OS%20v1.0-1479D6?style=for-the-badge)](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/download/v1.0/Galaxy-OS_v1.0.bin)
 
 | | |
 | --- | --- |
 | Referenzgerät | ATS Mini V4, ESP32-S3 mit OSPI-PSRAM |
-| Aktuelles Image | App-BIN, 2.514.352 Byte |
+| Aktuelles Image | `Galaxy-OS_v1.0.bin`, 2.514.352 Byte (App-BIN) |
 | Buildprofil | OSPI-DE mit 8-MB-Flash-Einstellung |
 | Dual-Boot | Entwickelt für die vorhandene App-Slot-Umgebung; Bootloader und Partitionen bleiben unberührt |
 
