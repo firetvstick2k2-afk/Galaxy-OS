@@ -51,7 +51,7 @@ public:
     if(stage_==Stage::Starting){
       if(now-startAt_>=10000){fail("AUDIO / WLAN BUSY");return false;}
       if(!resourcesReady||!wifiOff)return false;
-      if(radio.volume()<50){if(!radio.setVolume(50)){fail("VOLUME FAILED");return false;}volumeChanged_=true;}
+      // Keep the receiver\'s current user-selected volume; no forced decoder boost.
       if(!service.enter(wifiOff)){restoreVolume(radio);fail("AUDIO INPUT UNAVAILABLE");return false;}
       stage_=Stage::Active;return false;
     }
@@ -74,7 +74,7 @@ public:
         previewValid_=previewActive_=previewPending_=false;presets_=false;service.resetDecoder();
       }else{
         previewActive_=true;
-        if(!radio.setAudioOutputState(true,false)){error_="PREVIEW AUDIO FAILED";startRestore(radio);return false;}
+        if(!radio.restoreAudioOutputState(original_.audio)){error_="PREVIEW AUDIO FAILED";startRestore(radio);return false;}
         service.resetDecoder();
       }
     }

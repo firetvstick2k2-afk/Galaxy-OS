@@ -50,7 +50,7 @@ public:
     if(stage_==Stage::Starting){
       if(now-startAt_>=10000){fail("AUDIO / WLAN BUSY");return false;}
       if(!ready||!wifiOff)return false;
-      if(!radio.setAudioOutputState(true,false)){fail("AUDIO OUTPUT FAILED");return false;}
+      if(!radio.setAudioOutputState(true,!(sessionAudio_.amplifierEnabled&&!sessionAudio_.muted))){fail("AUDIO OUTPUT FAILED");return false;}
       if(!service.enter(wifiOff)){radio.restoreAudioOutputState(sessionAudio_);fail("AUDIO INPUT UNAVAILABLE");return false;}
       stage_=Stage::Active;
       if(initial_>=0&&initial_<presetCount()){
@@ -166,7 +166,7 @@ private:
   }
   void finishTune(RadioCore& radio,NavtexService& service,bool commit){
     if(closing_){restorePreview(radio,service);return;}
-    if(!radio.setAudioOutputState(true,false)){error_="PREVIEW AUDIO FAILED";restorePreview(radio,service);return;}
+    if(!radio.restoreAudioOutputState(previewAudio_)){error_="PREVIEW AUDIO FAILED";restorePreview(radio,service);return;}
     service.resetDecoder();
     if(commit){
       if(!radio.restoreAudioOutputState(previewAudio_)){error_="AUDIO RESTORE FAILED";restorePreview(radio,service);return;}

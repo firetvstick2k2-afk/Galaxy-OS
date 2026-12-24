@@ -56,7 +56,7 @@ public:
     if(stage_==Stage::Starting){
       if(now-startAt_>=10000){fail("AUDIO / WLAN BUSY");return false;}
       if(!ready||!wifiOff)return false;
-      if(!radio.setAudioOutputState(true,false)){fail("AUDIO OUTPUT FAILED");return false;}
+      if(!radio.setAudioOutputState(true,!(sessionAudio_.amplifierEnabled&&!sessionAudio_.muted))){fail("AUDIO OUTPUT FAILED");return false;}
       if(!service.enter(wifiOff)){radio.restoreAudioOutputState(sessionAudio_);fail("PSRAM / AUDIO UNAVAILABLE");return false;}
       stage_=Stage::Active;
       if(initial_>=0&&initial_<presetCount()){
@@ -157,7 +157,7 @@ private:
   }
   void finishTune(RadioCore& radio,WefaxService& service,bool commit){
     if(closing_){startRestore(radio);return;}
-    if(!radio.setAudioOutputState(true,false)){error_="PREVIEW AUDIO FAILED";startRestore(radio);return;}
+    if(!radio.restoreAudioOutputState(original_.audio)){error_="PREVIEW AUDIO FAILED";startRestore(radio);return;}
     if(commit){
       if(!radio.restoreAudioOutputState(original_.audio)){error_="AUDIO RESTORE FAILED";startRestore(radio);return;}
       previewValid_=previewActive_=previewPending_=false;presets_=actions_=false;

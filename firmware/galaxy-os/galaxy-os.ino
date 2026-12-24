@@ -2670,7 +2670,7 @@ void loop() {
   if (firstLoopDiagnostics) BootDiagnostics::write("[LOOP][TRACE] seeker.tick done");
   if(!webReceiver.busy()&&!rfSweep.ownsRadio()&&!manualRadioOwned())updateLastFmFrequencyPersistence();
   vfoAB.persistLive(radio,settingsStore,!webReceiver.busy()&&!menuOpen&&!rfSweep.ownsRadio()&&!manualRadioOwned()&&manualProgramAllowed());
-  // CW volume is temporary; don't persist the raised decoder input level.
+  // Explicit CW/RTTY action volume changes remain session-local; no automatic boost.
   if(cwSession.active()){
     if(cwSession.tick(radio,cwDecoder,!fmAudioFft.active()&&!audioCapture.running()&&!ftxDecoder.active()&&networkWorkers.allRetired(),wifi.isOff(),millis())){
       restoreWifiAfterDecoder();closeMenuToRadio("CW decoder retired");display.notifyTuning();
