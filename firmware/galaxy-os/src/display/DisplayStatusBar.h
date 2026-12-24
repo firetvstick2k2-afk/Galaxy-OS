@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 
 // Shared ATS Mini OS WLAN and battery indicator.
@@ -13,7 +14,7 @@ void drawNetworkBatteryStatus(Canvas& d, bool wifiConnected, int leftX = 8) {
   d.setTextDatum(TL_DATUM);
   d.setFont(&lgfx::fonts::Font0);
   d.setTextColor(wifiConnected ? CYAN : MUTED, 0x0000);
-  d.drawString(wifiConnected ? "WLAN+" : "WLAN-", leftX, 5);
+  d.drawString(wifiConnected ? GalaxyLocale::ProgramText::LayoutWifiUp : GalaxyLocale::ProgramText::LayoutWifiDown, leftX, 5);
 
   uint32_t total = 0;
   for (uint8_t i = 0; i < 10; ++i) total += analogRead(4);

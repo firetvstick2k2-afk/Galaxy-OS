@@ -279,11 +279,7 @@ void drawLayoutClean()
   {
     BandplanHint hint = getBandplanHint();
     spr.setTextDatum(MC_DATUM);
-    spr.drawString(
-      hint.label,
-      rtX + rtW / 2,
-      rtY + rtH / 2
-    );
+    GalaxyLocale::Font::drawFit(spr,LayoutLocale::hint(hint.label),rtX+rtW/2,rtY+rtH/2,rtW-16,&lgfx::fonts::FreeSansBold9pt7b);
   }
 
   spr.clearClipRect();

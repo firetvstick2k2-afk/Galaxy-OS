@@ -36,17 +36,17 @@ void drawLiveWaterfallTest(){
     }
   }
   spr.setFont(&lgfx::fonts::Font0);spr.setTextColor(cyan,bg);spr.setTextDatum(TL_DATUM);
-  char info[48];snprintf(info,sizeof(info),"STEP %s  VOL %u  RSSI %d SNR %d",ui.stepLabel,volume,rssi,snr);
-  spr.drawString(info,5,76);
+  char info[80];snprintf(info,sizeof(info),GalaxyLocale::ProgramText::LayoutLiveInfo,ui.stepLabel,volume,rssi,snr);
+  GalaxyLocale::Font::draw(spr,info,5,76,&lgfx::fonts::Font0);
   // Real RSSI mapped to colored segments, not a synthetic waterfall.
   constexpr int meterX=5,meterY=87,segments=40;
   const int count=constrain(rssi*segments/75,0,segments);
   for(int n=0;n<segments;++n){const uint16_t c=n<26?0x07E0:n<34?0xFFE0:0xF800;
     spr.fillRect(meterX+n*5,meterY,4,5,n<count?c:0x2104);}
-  char rate[28];
-  if(liveWaterfall&&liveWaterfall->measuredRowsPerSec)snprintf(rate,sizeof(rate),"LIVE %u R/S",static_cast<unsigned>(liveWaterfall->measuredRowsPerSec));
-  else snprintf(rate,sizeof(rate),"LIVE AUDIO");
-  spr.setTextDatum(TR_DATUM);spr.setTextColor(cyan,bg);spr.drawString(rate,314,85);
+  char rate[48];
+  if(liveWaterfall&&liveWaterfall->measuredRowsPerSec)snprintf(rate,sizeof(rate),GalaxyLocale::ProgramText::LayoutLiveRate,static_cast<unsigned>(liveWaterfall->measuredRowsPerSec));
+  else snprintf(rate,sizeof(rate),"%s",GalaxyLocale::ProgramText::LayoutLiveAudio);
+  spr.setTextDatum(TR_DATUM);spr.setTextColor(cyan,bg);GalaxyLocale::Font::draw(spr,rate,314,85,&lgfx::fonts::Font0);
   constexpr int x0=7,y0=104,width=306,height=64;
   spr.setFont(&lgfx::fonts::Font0);spr.setTextColor(white,bg);
   static const char* const marks[]={"0","500","1k","1.5k","2k Hz"};
@@ -74,7 +74,7 @@ void drawLiveWaterfallTest(){
   }else{
     spr.fillRect(x0,y0,width,height,LiveWaterfall::color(0));
     spr.setFont(&lgfx::fonts::Font2);spr.setTextDatum(MC_DATUM);spr.setTextColor(cyan,LiveWaterfall::color(0));
-    spr.drawString("WARTE AUF AUDIO FFT",160,136);
+    GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutAudioWaiting,160,136,290,&lgfx::fonts::Font2);
   }
   spr.setTextDatum(TL_DATUM);
 }

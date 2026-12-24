@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 #include <stdio.h>
 #include "../radio/RadioSnapshot.h"
@@ -32,7 +33,7 @@ void draw(Canvas& d, const RadioSnapshot& s, bool wifi,
     d.clearClipRect();
   } else {
     d.setTextColor(CYAN, BG);
-    d.drawString("FM RF PANORAMA", 5, 29);
+    GalaxyLocale::Font::drawFit(d,GalaxyLocale::ProgramText::LayoutPanorama,5,29,150,&lgfx::fonts::Font0);
   }
 
   char frequency[20];
@@ -74,7 +75,7 @@ void draw(Canvas& d, const RadioSnapshot& s, bool wifi,
   if (!rows) {
     d.setTextDatum(MC_DATUM);
     d.setTextColor(CYAN, BG);
-    d.drawString("FM SCAN STARTET...", 160, 108);
+    GalaxyLocale::Font::drawFit(d,GalaxyLocale::ProgramText::LayoutFmScanStart,160,108,290,&lgfx::fonts::Font0);
   }
   d.setTextDatum(TL_DATUM);
 }

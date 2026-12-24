@@ -193,6 +193,6 @@ void drawLayoutMultiSpectrum()
   if(audioBinsAvailable && audioBins) drawNeonBars(audioBins);
   else {
     spr.setTextDatum(MC_DATUM);spr.setTextColor(kCyan);spr.setFont(FONT_SMALL);
-    spr.drawString("AUDIO FFT WARTET...",160,124);
+    GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutAudioFftWaiting,160,124,290,FONT_SMALL);
   }
 }

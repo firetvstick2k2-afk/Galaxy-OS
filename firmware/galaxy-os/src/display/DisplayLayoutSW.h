@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 #include "../radio/RadioSnapshot.h"
 #include <string.h>
@@ -134,7 +135,7 @@ template<class C> void drawDecoder(C& d,const RadioSnapshot& s,bool ready,bool w
   d.setTextDatum(MC_DATUM);
   d.setTextColor(CYAN,BG);
   d.drawRect(8,24,42,18,CYAN);
-  d.drawString(s.modulation==RadioModulation::FM?"ALL":(s.bandName[0]?s.bandName:"ALL"),29,33);
+  GalaxyLocale::Font::drawFit(d,s.modulation==RadioModulation::FM?GalaxyLocale::ProgramText::LayoutAll:(s.bandName[0]?s.bandName:GalaxyLocale::ProgramText::LayoutAll),29,33,38,&lgfx::fonts::Font0);
   d.drawRect(8,46,42,18,CYAN);
   d.drawString(mode,29,55);
   d.drawRect(8,68,42,18,CYAN);
@@ -163,8 +164,8 @@ template<class C> void drawDecoder(C& d,const RadioSnapshot& s,bool ready,bool w
   d.setTextDatum(TC_DATUM);
   d.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   d.setTextColor(GREEN,BG);
-  const char* station=s.stationName[0]?s.stationName:(ready?"":"RADIO OFFLINE");
-  if(station && *station) d.drawString(station,160,91);
+  const char* station=s.stationName[0]?s.stationName:(ready?"":GalaxyLocale::ProgramText::LayoutRadioOffline);
+  if(station && *station) GalaxyLocale::Font::drawFit(d,station,160,91,300,&lgfx::fonts::FreeSansBold9pt7b);
   // Original ATS Mini DEV waterfall: 280 x 26 px frame, 278 x 23 px sprite.
   // The scrolling, RSSI mapping, three-color bands and +/-2 px artificial
   // jitter intentionally follow Layout-Decoder.cpp without visual redesign.
@@ -266,9 +267,9 @@ template<class C> void drawTiny(C& d,const RadioSnapshot& s,bool ready,bool wifi
   d.setTextDatum(TL_DATUM);d.setFont(&lgfx::fonts::Font0);d.setTextColor(WHITE,BG);char stats[20];
   if(s.rssi>=0)snprintf(stats,sizeof(stats),"%ddBuV",s.rssi);else snprintf(stats,sizeof(stats),"RSSI --");d.drawString(stats,56,91);
   if(s.snr>=0)snprintf(stats,sizeof(stats),"SN%d",s.snr);else snprintf(stats,sizeof(stats),"SN--");d.drawString(stats,105,91);
-  d.setTextColor(ready?GREEN:YELLOW,BG);d.drawString(ready?"VALID":"OFFLINE",145,91);
+  d.setTextColor(ready?GREEN:YELLOW,BG);GalaxyLocale::Font::drawFit(d,ready?GalaxyLocale::ProgramText::LayoutValid:GalaxyLocale::ProgramText::LayoutOffline,145,91,50,&lgfx::fonts::Font0);
   d.setTextColor(WHITE,BG);const char* status=s.modulation==RadioModulation::FM?(s.stereo?"STEREO":"MONO"):(s.modulation==RadioModulation::AM?"AM":(s.modulation==RadioModulation::USB?"USB":"LSB"));d.drawString(status,198,91);d.drawString("OK",230,91);d.drawString("RF0",256,91);
-  const char* station=s.stationName[0]?s.stationName:(ready?"":"RADIO OFFLINE");d.setTextDatum(TC_DATUM);d.setFont(&lgfx::fonts::Font0);d.setTextColor(CYAN,BG);if(station&&*station)d.drawString(station,160,104);
+  const char* station=s.stationName[0]?s.stationName:(ready?"":GalaxyLocale::ProgramText::LayoutRadioOffline);d.setTextDatum(TC_DATUM);d.setFont(&lgfx::fonts::Font0);d.setTextColor(CYAN,BG);if(station&&*station)GalaxyLocale::Font::drawFit(d,station,160,104,300,&lgfx::fonts::Font0);
   d.setTextColor(WHITE,BG);if(s.modulation==RadioModulation::FM&&s.radioText[0])d.drawString(s.radioText,160,119);
   d.drawFastHLine(0,142,320,WHITE);const int32_t centerFreq=(int32_t)s.frequencyKHz;
   for(int i=0;i<=20;i++){int px=i*16;bool major=(i%4)==0;d.drawFastVLine(px,142,major?12:6,DIM);if(major){int32_t delta=(i-10)*(s.modulation==RadioModulation::FM?100:50);int32_t tick=centerFreq+delta;char label[16];
@@ -337,11 +338,11 @@ template<class C> void drawTef6686SW(C& d, const RadioSnapshot& s, bool ready, b
   d.setTextDatum(TL_DATUM);
   d.drawString("PS:",psX+5,psY+3);
   const char* ps=(eibiStation && eibiStation[0]) ? eibiStation :
-                 (eibiAvailable ? "" : "EiBi not loaded");
+                 (eibiAvailable ? "" : GalaxyLocale::ProgramText::LayoutEibiMissing);
   if(ps[0]){
     d.setTextColor(TEF_GREEN,BG);
     d.setClipRect(psX+38,psY+1,psW-43,psH-2);
-    d.drawString(ps,psX+40,psY+3);
+    GalaxyLocale::Font::drawFit(d,ps,psX+40,psY+3,psW-43,&lgfx::fonts::Font0);
     d.clearClipRect();
   }
 
@@ -350,12 +351,12 @@ template<class C> void drawTef6686SW(C& d, const RadioSnapshot& s, bool ready, b
   d.drawRect(rtX,rtY,rtW,rtH,TEF_BLUE);
   d.setTextColor(TEF_CYAN,BG);
   d.drawString("RT:",rtX+5,rtY+3);
-  const char* rt = eibiDownloading ? "Downloading EiBi Schedules ..." :
+  const char* rt = eibiDownloading ? GalaxyLocale::ProgramText::LayoutEibiLoading :
     ((eibiStatus && strncmp(eibiStatus,"EiBi:",5)==0) ? eibiStatus : "");
   if(rt[0]){
     d.setTextColor(eibiDownloading ? TEF_YELLOW : RED,BG);
     d.setClipRect(rtX+38,rtY+1,rtW-43,rtH-2);
-    d.drawString(rt,rtX+40,rtY+3);
+    GalaxyLocale::Font::drawFit(d,rt,rtX+40,rtY+3,rtW-43,&lgfx::fonts::Font0);
     d.clearClipRect();
   }
   (void)ready;

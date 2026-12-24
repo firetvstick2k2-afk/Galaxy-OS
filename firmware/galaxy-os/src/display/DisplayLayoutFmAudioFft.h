@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 #include <stdio.h>
 #include "../radio/RadioSnapshot.h"
@@ -63,9 +64,9 @@ void draw(Canvas& d, const RadioSnapshot& s, const uint8_t* waterfall, bool avai
   d.setTextDatum(TL_DATUM);
   d.setFont(&lgfx::fonts::Font0);
   d.setTextColor(CYAN, BG);
-  char status[40];
-  snprintf(status, sizeof(status), "%s  RSSI %d  SNR %d", s.stereo ? "FM STEREO" : "FM MONO", s.rssi, s.snr);
-  d.drawString(status, 5, 25);
+  char status[72];
+  snprintf(status, sizeof(status), "%s  RSSI %d  SNR %d", s.stereo ? GalaxyLocale::ProgramText::LayoutStereoFm : GalaxyLocale::ProgramText::LayoutMonoFm, s.rssi, s.snr);
+  GalaxyLocale::Font::drawFit(d,status,5,25,306,&lgfx::fonts::Font0);
 
   char frequency[20];
   snprintf(frequency, sizeof(frequency), "%.2f MHz", s.frequencyKHz / 1000.0f);
@@ -95,7 +96,7 @@ void draw(Canvas& d, const RadioSnapshot& s, const uint8_t* waterfall, bool avai
     d.setTextDatum(MC_DATUM);
     d.setTextColor(CYAN, BG);
     d.setFont(&lgfx::fonts::Font2);
-    d.drawString("AUDIO FFT WARTET...", 160, 113);
+    GalaxyLocale::Font::drawFit(d,GalaxyLocale::ProgramText::LayoutAudioFftWaiting,160,113,290,&lgfx::fonts::Font2);
   }
   d.setTextDatum(TL_DATUM);
 }

@@ -121,11 +121,11 @@ void drawLayoutDABStyle()
     spr.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     if(logoSearching)
     {
-      spr.drawString("SEARCHING",logoX+logoW/2,logoY+42);
-      spr.drawString("LOGO...",logoX+logoW/2,logoY+62);
+      GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutLogoSearch,logoX+logoW/2,logoY+42,logoW-10,&lgfx::fonts::FreeSansBold9pt7b);
+      GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutLogo,logoX+logoW/2,logoY+62,logoW-10,&lgfx::fonts::FreeSansBold9pt7b);
     }
     else
-      spr.drawString(logoData ? "LOGO ERROR" : "NO LOGO",logoX+logoW/2,logoY+logoH/2);
+      GalaxyLocale::Font::drawFit(spr,logoData?GalaxyLocale::ProgramText::LayoutLogoError:GalaxyLocale::ProgramText::LayoutNoLogo,logoX+logoW/2,logoY+logoH/2,logoW-10,&lgfx::fonts::FreeSansBold9pt7b);
   }
 
   // FM frequency, large digital font.
@@ -169,7 +169,7 @@ void drawLayoutDABStyle()
   spr.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   spr.setClipRect(rtX+8,rtY+2,rtW-16,rtH-4);
   if(rt && *rt) spr.drawString(rt,rtX+rtW/2,rtY+rtH/2);
-  else spr.drawString("NO RADIO TEXT",rtX+rtW/2,rtY+rtH/2);
+  else GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutNoRt,rtX+rtW/2,rtY+rtH/2,rtW-16,&lgfx::fonts::FreeSansBold9pt7b);
   spr.clearClipRect();
 
   if(currentCmd!=CMD_NONE && currentCmd!=CMD_SCAN && currentCmd!=CMD_FREQ)

@@ -244,7 +244,7 @@ void drawLayoutTEF6686()
     spr.setFont(&lgfx::fonts::FreeSans9pt7b);
     spr.setTextDatum(TL_DATUM);
     spr.setTextColor(COLOR_CYAN);
-    spr.drawString("Downloading...", 88, 4);
+    GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutDownload,88,4,125,&lgfx::fonts::FreeSans9pt7b);
   }
 
   // 4. Reception mode
@@ -483,7 +483,7 @@ void drawLayoutTEF6686()
   else
   {
 
-    spr.drawString("MODE:", psX + 5, psY + 2);
+    GalaxyLocale::Font::drawFit(spr,GalaxyLocale::ProgramText::LayoutModeColon,psX+5,psY+2,69,&lgfx::fonts::FreeSans9pt7b);
 
     // Extra spacing between MODE: and FT4/FT8.
     const int hintX = psX + 76;
@@ -494,7 +494,7 @@ void drawLayoutTEF6686()
     spr.setClipRect(
       hintClipX, psY + 1, hintClipW, psH - 2
     );
-    spr.drawString(bandplanHint.label, hintX, psY + 2);
+    GalaxyLocale::Font::drawFit(spr,LayoutLocale::hint(bandplanHint.label),hintX,psY+2,hintClipW-3,&lgfx::fonts::FreeSans9pt7b);
     spr.clearClipRect();
   }
 
@@ -544,11 +544,11 @@ void drawLayoutTEF6686()
              strncmp(bandplanHint.label, "TRIPLE FIVE", 11) == 0)
     {
       // Show the recommended dial frequency for digital modes and Triple Five.
-      char targetText[32];
-      snprintf(targetText, sizeof(targetText), "TARGET: %u kHz", bandplanHint.targetKHz);
+      char targetText[56];
+      snprintf(targetText, sizeof(targetText), GalaxyLocale::ProgramText::LayoutTarget, bandplanHint.targetKHz);
       spr.setTextColor(COLOR_GREEN);
       spr.setClipRect(rtX + 5, rtY + 1, rtW - 10, rtH - 2);
-      spr.drawString(targetText, rtX + 7, rtY + 2);
+      GalaxyLocale::Font::drawFit(spr,targetText,rtX+7,rtY+2,rtW-14,&lgfx::fonts::FreeSans9pt7b);
       spr.clearClipRect();
     }
     else

@@ -96,7 +96,7 @@ void drawLayoutTinyRadio()
   snprintf(stats, sizeof(stats), "SN%d", snr);
   spr.drawString(stats, 105, 91, FONT_DEFAULT);
   spr.setTextColor(GREEN);
-  spr.drawString(radioReady?"VALID":"NO RX", 145, 91, FONT_DEFAULT);
+  GalaxyLocale::Font::drawFit(spr,radioReady?GalaxyLocale::ProgramText::LayoutValid:GalaxyLocale::ProgramText::LayoutNoRx,145,91,50,FONT_DEFAULT);
   spr.setTextColor(WHITE);
   spr.drawString(isSSB() ? "BFO" : "AFC", 198, 91, FONT_DEFAULT);
   spr.drawString("--", 230, 91, FONT_DEFAULT);

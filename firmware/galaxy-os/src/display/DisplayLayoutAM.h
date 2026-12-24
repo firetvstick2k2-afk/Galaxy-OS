@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 #include "../radio/RadioSnapshot.h"
 
@@ -25,7 +26,7 @@ void drawAmBandLayout(Canvas& canvas, const RadioSnapshot& s, bool radioReady,
   canvas.drawString(s.bandName, 12, 4);
   canvas.setFont(&lgfx::fonts::Font0);
   canvas.setTextColor(wifiConnected ? CYAN : GREY, BLACK);
-  canvas.drawRightString(wifiConnected ? "WLAN+" : "WLAN-", w - 10, 7);
+  canvas.drawRightString(wifiConnected ? GalaxyLocale::ProgramText::LayoutWifiUp : GalaxyLocale::ProgramText::LayoutWifiDown, w - 10, 7);
   canvas.drawFastHLine(8, 24, w - 16, BLUE);
 
   const char* mode = s.modulation == RadioModulation::AM ? "AM" :
@@ -74,7 +75,7 @@ void drawAmBandLayout(Canvas& canvas, const RadioSnapshot& s, bool radioReady,
   // Frequency-dependent operating hints are recommendations only. They never
   // change the receiver mode or tune the radio automatically.
   const uint32_t f = s.frequencyKHz;
-  const char* hint = "AM / SHORTWAVE";
+  const char* hint = GalaxyLocale::ProgramText::LayoutAmShortwave;
   if ((f >= 14070 && f <= 14077) || (f >= 7070 && f <= 7079) ||
       (f >= 10132 && f <= 10137) || (f >= 21070 && f <= 21078) ||
       (f >= 28070 && f <= 28080)) hint = "FT8 - USB";
@@ -88,12 +89,12 @@ void drawAmBandLayout(Canvas& canvas, const RadioSnapshot& s, bool radioReady,
   canvas.drawRoundRect(10, 119, w - 20, 43, 6, BLUE);
   canvas.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   canvas.setTextColor(CYAN, BLACK);
-  canvas.drawCenterString("BANDPLAN HINT", w / 2, 123);
+  canvas.setTextDatum(TC_DATUM); GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::ProgramText::LayoutBandplan,w/2,123,w-24,&lgfx::fonts::FreeSansBold9pt7b);
   canvas.setTextColor(WHITE, BLACK);
-  canvas.drawCenterString(hint, w / 2, 140);
+  GalaxyLocale::Font::drawFit(canvas,hint,w/2,140,w-24,&lgfx::fonts::FreeSansBold9pt7b);
   if (!radioReady) {
     canvas.setFont(&lgfx::fonts::Font0);
     canvas.setTextColor(YELLOW, BLACK);
-    canvas.drawCenterString("RADIO OFFLINE", w / 2, 153);
+    GalaxyLocale::Font::drawFit(canvas,GalaxyLocale::ProgramText::LayoutRadioOffline,w/2,153,w-24,&lgfx::fonts::Font0);
   }
 }

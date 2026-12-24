@@ -5,6 +5,7 @@
 #include <math.h>
 #include <string.h>
 #include "../RdsViewOptions.h"
+#include "../LayoutLocale.h"
 #include "../../radio/RadioSnapshot.h"
 #include "AtsLayoutCatalog.h"
 #include "AtsLayoutState.h"

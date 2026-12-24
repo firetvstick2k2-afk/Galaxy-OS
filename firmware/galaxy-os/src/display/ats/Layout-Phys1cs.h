@@ -58,8 +58,11 @@ void drawPhys1csFooter()
   }
 
   // Fit the line to the available 306-pixel strip without clipping text.
-  while(*footer && phys1csTextWidth(footer, PHYS_SMALL) > 306)
-    footer[strlen(footer) - 1] = 0;
+  while(*footer && phys1csTextWidth(footer, PHYS_SMALL) > 306){
+    size_t n=strlen(footer)-1;
+    while(n>0 && (static_cast<uint8_t>(footer[n])&0xC0)==0x80)--n;
+    footer[n]=0;
+  }
   phys1csText(footer, 160, 151, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.rds_text, PHYS1CS_LAYOUT_THEME.bg, 0);
 }
 
@@ -96,13 +99,13 @@ void drawLayoutPhys1cs()
   spr.fillRect(291, 6, batteryLevel, 8,
                batteryVoltage < 3.68f ? PHYS1CS_LAYOUT_THEME.batt_low : PHYS1CS_LAYOUT_THEME.batt_full);
 
-  phys1csText("MODE", 8, 31, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.mode_text, bg);
+  phys1csText(GalaxyLocale::ProgramText::LayoutMode, 8, 31, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.mode_text, bg);
   phys1csText(currentMode == FM ? "FM" : currentMode == AM ? "AM" :
               currentMode == LSB ? "LSB" : "USB", 54, 22, PHYS_LARGE, PHYS1CS_LAYOUT_THEME.mode_text, bg);
   spr.fillRoundRect(139, 27, 175, 19, 1, PHYS1CS_LAYOUT_THEME.box_off_bg);
-  phys1csText(isSSB() ? "SSB: ON" : "SSB: OFF", 146, 32, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.mode_text, PHYS1CS_LAYOUT_THEME.box_off_bg);
+  phys1csText(isSSB() ? GalaxyLocale::ProgramText::LayoutSsbOn : GalaxyLocale::ProgramText::LayoutSsbOff, 146, 32, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.mode_text, PHYS1CS_LAYOUT_THEME.box_off_bg);
 
-  phys1csText("BAND", 8, 59, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.text_muted, bg);
+  phys1csText(GalaxyLocale::ProgramText::LayoutBand, 8, 59, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.text_muted, bg);
   spr.fillRoundRect(8, 72, 43, 22, 1, PHYS1CS_LAYOUT_THEME.box_off_bg);
   spr.drawRoundRect(8, 72, 43, 22, 1, PHYS1CS_LAYOUT_THEME.box_border);
   const char *bandName = getCurrentBand()->bandName;
@@ -117,7 +120,7 @@ void drawLayoutPhys1cs()
   char volumeText[8];
   snprintf(volumeText, sizeof(volumeText), "%u", (unsigned)volume);
   phys1csText(volumeText, 31, 104, PHYS_VOLUME, PHYS1CS_LAYOUT_THEME.band_text, PHYS1CS_LAYOUT_THEME.box_off_bg, 0);
-  phys1csText(muteOn(MUTE_MAIN) || muteOn(MUTE_SQUELCH) ? "MUTE" : "VOL",
+  phys1csText(muteOn(MUTE_MAIN) || muteOn(MUTE_SQUELCH) ? GalaxyLocale::ProgramText::LayoutMute : GalaxyLocale::ProgramText::LayoutVol,
               30, 133, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.funit_text, PHYS1CS_LAYOUT_THEME.box_off_bg, 0);
   spr.fillRect(59, 55, 4, 93, PHYS1CS_LAYOUT_THEME.box_border);
 
@@ -134,7 +137,7 @@ void drawLayoutPhys1cs()
   int strength = constrain(getStrength(rx.getCurrentRSSI()), 0, 17);
   if(strength) spr.fillRoundRect(179, 78, 129 * strength / 17, 5, 1, PHYS1CS_LAYOUT_THEME.smeter_bar);
 
-  phys1csText("FREQUENCY", mainX, 82, PHYS_BODY, PHYS1CS_LAYOUT_THEME.funit_text, bg);
+  phys1csText(GalaxyLocale::ProgramText::LayoutFreq, mainX, 82, PHYS_BODY, PHYS1CS_LAYOUT_THEME.funit_text, bg);
   char digits[8];
   // currentFrequency already uses the radio core's display units:
   // 10-kHz units for FM and kHz for AM/SSB. Do not divide it again.
@@ -172,10 +175,10 @@ void drawLayoutPhys1cs()
   phys1csText(utcClock, 310, 87, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.text_muted, bg, 1);
 
   spr.fillRoundRect(264, 125, 50, 12, 1, PHYS1CS_LAYOUT_THEME.box_off_bg);
-  phys1csText(seekMode() == SEEK_SCHEDULE ? "EiBi" : "SEEK",
+  phys1csText(seekMode() == SEEK_SCHEDULE ? "EiBi" : GalaxyLocale::ProgramText::LayoutSeek,
               289, 127, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.funit_text, PHYS1CS_LAYOUT_THEME.box_off_bg, 0);
   spr.fillRoundRect(264, 138, 50, 12, 1, PHYS1CS_LAYOUT_THEME.box_off_bg);
-  phys1csText(currentMode == FM ? "N/A" : isSSB() ? "SSB" : "AM",
+  phys1csText(currentMode == FM ? GalaxyLocale::ProgramText::LayoutNa : isSSB() ? "SSB" : "AM",
               289, 140, PHYS_SMALL, PHYS1CS_LAYOUT_THEME.funit_text, PHYS1CS_LAYOUT_THEME.box_off_bg, 0);
 
   spr.fillRect(8, 151, 306, 12, bg);

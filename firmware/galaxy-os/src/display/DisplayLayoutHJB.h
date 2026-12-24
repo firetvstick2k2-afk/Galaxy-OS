@@ -1,4 +1,5 @@
 #pragma once
+#include "LayoutLocale.h"
 #include <Arduino.h>
 #include "../radio/RadioSnapshot.h"
 #include "DisplayStatusBar.h"
@@ -112,11 +113,11 @@ void drawHJBLayout(Canvas& d, const RadioSnapshot& s, bool radioReady, bool wifi
   }
 
   // Station name and FM radio text; no logo area or logo client involved.
-  const char* station=s.stationName[0]?s.stationName:(radioReady?"":"RADIO OFFLINE");
+  const char* station=s.stationName[0]?s.stationName:(radioReady?"":GalaxyLocale::ProgramText::LayoutRadioOffline);
   d.setTextDatum(MC_DATUM);
   d.setTextColor(GREEN,BG);
   d.setFont(&lgfx::fonts::FreeSansBold9pt7b);
-  if(station && *station) d.drawString(station,160,96);
+  if(station && *station) GalaxyLocale::Font::drawFit(d,station,160,96,300,&lgfx::fonts::FreeSansBold9pt7b);
   if(s.modulation==RadioModulation::FM && s.radioText[0]) {
     char rt[48]; snprintf(rt,sizeof(rt),"%.44s",s.radioText);
     d.setTextColor(0xFFFF,BG);
@@ -125,7 +126,7 @@ void drawHJBLayout(Canvas& d, const RadioSnapshot& s, bool radioReady, bool wifi
   } else if(!radioReady) {
     d.setTextColor(YELLOW,BG);
     d.setFont(&lgfx::fonts::Font0);
-    d.drawString("RADIO OFFLINE",160,119);
+    GalaxyLocale::Font::drawFit(d,GalaxyLocale::ProgramText::LayoutRadioOffline,160,119,300,&lgfx::fonts::Font0);
   }
 
   // Frequency ruler, shared by all bands and modulation modes.
