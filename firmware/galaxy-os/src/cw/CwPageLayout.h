@@ -7,10 +7,13 @@
 namespace CwPageLayout {
 template<class Canvas> inline void draw(Canvas& c,uint32_t frequencyKHz, const char* status,
                  const char* decoded, const char* waitingText,
-                 uint16_t level, uint16_t levelMax, const uint8_t* spectrum=nullptr, bool scrollByLines=false) {
+                 uint16_t level, uint16_t levelMax, const uint8_t* spectrum=nullptr, bool scrollByLines=false, bool drawHeader=true) {
   constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF;
   constexpr int meterSegments=37, yellowStart=25, redStart=32;
   c.fillScreen(bg);
+  // The default header is unchanged for CW and RTTY. NAVTEX has its
+  // own bounded, two-row header because its station/type text is longer.
+  if(drawHeader){
   char frequencyText[24];
   snprintf(frequencyText,sizeof(frequencyText),"%lu.%03lu",
            static_cast<unsigned long>(frequencyKHz/1000),
@@ -30,6 +33,7 @@ template<class Canvas> inline void draw(Canvas& c,uint32_t frequencyKHz, const c
            static_cast<unsigned>(decoded ? strlen(decoded) : 0));
   c.setTextDatum(TR_DATUM);
   c.drawString(counter,311,10,&lgfx::fonts::Font2);
+  }
 
   c.drawRect(8,34,304,12,blue);
   c.fillRect(9,35,302,10,bg);
