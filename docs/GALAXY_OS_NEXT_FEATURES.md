@@ -97,3 +97,7 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 - [x] Nutzerauftrag und historische selbst entwickelte Bausteine aus der MIT-Phase vom 29.11.2026 identifiziert. Offizielle Originalaufnahme A_1_4.wav mit echtem 75-Bit-Rohpayload und CRC analysiert. Isolierter host-only RX-Pfad, kein GPL-Import, keine UI/Decoder/Capture- oder Main-Änderung. Siehe [JS8 RX Entwicklung](JS8_RX_IMPLEMENTATION.md).
 - [ ] CI, vollständige exakte LDPC-Konstruktion und Nachrichtenparser; danach kontrollierte Geräteintegration.
+
+- [x] JS8: offizielle MIT-Neulizenzierung der JSC-Nachrichtenschicht gefunden; erste RX-only Directed-Interpretation als Hosttest ergänzt. [JS8-Plan](JS8_RX_IMPLEMENTATION.md). Keine aktive Gerätefunktion, Main unverändert.
+
+- [ ] Idee (24.12.2026): Packet Radio / AX.25 mit AFSK 1200 Baud als separater reiner Empfangsdecoder, insbesondere CB-Datenkanäle 24/25. Erst nach JS8, kein Sendepfad und keine Änderung bestehender Decoder; noch nicht beauftragt/umgesetzt.

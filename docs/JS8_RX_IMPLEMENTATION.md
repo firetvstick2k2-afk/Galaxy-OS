@@ -40,7 +40,7 @@ Eigene numerische Analyse der Originalaufnahme: Stärkster synchronisierter Kand
 `011100010100101001101111110110010001011100010111111010111101110100010001011`
 Transportflags 3. Das Ergebnis ist **noch keine vollständige Nutzernachricht**, und die 87 Paritätsbits werden noch nicht unabhängig verifiziert bzw. korrigiert. Zwei weitere Kandidaten wurden in der Spektralanalyse erkannt, aber bei der harten Entscheidung CRC-abgewiesen. Der neue Hosttest prüft reproduzierbar denselben starken Originalrahmen mit begrenzter Zeit-Frequenz-Suche, exakt 75 Rohbits / CRC, Bitfehler-Rejection, Stille und unvollständiges Fenster. Die mathematische generische LDPC-Testgrafik ist ausdrücklich ein kleiner Toy-Code, nicht die JS8-Parität.
 
-- [ ] Automatisch ausgelöste CI muss diesen echten Test bestätigen. Kein manueller Build oder Flash. Für vollständige Funkdekodierung fehlen noch die rechtlich sauber bezogene genaue LDPC-Matrix und vollständige Nachrichtenebene (insb. JSC-Wörterbuch, Callsign-/Directed-/Huffman-Mapping).
+- [x] Automatisch ausgelöste CI #170 (Run 51504442951) bestätigt den Original-WAV-Test; Firmware-Build ebenfalls erfolgreich (2514352 / 3670016 Byte). FT8 Pflichtprüfungen erfolgreich, bekannte FT4-Diagnose separat nicht blockierend. Kein manueller Build oder Flash. Für vollständige Funkdekodierung fehlen noch die rechtlich sauber bezogene genaue LDPC-Matrix und vollständige Nachrichtenebene (insb. JSC-Wörterbuch, Callsign-/Directed-/Huffman-Mapping).
 - [ ] Als nächstes breite DSP-Akquisition statt bekannter Frequenzfenster, genaue Paritätskonstruktion aus einer unabhängig nutzbaren Quelle oder rein mathematisch aus legalen Black-Box-Referenzvektoren verifizieren; keine GPL-Tabelle importieren oder beliebige LDPC-Matrix als kompatibel ausgeben.
 - [ ] Danach separate JS8-Worker-/PSRAM-Integration, echter WAV-Testmodus aus Nutzerdatei bzw. lizenzgeklärten externen Aufnahmen, monotone Zeit-/Frequenzbehandlung, Anzeige nur nach FEC/CRC. Reiner Empfang, NORMAL zuerst, kein FT8-Codeumbau. Spätere Submodi erst nach Validierung.
 
@@ -48,3 +48,13 @@ Basis Galaxy OS Dev `257405d246d93387c7f5a9a668ea6f287c054993`, Main `415750dc5d
 - `.github/workflows/galaxy-os-first-compile.yml`: 1fcc535e85f1ba27ffa8cabffb56fe44bfef87eb
 - `docs/GALAXY_OS_NEXT_FEATURES.md`: 4306681a5cf83e80f0a2deda167cd13c955a2557
 - `docs/DECODER_MIGRATION_PLAN.md`: 7926efbd7c683b5fffd4336367a02aee26dd3d11
+
+## Zweiter Baustein: MIT-Nachrichtenschicht (RX, Diagnose)
+
+- [x] Offizielles [js8call/jsc](https://github.com/js8call/jsc/tree/657a6eceb7af9aca816d1350aac12a473fbf0343) geprüft: Commit 657a6eceb7af9aca816d1350aac12a473fbf0343, ursprüngliche MIT-Neulizenzierung durch die Rechteinhaber (2018 Jordan Sherer / 2026 JS8Call Official). Lizenz vollständig als `JSC-MIT.LICENSE.txt` übernommen, LICENSE-Blob bb8eef256ab660455fe196995c9c90bde8939d7c, Varicode-Blob 9b58648396bb2df83b1f12e8d6e16724dfd48fbd.
+- [x] Directed-Frames, Callsign-Mixed-Radix, Gruppenkennungen und numerische Zusatzwerte als feste, kleine C++-RX-Strukturen portiert; null Heap, keine Qt-Abhängigkeit, keine Befehlsausführung, kein TX. Nicht importiert: CRC++ (BSD), große JSC-Wörterbücher (262144 Einträge), Huffman/Compound/Data-Framing. Keine unbestätigten Zeichen ausgeben.
+- [x] Fest gepinnte Originalaufnahme A_1_4.wav: erwarteter Directed-Diagnoseinhalt aus dem echten CRC-gültigen Nutzpayload: KG9B -> KN4CRD, HEARTBEAT SNR -14, Flags 3. Hosttest prüft dieses Resultat und weist ungültige Länge, Bits und Data-Flags ab. Noch kein vollständig FEC-validierter Funkrahmen.
+- [ ] Automatisch ausgelöste CI muss die neue Nachrichtenprüfung bestätigen. Firmware weiterhin ohne aktiven JS8-Decoder. Keine Auswirkung auf FT8 oder Main.
+- [ ] Vollständige, unabhängig nutzbare LDPC-Paritätsmatrix, weitere Frames und mehrere unabhängige echte Aufnahmen; anschließend begrenzte DSP-Suche, Speicher-/Worker-Messung am ESP32, erst dann Menü/Live-RX. Wörterbuch falls erforderlich platzsparend und getrennt vom DBFM-Image halten.
+
+Basis 5e68f431791390fa0eef740b0735a98e060e99f7; geprüfte bestehende Blobs: 3294f7a563f48eeb8be58f6aa80fdf6d2576bdf8 (Hosttest), 6710862d8c719769c110650f3d05c39ea7f49989 (Testscript), 3d94da7831f90da1a05747fe93dd93bfbbb98bf4 (Dokumentation).

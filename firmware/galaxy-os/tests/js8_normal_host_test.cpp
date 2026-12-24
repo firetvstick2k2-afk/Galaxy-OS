@@ -1,5 +1,6 @@
 #include "../src/digital/js8/Js8NormalReceiver.h"
 #include "../src/digital/js8/Js8SparseLdpc.h"
+#include "../src/digital/js8/Js8MessageParser.h"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -12,7 +13,7 @@
 #include <vector>
 
 // Official NORMAL reference WAV, not an internally generated waveform.
-// First milestone: one independently measured strong signal, no FEC/text claim.
+// First milestone: one independently measured strong signal, no FEC claim (text checked separately).
 static uint32_t le32(const std::vector<uint8_t>& v,size_t i){
   return uint32_t(v.at(i))|(uint32_t(v.at(i+1))<<8)|(uint32_t(v.at(i+2))<<16)|(uint32_t(v.at(i+3))<<24);
 }
@@ -111,6 +112,23 @@ int main(int argc,char** argv){
   static_assert(sizeof(expected)==76,"75 raw information bits");
   for(size_t i=0;i<75;++i)assert(result.diagnosticPayload[i]==static_cast<uint8_t>(expected[i]-'0'));
   assert(result.flags==3);
+  // Interpret only this CRC-matched diagnostic; no corrected-frame claim.
+  Js8MessageParser::Result message{};
+  assert(Js8MessageParser::parseDirectedDiagnostic(result.diagnosticPayload,75,message));
+  assert(std::strcmp(message.from,"KG9B")==0&&std::strcmp(message.to,"KN4CRD")==0);
+  assert(message.commandId==29&&std::strcmp(message.command,"HEARTBEAT SNR")==0);
+  assert(message.flags==3&&message.hasExtra&&message.extraValue==-14);
+  std::printf("JS8 MIT directed diagnostic: %s -> %s : %s %d (FEC pending).\n",message.from,message.to,message.command,int(message.extraValue));
+  uint8_t invalid[75]{};
+  std::memcpy(invalid,result.diagnosticPayload,sizeof(invalid));
+  invalid[72]=1; // data flag, must not interpret a directed prefix
+  assert(!Js8MessageParser::parseDirectedDiagnostic(invalid,75,message));
+  assert(message.command==nullptr);
+  invalid[72]=0;invalid[10]=2;
+  assert(!Js8MessageParser::parseDirectedDiagnostic(invalid,75,message));
+  assert(!Js8MessageParser::parseDirectedDiagnostic(result.diagnosticPayload,74,message));
+  assert(!Js8MessageParser::parseDirectedDiagnostic(nullptr,75,message));
+
   uint16_t crc=0;
   assert(Js8NormalCrc12::compute(result.diagnosticPayload,75,crc)&&crc==910);
   uint8_t hard[174]{};
