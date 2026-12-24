@@ -2,6 +2,8 @@
 
 #include <LovyanGFX.hpp>
 #include <stdio.h>
+#include "../locale/LocaleFont.h"
+#include "../locale/MenuText.h"
 
 // Shared compact decoder menu styled after the ATS Mini main menu.
 // Three rows are visible at once; selection and scrolling are kept by each UI.
@@ -25,8 +27,8 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
                  const char* const* values,
                  uint8_t count,
                  uint8_t selected,
-                 const char* footerLeft = "TURN: SELECT",
-                 const char* footerRight = "CLICK: OPEN",
+                 const char* footerLeft = GalaxyLocale::MenuText::TurnSelectEn,
+                 const char* footerRight = GalaxyLocale::MenuText::ClickOpenEn,
                  const char* status = nullptr,
                  bool outlineSelection = false) {
   constexpr int x = 20, y = 8, w = 280, h = 154;
@@ -37,13 +39,13 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
   c.setFont(&lgfx::fonts::Font2);
   c.setTextDatum(TL_DATUM);
   c.setTextColor(kCyan);
-  c.drawString(title ? title : "DECODER", x + 12, y + 5);
+  GalaxyLocale::Font::draw(c,title?title:GalaxyLocale::MenuText::Decoder,x+12,y+5,&lgfx::fonts::Font2);
   char counter[16];
   snprintf(counter, sizeof(counter), "%02u / %02u",
            static_cast<unsigned>(selected + 1), static_cast<unsigned>(count));
   c.setTextDatum(TR_DATUM);
   c.setTextColor(kCyan);
-  c.drawString(counter, x + w - 12, y + 5);
+  GalaxyLocale::Font::draw(c,counter,x+w-12,y+5,&lgfx::fonts::Font2);
 
   const uint8_t first = firstVisible(selected, count);
   for (uint8_t row = 0; row < kVisibleRows; ++row) {
@@ -63,13 +65,13 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
     snprintf(numbered, sizeof(numbered), "%02u", static_cast<unsigned>(index + 1));
     c.setTextDatum(TL_DATUM);
     c.setTextColor(active ? kCyan : kMuted);
-    c.drawString(numbered, x + 14, rowY);
+    GalaxyLocale::Font::draw(c,numbered,x+14,rowY,&lgfx::fonts::Font2);
     c.setTextColor(active ? kWhite : kMuted);
-    if (labels && labels[index]) c.drawString(labels[index], x + 36, rowY);
+    if (labels && labels[index]) GalaxyLocale::Font::draw(c,labels[index],x+36,rowY,&lgfx::fonts::Font2);
     if (values && values[index] && values[index][0]) {
       c.setTextDatum(TR_DATUM);
       c.setTextColor(active ? kCyan : kMuted);
-      c.drawString(values[index], x + w - 25, rowY);
+      GalaxyLocale::Font::draw(c,values[index],x+w-25,rowY,&lgfx::fonts::Font2);
     }
   }
 
@@ -86,15 +88,15 @@ template<class Canvas> inline void draw(Canvas& c,const char* title,
     c.setFont(&lgfx::fonts::Font0);
     c.setTextDatum(MC_DATUM);
     c.setTextColor(kMuted);
-    c.drawString(status, x + w / 2, y + 117);
+    GalaxyLocale::Font::draw(c,status,x+w/2,y+117,&lgfx::fonts::Font0);
   }
   c.drawFastHLine(x + 10, y + 125, w - 20, kBlue);
   c.setFont(&lgfx::fonts::Font0);
   c.setTextDatum(BL_DATUM);
   c.setTextColor(kMuted);
-  if (footerLeft) c.drawString(footerLeft, x + 12, y + 149);
+  if(footerLeft)GalaxyLocale::Font::draw(c,footerLeft,x+12,y+149,&lgfx::fonts::Font0);
   c.setTextDatum(BR_DATUM);
   c.setTextColor(kCyan);
-  if (footerRight) c.drawString(footerRight, x + w - 12, y + 149);
+  if(footerRight)GalaxyLocale::Font::draw(c,footerRight,x+w-12,y+149,&lgfx::fonts::Font0);
 }
 } // namespace CwMenuUi

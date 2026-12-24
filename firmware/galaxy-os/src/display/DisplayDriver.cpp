@@ -9,6 +9,8 @@
 #include "../radio/BandOpeningUi.h"
 #include "../programmes/RfSweepUi.h"
 #include "GermanMenuGlyph.h"
+#include "../locale/LocaleFont.h"
+#include "../locale/MenuText.h"
 #include "../digital/ftx/AmberwaveFtxLayout.h"
 #include "../digital/ftx/AmberwaveFtxFlags.h"
 #include "../digital/ftx/DecoderMenuUi.h"
@@ -73,6 +75,8 @@ void centered(Canvas& d,const char* s,int x,int y,uint16_t c,const lgfx::IFont* 
 // German sharp-s is rendered as "SS", matching the DEV menu renderer.
 template <typename Canvas>
 int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,const lgfx::IFont* font) {
+  const auto* native=GalaxyLocale::Font::forText(font,value);
+  if(native!=font){d.setFont(native);d.setTextColor(color);d.setTextDatum(TL_DATUM);return d.drawString(value,x,y);}
   d.setFont(font);
   d.setTextColor(color);
   d.setTextDatum(TL_DATUM);
@@ -106,6 +110,8 @@ int drawMenuDigitalText(Canvas& d,const char* value,int x,int y,uint16_t color,c
 // Font2 16px and Font4 26px. Measure explicit umlauts/expanded sharp-s.
 template <typename Canvas>
 int menuTextWidth(Canvas& d,const char* text,const lgfx::IFont* font) {
+  const auto* native=GalaxyLocale::Font::forText(font,text);
+  if(native!=font){d.setFont(native);return d.textWidth(text);}
   d.setFont(font);
   int width=0;
   while(text && *text) {
@@ -159,7 +165,7 @@ void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection,
   const int x=(canvas.width()-panelW)/2, y=(canvas.height()-panelH)/2;
   canvas.fillRect(x,y,panelW,panelH,panelBg);
   canvas.drawRoundRect(x,y,panelW,panelH,6,accent);
-  drawFittedMenuText(canvas,speed?"WASSERFALL TAKT":"SCHNELLMENÜ",x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
+  drawFittedMenuText(canvas,speed?GalaxyLocale::MenuText::WaterfallClock:GalaxyLocale::MenuText::QuickMenu,x+10,x+panelW-10,y+8,accent,&lgfx::fonts::Font2);
   canvas.drawFastHLine(x+9,y+29,panelW-18,line);
   const int first=max(0,min(count-3,static_cast<int>(selection)-1));
   for (int row=0;row<3;++row) {
@@ -169,8 +175,8 @@ void drawQuickMenuOverlay(Canvas& canvas, uint8_t themeIndex, uint8_t selection,
     drawFittedMenuText(canvas,number,x+13,x+41,rowY+7,accent,&lgfx::fonts::Font2);
     drawFittedMenuText(canvas,speed?MiniOsMenu::liveWaterfallClockLabel(i):MiniOsMenu::quickMenuLabel(live,i),x+45,x+panelW-12,rowY+7,fg,&lgfx::fonts::Font2);
   }
-  drawFittedMenuText(canvas,"DREHEN: WÄHLEN",x+10,x+panelW/2,y+146,accent,&lgfx::fonts::Font0);
-  drawFittedMenuText(canvas,selection==count-1?"KLICK: BACK":"KLICK: OK",x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(canvas,GalaxyLocale::MenuText::TurnSelect,x+10,x+panelW/2,y+146,accent,&lgfx::fonts::Font0);
+  drawFittedMenuText(canvas,selection==count-1?GalaxyLocale::MenuText::ClickBack:GalaxyLocale::MenuText::ClickOk,x+panelW/2+2,x+panelW-10,y+146,accent,&lgfx::fonts::Font0,MenuTextAlign::Right);
   canvas.setTextDatum(TL_DATUM);
 }
 
@@ -191,8 +197,8 @@ void drawAtsAbout(Canvas& d, uint8_t page) {
   d.fillScreen(0x0000);
   d.drawRoundRect(3, 3, 314, 164, 6, blue);
   d.drawRoundRect(5, 5, 310, 160, 5, cyan);
-  drawFittedMenuText(d, "GALAXY OS RECEIVER", 12, 308, 8, white, &lgfx::fonts::Font2);
-  drawFittedMenuText(d, page == 0 ? "ALL BAND RECEIVER" : "OPEN-SOURCE PROJECT",
+  drawFittedMenuText(d, GalaxyLocale::MenuText::AboutReceiver, 12, 308, 8, white, &lgfx::fonts::Font2);
+  drawFittedMenuText(d, page == 0 ? GalaxyLocale::MenuText::AllBandReceiver : GalaxyLocale::MenuText::OpenSourceProject,
     12, 268, 29, cyan, &lgfx::fonts::Font2);
   d.drawFastHLine(12, 47, 296, blue);
   d.drawCircle(277, 111, 27, blue);
@@ -206,23 +212,23 @@ void drawAtsAbout(Canvas& d, uint8_t page) {
   d.drawFastHLine(273, 75, 8, cyan);
   if (page == 0) {
     drawFittedMenuText(d, "Firmware:", 13, 84, 56, muted, &lgfx::fonts::Font2);
-    drawFittedMenuText(d, "Development", 87, 247, 56, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, GalaxyLocale::MenuText::Development, 87, 247, 56, cyan, &lgfx::fonts::Font2);
     drawFittedMenuText(d, "Build:", 13, 84, 76, muted, &lgfx::fonts::Font2);
     drawFittedMenuText(d, __DATE__, 87, 247, 76, cyan, &lgfx::fonts::Font2);
-    drawFittedMenuText(d, "Device:", 13, 84, 96, muted, &lgfx::fonts::Font2);
-    drawFittedMenuText(d, "ATS Mini Receiver", 87, 247, 96, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, GalaxyLocale::MenuText::DeviceLabel, 13, 84, 96, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, GalaxyLocale::MenuText::DeviceReceiver, 87, 247, 96, cyan, &lgfx::fonts::Font2);
     d.drawRoundRect(12, 121, 235, 28, 4, blue);
     drawFittedMenuText(d, "github.com/firetvstick2k2-afk", 20, 244, 129, cyan, &lgfx::fonts::Font2);
   } else {
     drawFittedMenuText(d, "Original: ATS Mini / SI4732", 13, 247, 55, muted, &lgfx::fonts::Font2);
     drawFittedMenuText(d, "Max Arnold + team", 13, 247, 75, muted, &lgfx::fonts::Font2);
-    drawFittedMenuText(d, "Library: PU2CLR SI4735", 13, 247, 95, muted, &lgfx::fonts::Font2);
+    drawFittedMenuText(d, GalaxyLocale::MenuText::LibraryLabel, 13, 247, 95, muted, &lgfx::fonts::Font2);
     d.drawFastHLine(12, 119, 235, blue);
     drawFittedMenuText(d, "Galaxy OS: Firetvstick2k2-afk", 13, 247, 128, cyan, &lgfx::fonts::Font2);
   }
-  drawFittedMenuText(d, page == 0 ? "DREHEN: NÄCHSTE SEITE" : "DREHEN: VORHERIGE SEITE",
+  drawFittedMenuText(d, page == 0 ? GalaxyLocale::MenuText::TurnNextPage : GalaxyLocale::MenuText::TurnPrevPage,
     12, 220, 151, muted, &lgfx::fonts::Font0);
-  drawFittedMenuText(d, "KLICK: ZURÜCK", 220, 307, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+  drawFittedMenuText(d, GalaxyLocale::MenuText::ClickReturn, 220, 307, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   drawFittedMenuText(d, page == 0 ? "1/2" : "2/2", 272, 307, 29, cyan, &lgfx::fonts::Font2, MenuTextAlign::Right);
 }
 template <typename Canvas>
@@ -254,11 +260,11 @@ void drawAtsWifiInfo(Canvas& d, uint8_t wifiMode, bool connected, const char* ss
   d.fillRoundRect(18, 15, 284, 136, 7, 0x0841);
   d.drawRoundRect(18, 15, 284, 136, 7, cyan);
   d.drawRoundRect(19, 16, 282, 134, 6, blue);
-  drawFittedMenuText(d, "WLAN INFORMATION", 30, 290, 22, cyan, &lgfx::fonts::Font2);
+  drawFittedMenuText(d, GalaxyLocale::MenuText::WifiInformation, 30, 290, 22, cyan, &lgfx::fonts::Font2);
   d.drawFastHLine(28, 42, 264, blue);
   for (uint8_t i = 0; i < 6; ++i)
     drawFittedMenuText(d, lines[i], 31, 289, 47 + i * 16, 0xFFFF, &lgfx::fonts::Font2);
-  drawFittedMenuText(d, "CLICK: BACK", 12, 308, 155, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+  drawFittedMenuText(d, GalaxyLocale::MenuText::ClickBackEn, 12, 308, 155, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
 }
 
 
@@ -313,24 +319,24 @@ void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t
   constexpr uint16_t bg=0x0000, blue=0x001F, cyan=0x07FF, white=0xFFFF, muted=0xBDF7, yellow=0xFFE0;
   c.fillScreen(bg); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
   c.fillRect(8,7,4,22,cyan);
-  const char* heading=mode==3?"ZIELORDNER":mode==1?"DATEI-AKTION":mode==2?"LÖSCHEN":mode==4?"NAME / ORDNER":"DATEIMANAGER";
+  const char* heading=mode==3?GalaxyLocale::MenuText::Destination:mode==1?GalaxyLocale::MenuText::FileAction:mode==2?GalaxyLocale::MenuText::Delete:mode==4?GalaxyLocale::MenuText::NameFolder:GalaxyLocale::MenuText::FileManager;
   drawFittedMenuText(c,heading,18,308,8,white,&lgfx::fonts::Font2);
   char usage[32]; snprintf(usage,sizeof(usage),"%lu/%lu KB",(unsigned long)(LittleFS.usedBytes()/1024),(unsigned long)(LittleFS.totalBytes()/1024));
   drawFittedMenuText(c,(mode==1||mode==2)?selected:(path?path:"/"),12,215,27,muted,&lgfx::fonts::Font0);
   drawFittedMenuText(c,usage,218,308,27,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   c.drawFastHLine(10,38,300,blue);
-  const char* left="DREHEN: WÄHLEN", *right="KLICK: OK";
+  const char* left=GalaxyLocale::MenuText::TurnSelect, *right=GalaxyLocale::MenuText::ClickOk;
   if(mode==2){
-    drawFittedMenuText(c,"DATEI LÖSCHEN?",20,300,48,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::DeleteQuestion,20,300,48,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
     drawFittedMenuText(c,selected,20,300,72,muted,&lgfx::fonts::Font2,MenuTextAlign::Center);
     c.drawRoundRect(20,94,280,39,5,cyan);
-    drawFittedMenuText(c,action?"JA":"NEIN / BACK",28,292,99,action?yellow:white,&lgfx::fonts::Font4,MenuTextAlign::Center);
-    right=action?"KLICK: LÖSCHEN":"KLICK: BACK";
+    drawFittedMenuText(c,action?GalaxyLocale::MenuText::Yes:GalaxyLocale::MenuText::NoBack,28,292,99,action?yellow:white,&lgfx::fonts::Font4,MenuTextAlign::Center);
+    right=action?"KLICK: LÖSCHEN":GalaxyLocale::MenuText::ClickBack;
   } else if(mode==4){
     const bool back=action==sizeof(FileManager::Entry::name)-1;
     if(back){
-      drawFittedMenuText(c,"BACK / ABBRUCH",20,300,78,cyan,&lgfx::fonts::Font4,MenuTextAlign::Center);
-      right="KLICK: BACK"; left="DREHEN: WEITER BEARBEITEN";
+      drawFittedMenuText(c,GalaxyLocale::MenuText::BackCancel,20,300,78,cyan,&lgfx::fonts::Font4,MenuTextAlign::Center);
+      right=GalaxyLocale::MenuText::ClickBack; left="DREHEN: WEITER BEARBEITEN";
     } else {
       const size_t len=selected?strlen(selected):0;
       const uint8_t start=action>15?action-15:0;
@@ -339,11 +345,11 @@ void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t
       drawFittedMenuText(c,window[0]?window:"_",18,302,58,white,&lgfx::fonts::Font2);
       char position[40]; snprintf(position,sizeof(position),"ZEICHEN %u: %c",static_cast<unsigned>(action+1),action<len?selected[action]:'_');
       drawFittedMenuText(c,position,18,302,86,cyan,&lgfx::fonts::Font2);
-      drawFittedMenuText(c,"GEDRÜCKT DREHEN: BACK",18,302,116,muted,&lgfx::fonts::Font0);
-      left="KLICK: WEITER"; right="LANG: SPEICHERN";
+      drawFittedMenuText(c,GalaxyLocale::MenuText::HoldTurnBack,18,302,116,muted,&lgfx::fonts::Font0);
+      left=GalaxyLocale::MenuText::ClickNext; right="LANG: SPEICHERN";
     }
   } else {
-    static const char* const actions[]={"BACK","KOPIEREN","VERSCHIEBEN","UMBENENNEN","LÖSCHEN","NEUER ORDNER"};
+    static const char* const actions[]={GalaxyLocale::MenuText::Back,GalaxyLocale::MenuText::Copy,GalaxyLocale::MenuText::Move,GalaxyLocale::MenuText::Rename,GalaxyLocale::MenuText::Delete,GalaxyLocale::MenuText::NewFolder};
     uint8_t total=mode==1?6:static_cast<uint8_t>(count+3);
     const uint8_t active=mode==1?action:selection;
     const int first=max(0,min(static_cast<int>(total)-3,static_cast<int>(active)-1));
@@ -355,8 +361,8 @@ void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t
       char line[80]; const char* label=nullptr;
       if(mode==1) label=actions[i];
       else if(i==0) label=mode==3?"DIESEN ORDNER WÄHLEN":"ORDNER HOCH";
-      else if(i==count+1) label=mode==3?"ORDNER HOCH":"NEUER ORDNER";
-      else if(i==count+2) label="BACK";
+      else if(i==count+1) label=mode==3?"ORDNER HOCH":GalaxyLocale::MenuText::NewFolder;
+      else if(i==count+2) label=GalaxyLocale::MenuText::Back;
       else if(entries && i-1<count) {
         const auto& e=entries[i-1];
         snprintf(line,sizeof(line),"%s%.47s",e.directory?"[DIR] ":"",e.name); label=line;
@@ -365,7 +371,7 @@ void drawFileMenu(Canvas& c,const char* path,FileManager::Entry* entries,uint8_t
       c.drawFastHLine(50,y+29,254,blue);
     }
     const bool back=mode==1?active==0:active==count+2;
-    right=back?"KLICK: BACK":"KLICK: OK";
+    right=back?GalaxyLocale::MenuText::ClickBack:GalaxyLocale::MenuText::ClickOk;
   }
   if(message&&message[0]&&mode==0) drawFittedMenuText(c,message,12,308,136,yellow,&lgfx::fonts::Font0);
   drawFittedMenuText(c,left,12,160,151,cyan,&lgfx::fonts::Font0);
@@ -416,12 +422,12 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   c.setTextColor(WHITE_TEXT,PANEL);
   if (!weather || !weather->valid) {
-    c.drawString("WETTERBERICHT",12,12);
+    c.drawString(GalaxyLocale::MenuText::Weather,12,12);
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
     c.setTextColor(MUTED_TEXT,PANEL);
     drawFittedMenuText(c,weather && weather->fetching ? "Wetterdaten werden geladen..." : "Keine Wetterdaten vorhanden",12,w-12,66,MUTED_TEXT,&lgfx::fonts::Font2);
     drawFittedMenuText(c,"PLZ in der WLAN-Webseite einstellen",12,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
-    drawFittedMenuText(c,"KLICK: BACK",164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
   drawFittedMenuText(c,weather->location,12,w-100,8,WHITE_TEXT,&lgfx::fonts::Font2);
@@ -482,8 +488,8 @@ void drawWeatherScreen(Canvas& c, const WeatherService::Snapshot* weather, uint8
       c.drawFastHLine(x+5,top+113,cardW-10,0x5DDF);
     }
   }
-  drawFittedMenuText(c,"DREHEN: SEITE",12,160,h-12,0x07FF,&lgfx::fonts::Font0);
-  drawFittedMenuText(c,"KLICK: BACK",164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::TurnPage,12,160,h-12,0x07FF,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,h-12,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>
@@ -496,7 +502,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   c.setTextDatum(TL_DATUM);
   c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
   c.setTextColor(CYAN,BLACK);
-  c.drawString("MONDKALENDER",12,8);
+  c.drawString(GalaxyLocale::MenuText::Moon,12,8);
   c.drawFastHLine(10,28,w-20,BLUE);
   if (!moon || !moon->valid) {
     c.setFont(&lgfx::fonts::FreeSansBold9pt7b);
@@ -504,7 +510,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
     drawFittedMenuText(c,"Warte auf gültige Uhrzeit",18,w-12,65,MUTED_TEXT,&lgfx::fonts::Font2);
     c.setFont(&lgfx::fonts::Font2);
     drawFittedMenuText(c,"WLAN-Zeitsynchronisation erforderlich",18,w-12,91,MUTED_TEXT,&lgfx::fonts::Font2);
-    drawFittedMenuText(c,"KLICK: BACK",164,w-12,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
 
@@ -554,7 +560,7 @@ void drawMoonScreen(Canvas& c, const MoonCalendar::Snapshot* moon) {
   c.setFont(&lgfx::fonts::Font0);
   c.setTextColor(MUTED_TEXT,BLACK);
   c.drawString("Zeiten: Lokalzeit",12,153);
-  drawFittedMenuText(c,"KLICK: BACK",164,w-12,153,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,164,w-12,153,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
 }
 
 template <typename Canvas>
@@ -593,7 +599,7 @@ void drawFrequencyKeypad(Canvas& c, const FrequencyKeypad::View& view) {
 
   static const char* const keys[16]={
     "1","2","3","BS","4","5","6","0",
-    "7","8","9",".","OK","UNIT","","BACK"
+    "7","8","9",".","OK","UNIT","",GalaxyLocale::MenuText::Back
   };
   const int startX=boxX+8,startY=boxY+45,btnW=68,btnH=27,gapX=5,gapY=2;
   for(int i=0;i<16;++i) {
@@ -637,10 +643,10 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
       if(filled>0)c.fillRoundRect(x+18,y+61,filled,8,4,white);
       char pct[12];snprintf(pct,sizeof(pct),"%u%%",static_cast<unsigned>(n.progress));
       if(n.progress)drawFittedMenuText(c,pct,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
-      else drawFittedMenuText(c,"BITTE WARTEN",x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+      else drawFittedMenuText(c,GalaxyLocale::MenuText::PleaseWait,x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     }else if(n.kind==WifiNoticeView::kEibiFailure){
       drawFittedMenuText(c,n.ip,x+8,x+w-8,y+67,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
-    }else drawFittedMenuText(c,n.kind==WifiNoticeView::kEibiWaiting?"BITTE WARTEN":"FAHRPLAN BEREIT",x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    }else drawFittedMenuText(c,n.kind==WifiNoticeView::kEibiWaiting?GalaxyLocale::MenuText::PleaseWait:"FAHRPLAN BEREIT",x+8,x+w-8,y+78,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     c.setTextDatum(TL_DATUM);return;
   }
   using State=WifiClient::UiConnection;
@@ -648,11 +654,11 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
   const char* title="WLAN";
   const char* message="";
   switch(state) {
-    case State::Connecting: title="WLAN VERBINDUNG"; message="Verbindung wird aufgebaut..."; break;
-    case State::Connected: title="WLAN VERBUNDEN"; message=n.ssid; break;
-    case State::Setup: title="WLAN SETUP"; message=n.ssid; break;
-    case State::NoProfile: title="WLAN NICHT VERBUNDEN"; message="Kein Netzwerk gespeichert"; break;
-    case State::Failed: title="WLAN NICHT VERBUNDEN"; message="Verbindung fehlgeschlagen"; break;
+    case State::Connecting: title=GalaxyLocale::MenuText::WifiConnecting; message=GalaxyLocale::MenuText::Connecting; break;
+    case State::Connected: title=GalaxyLocale::MenuText::WifiConnected; message=n.ssid; break;
+    case State::Setup: title=GalaxyLocale::MenuText::WifiSetup; message=n.ssid; break;
+    case State::NoProfile: title=GalaxyLocale::MenuText::WifiDisconnected; message=GalaxyLocale::MenuText::NoNetwork; break;
+    case State::Failed: title=GalaxyLocale::MenuText::WifiDisconnected; message=GalaxyLocale::MenuText::ConnectFailed; break;
     default: return;
   }
   c.fillRect(x,y,w,h,bg);
@@ -663,9 +669,9 @@ void drawWifiNoticeOverlay(Canvas& c,const WifiNoticeView& n) {
     drawFittedMenuText(c,n.ip,x+8,x+w-8,y+54,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
     if(n.mdns) drawFittedMenuText(c,WifiClient::localHostName(),x+8,x+w-8,y+80,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
   } else if(state==State::Connecting) {
-    drawFittedMenuText(c,"BITTE WARTEN",x+8,x+w-8,y+80,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::PleaseWait,x+8,x+w-8,y+80,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
   } else if(n.ip && n.ip[0]) {
-    drawFittedMenuText(c,"SETUP-WLAN VERFÜGBAR",x+8,x+w-8,y+64,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::SetupWifiAvailable,x+8,x+w-8,y+64,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     drawFittedMenuText(c,n.ip,x+8,x+w-8,y+80,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
   }
   c.setTextDatum(TL_DATUM);
@@ -683,14 +689,14 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
   constexpr uint16_t bg=0x0821, cyan=0x07FF, blue=0x001F, white=0xFFFF;
   constexpr int w=272,h=100;
   const int x=(c.width()-w)/2, y=(c.height()-h)/2;
-  const char* title="RADIO";
+  const char* title=GalaxyLocale::MenuText::RadioTitle;
   char value[64]={}, detail[64]={};
   const char* shown=value;
   int barMax=0,barValue=0;
   bool back=selection==0;
   bool freqLine=false, squelch=false;
   if (page==1 || page==2) {
-    title=page==1?"LAUTSTÄRKE":"HELLIGKEIT";
+    title=page==1?GalaxyLocale::MenuText::Volume:GalaxyLocale::MenuText::Brightness;
     snprintf(value,sizeof(value),"%u",static_cast<unsigned>(page==1?volume:brightness));
     barMax=page==1?63:245; barValue=page==1?volume:brightness-10;
     back=false;
@@ -698,15 +704,15 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
     title="BFO"; snprintf(value,sizeof(value),"%+d Hz",static_cast<int>(r.bfoOffsetHz));
     barMax=16000; barValue=abs(static_cast<int>(r.bfoOffsetHz)); back=false;
   } else if (page==MiniOsMenu::kFrequencyLinePage) {
-    title="FREQUENZ-LINE"; freqLine=true; back=false;
+    title=GalaxyLocale::MenuText::FrequencyLine; freqLine=true; back=false;
     const bool ssb=r.modulation==RadioModulation::USB || r.modulation==RadioModulation::LSB;
     if(r.modulation==RadioModulation::FM) snprintf(value,sizeof(value),"%.3f MHz",r.frequencyKHz/1000.0f);
     else if(ssb) snprintf(value,sizeof(value),"%.3f kHz",r.frequencyKHz+r.bfoOffsetHz/1000.0f);
     else snprintf(value,sizeof(value),"%lu kHz",static_cast<unsigned long>(r.frequencyKHz));
     snprintf(detail,sizeof(detail),"SCHRITT: %lu %s",static_cast<unsigned long>(MiniOsMenu::frequencyLineStep(selection,r.modulation==RadioModulation::AM)),ssb?"Hz":"kHz");
   } else if (page==MiniOsMenu::kSquelchPage) {
-    title="RAUSCHSPERRE"; squelch=true;
-    if(back) shown="BACK";
+    title=GalaxyLocale::MenuText::Squelch; squelch=true;
+    if(back) shown=GalaxyLocale::MenuText::Back;
     else {
       barMax=MiniOsMenu::kSquelchLimit; barValue=MiniOsMenu::squelchSelectionValue(selection);
       const char* mode=MiniOsMenu::squelchSelectionSnr(selection)?"SNR":"RSSI";
@@ -714,7 +720,7 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
       else snprintf(value,sizeof(value),"OFF (%s)",mode);
     }
   } else if (page==8) {
-    title="BAND";
+    title=GalaxyLocale::MenuText::Band;
     if(selection && selection<=BandManager::count()) {
       const auto& band=BandManager::at(selection-1);
       shown=band.name;
@@ -722,26 +728,26 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
         const auto spec=FmRegionOptions::at(r.fmRegion);
         snprintf(detail,sizeof(detail),"%.1f - %.1f MHz",spec.lowKHz/1000.f,spec.highKHz/1000.f);
       }else snprintf(detail,sizeof(detail),"%lu - %lu kHz",static_cast<unsigned long>(band.minimumKHz),static_cast<unsigned long>(band.maximumKHz));
-    } else shown="BACK";
+    } else shown=GalaxyLocale::MenuText::Back;
   } else if(page==MiniOsMenu::kFmRegionPage){
-    title="UKW REGION";
+    title=GalaxyLocale::MenuText::FmRegion;
     static const char* const names[]={"EU/AU","USA","JAPAN","FULL VHF"};
     if(selection>0&&selection<=FmRegionOptions::kCount){
       shown=names[selection-1];const auto spec=FmRegionOptions::at(selection-1);
       snprintf(detail,sizeof(detail),"%.1f - %.1f MHz",spec.lowKHz/1000.f,spec.highKHz/1000.f);
-    }else shown="BACK";
+    }else shown=GalaxyLocale::MenuText::Back;
   } else if (page==17 || page==27) {
-    static const char* const cpu[]={"BACK","Auto","80 MHz","160 MHz","240 MHz"};
-    static const char* const patches[]={"BACK","Standard","Experimental V1","Experimental V2"};
-    if(page==17) { title="CPU-PROFIL"; shown=selection<5?cpu[selection]:"BACK"; }
-    else { title="DSP PATCHES"; shown=selection<4?patches[selection]:"BACK"; }
+    static const char* const cpu[]={GalaxyLocale::MenuText::Back,GalaxyLocale::MenuText::Auto,"80 MHz","160 MHz","240 MHz"};
+    static const char* const patches[]={GalaxyLocale::MenuText::Back,GalaxyLocale::MenuText::Standard,"Experimental V1","Experimental V2"};
+    if(page==17) { title=GalaxyLocale::MenuText::CpuProfile; shown=selection<5?cpu[selection]:GalaxyLocale::MenuText::Back; }
+    else { title=GalaxyLocale::MenuText::DspPatches; shown=selection<4?patches[selection]:GalaxyLocale::MenuText::Back; }
   } else {
     auto list=MiniOsMenu::choiceList(page);
     if(!list.count) list=MiniOsMenu::radioChoiceList(page,BandManager::current().type==RadioBandType::FM,
       r.modulation==RadioModulation::USB || r.modulation==RadioModulation::LSB,
       r.frequencyKHz>=1800 && r.frequencyKHz<=30000);
     if(list.count) {
-      title=list.title; shown=selection<list.count?list.choices[selection].label:"BACK";
+      title=list.title; shown=selection<list.count?list.choices[selection].label:GalaxyLocale::MenuText::Back;
       if(page==MiniOsMenu::kUtcOffsetPage && selection>0)
         snprintf(detail,sizeof(detail),"Nur Ortszeit; UTC unverändert");
       else if(page==MiniOsMenu::kTcpPortPage && selection==2)
@@ -770,8 +776,8 @@ void drawRadioValueOverlay(Canvas& c, uint8_t page, uint8_t selection, uint8_t v
   } else if(detail[0]) {
     drawFittedMenuText(c,detail,x+8,x+w-8,y+62,white,&lgfx::fonts::Font0,MenuTextAlign::Center);
   } else c.drawFastHLine(x+12,y+75,w-24,blue);
-  drawFittedMenuText(c,freqLine?"HALTEN+ DREHEN: STELLE":"DREHEN: ÄNDERN",x+8,x+w/2+12,y+85,cyan,&lgfx::fonts::Font0);
-  drawFittedMenuText(c,back?"KLICK: BACK":(squelch?"KLICK: OK / LANG: MODUS":"KLICK: OK"),
+  drawFittedMenuText(c,freqLine?GalaxyLocale::MenuText::HoldTurnDigitShort:GalaxyLocale::MenuText::TurnChange,x+8,x+w/2+12,y+85,cyan,&lgfx::fonts::Font0);
+  drawFittedMenuText(c,back?GalaxyLocale::MenuText::ClickBack:(squelch?GalaxyLocale::MenuText::ClickMode:GalaxyLocale::MenuText::ClickOk),
     x+w/2+12,x+w-8,y+85,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   c.setTextDatum(TL_DATUM);
 }
@@ -783,13 +789,13 @@ void drawUtcDateTime(Canvas& c,const UtcDateTimeEditor::State& e) {
   constexpr uint16_t bg=0x0000,cyan=0x07FF,blue=0x001F,white=0xFFFF,yellow=0xFFE0;
   using Field=UtcDateTimeEditor::Field;
   c.fillScreen(bg); c.drawRect(8,6,304,143,cyan); c.drawRect(9,7,302,141,blue);
-  drawFittedMenuText(c,"DATUM-ZEIT (UTC)",12,308,9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+  drawFittedMenuText(c,GalaxyLocale::MenuText::DateTimeUtc,12,308,9,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
   c.drawFastHLine(10,34,300,blue);
   if(e.blocked) {
-    drawFittedMenuText(c,"WLAN AUSSCHALTEN",18,302,55,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c,"Kein aktiver Decoder",18,302,80,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c,"BACK",18,302,118,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c,"KLICK: BACK",12,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::WifiOff,18,302,55,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::NoActiveDecoder,18,302,80,white,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::Back,18,302,118,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBack,12,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
     return;
   }
   char date[16],time[16];
@@ -797,18 +803,18 @@ void drawUtcDateTime(Canvas& c,const UtcDateTimeEditor::State& e) {
   snprintf(time,sizeof(time),"%02u:%02u:%02u",static_cast<unsigned>(e.hour),static_cast<unsigned>(e.minute),static_cast<unsigned>(e.second));
   drawFittedMenuText(c,date,18,302,43,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
   drawFittedMenuText(c,time,18,302,75,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
-  static const char* const fields[]={"JAHR","MONAT","TAG","STUNDE","MINUTE","SEKUNDE","SPEICHERN","BACK"};
+  static const char* const fields[]={GalaxyLocale::MenuText::Year,GalaxyLocale::MenuText::Month,GalaxyLocale::MenuText::Day,GalaxyLocale::MenuText::Hour,GalaxyLocale::MenuText::Minute,GalaxyLocale::MenuText::Second,GalaxyLocale::MenuText::Save,GalaxyLocale::MenuText::Back};
   const uint8_t field=static_cast<uint8_t>(e.field);
   if(field<6) {
     drawFittedMenuText(c,fields[field],18,302,110,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c,"DREHEN: ÄNDERN",12,150,151,cyan,&lgfx::fonts::Font0);
-    drawFittedMenuText(c,"KLICK: WEITER",154,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::TurnChange,12,150,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickNext,154,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   } else {
-    drawFittedMenuText(c,e.field==Field::Save?"SPEICHERN":"BACK",18,302,110,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c,"DREHEN: SPEICHERN/BACK",12,180,151,cyan,&lgfx::fonts::Font0);
-    drawFittedMenuText(c,"KLICK: OK",184,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(c,e.field==Field::Save?GalaxyLocale::MenuText::Save:GalaxyLocale::MenuText::Back,18,302,110,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::TurnSaveBack,12,180,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickOk,184,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   }
-  drawFittedMenuText(c,e.error?"UNGÜLTIGE ZEIT":"UTC PRÜFEN (FT8) / LANG: BACK",12,308,135,e.error?yellow:cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+  drawFittedMenuText(c,e.error?GalaxyLocale::MenuText::InvalidTime:GalaxyLocale::MenuText::VerifyUtc,12,308,135,e.error?yellow:cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
 }
 
 template <typename Canvas>
@@ -828,7 +834,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     canvas.fillScreen(0x0000);
     canvas.drawRect(8,6,304,143,cyan); canvas.drawRect(9,7,302,141,blue);
     canvas.fillRect(8,7,4,22,cyan);
-    drawAtsPopupHeader(canvas,"MENÜ","FREQUENZ-LINE");
+    drawAtsPopupHeader(canvas,GalaxyLocale::MenuText::MenuTitle,GalaxyLocale::MenuText::FrequencyLine);
     canvas.drawFastHLine(10,34,300,blue);
     canvas.drawRoundRect(20,48,280,88,8,cyan);
     char value[48], step[48];
@@ -838,20 +844,20 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     snprintf(step,sizeof(step),"SCHRITT: %lu %s",static_cast<unsigned long>(MiniOsMenu::frequencyLineStep(selection,modulation==RadioModulation::AM)),ssb?"Hz":"kHz");
     drawFittedMenuText(canvas,step,28,292,60,0xBDF7,&lgfx::fonts::Font2,MenuTextAlign::Center);
     drawFittedMenuText(canvas,value,28,292,88,white,&lgfx::fonts::Font4,MenuTextAlign::Center);
-    drawFittedMenuText(canvas,"GEDRÜCKT DREHEN: STELLE",12,308,135,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
-    drawFittedMenuText(canvas,"DREHEN: FREQUENZ",12,160,151,cyan,&lgfx::fonts::Font0);
-    drawFittedMenuText(canvas,"KLICK: EXIT",164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(canvas,GalaxyLocale::MenuText::HoldTurnDigit,12,308,135,cyan,&lgfx::fonts::Font0,MenuTextAlign::Center);
+    drawFittedMenuText(canvas,GalaxyLocale::MenuText::TurnFreq,12,160,151,cyan,&lgfx::fonts::Font0);
+    drawFittedMenuText(canvas,GalaxyLocale::MenuText::ClickExit,164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
   if (page == MiniOsMenu::kBfoPage || page == MiniOsMenu::kSquelchPage) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
     const bool bfo = page == MiniOsMenu::kBfoPage;
-    const char* title = bfo ? "BFO" : "RAUSCHSPERRE";
+    const char* title = bfo ? "BFO" : GalaxyLocale::MenuText::Squelch;
     canvas.fillScreen(0x0000);
     canvas.drawRect(8, 6, 304, 143, cyan);
     canvas.drawRect(9, 7, 302, 141, blue);
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawAtsPopupHeader(canvas, "MENÜ", title);
+    drawAtsPopupHeader(canvas, GalaxyLocale::MenuText::MenuTitle, title);
     canvas.drawFastHLine(10, 34, 300, blue);
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
     drawFittedMenuText(canvas, title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
@@ -860,7 +866,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     if (bfo) {
       snprintf(value, sizeof(value), "%+d Hz", static_cast<int>(bfoOffsetHz));
       barValue = abs(static_cast<int>(bfoOffsetHz));
-    } else if (selection == 0) snprintf(value, sizeof(value), "BACK");
+    } else if (selection == 0) snprintf(value, sizeof(value), GalaxyLocale::MenuText::Back);
     else {
       barValue = MiniOsMenu::squelchSelectionValue(selection);
       const char* mode = MiniOsMenu::squelchSelectionSnr(selection) ? "SNR" : "RSSI";
@@ -874,8 +880,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       if (barWidth) canvas.fillRoundRect(42, 116, barWidth, 8, 4, white);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawFittedMenuText(canvas, bfo ? "DREHEN: ÄNDERN" : "DREHEN: WERT/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(canvas, bfo ? "KLICK: EXIT" : (selection ? "KLICK: OK / LANG: MODUS" : "KLICK: BACK"), 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    drawFittedMenuText(canvas, bfo ? GalaxyLocale::MenuText::TurnChange : GalaxyLocale::MenuText::TurnValueBack, 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, bfo ? GalaxyLocale::MenuText::ClickExit : (selection ? GalaxyLocale::MenuText::ClickMode : GalaxyLocale::MenuText::ClickBack), 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
   // Use one direct value view for settings, UI design and the Squelch selector.
@@ -892,12 +898,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       canvas.drawRect(9, 7, 302, 141, blue);
     }
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawAtsPopupHeader(canvas, choices.settings ? "EINSTELLUNGEN" : "MENÜ", choices.title);
+    drawAtsPopupHeader(canvas, choices.settings ? GalaxyLocale::MenuText::Settings : GalaxyLocale::MenuText::MenuTitle, choices.title);
     canvas.drawFastHLine(10, 34, 300, blue);
     if (choices.settings) canvas.fillRoundRect(20, 48, 280, 88, 8, 0x0821);
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
     drawFittedMenuText(canvas, choices.title, 28, 292, 60, 0xBDF7, &lgfx::fonts::Font2, MenuTextAlign::Center);
-    drawFittedMenuText(canvas, selection < choices.count ? choices.choices[selection].label : "BACK",
+    drawFittedMenuText(canvas, selection < choices.count ? choices.choices[selection].label : GalaxyLocale::MenuText::Back,
       28, 292, 88, white, &lgfx::fonts::Font4, MenuTextAlign::Center);
     if (page == MiniOsMenu::kSoftMutePage && selection > 0 && selection < choices.count) {
       canvas.fillRoundRect(42, 116, 236, 8, 4, 0x39E7);
@@ -905,38 +911,38 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       if (width > 0) canvas.fillRoundRect(42, 116, width, 8, 4, white);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawFittedMenuText(canvas, "DREHEN: ÄNDERN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(canvas, selection == 0 ? "KLICK: BACK" : "KLICK: OK", 164, 308, 151, cyan,
+    drawFittedMenuText(canvas, GalaxyLocale::MenuText::TurnChangeBack, 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, selection == 0 ? GalaxyLocale::MenuText::ClickBack : GalaxyLocale::MenuText::ClickOk, 164, 308, 151, cyan,
       &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
   // ATS Mini Dev main-menu order. Port-pending functions remain visible with a trailing '*'.
   static const char* const mainItems[] = {
-    "LAUTSTÄRKE", "KEYPAD", "BAND", "MODULATION", "BFO", "STEPS", "SUCHE",
-    "SCANNEN", "SPEICHER", "RAUSCHSPERRE", "BANDBREITE", "FREQUENZ-LINE",
-    "AGC/DÄMPFUNG", "SOFT-MUTE", "DUAL RX", "VFO A/B",
-    "VHF SPEKTRUM", "ALL BAND SPEKTRUM", "UI LAYOUTS", "PROGRAMME",
-    "EINSTELLUNGEN", "ZURÜCK"
+    GalaxyLocale::MenuText::Volume, GalaxyLocale::MenuText::Keypad, GalaxyLocale::MenuText::Band, GalaxyLocale::MenuText::Modulation, "BFO", GalaxyLocale::MenuText::Steps, GalaxyLocale::MenuText::Seek,
+    GalaxyLocale::MenuText::Scan, GalaxyLocale::MenuText::Memory, GalaxyLocale::MenuText::Squelch, GalaxyLocale::MenuText::Bandwidth, GalaxyLocale::MenuText::FrequencyLine,
+    GalaxyLocale::MenuText::Agc, GalaxyLocale::MenuText::SoftMute, GalaxyLocale::MenuText::DualRx, "VFO A/B",
+    GalaxyLocale::MenuText::VhfSpectrum, GalaxyLocale::MenuText::AllSpectrum, GalaxyLocale::MenuText::Layouts, GalaxyLocale::MenuText::Programmes,
+    GalaxyLocale::MenuText::Settings, GalaxyLocale::MenuText::BackGerman
   };
   static const char* const programmesItems[] = {
-    "DECODER", "RF-MONITOR", "CW TRAINER", "HF BANDMONITOR", "FM-DX",
-    "EiBi ON AIR", "WETTERBERICHT", "MONDKALENDER", "ZURÜCK"
+    GalaxyLocale::MenuText::Decoder, GalaxyLocale::MenuText::RfMonitor, GalaxyLocale::MenuText::CwTrainer, GalaxyLocale::MenuText::HfMonitor, "FM-DX",
+    "EiBi ON AIR", GalaxyLocale::MenuText::Weather, GalaxyLocale::MenuText::Moon, GalaxyLocale::MenuText::BackGerman
   };
   static const char* const decoderItems[] = {
-    "ZURÜCK", "DECODER-FREQUENZEN", "CW-DECODER", "RTTY-DECODER",
+    GalaxyLocale::MenuText::BackGerman, GalaxyLocale::MenuText::DecoderFreq, GalaxyLocale::MenuText::CwDecoder, GalaxyLocale::MenuText::RttyDecoder,
     "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX"
   };
   static const char* const rfMonitorItems[] = {
-    "RF-WATERFALL", "SIGNALHISTORIE", "BANDMONITOR", "ZURÜCK"
+    GalaxyLocale::MenuText::RfWaterfall, GalaxyLocale::MenuText::History, GalaxyLocale::MenuText::BandMonitor, GalaxyLocale::MenuText::BackGerman
   };
   static const char* const volumeItems[] = {
-    "Zurück", "Lautstärke", "Stumm (später)"
+    GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::VolumeTitle, "Stumm (später)"
   };
   static const char* const displayItems[] = {
-    "Zurück", "Display-Helligkeit", "Layout", "Farbschema"
+    GalaxyLocale::MenuText::BackTitle, "Display-Helligkeit", "Layout", "Farbschema"
   };
   static const char* const decoderCategoryItems[] = {
-    "Zurück", kDecoderFrequencyCategories[0].nameDe, kDecoderFrequencyCategories[1].nameDe,
+    GalaxyLocale::MenuText::BackTitle, kDecoderFrequencyCategories[0].nameDe, kDecoderFrequencyCategories[1].nameDe,
     kDecoderFrequencyCategories[2].nameDe, kDecoderFrequencyCategories[3].nameDe,
     kDecoderFrequencyCategories[4].nameDe, kDecoderFrequencyCategories[5].nameDe,
     kDecoderFrequencyCategories[6].nameDe, kDecoderFrequencyCategories[7].nameDe,
@@ -944,41 +950,41 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     kDecoderFrequencyCategories[10].nameDe, kDecoderFrequencyCategories[11].nameDe,
     kDecoderFrequencyCategories[12].nameDe
   };
-  static const char* const bfoItems[] = { "Zurück", "BFO einstellen" };
-  static const char* const patchProfileItems[] = { "Zurück", "Standard", "Experimental V1", "Experimental V2" };
+  static const char* const bfoItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::SetBfo };
+  static const char* const patchProfileItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::Standard, "Experimental V1", "Experimental V2" };
   static const char* const radioItems[] = {
-    "Zurück", "Modulation", "Band wählen", "Bandbreite", "Schrittweite",
+    GalaxyLocale::MenuText::BackTitle, "Modulation", "Band wählen", "Bandbreite", "Schrittweite",
     "Empfangseinstellungen", "SSB / BFO", "DSP-Patch"
   };
-  static const char* const radioSettingsItems[] = { "Zurück", "AGC Auto", "AGC Manuell 0", "AGC Manuell 8", "AGC Manuell 16", "AGC Manuell 24", "Soft Mute 0 dB", "Soft Mute 4 dB", "Soft Mute 8 dB", "Soft Mute 12 dB" };
+  static const char* const radioSettingsItems[] = { GalaxyLocale::MenuText::BackTitle, "AGC Auto", GalaxyLocale::MenuText::AgcManual0, GalaxyLocale::MenuText::AgcManual8, GalaxyLocale::MenuText::AgcManual16Title, GalaxyLocale::MenuText::AgcManual24Title, "Soft Mute 0 dB", "Soft Mute 4 dB", "Soft Mute 8 dB", "Soft Mute 12 dB" };
   // AVC menu options are intentionally disabled for now; retain the radio feature for possible later reactivation.
-  static const char* const themeItems[] = { "Zurück", "Classic", "TEF Blue", "Amber" };
-  static const char* const cpuProfileItems[] = { "Zurück", "Auto", "80 MHz", "160 MHz", "240 MHz" };
+  static const char* const themeItems[] = { GalaxyLocale::MenuText::BackTitle, "Classic", "TEF Blue", "Amber" };
+  static const char* const cpuProfileItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::Auto, "80 MHz", "160 MHz", "240 MHz" };
   static const char* const systemItems[] = {
-    "Zurück", "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
-    "UTC+01:00 * (Sommer +02:00)", "UI LAYOUTS", "BACK",
+    GalaxyLocale::MenuText::BackTitle, "Anzeige", "CPU-Profil", "Systeminfo (später)", "Dateimanager",
+    "UTC+01:00 * (Sommer +02:00)", GalaxyLocale::MenuText::Layouts, GalaxyLocale::MenuText::Back,
     "EiBi Fahrplan laden", "WLAN"
   };
   const char* const* items = mainItems;
   uint8_t count = sizeof(mainItems) / sizeof(mainItems[0]);
-  const char* title = "MENÜ";
+  const char* title = GalaxyLocale::MenuText::MenuTitle;
   switch (page) {
-    case 49: count=MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries); title="EINSTELLUNGEN"; break;
-    case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title="PROGRAMME"; break;
-    case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title="DECODER"; break;
-    case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title="RF-MONITOR"; break;
-    case 26: items=decoderCategoryItems; count=sizeof(decoderCategoryItems)/sizeof(decoderCategoryItems[0]); title="DECODER-KATEGORIEN"; break;
-    case 1: items=volumeItems; count=sizeof(volumeItems)/sizeof(volumeItems[0]); title="AUDIO"; break;
-    case 2: items=displayItems; count=sizeof(displayItems)/sizeof(displayItems[0]); title="ANZEIGE"; break;
-    case 3: items=radioItems; count=sizeof(radioItems)/sizeof(radioItems[0]); title="RADIO"; break;
-    case 4: items=MiniOsMenu::kWifiMenuLabels; count=MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels); title="WLAN-VERBINDUNG"; break;
-    case 5: items=systemItems; count=sizeof(systemItems)/sizeof(systemItems[0]); title="EINSTELLUNGEN"; break;
-    case 17: items=cpuProfileItems; count=sizeof(cpuProfileItems)/sizeof(cpuProfileItems[0]); title="CPU-PROFIL"; break;
-    case 8: count=static_cast<uint8_t>(BandManager::count()+1); title="BAND WÄHLEN"; break;
+    case 49: count=MiniOsMenu::menuEntryCount(MiniOsMenu::kSettingsMenuEntries); title=GalaxyLocale::MenuText::Settings; break;
+    case 46: items=programmesItems; count=sizeof(programmesItems)/sizeof(programmesItems[0]); title=GalaxyLocale::MenuText::Programmes; break;
+    case 47: items=decoderItems; count=sizeof(decoderItems)/sizeof(decoderItems[0]); title=GalaxyLocale::MenuText::Decoder; break;
+    case 48: items=rfMonitorItems; count=sizeof(rfMonitorItems)/sizeof(rfMonitorItems[0]); title=GalaxyLocale::MenuText::RfMonitor; break;
+    case 26: items=decoderCategoryItems; count=sizeof(decoderCategoryItems)/sizeof(decoderCategoryItems[0]); title=GalaxyLocale::MenuText::DecoderCategories; break;
+    case 1: items=volumeItems; count=sizeof(volumeItems)/sizeof(volumeItems[0]); title=GalaxyLocale::MenuText::AudioTitle; break;
+    case 2: items=displayItems; count=sizeof(displayItems)/sizeof(displayItems[0]); title=GalaxyLocale::MenuText::DisplayTitle; break;
+    case 3: items=radioItems; count=sizeof(radioItems)/sizeof(radioItems[0]); title=GalaxyLocale::MenuText::RadioTitle; break;
+    case 4: items=MiniOsMenu::kWifiMenuLabels; count=MiniOsMenu::menuEntryCount(MiniOsMenu::kWifiMenuLabels); title=GalaxyLocale::MenuText::Wifi; break;
+    case 5: items=systemItems; count=sizeof(systemItems)/sizeof(systemItems[0]); title=GalaxyLocale::MenuText::Settings; break;
+    case 17: items=cpuProfileItems; count=sizeof(cpuProfileItems)/sizeof(cpuProfileItems[0]); title=GalaxyLocale::MenuText::CpuProfile; break;
+    case 8: count=static_cast<uint8_t>(BandManager::count()+1); title=GalaxyLocale::MenuText::SelectBand; break;
     case 11: items=radioSettingsItems; count=sizeof(radioSettingsItems)/sizeof(radioSettingsItems[0]); title="AGC / SOFT-MUTE"; break;
     case 12: items=bfoItems; count=sizeof(bfoItems)/sizeof(bfoItems[0]); title="SSB / BFO"; break;
-    case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title="DSP PATCHES"; break;
-    case 10: items=themeItems; count=sizeof(themeItems)/sizeof(themeItems[0]); title="THEMEN"; break;
+    case 27: items=patchProfileItems; count=sizeof(patchProfileItems)/sizeof(patchProfileItems[0]); title=GalaxyLocale::MenuText::DspPatches; break;
+    case 10: items=themeItems; count=sizeof(themeItems)/sizeof(themeItems[0]); title=GalaxyLocale::MenuText::Themes; break;
     default: break;
   }
 
@@ -992,12 +998,12 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     // ATS uses a complete black slider screen, never a stale radio frame.
     canvas.fillScreen(0x0000);
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawFittedMenuText(canvas, volumePopup ? "MENÜ / LAUTSTÄRKE" : "EINSTELLUNGEN / HELLIGKEIT",
+    drawFittedMenuText(canvas, volumePopup ? GalaxyLocale::MenuText::VolumePath : GalaxyLocale::MenuText::BrightnessPath,
       18, 306, 8, white, &lgfx::fonts::Font2);
     canvas.drawFastHLine(10, 34, 300, blue);
     canvas.fillRoundRect(24, 51, 272, 78, 8, 0x0821);
     canvas.drawRoundRect(24, 51, 272, 78, 8, cyan);
-    drawMenuDigitalText(canvas, volumePopup ? "Lautstärke" : "Helligkeit",
+    drawMenuDigitalText(canvas, volumePopup ? GalaxyLocale::MenuText::VolumeTitle : GalaxyLocale::MenuText::BrightnessTitle,
       42, 62, white, &lgfx::fonts::Font2);
     char valueText[8];
     snprintf(valueText, sizeof(valueText), "%u", static_cast<unsigned>(volumePopup ? volume : brightness));
@@ -1011,8 +1017,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     const int current = volumePopup ? volume : brightness;
     const int width = constrain(current - minimum, 0, maximum - minimum) * 236 / (maximum - minimum);
     if (width > 0) canvas.fillRoundRect(42, 103, width, 10, 5, white);
-    drawFittedMenuText(canvas, "DREHEN: EINSTELLEN", 12, 160, 151, cyan, &lgfx::fonts::Font2);
-    drawFittedMenuText(canvas, volumePopup ? "KLICK: BESTÄTIGEN" : "KLICK: ZURÜCK", 164, 308,
+    drawFittedMenuText(canvas, GalaxyLocale::MenuText::TurnSet, 12, 160, 151, cyan, &lgfx::fonts::Font2);
+    drawFittedMenuText(canvas, volumePopup ? GalaxyLocale::MenuText::ClickConfirm : GalaxyLocale::MenuText::ClickReturn, 164, 308,
       151, cyan, &lgfx::fonts::Font2, MenuTextAlign::Right);
     return;
   }
@@ -1089,8 +1095,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     canvas.drawFastVLine(313, 40, 105, blue);
     const int thumbY = 40 + (count > visibleRows ? static_cast<int>(selection) * 80 / (count - 1) : 0);
     canvas.fillRoundRect(311, thumbY, 5, 25, 2, cyan);
-    drawFittedMenuText(canvas, "DREHEN: WÄHLEN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(canvas, "KLICK: OK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    drawFittedMenuText(canvas, GalaxyLocale::MenuText::TurnSelect, 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, GalaxyLocale::MenuText::ClickOk, 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
 
@@ -1100,8 +1106,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   const bool settingsPopupPage = (page == 4 || page == 10 || page == 17 || page == 27);
   if ((radioPopupPage || settingsPopupPage) && selection < count) {
     const uint16_t blue = 0x001F, cyan = 0x07FF, white = 0xFFFF;
-    const char* popupLabel = page == 8 ? "BACK" : items[selection];
-    if (page != 4 && selection == 0) popupLabel = "BACK";
+    const char* popupLabel = page == 8 ? GalaxyLocale::MenuText::Back : items[selection];
+    if (page != 4 && selection == 0) popupLabel = GalaxyLocale::MenuText::Back;
     char dynamicLabel[72];
     if (page == 8 && selection > 0) {
       const RadioBandDefinition& band = BandManager::at(static_cast<uint8_t>(selection - 1));
@@ -1117,7 +1123,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
       canvas.drawRect(9, 7, 302, 141, blue);
     }
     canvas.fillRect(8, 7, 4, 22, cyan);
-    drawAtsPopupHeader(canvas, settingsPopupPage ? "EINSTELLUNGEN" : "MENÜ", title);
+    drawAtsPopupHeader(canvas, settingsPopupPage ? GalaxyLocale::MenuText::Settings : GalaxyLocale::MenuText::MenuTitle, title);
     canvas.drawFastHLine(10, 34, 300, blue);
     if (settingsPopupPage) canvas.fillRoundRect(20, 48, 280, 88, 8, 0x0821);
     canvas.drawRoundRect(20, 48, 280, 88, 8, cyan);
@@ -1146,9 +1152,9 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
         &lgfx::fonts::Font4, MenuTextAlign::Center);
     }
     canvas.drawFastHLine(10, 143, 300, blue);
-    drawFittedMenuText(canvas, "DREHEN: ÄNDERN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(canvas, ((page == 4 && selection == MiniOsMenu::kWifiBackIndex) || (page != 4 && selection == 0)) ? "KLICK: BACK" :
-      (settingsPopupPage ? "KLICK: AUSWÄHLEN" : "KLICK: OK"), 164, 308,
+    drawFittedMenuText(canvas, GalaxyLocale::MenuText::TurnChangeBack, 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(canvas, ((page == 4 && selection == MiniOsMenu::kWifiBackIndex) || (page != 4 && selection == 0)) ? GalaxyLocale::MenuText::ClickBack :
+      (settingsPopupPage ? GalaxyLocale::MenuText::ClickChoose : GalaxyLocale::MenuText::ClickOk), 164, 308,
       151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
@@ -1177,7 +1183,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   // Band page builds its labels from BandManager below; `items` still points
   // to the main-menu array here, which is shorter than the band list. Never
   // index that unrelated array while rendering the band selector.
-  const char* selectedLabel = (page == 8) ? "Zurück" :
+  const char* selectedLabel = (page == 8) ? GalaxyLocale::MenuText::BackTitle :
     ((selection < count) ? items[selection] : "");
   char displayLabel[72];
   snprintf(displayLabel, sizeof(displayLabel), "%s", selectedLabel);
@@ -1274,7 +1280,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   canvas.setTextColor(menuCyan, BLACK);
   drawMenuDigitalText(canvas,"DREHEN: AUSWÄHLEN",12,h-9,menuCyan,&lgfx::fonts::Font0);
   canvas.setTextDatum(TR_DATUM);
-  canvas.drawString("KLICK: OK", w-12, h-9);
+  canvas.drawString(GalaxyLocale::MenuText::ClickOk, w-12, h-9);
 
   // Do not leak menu text alignment/scale into the next radio frame.
   canvas.setTextDatum(TL_DATUM);
@@ -1298,16 +1304,16 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
   c.setFont(&lgfx::fonts::Font2); c.setTextColor(0xFFFF,navy);
   char line[64];
   if (page == 22 && memorySlot == MemoryService::kSlotCount) {
-    drawFittedMenuText(c, "BACK", 28, 292, 78, cyan, &lgfx::fonts::Font4, MenuTextAlign::Center);
-    drawFittedMenuText(c, "DREHEN: WÄHLEN", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(c, "KLICK: BACK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    drawFittedMenuText(c, GalaxyLocale::MenuText::Back, 28, 292, 78, cyan, &lgfx::fonts::Font4, MenuTextAlign::Center);
+    drawFittedMenuText(c, GalaxyLocale::MenuText::TurnSelect, 12, 160, 151, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(c, GalaxyLocale::MenuText::ClickBack, 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     return;
   }
   if(page==22) {
     snprintf(line,sizeof(line),"SLOT %02u / %02u",static_cast<unsigned>(memorySlot+1),static_cast<unsigned>(MemoryService::kSlotCount)); c.drawString(line,160,43);
     snprintf(line,sizeof(line),"BELEGT: %u",static_cast<unsigned>(memoryCount)); c.drawString(line,160,65);
     if(memoryEditActive && memoryEditCursor == sizeof(MemoryService::Entry::name)-1) {
-      drawFittedMenuText(c, "BACK / ABBRUCH", 28, 292, 88, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
+      drawFittedMenuText(c, GalaxyLocale::MenuText::BackCancel, 28, 292, 88, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
       drawFittedMenuText(c, "KLICK: BACK OHNE SPEICHERN", 12, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
     } else if(memoryEditActive) {
       c.setTextColor(yellow,navy); c.drawString("NAME BEARBEITEN",160,88);
@@ -1319,7 +1325,7 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
       memcpy(cursorPrefix,memoryEditName,prefixLength);
       const int cursorWidth=menuTextWidth(c,cursorPrefix,&lgfx::fonts::Font2);
       c.drawFastHLine(160-nameWidth/2+cursorWidth,124,8,yellow);
-      drawFittedMenuText(c, "GEDRÜCKT DREHEN: BACK", 12, 308, 134, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
+      drawFittedMenuText(c, GalaxyLocale::MenuText::HoldTurnBack, 12, 308, 134, cyan, &lgfx::fonts::Font0, MenuTextAlign::Center);
       drawFittedMenuText(c, "DREHEN: ZEICHEN / KLICK: WEITER", 12, 188, 151, cyan, &lgfx::fonts::Font0);
       drawFittedMenuText(c, "LANG: SPEICHERN", 190, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
     } else {
@@ -1371,8 +1377,8 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     }
     const char* status=scanState==1?"SCAN LÄUFT":scanState==2?"SCAN FERTIG":scanState==3?"ABGEBROCHEN":scanState==4?"FEHLER":"BEREIT";
     drawFittedMenuText(c,status,12,308,142,scanState==4?red:(scanState==1?green:yellow),&lgfx::fonts::Font2,MenuTextAlign::Center);
-    drawFittedMenuText(c, scanBackSelected ? "BACK" : "DREHEN: WÄHLEN/BACK", 12, 160, 160, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(c, scanBackSelected ? "KLICK: BACK" : (scanCount>0 && scanState!=1 ? "KLICK: ÜBERNEHMEN" : "KLICK: START/STOPP"), 164, 308, 160, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    drawFittedMenuText(c, scanBackSelected ? GalaxyLocale::MenuText::Back : "DREHEN: WÄHLEN/BACK", 12, 160, 160, cyan, &lgfx::fonts::Font0);
+    drawFittedMenuText(c, scanBackSelected ? GalaxyLocale::MenuText::ClickBack : (scanCount>0 && scanState!=1 ? "KLICK: ÜBERNEHMEN" : "KLICK: START/STOPP"), 164, 308, 160, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   } else if(page==29) {
     const int gx=20,gy=54,gw=280,gh=72;
     c.drawRect(gx,gy,gw,gh,blue); c.drawFastHLine(gx+1,gy+gh-2,gw-2,0x4208); c.drawFastHLine(gx+1,gy+gh/2,gw-2,0x2104);
@@ -1393,9 +1399,9 @@ void drawRadioUtilityPage(Canvas& c,uint8_t page,uint8_t selection,const RadioSn
     if(s.modulation==RadioModulation::FM) snprintf(line,sizeof(line),"%.2f MHz",s.frequencyKHz/1000.0f);
     else snprintf(line,sizeof(line),"%lu kHz",static_cast<unsigned long>(s.frequencyKHz));
     c.setTextColor(0xFFFF,navy); c.drawString(line,160,96);
-    drawFittedMenuText(c, selection == 1 ? "BACK" : (seekState == 1 ? "STOPP" : "SUCHE STARTEN"), 28, 292, 114, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
+    drawFittedMenuText(c, selection == 1 ? GalaxyLocale::MenuText::Back : (seekState == 1 ? "STOPP" : "SUCHE STARTEN"), 28, 292, 114, cyan, &lgfx::fonts::Font2, MenuTextAlign::Center);
     drawFittedMenuText(c, "DREHEN: WÄHLEN/BACK", 12, 160, 151, cyan, &lgfx::fonts::Font0);
-    drawFittedMenuText(c, selection == 1 ? "KLICK: BACK" : "KLICK: OK", 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
+    drawFittedMenuText(c, selection == 1 ? GalaxyLocale::MenuText::ClickBack : GalaxyLocale::MenuText::ClickOk, 164, 308, 151, cyan, &lgfx::fonts::Font0, MenuTextAlign::Right);
   }
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
 }
@@ -1409,7 +1415,7 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
   c.setTextColor(cyan,navy); drawFittedMenuText(c,group.nameDe,18,302,10,cyan,&lgfx::fonts::Font2,MenuTextAlign::Center); c.drawFastHLine(10,34,300,blue);
   char line[64];
   if(selection==0) {
-    c.setTextColor(yellow,navy); c.drawString("BACK",160,72);
+    c.setTextColor(yellow,navy); c.drawString(GalaxyLocale::MenuText::Back,160,72);
     c.setTextColor(white,navy); c.setFont(&lgfx::fonts::Font2);
     c.drawString("Zur Kategorieauswahl",160,101);
   } else {
@@ -1428,7 +1434,7 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
   snprintf(line,sizeof(line),"%02u / %02u",static_cast<unsigned>(selection+1),static_cast<unsigned>(group.presetCount+1));
   c.setTextColor(cyan,navy); c.setFont(&lgfx::fonts::Font0); c.drawString(line,160,137);
   drawFittedMenuText(c,"DREHEN: WÄHLEN/BACK",12,160,151,cyan,&lgfx::fonts::Font0);
-  drawFittedMenuText(c,selection==0?"KLICK: BACK":"KLICK: START/TUNEN",164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
+  drawFittedMenuText(c,selection==0?GalaxyLocale::MenuText::ClickBack:"KLICK: START/TUNEN",164,308,151,cyan,&lgfx::fonts::Font0,MenuTextAlign::Right);
   c.setTextDatum(TL_DATUM); c.setFont(&lgfx::fonts::Font0);
 }
 
@@ -1642,7 +1648,7 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
   static const char* const labels[] = {
     "FT8 ORIGINAL",
     "FT8 FFT",
-    "FT4 - ORIGINAL ENGINE", "BACK"
+    "FT4 - ORIGINAL ENGINE", GalaxyLocale::MenuText::Back
   };
   static const char* const values[] = {"FT8", "FT8", "FT4", nullptr};
   char status[56] = {};
@@ -1664,7 +1670,7 @@ void drawFtxSelectionPage(Canvas& c, uint8_t selection, FtxDecoderService* servi
     strncpy(status, "READY - SELECT DECODER", sizeof(status)-1);
   }
   drawAtsDecoderMenu(c, "FTX DECODER", labels, values, 4,
-    static_cast<uint8_t>(selection % 4), "ROTATE: SELECT", selection == 3 ? "CLICK: BACK" : "CLICK: START", status);
+    static_cast<uint8_t>(selection % 4), "ROTATE: SELECT", selection == 3 ? GalaxyLocale::MenuText::ClickBackEn : "CLICK: START", status);
 }
 template <typename Canvas>
 void drawFtxActivePage(Canvas& c, const RadioSnapshot& state, FtxDecoderService* service,
@@ -1696,7 +1702,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   const char* const labels[] = {
     "ENGINE / MODE", "FT8 FREQUENCIES", "FT4 FREQUENCIES",
     uiState && uiState->fftEngine ? "OFFLINE DECODE (TEST)" : "OFFLINE SIGNAL SYNC", "VOLUME", "MY QTH LOCATOR",
-    "CLEAR STATIONS", "LOGGING", "NEXT VIEW", "BACK", "EXIT FT8"
+    "CLEAR STATIONS", "LOGGING", "NEXT VIEW", GalaxyLocale::MenuText::Back, "EXIT FT8"
   };
   char volume[8];
   snprintf(volume, sizeof(volume), "%u", static_cast<unsigned>(uiState ? uiState->volume : 32));
@@ -1712,7 +1718,7 @@ void drawFtxActionsPage(Canvas& c, const FtxUiState* uiState) {
   };
   drawAtsDecoderMenu(c, "FTX ACTIONS", labels, values, 11,
     uiState ? uiState->actionSelection : 0,
-    "ROTATE: SELECT", "CLICK: OPEN", "FT8 / FT4 DECODER CONTROL", true);
+    "ROTATE: SELECT", GalaxyLocale::MenuText::ClickOpenEn, "FT8 / FT4 DECODER CONTROL", true);
 }
 
 template <typename Canvas>
@@ -1738,11 +1744,11 @@ void drawFtxPresetsPage(Canvas& c, const FtxUiState* uiState) {
   }
   const char* state = uiState && uiState->presetPreviewPending ? "TUNING..." :
     uiState && uiState->presetPreviewActive ? "PROBE HEARING" : "READY";
-  labels[count] = "BACK";
+  labels[count] = GalaxyLocale::MenuText::Back;
   const uint8_t selected = uiState ? uiState->presetSelection : 0;
   drawAtsDecoderMenu(c, wanted == DecoderKind::FT4 ? "FT4 FREQUENCIES" : "FT8 FREQUENCIES",
     labels, nullptr, count+1, selected,
-    "ROTATE: SELECT / PREVIEW", selected == count ? "CLICK: BACK" : "CLICK: TUNE / START", state, true);
+    "ROTATE: SELECT / PREVIEW", selected == count ? GalaxyLocale::MenuText::ClickBackEn : "CLICK: TUNE / START", state, true);
 }
 
 template <typename Canvas>
@@ -1775,7 +1781,7 @@ void drawFtxQthPage(Canvas& c, const FtxUiState* uiState) {
   const uint8_t cursor = uiState ? uiState->qthCursor : 0;
   if (cursor == 6) {
     drawFittedMenuText(c,"BACK / CANCEL",20,300,65,0x07FF,&lgfx::fonts::Font4,MenuTextAlign::Center);
-    drawFittedMenuText(c,"CLICK: BACK",164,308,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
+    drawFittedMenuText(c,GalaxyLocale::MenuText::ClickBackEn,164,308,151,0x07FF,&lgfx::fonts::Font0,MenuTextAlign::Right);
     return;
   }
   c.setFont(&lgfx::fonts::Font4);

@@ -206,6 +206,32 @@ jobs:
       - name: Embed Galaxy OS boot splash into firmware source
         run: python3 tools/embed_boot_splash.py
 
+      - name: Validate compact locale glyph data
+        run: python3 tools/check_locale_font_data.py
+
+      # Internal compile probe, not published as a finished Russian firmware.
+      - name: Compile Russian locale glyph and menu probe (not a release)
+        run: |
+          set -euo pipefail
+          PROBE="build/${{ env.PROFILE }}-RU-PROBE"
+          mkdir -p "$PROBE"
+          arduino-cli compile \
+            --clean \
+            --build-path "$RUNNER_TEMP/galaxy-locale-ru" \
+            --output-dir "$PROBE" \
+            --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=${{ env.PSRAM }},CPUFreq=80,USBMode=hwcdc,FlashMode=qio,PartitionScheme=custom,DebugLevel=none" \
+            --build-property "build.flash_mode=qio" \
+            --build-property "build.flash_freq=80m" \
+            --warnings all \
+            --libraries "$HOME/Arduino/libraries" \
+            --build-property "compiler.cpp.extra_flags=-DGALAXY_LOCALE=3 -Ifirmware/galaxy-os/src/vendor/LovyanGFX -Ifirmware/galaxy-os/src/vendor/LovyanGFX/lgfx -Ifirmware/galaxy-os/src/vendor/LovyanGFX/lgfx/v1 -I$HOME/Arduino/libraries/PU2CLR_SI4735/src -Ifirmware/galaxy-os/src/vendor/ArduinoJson" \
+            firmware/galaxy-os 2>&1 | tee "build/locale-ru-probe.log"
+          BIN="$(find "$PROBE" -type f -name 'galaxy-os.ino.bin' -print -quit)"
+          test -s "$BIN"
+          BYTES="$(stat -c%s "$BIN")"
+          test "$BYTES" -le 3670016
+          echo "Russian localization compile probe: $BYTES bytes, no release asset."
+
       - name: Compile Galaxy OS scaffold
         run: |
           set -euo pipefail
