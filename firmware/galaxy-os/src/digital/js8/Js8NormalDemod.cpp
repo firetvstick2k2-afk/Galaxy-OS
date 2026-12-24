@@ -33,7 +33,7 @@ bool Js8NormalDemod::demodulate(const int16_t* samples, size_t sampleCount,
                                 Result& result,Js8Mode::Mode mode) {
   result = Result{};
   if(!Js8Mode::valid(mode))return false;
-  const size_t symbolSamples=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
+  const size_t samplesPerSymbol=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
   const float spacing=Js8Mode::spacing(mode);
   if (!samples || !llrOut || frameStart > sampleCount ||
       sampleCount - frameStart < frameSamples ||
@@ -50,10 +50,10 @@ bool Js8NormalDemod::demodulate(const int16_t* samples, size_t sampleCount,
     for (uint8_t symbolInBlock = 0; symbolInBlock < 29; ++symbolInBlock) {
       const uint8_t symbol = static_cast<uint8_t>(kDataStarts[block] + symbolInBlock);
       const int16_t* symbolSamples = samples + frameStart +
-          static_cast<size_t>(symbol) * symbolSamples;
+          static_cast<size_t>(symbol) * samplesPerSymbol;
       float energy[8]{};
       for (uint8_t tone = 0; tone < 8; ++tone) {
-        energy[tone] = toneEnergy(symbolSamples, symbolSamples,
+        energy[tone] = toneEnergy(symbolSamples, samplesPerSymbol,
             lowestHz + static_cast<float>(tone) * spacing);
         energySum += energy[tone];
       }

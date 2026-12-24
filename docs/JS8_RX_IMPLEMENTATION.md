@@ -135,3 +135,5 @@ Basis 3cfb58b8561a97e3bb3843a940103d2184c25ae5; geprüfte Blobs: DECODER_MIGRATI
 - [ ] Automatische CI (NORMAL und SLOW, Pflichtprüfungen, App-Slot) und Hardwaretest mit realem Empfang, Speicher-/Zeitbedarf, schnellem Moduswechsel und Exit; FAST/TURBO/ULTRA/AUTO weitere Pakete. Keine Main-Änderung.
 
 Basis 3ab4171e0751eb2443596fb65829b85b2ad26d5e; vorhandene Blob-SHAs sind gegen den Git-Baum geprüft. Neue Datei Js8Mode.h.
+
+- [x] #179 Run 51616600699: Host-C++-Compilefehler durch gleichnamigen lokalen Symbolpufferzeiger und numerische Symbollänge. Numerische Länge eindeutig samplesPerSymbol benannt; kein Algorithmus geändert. Basis 3cc6e4a1084f2d60da29e36f3cb1c666bd8c10e2. Neue automatische CI folgt.

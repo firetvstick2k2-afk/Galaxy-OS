@@ -32,7 +32,7 @@ bool Js8NormalSync::evaluate(const int16_t* samples, size_t sampleCount,
                              float frequencyOffsetHz, Result& result, Js8Mode::Mode mode) {
   result = Result{};
   if (!Js8Mode::valid(mode))return false;
-  const size_t symbolSamples=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
+  const size_t samplesPerSymbol=Js8Mode::symbolSamples(mode),frameSamples=Js8Mode::frameSamples(mode);
   const float spacing=Js8Mode::spacing(mode);
   if (!samples || frameStart > sampleCount ||
       sampleCount - frameStart < frameSamples ||
@@ -49,12 +49,12 @@ bool Js8NormalSync::evaluate(const int16_t* samples, size_t sampleCount,
     for (uint8_t pilot = 0; pilot < 7; ++pilot) {
       const uint8_t symbol = static_cast<uint8_t>(kPilotStarts[block] + pilot);
       const int16_t* symbolSamples = samples + frameStart +
-          static_cast<size_t>(symbol) * symbolSamples;
+          static_cast<size_t>(symbol) * samplesPerSymbol;
       float expectedEnergy = 0.0f, bestEnergy = 0.0f, totalEnergy = 0.0f;
       for (uint8_t tone = 0; tone < 8; ++tone) {
         const float hz = firstToneHz + frequencyOffsetHz +
                          static_cast<float>(tone) * spacing;
-        const float energy = goertzelEnergy(symbolSamples, symbolSamples, hz);
+        const float energy = goertzelEnergy(symbolSamples, samplesPerSymbol, hz);
         totalEnergy += energy;
         if (energy > bestEnergy) bestEnergy = energy;
         if (tone == Js8Mode::pilot(mode,block,pilot)) expectedEnergy = energy;
