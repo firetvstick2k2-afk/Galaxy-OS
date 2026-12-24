@@ -1526,7 +1526,7 @@ void loop() {
           else if(menuPage==RttySession::kPage){rttySession.rotate(rotationDelta,radio,rttyDecoder,millis());++menuSelection;display.notifyTuning();}
           else if(menuPage==NavtexSession::kPage){navtexSession.rotate(rotationDelta,radio,navtexDecoder,millis());++menuSelection;display.notifyTuning();}
           else if(menuPage==WefaxSession::kPage){wefaxSession.rotate(rotationDelta,radio,wefaxDecoder,millis());++menuSelection;}
-          else if(menuPage==Js8Session::kPage){js8Session.rotate(rotationDelta,radio);++menuSelection;}
+          else if(menuPage==Js8Session::kPage){js8Session.rotate(rotationDelta,radio,js8Decoder,millis());++menuSelection;}
           else if(menuPage==19){ frequencyKeypad.rotate(rotationDelta); }
           else if (menuPage == 6) {
             if (fmMode == 1) {

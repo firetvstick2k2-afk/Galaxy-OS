@@ -5,10 +5,12 @@
 #include "../../system/BootDiagnostics.h"
 namespace Js8Session {
 constexpr uint8_t kPage=85,kActions=7;
+constexpr uint32_t kPreviewDelayMs=2000;
 enum class Stage:uint8_t{Idle,Waiting,Preparing,Suspending,Tuning,Active,Restarting,Closing,Restoring,Error};
 struct View{
  Stage stage=Stage::Idle;
  bool actions=false,presets=false,volumeEdit=false,speaker=false,offline=false;
+ bool previewPending=false,previewBusy=false,previewed=false;
  uint8_t action=0,preset=0,history=0,volume=0;
  uint32_t frequency=0;
  const Js8RxService::Status* status=nullptr;
@@ -26,7 +28,9 @@ public:
    for(size_t i=0;i<Js8Presets::count;++i)if(Js8Presets::entries[i].kHz==current){preset_=static_cast<uint8_t>(i);break;}
    targetFrequency_=radio.snapshot().modulation==RadioModulation::USB&&current>=1800&&current<=30000?current:Js8Presets::entries[preset_].kHz;
    stage_=Stage::Waiting;started_=now;actions_=presets_=volumeEdit_=false;forceOffline_=false;
-   action_=history_=0;error_="";return true;
+   action_=history_=0;error_="";
+   previewPending_=previewActive_=previewOnly_=clearOnTune_=retune_=false;
+   committedFrequency_=targetFrequency_;return true;
  }
  View view(RadioCore& radio,Js8RxService& service){
    service.snapshot(status_);
@@ -34,11 +38,13 @@ public:
    View v;v.stage=stage_;v.actions=actions_;v.presets=presets_;v.volumeEdit=volumeEdit_;
    v.speaker=speaker_;v.offline=forceOffline_;v.action=action_;v.preset=preset_;v.history=history_;
    v.frequency=radio.snapshot().frequencyKHz;v.volume=radio.volume();v.status=&status_;v.error=error_;
+   v.previewPending=previewPending_;v.previewBusy=presets_&&(stage_==Stage::Restarting||stage_==Stage::Tuning);
+   v.previewed=previewActive_&&!previewPending_&&preset_<Js8Presets::count&&v.frequency==Js8Presets::entries[preset_].kHz;
    return v;
  }
  void close(Js8RxService& s){
    if(!active()||stage_==Stage::Closing||stage_==Stage::Restoring)return;
-   stage_=Stage::Closing;s.exit();
+   previewPending_=false;stage_=Stage::Closing;s.exit();
  }
  void fail(const char* message,Js8RxService& s){error_=message;stage_=Stage::Error;s.exit();}
  bool tick(RadioCore& radio,Js8RxService& s,AudioCaptureService& capture,bool ready,bool wifiConnected,bool wifiOff,bool utc,uint32_t now){
@@ -62,8 +68,10 @@ public:
      if(result==ManualTuning::Apply::Result::Running)return false;
      if(result!=ManualTuning::Apply::Result::Done){fail("JS8 TUNING FAILED",s);return false;}
      if(!radio.setAudioOutputState(true,!speaker_)){fail("AUDIO OUTPUT FAILED",s);return false;}
+     if(previewOnly_){previewActive_=true;stage_=Stage::Active;return false;}
+     if(clearOnTune_){s.clearHistory();history_=0;clearOnTune_=false;}
      if(!s.beginCapture(utc&&!forceOffline_)){fail("JS8 CAPTURE FAILED",s);return false;}
-     stage_=Stage::Active;return false;
+     committedFrequency_=targetFrequency_;previewActive_=false;stage_=Stage::Active;return false;
    }
    case Stage::Restarting:
      if(now-started_>15000){fail("JS8 WORKER BUSY",s);return false;}
@@ -71,7 +79,12 @@ public:
      if(retune_){startTune(radio);return false;}
      if(!s.beginCapture(utc&&!forceOffline_)){fail("JS8 CAPTURE RESTART FAILED",s);return false;}
      stage_=Stage::Active;return false;
-   case Stage::Active:return false;
+   case Stage::Active:
+     if(presets_&&previewPending_&&now-previewAt_>=kPreviewDelayMs){
+       previewPending_=false;
+       if(preset_<Js8Presets::count)startPresetSwitch(radio,s,Js8Presets::entries[preset_].kHz,true,false,now);
+     }
+     return false;
    case Stage::Closing:
      if(!s.retire())return false;
      apply_.begin(saved_.slot,saved_.bfo,saved_.ssbBandwidth,saved_.patch,true);
@@ -89,9 +102,13 @@ public:
    }
    return false;
  }
- void rotate(int delta,RadioCore& radio){
+ void rotate(int delta,RadioCore& radio,Js8RxService& service,uint32_t now){
    if(stage_!=Stage::Active||!delta)return;
-   if(presets_){preset_=wrap(preset_,delta,Js8Presets::count+1);return;}
+   if(presets_){
+     if(previewActive_&&!radio.setAudioOutputState(false,true)){fail("PREVIEW MUTE FAILED",service);return;}
+     preset_=wrap(preset_,delta,Js8Presets::count+1);
+     previewPending_=preset_<Js8Presets::count;previewAt_=now;return;
+   }
    if(volumeEdit_){int v=int(radio.volume())+delta;radio.setVolume(static_cast<uint8_t>(v<0?0:v>63?63:v));return;}
    if(actions_){action_=wrap(action_,delta,kActions);return;}
    if(status_.count)history_=wrap(history_,delta,status_.count);
@@ -100,16 +117,20 @@ public:
     if(stage_==Stage::Error){close(service);return;}
     if(stage_!=Stage::Active)return;
     if(presets_){
-      presets_=false;
-      if(preset_>=Js8Presets::count){preset_=0;return;}
-      targetFrequency_=Js8Presets::entries[preset_].kHz;
-      service.pauseCapture();service.clearHistory();history_=0;retune_=true;
-      stage_=Stage::Restarting;started_=now;actions_=false;return;
+      previewPending_=false;presets_=false;
+      if(preset_>=Js8Presets::count){
+        preset_=0;
+        if(previewActive_)startPresetSwitch(radio,service,committedFrequency_,false,false,now);
+        return;
+      }
+      actions_=false;
+      startPresetSwitch(radio,service,Js8Presets::entries[preset_].kHz,false,true,now);return;
     }
     if(volumeEdit_){volumeEdit_=false;return;}
     if(!actions_){actions_=true;action_=0;return;}
     switch(action_){
-      case 0:presets_=true;return;
+      case 0:
+        presets_=true;previewAt_=now;previewPending_=preset_<Js8Presets::count;return;
       case 1:speaker_=!speaker_;if(!radio.setAudioOutputState(true,!speaker_))fail("AUDIO OUTPUT FAILED",service);return;
       case 2:volumeEdit_=true;return;
       case 3:forceOffline_=!forceOffline_;service.pauseCapture();retune_=false;stage_=Stage::Restarting;started_=now;actions_=false;return;
@@ -119,6 +140,14 @@ public:
     }
  }
 private:
+ // The RF preview is audible at the current session volume, but never
+ // decodes a mixed-frequency window. Capture stays paused until confirmation
+ // or BACK. Reuse the same worker, buffers and cooperative tuner state machine.
+ void startPresetSwitch(RadioCore& radio,Js8RxService& service,uint32_t frequency,bool preview,bool clear,uint32_t now){
+   if(!radio.setAudioOutputState(false,true)){fail("PREVIEW MUTE FAILED",service);return;}
+   targetFrequency_=frequency;previewOnly_=preview;clearOnTune_=clear;retune_=true;
+   service.pauseCapture();stage_=Stage::Restarting;started_=now;
+ }
  static uint8_t wrap(uint8_t v,int d,size_t count){int n=(int(v)+d)%int(count);if(n<0)n+=count;return static_cast<uint8_t>(n);}
  void startTune(RadioCore& radio){
    auto p=ManualTuning::broadbandPreset(radio,RadioModulation::USB,targetFrequency_);p.bandwidth=4;
@@ -131,7 +160,8 @@ private:
  Stage stage_=Stage::Idle;
  bool actions_=false,presets_=false,volumeEdit_=false,speaker_=false,forceOffline_=false,retune_=false;
  uint8_t action_=0,preset_=2,history_=0,originalVolume_=0;
- uint32_t started_=0,targetFrequency_=7078;
+ bool previewPending_=false,previewActive_=false,previewOnly_=false,clearOnTune_=false;
+ uint32_t started_=0,targetFrequency_=7078,committedFrequency_=7078,previewAt_=0;
  const char* error_="";
 };
 }

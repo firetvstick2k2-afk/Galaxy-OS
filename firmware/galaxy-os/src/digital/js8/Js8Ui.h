@@ -10,7 +10,7 @@ inline const char* dictionaryText(Js8DictionaryStorage::State state){
 template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   using namespace Js8Session;
   c.fillScreen(0);
-  if(v.stage!=Stage::Active){
+  if(v.stage!=Stage::Active&&!v.previewBusy){
     c.drawRect(8,8,304,154,0x001F);c.setTextDatum(MC_DATUM);c.setFont(&lgfx::fonts::Font2);c.setTextColor(0x07FF);
     c.drawString("JS8 NORMAL RX",160,35);
     const char* msg=v.stage==Stage::Error?v.error:v.stage==Stage::Preparing?"VERIFY / DOWNLOAD JSC":v.stage==Stage::Suspending?"WLAN STOPPING":v.stage==Stage::Closing||v.stage==Stage::Restoring?"STOP / RESTORE RECEIVER":"WAIT / TUNE RECEIVER";
@@ -22,7 +22,8 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
     const char* labels[Js8Presets::count+1]{},*numbers[Js8Presets::count+1]{};
     for(size_t i=0;i<Js8Presets::count;++i){labels[i]=Js8Presets::entries[i].label;snprintf(values[i],sizeof(values[i]),"%lu kHz",static_cast<unsigned long>(Js8Presets::entries[i].kHz));numbers[i]=values[i];}
     labels[Js8Presets::count]="BACK";
-    CwMenuUi::draw(c,"JS8 FREQUENCIES",labels,numbers,Js8Presets::count+1,v.preset,"TURN: FREQUENCY","CLICK: APPLY","USB RX");
+    CwMenuUi::draw(c,"JS8 FREQUENCIES",labels,numbers,Js8Presets::count+1,v.preset,"TURN: FREQUENCY","CLICK: APPLY",
+      v.previewBusy?"TUNING...":v.previewPending?"PREVIEW IN 2 SEC":v.previewed?"LIVE PREVIEW":"USB RX");
     return;
   }
   if(v.actions){
@@ -41,7 +42,12 @@ template<class Canvas> void draw(Canvas& c,const Js8Session::View& v){
   if(!v.status)return;
   const auto& s=*v.status;
   char info[58];snprintf(info,sizeof(info),"%s  OK %lu  %s",s.utc?"UTC":s.offlineLocked?"OFFLINE LOCK":"OFFLINE SEARCH",static_cast<unsigned long>(s.frames),s.decoding?"DECODING":"RX");
-  c.drawString(info,8,31);c.setTextDatum(TR_DATUM);c.drawString(dictionaryText(s.dictionary),312,42);
+  const char* dict=dictionaryText(s.dictionary);
+  // Font0 uses top datums here: both status strings above the y=45 bar.
+  // Keep the text clear even with long offline/error states.
+  if(c.textWidth(info)+c.textWidth(dict)>290)
+    snprintf(info,sizeof(info),"%s OK %lu %s",s.utc?"UTC":s.offlineLocked?"LOCK":"SEARCH",static_cast<unsigned long>(s.frames),s.decoding?"DEC":"RX");
+  c.drawString(info,11,31);c.setTextDatum(TR_DATUM);c.drawString(dict,312,31);
   c.drawRect(8,45,304,8,CwMenuUi::kBlue);c.fillRect(10,47,3*s.fillPercent,4,CwMenuUi::kCyan);
   c.drawFastHLine(8,56,304,CwMenuUi::kBlue);
   c.setFont(&lgfx::fonts::Font2);c.setTextDatum(TL_DATUM);c.setTextColor(CwMenuUi::kWhite);
