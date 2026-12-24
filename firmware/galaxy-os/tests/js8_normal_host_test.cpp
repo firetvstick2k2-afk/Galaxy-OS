@@ -1,6 +1,7 @@
 #include "../src/digital/js8/Js8NormalReceiver.h"
 #include "../src/digital/js8/Js8SparseLdpc.h"
 #include "../src/digital/js8/Js8MessageParser.h"
+#include "../src/digital/js8/Js8NormalBlind.h"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <memory>
 #include <vector>
 
 // Official NORMAL reference WAV, not an internally generated waveform.
@@ -92,17 +94,26 @@ static void checkGenericLdpc(){
   assert(!Js8SparseLdpc::decode(graph,bad,12,workspace,bits,result));
 }
 int main(int argc,char** argv){
-  assert(argc==2);
+  assert(argc==3);
   checkGenericLdpc();
   const auto pcm=decimateTo4k(readMono12k(argv[1]));
   assert(pcm.size()==60000);
+  auto scratch=std::make_unique<Js8NormalBlind::Workspace>();
+  Js8NormalBlind::Result blind{};
+  assert(Js8NormalBlind::discover(pcm.data(),pcm.size(),*scratch,blind));
+  assert(blind.count>0);
+  const auto top=blind.candidates[0];
+  assert(std::fabs(top.firstToneHz-521.875f)<3.2f&&top.matched>=20);
+  assert(top.start>=2400&&top.start<=2720);
+  std::printf("JS8 blind A_1_4: %zu candidates; first %.3f Hz @ %zu samples.\n",blind.count,top.firstToneHz,top.start);
   Js8NormalAcquire::Search cfg;
-  // Independently measured hints from this exact official recording.
-  // Local time/frequency refinement is not a blind whole-passband decoder.
-  cfg.firstStart=2400;cfg.lastStart=2700;cfg.startStep=20;
-  cfg.firstToneHz=522.0f;cfg.minFrequencyOffsetHz=-2.0f;
-  cfg.maxFrequencyOffsetHz=2.0f;cfg.frequencyStepHz=0.5f;
-  cfg.maxCandidates=160;cfg.minimumMatchedPilots=21;
+  // Only runtime coarse candidates seed fine search, not fixture hints.
+  cfg.firstStart=top.start>=160?top.start-160:0;
+  cfg.lastStart=std::min(top.start+160,pcm.size()-Js8NormalSync::kFrameSamples);
+  cfg.startStep=20;
+  cfg.firstToneHz=top.firstToneHz;cfg.minFrequencyOffsetHz=-3.125f;
+  cfg.maxFrequencyOffsetHz=3.125f;cfg.frequencyStepHz=0.5f;
+  cfg.maxCandidates=256;cfg.minimumMatchedPilots=21;
   cfg.minimumMeanExpectedToBest=0.90f;cfg.minimumMeanExpectedToTotal=0.50f;
   Js8NormalReceiver::Result result{};
   assert(Js8NormalReceiver::receive(pcm.data(),pcm.size(),cfg,result));
@@ -136,9 +147,17 @@ int main(int argc,char** argv){
   hard[90]^=1;
   uint8_t payload[75]{},flags=0;
   assert(!Js8NormalCrc12::extractAndVerify(hard,174,payload,flags));
-  std::printf("JS8 NORMAL official A_1_4.wav: 21/21 pilots, 58 tones, exact 75-bit payload, CRC %u; start=%zu, first tone=%.2f Hz. Hard decision only; no FEC/text claim.\n",
+  std::printf("JS8 NORMAL official A_1_4.wav: 21/21 pilots, 58 tones, exact 75-bit payload, CRC %u; start=%zu, first tone=%.2f Hz. Hard decision only; no FEC claim (text checked separately).\n",
       unsigned(crc),result.acquisition.frameStart,cfg.firstToneHz+result.acquisition.frequencyOffsetHz);
+  // A second independent official WAV, not a byte-identical duplicate.
+  const auto pcm2=decimateTo4k(readMono12k(argv[2]));
+  assert(Js8NormalBlind::discover(pcm2.data(),pcm2.size(),*scratch,blind));
+  assert(blind.count&&std::fabs(blind.candidates[0].firstToneHz-556.25f)<6.3f);
+  assert(blind.candidates[0].matched>=17);
+  std::printf("JS8 blind A_2_1: %.3f Hz @ %zu samples (candidate only, not a decoded frame).\n",blind.candidates[0].firstToneHz,blind.candidates[0].start);
   std::vector<int16_t> silence(60000,0);
+  assert(Js8NormalBlind::discover(silence.data(),silence.size(),*scratch,blind)&&blind.count==0);
+  assert(!Js8NormalBlind::discover(pcm.data(),100,*scratch,blind));
   assert(Js8NormalReceiver::receive(silence.data(),silence.size(),cfg,result));
   assert(!result.synchronized&&!result.softBitsReady&&!result.crcMatched);
   assert(!Js8NormalReceiver::receive(pcm.data(),100,cfg,result));

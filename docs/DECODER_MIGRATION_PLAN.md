@@ -247,3 +247,5 @@ Die Übernahme umfasst ausdrücklich **alle aktiven Decoder aus ATS Mini Dev**, 
 - [x] Nutzer möchte reinen JS8-Empfang. MIT-Basis wiederhergestellt und host-only Test an offizieller Aufnahme eingerichtet, noch keine produktive JS8-Anzeige. Lizenzgrenze und tatsächlicher Status: [JS8_RX_IMPLEMENTATION.md](JS8_RX_IMPLEMENTATION.md). FT8/FT4 und alle übrigen Decoder unangetastet.
 
 - [x] JS8 RX: separater host-only Directed-Parser aus offiziell MIT-neulizenziertem JSC (Lizenz unverändert mitgeliefert). Original-WAV-Test auf Rufzeichen, Command und SNR erweitert; FEC und Firmware-Integration bleiben offen. Details: [JS8_RX_IMPLEMENTATION.md](JS8_RX_IMPLEMENTATION.md).
+
+- [x] JS8 RX: eigene breite FFT-Kandidatensuche mit fester Workspace-Obergrenze und zweiter offizieller WAV-Referenz hinzugefügt. Nur Hosttest, kein Hardware-Worker. [Details](JS8_RX_IMPLEMENTATION.md).

@@ -100,4 +100,6 @@ Historischer Abgleich 24.12.: Andre erinnerte sich an den bereits besprochenen f
 
 - [x] JS8: offizielle MIT-Neulizenzierung der JSC-Nachrichtenschicht gefunden; erste RX-only Directed-Interpretation als Hosttest ergänzt. [JS8-Plan](JS8_RX_IMPLEMENTATION.md). Keine aktive Gerätefunktion, Main unverändert.
 
-- [ ] Idee (24.12.2026): Packet Radio / AX.25 mit AFSK 1200 Baud als separater reiner Empfangsdecoder, insbesondere CB-Datenkanäle 24/25. Erst nach JS8, kein Sendepfad und keine Änderung bestehender Decoder; noch nicht beauftragt/umgesetzt.
+- [x] Packet Radio / AX.25 auf CB verworfen: SI4735 unterstützt kein Schmalband-FM auf 27 MHz; Nutzer hat die Idee zurückgenommen. JS8 RX bleibt im Fokus.
+
+- [ ] Zukunftsideen (nicht beauftragt): JT65/JT9, WSPR und PSK31 als mögliche weitere RX-Decoder. Keine Entwicklung vor JS8-Abschluss.
