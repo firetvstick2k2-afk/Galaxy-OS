@@ -317,4 +317,7 @@ inline constexpr const char* SstvResume = "ПРОДОЛЖИТЬ ПРИЁМ";
 inline constexpr const char* SstvPaused = "ПАУЗА";
 inline constexpr const char* SstvBfoHint = "ВРАЩ.: BFO";
 inline constexpr const char* SstvMenuHint = "НАЖАТИЕ: МЕНЮ";
+inline constexpr const char* OliviaPresetFailed = "ОШИБКА ЧАСТОТЫ";
+inline constexpr const char* OliviaShared = "ОБЩАЯ ТОЧКА ПОИСКА";
+inline constexpr const char* OliviaFooter = "Q %.1f | BFO %+d Hz | %u Hz | ПОТЕРИ %lu";
 }

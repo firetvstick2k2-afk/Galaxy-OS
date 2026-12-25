@@ -4,7 +4,8 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA };
+inline constexpr bool isOliviaDecoderKind(DecoderKind kind){return kind==DecoderKind::OLIVIA||kind==DecoderKind::CONTESTIA;}
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
 struct DecoderFrequencyPreset {
@@ -187,6 +188,29 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"SSTV 20m", 14230, RadioModulation::USB, 4, DecoderKind::SSTV},
   {"SSTV 15m", 21340, RadioModulation::USB, 4, DecoderKind::SSTV},
   {"SSTV 10m", 28680, RadioModulation::USB, 4, DecoderKind::SSTV},
+  // Olivia operator 8/250 calling dials, 2022 and operator guidelines; R1 DARC alternative.
+  {"OLIVIA 160m R1", 1838, RadioModulation::USB, 4, DecoderKind::OLIVIA, -500, 31.25f},
+  {"OLIVIA 160m R2", 1826, RadioModulation::USB, 4, DecoderKind::OLIVIA, -500, 31.25f},
+  {"OLIVIA 80m", 3582, RadioModulation::USB, 4, DecoderKind::OLIVIA, -500, 31.25f},
+  {"OLIVIA 40m R2", 7039, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 40m R1", 7042, RadioModulation::USB, 4, DecoderKind::OLIVIA, -500, 31.25f},
+  {"OLIVIA 40m ALT", 7071, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 30m", 10142, RadioModulation::USB, 4, DecoderKind::OLIVIA, -500, 31.25f},
+  {"OLIVIA 20m", 14071, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 17m", 18101, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 15m", 21071, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 12m", 24921, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  {"OLIVIA 10m", 28121, RadioModulation::USB, 4, DecoderKind::OLIVIA, 0, 31.25f},
+  // Contestia shared narrow digital activity search points from DARC, NOT dedicated calling channels.
+  {"CONTESTIA 160m", 1842, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 80m", 3582, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 40m", 7042, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 30m", 10142, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 20m", 14072, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 17m", 18102, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 15m", 21072, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 12m", 24922, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  {"CONTESTIA 10m", 28122, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -194,11 +218,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -276,3 +300,25 @@ constexpr bool sstvPresetInvariant(){
   return true;
 }
 static_assert(sstvPresetInvariant(),"SSTV frequency collection and sideband invariants");
+
+inline constexpr uint8_t kOliviaPresetCount=12,kContestiaPresetCount=9;
+constexpr bool oliviaPresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<20||kDecoderFrequencyPresetCount<163)return false;
+  const uint8_t first[]={142,154},counts[]={12,9};
+  const DecoderKind kinds[]={DecoderKind::OLIVIA,DecoderKind::CONTESTIA};
+  const int32_t centers[]={1839000,1827000,3583000,7040500,7043000,7072500,10143000,14072500,18102500,21072500,24922500,28122500,
+    1843000,3583000,7043000,10143000,14073000,18103000,21073000,24923000,28123000};
+  for(uint8_t n=0;n<2;++n){
+    const auto& group=kDecoderFrequencyCategories[18+n];
+    if(group.firstPreset!=first[n]||group.presetCount!=counts[n]||kDecoderFrequencyCategoryPages[18+n]!=95+n)return false;
+    for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+      const auto& p=kDecoderFrequencyPresets[i];
+      const bool member=i>=first[n]&&i<first[n]+counts[n];
+      if((p.decoder==kinds[n])!=member)return false;
+      if(member&&(p.modulation!=RadioModulation::USB||p.bandwidthChoice!=4||p.recommendedBaud!=31.25f||
+         static_cast<int32_t>(p.frequencyKHz*1000)+p.bfoOffsetHz+1500!=centers[i-142]))return false;
+    }
+  }
+  return true;
+}
+static_assert(oliviaPresetInvariant(),"Olivia/Contestia category, USB dial and 1500 Hz center invariant");

@@ -84,7 +84,8 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
   {MenuId::Decoder, MenuEntryId::DecoderJs8, CommandId::OpenJs8Decoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "JS8 NORMAL"},
   {MenuId::Decoder, MenuEntryId::DecoderPsk31, CommandId::OpenPsk31Decoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "PSK31/63/125"},
   {MenuId::Decoder, MenuEntryId::DecoderHfAprs, CommandId::OpenHfAprsDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "HF APRS / AX.25"},
-  {MenuId::Decoder, MenuEntryId::DecoderSstv, CommandId::OpenSstvDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "SSTV / MARTIN M1"}
+  {MenuId::Decoder, MenuEntryId::DecoderSstv, CommandId::OpenSstvDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "SSTV / MARTIN M1"},
+  {MenuId::Decoder, MenuEntryId::DecoderOlivia, CommandId::OpenOliviaDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "OLIVIA / CONTESTIA"}
 };
 
 // PROGRAMME -> RF-MONITOR. Existing FM panorama is not proven equivalent.
@@ -142,7 +143,7 @@ static const MenuEntryDefinition kSettingsMenuEntries[] = {
 // Compile-time guards for the ATS hierarchy and settings extension boundary.
 static_assert(sizeof(kMainMenuEntries) / sizeof(kMainMenuEntries[0]) == 22, "ATS main menu must retain 22 entries");
 static_assert(sizeof(kProgrammesMenuEntries) / sizeof(kProgrammesMenuEntries[0]) == 9, "ATS PROGRAMME menu must retain 9 entries");
-static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 12, "Decoder menu includes twelve entries with SSTV");
+static_assert(sizeof(kDecoderMenuEntries) / sizeof(kDecoderMenuEntries[0]) == 13, "Decoder menu includes thirteen entries with Olivia/Contestia");
 static_assert(sizeof(kRfMonitorMenuEntries) / sizeof(kRfMonitorMenuEntries[0]) == 4, "ATS RF-MONITOR menu must retain 4 entries");
 static_assert(sizeof(kSettingsMenuEntries) / sizeof(kSettingsMenuEntries[0]) == 21, "Settings menu entry count");
 

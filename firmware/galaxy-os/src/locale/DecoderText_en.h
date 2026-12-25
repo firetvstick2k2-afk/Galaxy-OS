@@ -317,4 +317,7 @@ inline constexpr const char* SstvResume = "RESUME RECEPTION";
 inline constexpr const char* SstvPaused = "PAUSED";
 inline constexpr const char* SstvBfoHint = "TURN: BFO";
 inline constexpr const char* SstvMenuHint = "CLICK: MENU";
+inline constexpr const char* OliviaPresetFailed = "PRESET FAILED";
+inline constexpr const char* OliviaShared = "SHARED SEARCH POINT";
+inline constexpr const char* OliviaFooter = "Q %.1f | BFO %+d Hz | %u Hz | DROP %lu";
 }
