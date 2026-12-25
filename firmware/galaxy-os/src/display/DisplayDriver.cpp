@@ -981,7 +981,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     localizedDecoderCategory(8), localizedDecoderCategory(9),
     localizedDecoderCategory(10), localizedDecoderCategory(11),
     localizedDecoderCategory(12), localizedDecoderCategory(13),
-    localizedDecoderCategory(14), localizedDecoderCategory(15), localizedDecoderCategory(16), localizedDecoderCategory(17), localizedDecoderCategory(18), localizedDecoderCategory(19), localizedDecoderCategory(20), localizedDecoderCategory(21)
+    localizedDecoderCategory(14), localizedDecoderCategory(15), localizedDecoderCategory(16), localizedDecoderCategory(17), localizedDecoderCategory(18), localizedDecoderCategory(19), localizedDecoderCategory(20), localizedDecoderCategory(21), localizedDecoderCategory(22)
   };
   static const char* const bfoItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::SetBfo };
   static const char* const patchProfileItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::Standard, GalaxyLocale::ProgramText::Experimental1, GalaxyLocale::ProgramText::Experimental2 };
@@ -1461,7 +1461,7 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
     c.drawString(line,160,88);
     const char* kind=preset.decoder==DecoderKind::CW?"CW":
       preset.decoder==DecoderKind::FT8?"FT8":
-      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":preset.decoder==DecoderKind::PSK63?"PSK63":preset.decoder==DecoderKind::PSK125?"PSK125":preset.decoder==DecoderKind::HFAPRS?"HF APRS":preset.decoder==DecoderKind::SSTV?"SSTV":preset.decoder==DecoderKind::OLIVIA?"OLIVIA 8/250":preset.decoder==DecoderKind::CONTESTIA?"CONTESTIA 8/250":preset.decoder==DecoderKind::WSPR?"WSPR":preset.decoder==DecoderKind::FELDHELL?"FELD-HELL":nullptr;
+      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":preset.decoder==DecoderKind::PSK63?"PSK63":preset.decoder==DecoderKind::PSK125?"PSK125":preset.decoder==DecoderKind::HFAPRS?"HF APRS":preset.decoder==DecoderKind::SSTV?"SSTV":preset.decoder==DecoderKind::OLIVIA?"OLIVIA 8/250":preset.decoder==DecoderKind::CONTESTIA?"CONTESTIA 8/250":preset.decoder==DecoderKind::WSPR?"WSPR":preset.decoder==DecoderKind::FELDHELL?"FELD-HELL":preset.decoder==DecoderKind::JS8?"JS8":nullptr;
     char decoderLabel[64];
     if(kind)snprintf(decoderLabel,sizeof(decoderLabel),GalaxyLocale::ProgramText::PresetDecoderKindFmt,kind);
     const char* decoder=(preset.decoder==DecoderKind::CONTESTIA||preset.decoder==DecoderKind::FELDHELL)?GalaxyLocale::DecoderText::OliviaShared:kind?decoderLabel:GalaxyLocale::ProgramText::RxOnly;

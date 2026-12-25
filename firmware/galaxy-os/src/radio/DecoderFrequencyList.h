@@ -1,10 +1,11 @@
 #pragma once
 #include <Arduino.h>
 #include "BandManager.h"
+#include "../digital/js8/Js8Presets.h"
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA, WSPR, FELDHELL };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA, WSPR, FELDHELL, JS8 };
 inline constexpr bool isOliviaDecoderKind(DecoderKind kind){return kind==DecoderKind::OLIVIA||kind==DecoderKind::CONTESTIA;}
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
@@ -238,6 +239,18 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"FELD-HELL EU 40m", 7085, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
   {"FELD-HELL EU 30m", 10144, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
   {"FELD-HELL EU 20m", 14068, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
+  // The actual frequencies are sourced from the existing JS8 Actions list.
+  {"JS8 160m", Js8Presets::entries[0].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 80m", Js8Presets::entries[1].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 40m", Js8Presets::entries[2].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 30m", Js8Presets::entries[3].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 20m", Js8Presets::entries[4].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 17m", Js8Presets::entries[5].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 15m", Js8Presets::entries[6].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 12m", Js8Presets::entries[7].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 CB 24", Js8Presets::entries[8].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 CB 25", Js8Presets::entries[9].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
+  {"JS8 10m", Js8Presets::entries[10].kHz, RadioModulation::USB, 4, DecoderKind::JS8, 0},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -245,11 +258,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9},{"WSPR","WSPR",163,10},{"FELD-HELL","FELD-HELL",173,14}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9},{"WSPR","WSPR",163,10},{"FELD-HELL","FELD-HELL",173,14},{"JS8","JS8",187,11}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96,98,100};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96,98,100,101};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -385,3 +398,19 @@ constexpr bool feldHellPresetInvariant(){
   return true;
 }
 static_assert(feldHellPresetInvariant(),"Feld-Hell category and 1500 Hz centre invariant");
+
+inline constexpr uint8_t kJs8FirstPreset=187,kJs8PresetCount=11;
+constexpr bool js8PresetInvariant(){
+  if(Js8Presets::count!=kJs8PresetCount||kDecoderFrequencyCategoryCount<23||
+     kDecoderFrequencyPresetCount<198||kDecoderFrequencyCategories[22].firstPreset!=kJs8FirstPreset||
+     kDecoderFrequencyCategories[22].presetCount!=kJs8PresetCount||kDecoderFrequencyCategoryPages[22]!=101)return false;
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& p=kDecoderFrequencyPresets[i];
+    const bool member=i>=kJs8FirstPreset&&i<kJs8FirstPreset+kJs8PresetCount;
+    if((p.decoder==DecoderKind::JS8)!=member)return false;
+    if(member&&(p.frequencyKHz!=Js8Presets::entries[i-kJs8FirstPreset].kHz||
+       p.modulation!=RadioModulation::USB||p.bandwidthChoice!=4||p.bfoOffsetHz!=0))return false;
+  }
+  return true;
+}
+static_assert(js8PresetInvariant(),"JS8 common and Actions frequencies must agree");

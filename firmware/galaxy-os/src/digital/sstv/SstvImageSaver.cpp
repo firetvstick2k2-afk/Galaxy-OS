@@ -6,7 +6,6 @@
 #include <cstdio>
 
 namespace {
-constexpr char folder[]="/sstv";
 bool enough(size_t additional){
   return StorageBudget::canWrite(LittleFS.totalBytes(),LittleFS.usedBytes(),additional);
 }
@@ -26,7 +25,7 @@ bool SstvImageSaver::newPath(){
   const unsigned long stamp=validUtc?static_cast<unsigned long>(utc):static_cast<unsigned long>(millis());
   const char* mode=mode_==SstvMode::Mode::Robot36?"R36":"M1";
   for(unsigned n=0;n<100;++n){
-    const int size=snprintf(path_,sizeof(path_),"%s/%s_%s%lu_%02u.bmp",folder,mode,validUtc?"":"u",stamp,n);
+    const int size=snprintf(path_,sizeof(path_),"/SSTV_%s_%s%lu_%02u.bmp",mode,validUtc?"":"u",stamp,n);
     if(size<0||static_cast<size_t>(size)>=sizeof(path_))return false;
     const int tempSize=snprintf(tmp_,sizeof(tmp_),"%s.tmp",path_);
     if(tempSize<0||static_cast<size_t>(tempSize)>=sizeof(tmp_))return false;
@@ -44,11 +43,7 @@ void SstvImageSaver::begin(SstvService& service){
   // does not format or mount a different partition.
   if(!FileManager::ready()&&!FileManager::begin()){state_=State::Unavailable;return;}
   if(!enough(SstvBmp::fileBytes(mode_))){state_=State::LowSpace;return;}
-  if(!LittleFS.exists(folder)&&!LittleFS.mkdir(folder)){state_=State::Failed;return;}
-  File dir=LittleFS.open(folder,"r");
-  const bool directory=dir&&dir.isDirectory();if(dir)dir.close();
-  if(!directory){state_=State::Failed;return;}
-  if(!enough(SstvBmp::fileBytes(mode_))){state_=State::LowSpace;return;}
+  // Andre uses the root-only file manager. Store directly under /, never create a folder.
   if(!newPath()){state_=State::Failed;return;}
   file_=LittleFS.open(tmp_,"w");
   if(!file_){state_=State::Failed;return;}

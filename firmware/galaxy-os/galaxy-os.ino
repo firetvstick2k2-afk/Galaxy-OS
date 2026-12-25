@@ -328,7 +328,8 @@ static_assert(decoderFrequencyCategoryForPage(MiniOsMenu::kWifiInfoPage)<0&&
               decoderFrequencyCategoryForPage(SstvSession::kPage)<0&&
               decoderFrequencyCategoryForPage(OliviaSession::kPage)<0&&
               decoderFrequencyCategoryForPage(WsprSession::kPage)<0&&
-              decoderFrequencyCategoryForPage(FeldHellSession::kPage)<0,
+              decoderFrequencyCategoryForPage(FeldHellSession::kPage)<0&&
+              decoderFrequencyCategoryForPage(Js8Session::kPage)<0,
               "Frequency category page overlaps receiver/settings UI");
 static int8_t decoderCategoryForPage(uint8_t page) {
   return decoderFrequencyCategoryForPage(page);
@@ -1040,7 +1041,7 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
   if(js8Session.active()||pskSession.active()||pskDecoder.running()||hfAprsSession.active()||hfAprsDecoder.running()||sstvSession.active()||sstvDecoder.running()||oliviaSession.active()||oliviaDecoder.running()||wsprSession.active()||wsprDecoder.running()||feldHellSession.active()||feldHellDecoder.running())return false;
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
-  if((isPskDecoderKind(preset.decoder)||preset.decoder==DecoderKind::HFAPRS||preset.decoder==DecoderKind::SSTV||isOliviaDecoderKind(preset.decoder)||preset.decoder==DecoderKind::WSPR||preset.decoder==DecoderKind::FELDHELL)&&!psk31StartAllowed()){
+  if((isPskDecoderKind(preset.decoder)||preset.decoder==DecoderKind::HFAPRS||preset.decoder==DecoderKind::SSTV||isOliviaDecoderKind(preset.decoder)||preset.decoder==DecoderKind::WSPR||preset.decoder==DecoderKind::FELDHELL||preset.decoder==DecoderKind::JS8)&&!psk31StartAllowed()){
     restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;pendingDecoderPreview=-1;return false;
   }
   if((preset.decoder==DecoderKind::CW||preset.decoder==DecoderKind::RTTY||preset.decoder==DecoderKind::NAVTEX||preset.decoder==DecoderKind::WEFAX)&&(ftxDecoder.active()||cwSession.active()||rttySession.active()||navtexSession.active()||wefaxSession.active()||webReceiver.busy()))return false;
@@ -1081,6 +1082,11 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     if(!startSstvSession()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
     lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=SSTV queued",preset.label);return true;
+  }
+  if(preset.decoder==DecoderKind::JS8){
+    if(js8Decoder.running()||!startJs8Session()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;pendingDecoderPreview=-1;return false;}
+    lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
+    BootDiagnostics::printf("[DECODER] preset=%s kind=JS8 queued",preset.label);return true;
   }
   if(preset.decoder==DecoderKind::FELDHELL){
     if(!startFeldHellSession()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}

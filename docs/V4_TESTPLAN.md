@@ -3,9 +3,9 @@
 ## Testbasis und unveränderte Grenzen
 
 - Vier getrennte Sprach-BINs DE/EN/IT/RU, gleiche Funktionen und gemeinsame Dev-Commitbasis; **nur** passende Sprachdatei installieren. Die freigegebene Ausgangsbasis vor neuen Decodern bleibt [#203](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-203), Tag `4677602357ad3ccf64caddbbd3dc24e764d9d1b0`; bisherige offizielle stabile Firmware separat unverändert.
-- Aktuell vollständig CI-geprüft: [#224](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-224) (Robot36 als wählbarer SSTV-Modus). #225 ergänzt die manuelle SSTV-Bildablage und ist erst nach grüner automatischer CI eine neue Testbasis.
+- Aktuell vollständig CI-geprüft: [#225](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-225) (manuelle SSTV-Bildablage). #226 ergänzt die JS8-Frequenzsammlung und direkte Ablage im Hauptverzeichnis; erst nach grüner CI neue Testbasis.
 - Prüfe SHA256SUMS.txt, richtige Sprache, ausreichend LittleFS-Platz für die jeweilige BIN-Datei und freien Zielslot. DBFM-Prüfung/Fallback verwenden; **keine Änderung an Partitionen, Flashgröße oder Hardware**. Keine automatische Installation.
-- #224 Größen: DE 2681920 Byte, EN 2661312 Byte, IT 2681760 Byte, RU 2704368 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
+- #225 Größen: DE 2685776 Byte, EN 2665888 Byte, IT 2685568 Byte, RU 2708304 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
 - Host-Vektoren und vier ESP32-Kompilierungen ersetzen keine realen Funkempfangs-, Audio-, Zeit-, RAM-/Watchdog- oder Flash-Tests. Diese Matrix ist eine manuelle Prüfliste; alle untenstehenden Punkte sind offen, bis ein tatsächlicher V4-Test vorliegt.
 
 ## 1. Erst Grundsystem, dann Funkdecoder
@@ -22,7 +22,7 @@
 |---|---|---|
 | FT8 Original / FFT | Bestehende eigene Presets; z. B. 14074 USB | Bereits bekannte Funktion unverändert; Online/Offline wie bisher, korrekte UTC und keine verspäteten Starts. |
 | FT4, CW, RTTY, NAVTEX, WEFAX | Bestehende Presets | Realer Empfang wie bisher, keine Regression; NAVTEX 490/518 kHz ist separat zu prüfen. |
-| JS8 | Actions: bekannte USB-Frequenzen, Mode AUTO/manuelle Modi | Realer Text mit korrektem CRC/Decodierung; JS8 ist noch nicht real am Gerät bestätigt. Kein TX. |
+| JS8 | Actions und ab #226 eigene Kategorie in Frequenzsammlung: elf USB-Dials inkl. CB24/25, Mode AUTO/manuelle Modi | Realer Text mit korrektem CRC/Decodierung; JS8 ist noch nicht real am Gerät bestätigt. Kein TX. |
 | PSK31 / 63 / 125 | USB, z. B. 14.070/14.072 MHz bzw. vorhandene modusspezifische Suchpunkte | Mode passend zum Signal, erkennbare tatsächliche Zeichen; bei fehlendem Signal keine erfundenen Nachrichten; Actions und Vorschau je Mode. |
 | HF APRS 300 Bd / AX.25 | 10147,6 kHz USB mit BFO-Preset | CRC-geprüfter echter Frame/Rufzeichen und APRS-Rohtext; falsche Prüfsumme nicht als Nachricht, keine Netzweiterleitung. |
 | SSTV Martin M1 | 14230 USB oder passende 80/40m LSB-Presets | VIS44, 320×256 tatsächliches Bild, 200×160 Anzeige, Fortschritt; Pause/Abbruch zeigt Teilbild, nicht als vollständig; mindestens ein ganzes Bild ohne Reset. |
@@ -42,11 +42,11 @@ Die Frequenzen sind empfohlene Suchpunkte bzw. veröffentlichte Dials, keine Dau
 - [ ] Wenn Reset oder starke Audio-/Anzeigefehler: keine weiteren experimentellen Modi freigeben. Gegen #203 vergleichen, konkreten Modus, letzte Bedienhandlung, Uhrzeit und USB-Log/Bild dokumentieren.
 
 ## 4. Manuelle SSTV-Bildablage (ab #225 nach grüner CI)
-- [ ] Vollständiges M1-/R36-Bild, Actions → Bild speichern; Fortschritt, /sstv-Dateiname, 163906 bzw. 153666 B BMP, Originalfarben/Seitenverhältnis und korrekte vertikale Bildrichtung in unabhängigem BMP-Viewer.
+- [ ] Vollständiges M1-/R36-Bild, Actions → Bild speichern; Fortschritt, /SSTV_-Dateiname, 163906 bzw. 153666 B BMP, Originalfarben/Seitenverhältnis und korrekte vertikale Bildrichtung in unabhängigem BMP-Viewer.
 - [ ] Zweimal speichern, eindeutige Namen, kein Überschreiben; Teilbild darf nicht gespeichert werden. Kein automatisches Speichern bei Empfang.
 - [ ] LittleFS bei wenig Platz: verständlicher Hinweis, 3,5 MiB DBFM-Reserve + Schreibmarge schützen, kein Formatieren/Altdateilöschen. Keine künstliche Speicherfüllung nötig; bei ohnehin knapperem Platz prüfen.
 - [ ] Abbruch per Long-Press während Schreiben/Prüfen, keine fertige fehlerhafte BMP; bereits gespeicherte Bilder bleiben. Nach erfolgreicher Sicherung gleiche Frequenz/Modus/Lautstärke, automatischer Empfang, kein Watchdog-Reset, WLAN nach Exit zurück.
-- [ ] Bild im Dateimanager unter /sstv auffindbar. Freien LittleFS-Platz vor/nach Speichern ablesen; Firmware-App-Slot davon getrennt.
+- [ ] Bild im Dateimanager direkt unter / mit SSTV_-Präfix auffindbar, kein Unterordner. Freien LittleFS-Platz vor/nach Speichern ablesen; Firmware-App-Slot davon getrennt.
 
 ## Ergebnisprotokoll
 
