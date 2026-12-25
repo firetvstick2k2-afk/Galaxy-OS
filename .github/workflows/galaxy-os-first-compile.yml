@@ -90,6 +90,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/sstv_martin_host_tests.cpp -o "$RUNNER_TEMP/sstv-martin-host"
           "$RUNNER_TEMP/sstv-martin-host"
 
+      - name: Verify isolated SSTV Robot 36 colour pair reception (host only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/sstv_robot36_host_tests.cpp -o "$RUNNER_TEMP/sstv-robot36-host"
+          "$RUNNER_TEMP/sstv-robot36-host"
+
       - name: Verify isolated Olivia and Contestia 8/250 Walsh and MFSK (host only)
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/olivia_host_tests.cpp -o "$RUNNER_TEMP/olivia-host"
