@@ -134,7 +134,7 @@ public:
           const int64_t signedValue=z<=0x7fffffffu?static_cast<int64_t>(z):static_cast<int64_t>(z)-0x100000000LL;
           // 16^3 CIC gain; analytic mixer divides signal amplitude by 2.
           const int32_t val=static_cast<int32_t>(signedValue/2048);
-          iq_[count_][c]=static_cast<int16_t>(std::max(-32768,std::min(32767,val)));
+          iq_[count_][c]=static_cast<int16_t>(std::max<int32_t>(-32768,std::min<int32_t>(32767,val)));
         }
         ++count_;
       }
