@@ -1,4 +1,5 @@
 #include "../src/digital/wspr/WsprDecoder.h"
+#include "../src/digital/wspr/WsprSlotClock.h"
 #include <cassert>
 #include <cstdio>
 #include <cmath>
@@ -90,6 +91,18 @@ void waveform(uint64_t data,double offset,double startSec,int noise,bool carrier
 }
 }
 int main(){
+  // Absolute UTC boundary planning, late-start skip and clock-step rejection.
+  wspr::SlotPlan plan{};const int64_t base=1700000040000000LL;
+  static_assert(base%wspr::kSlotUs==0,"even-minute test epoch");
+  assert(!wspr::planSlot({1000000,500},plan));
+  assert(wspr::planSlot({base+17000000,4000000},plan));
+  assert(plan.utcUs==base+120000000&&plan.monoUs==107000000);
+  assert(wspr::secondsToSlot(plan,4000000)==103&&wspr::secondsToSlot(plan,plan.monoUs)==0);
+  assert(wspr::clockStable(plan,{base+18000000,5000000}));
+  assert(!wspr::clockStable(plan,{base+18200000,5000000}));
+  assert(!wspr::clockStable(plan,{base+17800000,5000000}));
+  assert(wspr::planSlot({base+119000000,9000000},plan)&&plan.utcUs==base+240000000);
+  std::printf("WSPR UTC slot host vectors: even minute, lead time, countdown and clock jumps passed.\n");
   fecVectors();
   waveform(payload,0.0,1.0,0);check(rx.message(),"K1ABC","FN42",37);
   waveform(pack("DL2AB ","JO31",20),72.4,1.25,380);check(rx.message(),"DL2AB","JO31",20);
