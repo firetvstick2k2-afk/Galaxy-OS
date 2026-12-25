@@ -80,6 +80,11 @@ jobs:
       - name: Verify JS8 NORMAL raw RX against pinned official WAV (host only)
         run: bash firmware/galaxy-os/tests/run_js8_host_tests.sh
 
+      - name: Verify isolated HF APRS 300 Bd and AX.25 FCS (host only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/hf_aprs_host_tests.cpp -o "$RUNNER_TEMP/hf-aprs-host"
+          "$RUNNER_TEMP/hf-aprs-host"
+
       - name: Check FT8 Original and FFT online/offline vectors (required)
         run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --ft8-regressions
 
@@ -327,7 +332,38 @@ jobs:
           ls -lh release-artifacts/
 
       - name: Publish one release for all four language images
+        id: publish_language_release
         if: success()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: galaxy-os-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: "Galaxy OS Build #${{ github.run_number }} (DE / EN / IT / RU)"
+          body: |
+            Automatically built development firmware. Select exactly one language BIN:
+            German (DE), English (EN), Italian (IT) or Russian (RU).
+            All four have the same source commit, build profile and functionality;
+            only the compile-time locale and its fonts differ.
+
+            Source commit: ${{ github.sha }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Application images only, validated against the 3.5 MiB DBFM slot limit.
+            SHA256SUMS.txt contains all four firmware digests.
+            Not a merged/full-flash image. Physical receiver and reception tests remain pending.
+            This is a development pre-release, not a replacement of the official v1.0 release.
+          files: |
+            release-artifacts/*.bin
+            release-artifacts/SHA256SUMS.txt
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
+
+      # An interrupted transfer may leave a partial release, as in #208.
+      # Retry the same exact tag/commit/files once. The retry remains required.
+      - name: Retry interrupted language release upload
+        if: steps.publish_language_release.outcome == 'failure'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: galaxy-os-build-${{ github.run_number }}
