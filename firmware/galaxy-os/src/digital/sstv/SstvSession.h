@@ -1,12 +1,13 @@
 #pragma once
 #include "SstvService.h"
+#include "SstvImageSaver.h"
 #include "../../programmes/ManualTuning.h"
 #include "../../radio/DecoderFrequencyList.h"
 #include "../../locale/DecoderText.h"
 
 namespace SstvSession {
-constexpr uint8_t kPage=92,kActionCount=9;
-enum class Stage:uint8_t{Idle,Starting,Active,Switching,Closing,Error};
+constexpr uint8_t kPage=92,kActionCount=10;
+enum class Stage:uint8_t{Idle,Starting,Active,Switching,Saving,Closing,Error};
 struct View {
   Stage stage=Stage::Idle;
   bool actions=false,editing=false,presets=false,ssb=false,busy=false,previewPending=false,previewLive=false,manualPause=false;
@@ -16,6 +17,9 @@ struct View {
   RadioModulation modulation=RadioModulation::AM;
   SstvStatus status{};
   SstvMode::Mode mode=SstvMode::Mode::MartinM1,modeChoice=SstvMode::Mode::MartinM1;
+  SstvImageSaver::State saveState=SstvImageSaver::State::Idle;
+  unsigned savePercent=0;
+  const char* savePath="";
   SstvService* service=nullptr;
   const char* error="";
 };
@@ -32,7 +36,7 @@ public:
     stage_=Stage::Starting;startAt_=now;volumeBefore_=radio.volume();volumeChanged_=false;
     actions_=editing_=presets_=closing_=manualPause_=false;action_=preset_=0;
     previewValid_=previewPending_=previewActive_=false;applyKind_=ApplyKind::None;
-    mode_=modeChoice_=SstvMode::Mode::MartinM1;error_="";return true;
+    mode_=modeChoice_=SstvMode::Mode::MartinM1;saveStarted_=saveDone_=false;error_="";return true;
   }
   View view(const RadioCore& radio,SstvService& service)const{
     View v;v.stage=stage_;v.actions=actions_;v.editing=editing_;v.presets=presets_;
@@ -40,11 +44,12 @@ public:
     v.busy=applyKind_!=ApplyKind::None;v.previewPending=previewPending_;
     v.previewLive=previewActive_&&!previewPending_&&applyKind_==ApplyKind::None;
     v.action=action_;v.preset=preset_;v.volume=radio.volume();v.frequency=radio.snapshot().frequencyKHz;
-    v.bfo=radio.bfoOffsetHz();v.status=service.status();v.mode=mode_;v.modeChoice=modeChoice_;v.service=&service;v.error=error_;
+    v.bfo=radio.bfoOffsetHz();v.status=service.status();v.mode=mode_;v.modeChoice=modeChoice_;v.saveState=saver_.state();v.savePercent=saver_.percent();v.savePath=saver_.path();v.service=&service;v.error=error_;
     return v;
   }
   void close(RadioCore& radio,SstvService& service){
     if(!active())return;
+    if(stage_==Stage::Saving)saver_.cancel();
     closing_=true;stage_=Stage::Closing;service.exit();previewPending_=false;
     if(previewValid_&&applyKind_==ApplyKind::None)startRestore(radio,service);
   }
@@ -52,6 +57,18 @@ public:
   bool tick(RadioCore& radio,SstvService& service,bool resourcesReady,bool wifiOff,uint32_t now){
     using namespace GalaxyLocale::DecoderText;
     if(stage_==Stage::Idle)return false;
+    if(stage_==Stage::Saving){
+      if(!saveStarted_){
+        if(now-startAt_>=10000){fail(ErrAudioWifi,service);return false;}
+        if(!service.exportReady())return false;
+        saver_.begin(service);saveStarted_=true;
+      }else if(saver_.busy())saver_.tick(service);
+      if(!saver_.busy()){
+        if(!saveDone_){saveDone_=true;saveDoneAt_=now;}
+        if(now-saveDoneAt_>=5000)finishSave(radio,service);
+      }
+      return false;
+    }
     if(stage_==Stage::Switching){
       if(now-startAt_>=10000){fail(ErrAudioWifi,service);return false;}
       if(!service.retire())return false;
@@ -123,6 +140,7 @@ public:
   void click(RadioCore& radio,SstvService& service,uint32_t now){
     using namespace GalaxyLocale::DecoderText;
     if(stage_==Stage::Error){close(radio,service);return;}
+    if(stage_==Stage::Saving){if(saveDone_)finishSave(radio,service);return;}
     if(stage_!=Stage::Active||applyKind_!=ApplyKind::None)return;
     if(!actions_){actions_=true;editing_=false;action_=0;return;}
     if(presets_){
@@ -155,14 +173,22 @@ public:
       case 4:service.clearImage();break;
       case 5:service.setPaused(true);manualPause_=false;service.setPaused(!isSsb(radio));break;
       case 6:modeChoice_=mode_;editing_=true;break;
-      case 7:actions_=false;break;
-      case 8:close(radio,service);break;
+      case 7:
+        error_="";
+        if(!service.freezeForExport()){error_=SstvSaveNoImage;break;}
+        saver_.cancel();saveStarted_=saveDone_=false;startAt_=now;
+        stage_=Stage::Saving;actions_=false;break;
+      case 8:actions_=false;break;
+      case 9:close(radio,service);break;
     }
   }
 private:
   enum class ApplyKind:uint8_t{None,Preview,Commit,Restore};
   Stage stage_=Stage::Idle;ApplyKind applyKind_=ApplyKind::None;
   SstvMode::Mode mode_=SstvMode::Mode::MartinM1,modeChoice_=SstvMode::Mode::MartinM1;
+  SstvImageSaver saver_{};
+  bool saveStarted_=false,saveDone_=false;
+  uint32_t saveDoneAt_=0;
   bool actions_=false,editing_=false,presets_=false,closing_=false,volumeChanged_=false,manualPause_=false;
   bool previewValid_=false,previewPending_=false,previewActive_=false;
   uint8_t action_=0,preset_=0,appliedPreset_=0,volumeBefore_=0;
@@ -178,6 +204,12 @@ private:
     if(radio.setBfoOffsetHz(static_cast<int16_t>(next)))error_="";
     else error_=GalaxyLocale::DecoderText::SstvPresetFailed;
     service.setPaused(manualPause_);
+  }
+  void finishSave(RadioCore& radio,SstvService& service){
+    if(!service.resumeAfterExport(!isSsb(radio)||manualPause_)){
+      fail(GalaxyLocale::DecoderText::ErrAudioInput,service);return;
+    }
+    stage_=Stage::Active;saveStarted_=saveDone_=false;actions_=false;
   }
   void fail(const char* msg,SstvService& service){service.exit();error_=msg;stage_=Stage::Error;}
   void startRestore(RadioCore& radio,SstvService& service){

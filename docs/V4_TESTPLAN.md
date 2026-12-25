@@ -3,9 +3,9 @@
 ## Testbasis und unveränderte Grenzen
 
 - Vier getrennte Sprach-BINs DE/EN/IT/RU, gleiche Funktionen und gemeinsame Dev-Commitbasis; **nur** passende Sprachdatei installieren. Die freigegebene Ausgangsbasis vor neuen Decodern bleibt [#203](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-203), Tag `4677602357ad3ccf64caddbbd3dc24e764d9d1b0`; bisherige offizielle stabile Firmware separat unverändert.
-- Aktuell vollständig geprüft: [#223](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-223) (Robot36-Kern nur Host, nicht on-device). #224 umfasst dazu Robot36 als wählbaren SSTV-Modus und ist erst nach grüner automatischer CI eine neue Testbasis.
+- Aktuell vollständig CI-geprüft: [#224](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-224) (Robot36 als wählbarer SSTV-Modus). #225 ergänzt die manuelle SSTV-Bildablage und ist erst nach grüner automatischer CI eine neue Testbasis.
 - Prüfe SHA256SUMS.txt, richtige Sprache, ausreichend LittleFS-Platz für die jeweilige BIN-Datei und freien Zielslot. DBFM-Prüfung/Fallback verwenden; **keine Änderung an Partitionen, Flashgröße oder Hardware**. Keine automatische Installation.
-- #223 Größen: DE 2679024 Byte, EN 2658064 Byte, IT 2678784 Byte, RU 2701376 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
+- #224 Größen: DE 2681920 Byte, EN 2661312 Byte, IT 2681760 Byte, RU 2704368 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
 - Host-Vektoren und vier ESP32-Kompilierungen ersetzen keine realen Funkempfangs-, Audio-, Zeit-, RAM-/Watchdog- oder Flash-Tests. Diese Matrix ist eine manuelle Prüfliste; alle untenstehenden Punkte sind offen, bis ein tatsächlicher V4-Test vorliegt.
 
 ## 1. Erst Grundsystem, dann Funkdecoder
@@ -40,6 +40,13 @@ Die Frequenzen sind empfohlene Suchpunkte bzw. veröffentlichte Dials, keine Dau
 - [ ] WSPR bei falscher/fehlender UTC: klare Anweisung, kein erfundener Empfang; Zeitabgleich manuell oder WLAN, echte UTC-Genauigkeit überprüfen. Kein Zeitstellen während aktiver exklusiver Sitzung.
 - [ ] Bilddecoder und WSPR einzeln längere Aufnahme; überprüfen, dass PSRAM wieder frei wird; nach Fehler ist Fallback möglich.
 - [ ] Wenn Reset oder starke Audio-/Anzeigefehler: keine weiteren experimentellen Modi freigeben. Gegen #203 vergleichen, konkreten Modus, letzte Bedienhandlung, Uhrzeit und USB-Log/Bild dokumentieren.
+
+## 4. Manuelle SSTV-Bildablage (ab #225 nach grüner CI)
+- [ ] Vollständiges M1-/R36-Bild, Actions → Bild speichern; Fortschritt, /sstv-Dateiname, 163906 bzw. 153666 B BMP, Originalfarben/Seitenverhältnis und korrekte vertikale Bildrichtung in unabhängigem BMP-Viewer.
+- [ ] Zweimal speichern, eindeutige Namen, kein Überschreiben; Teilbild darf nicht gespeichert werden. Kein automatisches Speichern bei Empfang.
+- [ ] LittleFS bei wenig Platz: verständlicher Hinweis, 3,5 MiB DBFM-Reserve + Schreibmarge schützen, kein Formatieren/Altdateilöschen. Keine künstliche Speicherfüllung nötig; bei ohnehin knapperem Platz prüfen.
+- [ ] Abbruch per Long-Press während Schreiben/Prüfen, keine fertige fehlerhafte BMP; bereits gespeicherte Bilder bleiben. Nach erfolgreicher Sicherung gleiche Frequenz/Modus/Lautstärke, automatischer Empfang, kein Watchdog-Reset, WLAN nach Exit zurück.
+- [ ] Bild im Dateimanager unter /sstv auffindbar. Freien LittleFS-Platz vor/nach Speichern ablesen; Firmware-App-Slot davon getrennt.
 
 ## Ergebnisprotokoll
 

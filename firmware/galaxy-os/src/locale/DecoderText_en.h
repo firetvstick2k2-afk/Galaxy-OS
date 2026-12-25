@@ -347,4 +347,13 @@ inline constexpr const char* FeldHellRasterLabel = "Double raster | Yellow: brea
 inline constexpr const char* FeldHellMenu = "TURN: TONE | CLICK: MENU | HOLD: EXIT";
 inline constexpr const char* FeldHellClear = "CLEAR RASTER";
 inline constexpr const char* SstvSwitching = "Changing SSTV mode";
+inline constexpr const char* SstvSaveImage = "SAVE IMAGE";
+inline constexpr const char* SstvSavePreparing = "Stopping reception";
+inline constexpr const char* SstvSaveWriting = "Saving image";
+inline constexpr const char* SstvSaveVerify = "Verifying file";
+inline constexpr const char* SstvSaveDone = "Image saved";
+inline constexpr const char* SstvSaveNoImage = "Complete image required";
+inline constexpr const char* SstvSaveLowSpace = "Low space (DBFM reserve)";
+inline constexpr const char* SstvSaveUnavailable = "LittleFS unavailable";
+inline constexpr const char* SstvSaveFailed = "Save failed";
 }

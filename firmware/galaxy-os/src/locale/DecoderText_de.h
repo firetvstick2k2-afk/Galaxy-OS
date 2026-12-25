@@ -347,4 +347,13 @@ inline constexpr const char* FeldHellRasterLabel = "Doppelraster | Gelb: Unterbr
 inline constexpr const char* FeldHellMenu = "DREHEN: TON | KLICK: MENÜ | LANG: ENDE";
 inline constexpr const char* FeldHellClear = "RASTER LÖSCHEN";
 inline constexpr const char* SstvSwitching = "Wechsle SSTV-Modus";
+inline constexpr const char* SstvSaveImage = "BILD SPEICHERN";
+inline constexpr const char* SstvSavePreparing = "Empfang wird angehalten";
+inline constexpr const char* SstvSaveWriting = "Bild wird gespeichert";
+inline constexpr const char* SstvSaveVerify = "Datei wird geprüft";
+inline constexpr const char* SstvSaveDone = "Bild gespeichert";
+inline constexpr const char* SstvSaveNoImage = "Nur vollständige Bilder speichern";
+inline constexpr const char* SstvSaveLowSpace = "Zu wenig Platz (DBFM-Reserve)";
+inline constexpr const char* SstvSaveUnavailable = "LittleFS nicht verfügbar";
+inline constexpr const char* SstvSaveFailed = "Speichern fehlgeschlagen";
 }

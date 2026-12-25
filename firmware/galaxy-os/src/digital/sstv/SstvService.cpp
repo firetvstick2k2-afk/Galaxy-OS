@@ -53,7 +53,7 @@ bool SstvService::retire(){
   if(image_){MemoryManager::deallocate(image_);image_=nullptr;}
   if(control_){vSemaphoreDelete(control_);control_=nullptr;}
   if(imageLock_){vSemaphoreDelete(imageLock_);imageLock_=nullptr;}
-  inImage_.store(false);state_={};cached_={};return true;
+  exportFrozen_=false;inImage_.store(false);state_={};cached_={};return true;
 }
 void SstvService::onStart(void* p,float offset){
   auto& s=*static_cast<SstvService*>(p);
@@ -159,12 +159,37 @@ void SstvService::clearImage(){
   }
   xSemaphoreGive(control_);
 }
+bool SstvService::freezeForExport(){
+  // Synchronize with the actual decoder and image, not a stale UI cache.
+  if(!active()||!control_||!imageLock_||exportFrozen_||xSemaphoreTake(control_,portMAX_DELAY)!=pdTRUE)return false;
+  if(xSemaphoreTake(imageLock_,portMAX_DELAY)!=pdTRUE){xSemaphoreGive(control_);return false;}
+  const bool complete=state_.state==SstvImageState::Complete&&state_.rows==SstvMode::height(mode_)&&state_.mode==mode_;
+  if(complete){
+    paused_=true;epoch_.fetch_add(1);state_.paused=true;cached_=state_;
+    exportFrozen_=true;active_.store(false);
+  }
+  xSemaphoreGive(imageLock_);
+  if(complete)resetReceiver(); // completed frame; no in-progress row can remain
+  xSemaphoreGive(control_);return complete;
+}
+bool SstvService::resumeAfterExport(bool paused){
+  // Only after cooperative retirement. Retain the complete displayed image,
+  // but restart the same selected core and capture task with a fresh epoch.
+  if(!exportReady()||!image_||!control_||!imageLock_||(!decoder_&&!robotDecoder_))return false;
+  resetReceiver();paused_=paused;rowBoundary_=false;epoch_.fetch_add(1);lastUi_=0;
+  state_.paused=paused;cached_=state_;inImage_.store(false);
+  active_.store(true);running_.store(true);
+  if(xTaskCreatePinnedToCore(taskEntry,mode_==SstvMode::Mode::Robot36?"sstv-r36-rx":"sstv-m1-rx",4096,this,3,nullptr,0)!=pdPASS){
+    active_.store(false);running_.store(false);return false;
+  }
+  exportFrozen_=false;return true;
+}
 void SstvService::update(uint32_t now){
   if(!active()||!imageLock_||now-lastUi_<100||xSemaphoreTake(imageLock_,0)!=pdTRUE)return;
   lastUi_=now;cached_=state_;cached_.gaps=gaps_.load();xSemaphoreGive(imageLock_);
 }
 bool SstvService::copyRow(uint16_t row,uint32_t generation,SstvMode::Mode mode,uint16_t* out,size_t capacity){
-  if(!out||capacity<sstv::kWidth||!active()||!image_||!imageLock_||
+  if(!out||capacity<sstv::kWidth||(!active()&&!exportReady())||!image_||!imageLock_||
      xSemaphoreTake(imageLock_,0)!=pdTRUE)return false;
   const bool valid=state_.mode==mode&&state_.generation==generation&&row<state_.rows&&row<SstvMode::height(mode);
   if(valid)std::memcpy(out,image_+static_cast<size_t>(row)*sstv::kWidth,sstv::kWidth*sizeof(uint16_t));

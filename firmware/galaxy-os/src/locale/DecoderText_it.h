@@ -347,4 +347,13 @@ inline constexpr const char* FeldHellRasterLabel = "Doppio raster | Giallo: paus
 inline constexpr const char* FeldHellMenu = "RUOTA: TONO | CLIC: MENU | TIENI: ESCI";
 inline constexpr const char* FeldHellClear = "CANCELLA RASTER";
 inline constexpr const char* SstvSwitching = "Cambio modalità SSTV";
+inline constexpr const char* SstvSaveImage = "SALVA IMMAGINE";
+inline constexpr const char* SstvSavePreparing = "Arresto ricezione";
+inline constexpr const char* SstvSaveWriting = "Salvataggio immagine";
+inline constexpr const char* SstvSaveVerify = "Verifica del file";
+inline constexpr const char* SstvSaveDone = "Immagine salvata";
+inline constexpr const char* SstvSaveNoImage = "Serve immagine completa";
+inline constexpr const char* SstvSaveLowSpace = "Spazio insufficiente (riserva DBFM)";
+inline constexpr const char* SstvSaveUnavailable = "LittleFS non disponibile";
+inline constexpr const char* SstvSaveFailed = "Salvataggio fallito";
 }

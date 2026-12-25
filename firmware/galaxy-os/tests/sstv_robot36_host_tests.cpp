@@ -1,5 +1,9 @@
 #include "../src/digital/sstv/SstvRobot36Decoder.h"
 #include "../src/digital/sstv/SstvMode.h"
+#include "../src/digital/sstv/SstvBmp.h"
+#include "../src/storage/StorageBudget.h"
+#include <cstring>
+#include <initializer_list>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -157,6 +161,42 @@ void modeGeometry(){
   assert(!valid(static_cast<Mode>(255))&&!height(static_cast<Mode>(255)));
   std::printf("SSTV mode geometry: default Martin M1, separate Robot 36 and correct image bounds passed.\n");
 }
+uint32_t get32(const uint8_t* b){return static_cast<uint32_t>(b[0])|(static_cast<uint32_t>(b[1])<<8)|(static_cast<uint32_t>(b[2])<<16)|(static_cast<uint32_t>(b[3])<<24);}
+void bmpExport(){
+  using SstvMode::Mode;
+  uint8_t header[66]{};
+  for(auto mode:{Mode::MartinM1,Mode::Robot36}){
+    const uint32_t height=mode==Mode::MartinM1?256:240,body=320*height*2,total=body+66;
+    assert(SstvBmp::fileBytes(mode)==total&&SstvBmp::header(mode,header,sizeof(header)));
+    assert(header[0]=='B'&&header[1]=='M'&&get32(header+2)==total);
+    assert(get32(header+6)==0&&get32(header+10)==66&&get32(header+14)==40);
+    assert(get32(header+18)==320&&get32(header+22)==height);
+    assert(header[26]==1&&header[27]==0&&header[28]==16&&header[29]==0);
+    assert(get32(header+30)==3&&get32(header+34)==body&&get32(header+46)==0);
+    assert(get32(header+54)==0xF800&&get32(header+58)==0x07E0&&get32(header+62)==0x001F);
+    for(uint16_t y=0;y<height;++y)assert(SstvBmp::sourceRow(mode,y)==height-1-y);
+    assert(SstvBmp::sourceRow(mode,static_cast<uint16_t>(height))==UINT16_MAX);
+    const size_t available=StorageBudget::kRecoveryReserve+StorageBudget::kWriteMargin+total;
+    assert(StorageBudget::canWrite(available,0,total));
+    assert(!StorageBudget::canWrite(available-1,0,total));
+    assert(StorageBudget::reserveIntact(available,total));
+    assert(!StorageBudget::reserveIntact(StorageBudget::kRecoveryReserve-1,0));
+    assert(!StorageBudget::canWrite(1,2,total));
+  }
+  assert(!SstvBmp::header(static_cast<Mode>(255),header,66));
+  assert(!SstvBmp::header(Mode::MartinM1,header,65));
+  uint16_t pixels[320]{};pixels[0]=0xf800;pixels[1]=0x07e0;pixels[2]=0x001f;pixels[319]=0x1234;
+  uint8_t bytes[640]{};SstvBmp::encodeRow(pixels,bytes);
+  assert(bytes[0]==0&&bytes[1]==0xf8&&bytes[2]==0xe0&&bytes[3]==7&&bytes[4]==0x1f&&bytes[5]==0&&bytes[638]==0x34&&bytes[639]==0x12);
+  SstvBmp::encodeRow(pixels,reinterpret_cast<uint8_t*>(pixels));
+  assert(std::memcmp(pixels,bytes,sizeof(bytes))==0);
+  const uint8_t check[]={'1','2','3','4','5','6','7','8','9'};
+  const uint32_t crc=SstvBmp::crc32Update(0xffffffffu,check,sizeof(check))^0xffffffffu;
+  assert(crc==0xcbf43926u);
+  const uint32_t split=SstvBmp::crc32Update(SstvBmp::crc32Update(0xffffffffu,check,4),check+4,5)^0xffffffffu;
+  assert(split==crc);
+  std::printf("SSTV BMP export: 16-bit RGB565 masks, little endian, bottom-up rows, exact sizes, CRC32 and DBFM reserve boundary passed.\n");
+}
 void testColor(){
   assert(robot36::rgb565(16,128,128)==0x0000);
   assert(robot36::rgb565(235,128,128)==0xffff);
@@ -166,7 +206,7 @@ void testColor(){
 }
 }
 int main(){
-  modeGeometry();testColor();fullFrame(false,0);fullFrame(false,-75);
+  modeGeometry();bmpExport();testColor();fullFrame(false,0);fullFrame(false,-75);
   fullFrame(true,35);fullFrame(true,-35);
   rejectHeader(44,false,false,false,false); // Martin M1 belongs to its separate receiver
   rejectHeader(8,true,false,false,false);  // Invalid parity

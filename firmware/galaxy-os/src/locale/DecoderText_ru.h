@@ -347,4 +347,13 @@ inline constexpr const char* FeldHellRasterLabel = "Двойной растр | 
 inline constexpr const char* FeldHellMenu = "ВРАЩАТЬ: ТОН | НАЖАТЬ: МЕНЮ | ДОЛГО: ВЫХОД";
 inline constexpr const char* FeldHellClear = "ОЧИСТИТЬ РАСТР";
 inline constexpr const char* SstvSwitching = "Смена режима SSTV";
+inline constexpr const char* SstvSaveImage = "СОХРАНИТЬ ИЗОБРАЖЕНИЕ";
+inline constexpr const char* SstvSavePreparing = "Остановка приёма";
+inline constexpr const char* SstvSaveWriting = "Сохранение изображения";
+inline constexpr const char* SstvSaveVerify = "Проверка файла";
+inline constexpr const char* SstvSaveDone = "Изображение сохранено";
+inline constexpr const char* SstvSaveNoImage = "Требуется полное изображение";
+inline constexpr const char* SstvSaveLowSpace = "Мало места (резерв DBFM)";
+inline constexpr const char* SstvSaveUnavailable = "LittleFS недоступна";
+inline constexpr const char* SstvSaveFailed = "Ошибка сохранения";
 }

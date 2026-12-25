@@ -29,6 +29,9 @@ public:
   void update(uint32_t now);
   void setPaused(bool paused);
   void clearImage();
+  bool freezeForExport();
+  bool exportReady()const{return exportFrozen_&&!active()&&!running();}
+  bool resumeAfterExport(bool paused);
   SstvStatus status()const{return cached_;}
   bool copyRow(uint16_t row,uint32_t generation,SstvMode::Mode mode,uint16_t* out,size_t capacity);
 private:
@@ -48,6 +51,7 @@ private:
   SemaphoreHandle_t control_=nullptr,imageLock_=nullptr;
   std::atomic<bool> active_{false},running_{false},inImage_{false};
   std::atomic<uint32_t> epoch_{0},gaps_{0};
+  bool exportFrozen_=false; // main-loop only; buffers still owned until retire/resume
   bool paused_=false,rowBoundary_=false; // rowBoundary_ accessed only by RX worker while active
   SstvStatus state_{},cached_{};
   uint32_t lastUi_=0;
