@@ -338,4 +338,12 @@ inline constexpr const char* WsprFooter = "BFO %+d Hz | Lücken %lu | Abbruch %l
 inline constexpr const char* WsprClickMenu = "KLICK: MENÜ | LANG: ENDE";
 inline constexpr const char* WsprClear = "ERGEBNIS LÖSCHEN";
 inline constexpr const char* WsprPresetFailed = "WSPR FREQUENZFEHLER";
+inline constexpr const char* FeldHellPresetFailed = "FELD-HELL FREQUENZFEHLER";
+inline constexpr const char* FeldHellPaused = "Empfang pausiert";
+inline constexpr const char* FeldHellSignal = "Empfangston erkannt";
+inline constexpr const char* FeldHellListen = "Warte auf Empfangston";
+inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Lücken %lu";
+inline constexpr const char* FeldHellRasterLabel = "Doppelraster | Gelb: Unterbrechung";
+inline constexpr const char* FeldHellMenu = "DREHEN: TON | KLICK: MENÜ | LANG: ENDE";
+inline constexpr const char* FeldHellClear = "RASTER LÖSCHEN";
 }

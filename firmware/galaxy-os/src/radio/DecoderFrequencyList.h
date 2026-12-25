@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA, WSPR };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA, WSPR, FELDHELL };
 inline constexpr bool isOliviaDecoderKind(DecoderKind kind){return kind==DecoderKind::OLIVIA||kind==DecoderKind::CONTESTIA;}
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
@@ -222,6 +222,22 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"WSPR 15m", 21095, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
   {"WSPR 12m", 24925, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
   {"WSPR 10m", 28125, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  // DARC audio centre frequencies and FHC shared search / regional nets,
+  // nominal 1500 Hz tone; not exclusive channels.
+  {"FELD-HELL FHC 160m", 1842, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
+  {"FELD-HELL 80m", 3583, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 40m", 7043, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 30m", 10143, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 20m", 14073, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 17m", 18103, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 15m", 21073, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 12m", 24923, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL 10m", 28073, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL FHC 20m", 14062, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL EU 80m", 3591, RadioModulation::USB, 4, DecoderKind::FELDHELL, -500, 122.5f},
+  {"FELD-HELL EU 40m", 7085, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
+  {"FELD-HELL EU 30m", 10144, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
+  {"FELD-HELL EU 20m", 14068, RadioModulation::USB, 4, DecoderKind::FELDHELL, 0, 122.5f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -229,11 +245,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9},{"WSPR","WSPR",163,10}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9},{"WSPR","WSPR",163,10},{"FELD-HELL","FELD-HELL",173,14}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96,98};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96,98,100};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -351,3 +367,21 @@ constexpr bool wsprPresetInvariant(){
   return true;
 }
 static_assert(wsprPresetInvariant(),"WSPR USB dials and frequency collection invariant");
+
+inline constexpr uint8_t kFeldHellFirstPreset=173,kFeldHellPresetCount=14;
+constexpr bool feldHellPresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<22||kDecoderFrequencyPresetCount<187||
+    kDecoderFrequencyCategories[21].firstPreset!=kFeldHellFirstPreset||
+    kDecoderFrequencyCategories[21].presetCount!=kFeldHellPresetCount||
+    kDecoderFrequencyCategoryPages[21]!=100)return false;
+  const int32_t centers[]={1843500,3584000,7044000,10144000,14074000,18104000,21074000,24924000,28074000,14063000,3592000,7086500,10145500,14069500};
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& p=kDecoderFrequencyPresets[i];
+    const bool member=i>=kFeldHellFirstPreset&&i<kFeldHellFirstPreset+kFeldHellPresetCount;
+    if((p.decoder==DecoderKind::FELDHELL)!=member)return false;
+    if(member&&(p.modulation!=RadioModulation::USB||p.bandwidthChoice!=4||p.recommendedBaud!=122.5f||
+      static_cast<int32_t>(p.frequencyKHz*1000)+p.bfoOffsetHz+1500!=centers[i-kFeldHellFirstPreset]))return false;
+  }
+  return true;
+}
+static_assert(feldHellPresetInvariant(),"Feld-Hell category and 1500 Hz centre invariant");

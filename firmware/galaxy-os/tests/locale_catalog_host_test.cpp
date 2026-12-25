@@ -37,8 +37,8 @@ int main(){
       ++total;
     }
   }
-  // WSPR appended after the previously verified 72 entries.
-  assert(total==73);
+  // Feld-Hell appended after the previously verified 73 entries.
+  assert(total==74);
   const auto* psk=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderPsk31);
   assert(psk && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderPsk31)==9);
   assert(psk->command==CommandId::OpenPsk31Decoder && strcmp(psk->label,"PSK31/63/125")==0);
@@ -54,6 +54,9 @@ int main(){
   const auto* wspr=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderWspr);
   assert(wspr&&menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderWspr)==13);
   assert(wspr->command==CommandId::OpenWsprDecoder&&strcmp(wspr->label,"WSPR")==0);
+  const auto* hell=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderFeldHell);
+  assert(hell&&menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderFeldHell)==14);
+  assert(hell->command==CommandId::OpenFeldHellDecoder&&strcmp(hell->label,"FELD-HELL")==0);
   for(unsigned n=0;n<quickMenuItemCount(true);++n)assert(validUtf8(quickMenuLabel(true,n)));
   for(const char* label:kWifiMenuLabels)assert(validUtf8(label));
   const uint8_t pages[]={kFmStereoPage,kFmRegionPage,kAgcPage,kSoftMutePage,kDirectLayoutPage,10,kUtcOffsetPage,kBluetoothPage,kUsbPortPage,kTcpPortPage,kRdsTextPage};

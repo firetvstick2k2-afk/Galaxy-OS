@@ -338,4 +338,12 @@ inline constexpr const char* WsprFooter = "BFO %+d Hz | Gap %lu | Stop %lu";
 inline constexpr const char* WsprClickMenu = "CLIC: MENU | TIENI: ESCI";
 inline constexpr const char* WsprClear = "CANCELLA RISULTATO";
 inline constexpr const char* WsprPresetFailed = "ERRORE FREQUENZA WSPR";
+inline constexpr const char* FeldHellPresetFailed = "ERRORE FREQUENZA FELD-HELL";
+inline constexpr const char* FeldHellPaused = "Ricezione in pausa";
+inline constexpr const char* FeldHellSignal = "Tono ricevuto";
+inline constexpr const char* FeldHellListen = "Attesa del tono";
+inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Gap %lu";
+inline constexpr const char* FeldHellRasterLabel = "Doppio raster | Giallo: pausa";
+inline constexpr const char* FeldHellMenu = "RUOTA: TONO | CLIC: MENU | TIENI: ESCI";
+inline constexpr const char* FeldHellClear = "CANCELLA RASTER";
 }

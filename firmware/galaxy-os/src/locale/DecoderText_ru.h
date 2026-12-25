@@ -338,4 +338,12 @@ inline constexpr const char* WsprFooter = "BFO %+d Hz | Проп. %lu | Сбро
 inline constexpr const char* WsprClickMenu = "НАЖАТЬ: МЕНЮ | ДОЛГО: ВЫХОД";
 inline constexpr const char* WsprClear = "ОЧИСТИТЬ РЕЗУЛЬТАТ";
 inline constexpr const char* WsprPresetFailed = "ОШИБКА ЧАСТОТЫ WSPR";
+inline constexpr const char* FeldHellPresetFailed = "ОШИБКА ЧАСТОТЫ FELD-HELL";
+inline constexpr const char* FeldHellPaused = "Приём приостановлен";
+inline constexpr const char* FeldHellSignal = "Обнаружен тон";
+inline constexpr const char* FeldHellListen = "Ожидание тона";
+inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Проп. %lu";
+inline constexpr const char* FeldHellRasterLabel = "Двойной растр | Жёлтый: разрыв";
+inline constexpr const char* FeldHellMenu = "ВРАЩАТЬ: ТОН | НАЖАТЬ: МЕНЮ | ДОЛГО: ВЫХОД";
+inline constexpr const char* FeldHellClear = "ОЧИСТИТЬ РАСТР";
 }

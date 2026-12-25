@@ -496,7 +496,7 @@ int main() {
   assert(GermanMenuGlyph::next("\xC3").bytes==1);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
-  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 14);
+  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 15);
   const auto* cwEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderCw);
   assert(cwEntry&&isMenuEntryRoutable(*cwEntry)&&strchr(cwEntry->label,'*')==nullptr);
   const auto* rttyEntry=findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty);
@@ -520,6 +520,9 @@ int main() {
   const auto* wsprEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderWspr);
   assert(wsprEntry&&isMenuEntryRoutable(*wsprEntry)&&wsprEntry->command==CommandId::OpenWsprDecoder);
   assert(menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderWspr)==13);
+  const auto* hellEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderFeldHell);
+  assert(hellEntry&&isMenuEntryRoutable(*hellEntry)&&hellEntry->command==CommandId::OpenFeldHellDecoder);
+  assert(menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderFeldHell)==14);
   const auto* wxEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderWefax);
   assert(wxEntry&&isMenuEntryRoutable(*wxEntry)&&strchr(wxEntry->label,'*')==nullptr);
 }

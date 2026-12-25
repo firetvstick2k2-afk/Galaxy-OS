@@ -1,4 +1,4 @@
-#include "../src/digital/hell/FeldHellDecoder.h"
+#include "../src/digital/hell/FeldHellRaster.h"
 #include <cassert>
 #include <cstdio>
 #include <vector>
@@ -114,6 +114,21 @@ void quietAndCarrier(){
   std::fill(pcm.begin(),pcm.end(),2048);
   chunks(r,pcm);for(auto v:out.pixels)assert(v==0);
 }
+void rollingRaster(){
+  feldhell::Raster ring;assert(ring.count()==0&&!ring.at(0));ring.markGap();
+  Column c{};
+  for(unsigned i=0;i<kRasterColumns+37;++i){c.ink[0]=static_cast<uint8_t>(i);ring.append(c);}
+  assert(ring.count()==kRasterColumns&&ring.at(0)->pixels.ink[0]==37);
+  assert(ring.at(kRasterColumns-1)->pixels.ink[0]==kRasterColumns+36);
+  ring.markGap();ring.markGap();
+  assert(ring.count()==kRasterColumns&&ring.at(kRasterColumns-1)->discontinuity);
+  assert(ring.at(kRasterColumns-2)->pixels.ink[0]==kRasterColumns+36);
+  const auto snapshot=ring;c.ink[0]=255;ring.append(c);
+  assert(snapshot.at(kRasterColumns-1)->discontinuity);
+  assert(!ring.at(kRasterColumns-1)->discontinuity&&ring.at(kRasterColumns-1)->pixels.ink[0]==255);
+  ring.clear();assert(ring.count()==0&&!ring.at(0));ring.markGap();assert(!ring.count());
+  std::printf("Feld-Hell rolling raster: wrap, explicit discontinuity, stable snapshot and clear passed. Raster %zu bytes.\n",sizeof(ring));
+}
 void longClock(){
   Receiver r;assert(r.configure(1500,nullptr,nullptr));
   std::array<int16_t,79> pcm{};constexpr uint32_t samples=4000*120+73;
@@ -129,6 +144,6 @@ int main(){
   raster(1500,0,0.023,2048,80);
   raster(1200,65,0.037,-620,200);
   raster(1600,-70,0.051,3100,260);
-  quietAndCarrier();longClock();
+  quietAndCarrier();longClock();rollingRaster();
   std::printf("Feld-Hell RX host vectors: 245 half-pixels/s, 14 bottom-up rows, three shaped OOK rasters, offsets/DC/noise, chunk invariance, silence/out-of-band/carrier/reset and 120-second clock passed. Receiver %zu bytes.\n",sizeof(Receiver));
 }
