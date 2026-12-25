@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV, OLIVIA, CONTESTIA, WSPR };
 inline constexpr bool isOliviaDecoderKind(DecoderKind kind){return kind==DecoderKind::OLIVIA||kind==DecoderKind::CONTESTIA;}
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
@@ -211,6 +211,17 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"CONTESTIA 15m", 21072, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
   {"CONTESTIA 12m", 24922, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
   {"CONTESTIA 10m", 28122, RadioModulation::USB, 4, DecoderKind::CONTESTIA, -500, 31.25f},
+  // WSPRnet published USB dial frequencies; 60m availability is regional.
+  {"WSPR 160m", 1837, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 80m", 3569, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 60m", 5287, RadioModulation::USB, 4, DecoderKind::WSPR, 200, 375.0f/256.0f},
+  {"WSPR 40m", 7039, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 30m", 10139, RadioModulation::USB, 4, DecoderKind::WSPR, -300, 375.0f/256.0f},
+  {"WSPR 20m", 14096, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 17m", 18105, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 15m", 21095, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 12m", 24925, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
+  {"WSPR 10m", 28125, RadioModulation::USB, 4, DecoderKind::WSPR, -400, 375.0f/256.0f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -218,11 +229,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7},{"OLIVIA 8/250","OLIVIA 8/250",142,12},{"CONTESTIA 8/250","CONTESTIA 8/250",154,9},{"WSPR","WSPR",163,10}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93,95,96,98};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -322,3 +333,21 @@ constexpr bool oliviaPresetInvariant(){
   return true;
 }
 static_assert(oliviaPresetInvariant(),"Olivia/Contestia category, USB dial and 1500 Hz center invariant");
+
+inline constexpr uint8_t kWsprFirstPreset=163,kWsprPresetCount=10;
+constexpr bool wsprPresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<21||kDecoderFrequencyPresetCount<173||
+    kDecoderFrequencyCategories[20].firstPreset!=kWsprFirstPreset||
+    kDecoderFrequencyCategories[20].presetCount!=kWsprPresetCount||
+    kDecoderFrequencyCategoryPages[20]!=98)return false;
+  const int32_t dials[]={1836600,3568600,5287200,7038600,10138700,14095600,18104600,21094600,24924600,28124600};
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& p=kDecoderFrequencyPresets[i];
+    const bool member=i>=kWsprFirstPreset&&i<kWsprFirstPreset+kWsprPresetCount;
+    if((p.decoder==DecoderKind::WSPR)!=member)return false;
+    if(member&&(p.modulation!=RadioModulation::USB||p.bandwidthChoice!=4||
+      static_cast<int32_t>(p.frequencyKHz*1000)+p.bfoOffsetHz!=dials[i-kWsprFirstPreset]))return false;
+  }
+  return true;
+}
+static_assert(wsprPresetInvariant(),"WSPR USB dials and frequency collection invariant");

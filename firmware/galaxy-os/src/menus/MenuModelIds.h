@@ -84,6 +84,7 @@ enum class MenuEntryId : uint16_t {
   DecoderHfAprs = 0x030B,
   DecoderSstv = 0x030C,
   DecoderOlivia = 0x030D,
+  DecoderWspr = 0x030E,
 
   // PROGRAMME -> RF-MONITOR.
   RfWaterfall = 0x0401,
@@ -203,6 +204,7 @@ enum class CommandId : uint16_t {
   OpenHfAprsDecoder = 0x2019,
   OpenSstvDecoder = 0x201A,
   OpenOliviaDecoder = 0x201B,
+  OpenWsprDecoder = 0x201C,
   OpenRfWaterfall = 0x2020,
   OpenRfSignalHistory = 0x2021,
   OpenRfBandMonitor = 0x2022,
