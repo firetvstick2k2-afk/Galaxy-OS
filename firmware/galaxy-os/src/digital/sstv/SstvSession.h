@@ -5,8 +5,8 @@
 #include "../../locale/DecoderText.h"
 
 namespace SstvSession {
-constexpr uint8_t kPage=92,kActionCount=8;
-enum class Stage:uint8_t{Idle,Starting,Active,Closing,Error};
+constexpr uint8_t kPage=92,kActionCount=9;
+enum class Stage:uint8_t{Idle,Starting,Active,Switching,Closing,Error};
 struct View {
   Stage stage=Stage::Idle;
   bool actions=false,editing=false,presets=false,ssb=false,busy=false,previewPending=false,previewLive=false,manualPause=false;
@@ -15,6 +15,7 @@ struct View {
   int16_t bfo=0;
   RadioModulation modulation=RadioModulation::AM;
   SstvStatus status{};
+  SstvMode::Mode mode=SstvMode::Mode::MartinM1,modeChoice=SstvMode::Mode::MartinM1;
   SstvService* service=nullptr;
   const char* error="";
 };
@@ -31,7 +32,7 @@ public:
     stage_=Stage::Starting;startAt_=now;volumeBefore_=radio.volume();volumeChanged_=false;
     actions_=editing_=presets_=closing_=manualPause_=false;action_=preset_=0;
     previewValid_=previewPending_=previewActive_=false;applyKind_=ApplyKind::None;
-    error_="";return true;
+    mode_=modeChoice_=SstvMode::Mode::MartinM1;error_="";return true;
   }
   View view(const RadioCore& radio,SstvService& service)const{
     View v;v.stage=stage_;v.actions=actions_;v.editing=editing_;v.presets=presets_;
@@ -39,7 +40,7 @@ public:
     v.busy=applyKind_!=ApplyKind::None;v.previewPending=previewPending_;
     v.previewLive=previewActive_&&!previewPending_&&applyKind_==ApplyKind::None;
     v.action=action_;v.preset=preset_;v.volume=radio.volume();v.frequency=radio.snapshot().frequencyKHz;
-    v.bfo=radio.bfoOffsetHz();v.status=service.status();v.service=&service;v.error=error_;
+    v.bfo=radio.bfoOffsetHz();v.status=service.status();v.mode=mode_;v.modeChoice=modeChoice_;v.service=&service;v.error=error_;
     return v;
   }
   void close(RadioCore& radio,SstvService& service){
@@ -51,10 +52,15 @@ public:
   bool tick(RadioCore& radio,SstvService& service,bool resourcesReady,bool wifiOff,uint32_t now){
     using namespace GalaxyLocale::DecoderText;
     if(stage_==Stage::Idle)return false;
+    if(stage_==Stage::Switching){
+      if(now-startAt_>=10000){fail(ErrAudioWifi,service);return false;}
+      if(!service.retire())return false;
+      stage_=Stage::Starting;startAt_=now;return false;
+    }
     if(stage_==Stage::Starting){
       if(now-startAt_>=10000){fail(ErrAudioWifi,service);return false;}
       if(!resourcesReady||!wifiOff)return false;
-      if(!service.enter(wifiOff,!isSsb(radio)||manualPause_)){fail(ErrPsram,service);return false;}
+      if(!service.enter(wifiOff,!isSsb(radio)||manualPause_,mode_)){fail(ErrPsram,service);return false;}
       stage_=Stage::Active;return false;
     }
     service.update(now);
@@ -109,7 +115,7 @@ public:
       else if(action_==2){
         const int next=constrain(static_cast<int>(radio.volume())+delta,0,63);
         if(radio.setVolume(next))volumeChanged_=true;
-      }
+      }else if(action_==6)modeChoice_=delta%2?SstvMode::alternate(modeChoice_):modeChoice_;
       return;
     }
     action_=wrap(action_,delta,kActionCount);
@@ -128,7 +134,14 @@ public:
       }else beginPreset(radio,service,true);
       return;
     }
-    if(editing_){editing_=false;return;}
+    if(editing_){
+      editing_=false;
+      if(action_==6&&modeChoice_!=mode_){
+        // Stop the old worker first. Do not retain image rows across modes.
+        mode_=modeChoice_;service.exit();stage_=Stage::Switching;startAt_=now;actions_=false;error_="";
+      }
+      return;
+    }
     switch(action_){
       case 0:
         if(!ManualTuning::captureState(radio,original_)){error_=ErrRadioState;return;}
@@ -141,13 +154,15 @@ public:
       case 3:manualPause_=!manualPause_;service.setPaused(manualPause_||!isSsb(radio));break;
       case 4:service.clearImage();break;
       case 5:service.setPaused(true);manualPause_=false;service.setPaused(!isSsb(radio));break;
-      case 6:actions_=false;break;
-      case 7:close(radio,service);break;
+      case 6:modeChoice_=mode_;editing_=true;break;
+      case 7:actions_=false;break;
+      case 8:close(radio,service);break;
     }
   }
 private:
   enum class ApplyKind:uint8_t{None,Preview,Commit,Restore};
   Stage stage_=Stage::Idle;ApplyKind applyKind_=ApplyKind::None;
+  SstvMode::Mode mode_=SstvMode::Mode::MartinM1,modeChoice_=SstvMode::Mode::MartinM1;
   bool actions_=false,editing_=false,presets_=false,closing_=false,volumeChanged_=false,manualPause_=false;
   bool previewValid_=false,previewPending_=false,previewActive_=false;
   uint8_t action_=0,preset_=0,appliedPreset_=0,volumeBefore_=0;

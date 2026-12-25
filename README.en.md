@@ -242,3 +242,6 @@ Receives a standard callsign, four-character grid and reported transmit power (d
 
 ### Feld-Hell (experimental RX)
 Classic Hellschreiber OOK reception at 245 half-pixels/s with a vertically repeated grayscale raster, not artificial character recognition. Rolling 144-column history, yellow marker for discontinuities. USB, receive tone 400–1700 Hz (5 Hz), BFO (10 Hz), 14 published or shared HF search points and EU net frequencies in Actions (2 s audio preview) and the frequency collection. PSRAM core/raster and an exclusive task only during the session; no TX or intended hardware change. #220 host and ESP32 CI passed (isolated core 360 bytes), #221 device CI and actual V4 reception pending. No FSK-Hell support.
+
+### SSTV Robot 36 (additional experimental RX mode)
+Martin M1 remains the default in the SSTV menu. Select Robot 36 in Actions → Mode (VIS 8, 320×240 colour, about 36 s; 200×150 display). The previous task and image are retired before changing modes; only the selected receiver and image buffer (Martin 163,840 bytes, Robot 153,600 bytes) use PSRAM. Seven shared HF presets with 2 s audio preview and frequency collection; BFO, volume and pause as before. No VHF ISS reception on the unmodified ATS Mini V4, no TX. #223 both cores, four Robot36 test frames and CI passed (isolated Robot36 core 6,192 bytes); #224 device CI and actual V4 tests pending.

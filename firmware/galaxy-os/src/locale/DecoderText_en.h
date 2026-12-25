@@ -346,4 +346,5 @@ inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Gaps %lu";
 inline constexpr const char* FeldHellRasterLabel = "Double raster | Yellow: break";
 inline constexpr const char* FeldHellMenu = "TURN: TONE | CLICK: MENU | HOLD: EXIT";
 inline constexpr const char* FeldHellClear = "CLEAR RASTER";
+inline constexpr const char* SstvSwitching = "Changing SSTV mode";
 }

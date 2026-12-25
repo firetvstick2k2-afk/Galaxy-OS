@@ -84,7 +84,7 @@ static const MenuEntryDefinition kDecoderMenuEntries[] = {
   {MenuId::Decoder, MenuEntryId::DecoderJs8, CommandId::OpenJs8Decoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "JS8 NORMAL"},
   {MenuId::Decoder, MenuEntryId::DecoderPsk31, CommandId::OpenPsk31Decoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "PSK31/63/125"},
   {MenuId::Decoder, MenuEntryId::DecoderHfAprs, CommandId::OpenHfAprsDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "HF APRS / AX.25"},
-  {MenuId::Decoder, MenuEntryId::DecoderSstv, CommandId::OpenSstvDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "SSTV / MARTIN M1"},
+  {MenuId::Decoder, MenuEntryId::DecoderSstv, CommandId::OpenSstvDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "SSTV / M1 / ROBOT 36"},
   {MenuId::Decoder, MenuEntryId::DecoderOlivia, CommandId::OpenOliviaDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "OLIVIA / CONTESTIA"},
   {MenuId::Decoder, MenuEntryId::DecoderWspr, CommandId::OpenWsprDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "WSPR"},
   {MenuId::Decoder, MenuEntryId::DecoderFeldHell, CommandId::OpenFeldHellDecoder, MenuEntryKind::Command, AvailabilityId::Implemented, MenuId::Invalid, ViewKind::ProgramScreen, "FELD-HELL"}

@@ -346,4 +346,5 @@ inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Lücken %lu"
 inline constexpr const char* FeldHellRasterLabel = "Doppelraster | Gelb: Unterbrechung";
 inline constexpr const char* FeldHellMenu = "DREHEN: TON | KLICK: MENÜ | LANG: ENDE";
 inline constexpr const char* FeldHellClear = "RASTER LÖSCHEN";
+inline constexpr const char* SstvSwitching = "Wechsle SSTV-Modus";
 }

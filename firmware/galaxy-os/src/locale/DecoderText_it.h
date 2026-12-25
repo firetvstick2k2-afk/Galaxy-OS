@@ -346,4 +346,5 @@ inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Gap %lu";
 inline constexpr const char* FeldHellRasterLabel = "Doppio raster | Giallo: pausa";
 inline constexpr const char* FeldHellMenu = "RUOTA: TONO | CLIC: MENU | TIENI: ESCI";
 inline constexpr const char* FeldHellClear = "CANCELLA RASTER";
+inline constexpr const char* SstvSwitching = "Cambio modalità SSTV";
 }

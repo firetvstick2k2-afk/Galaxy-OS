@@ -1,4 +1,5 @@
 #include "../src/digital/sstv/SstvRobot36Decoder.h"
+#include "../src/digital/sstv/SstvMode.h"
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -147,6 +148,15 @@ void incomplete(bool noSync,bool gap,bool reset,bool wrongSeparator){
   src.tone(0,100000);src.flush();
   assert(c.ends==1&&!c.full&&c.rows==2&&!receiver.receiving()&&!receiver.complete());
 }
+void modeGeometry(){
+  using namespace SstvMode;
+  static_assert(height(Mode::MartinM1)==256&&imageBytes(Mode::MartinM1)==163840,"Martin image unchanged");
+  static_assert(height(Mode::Robot36)==240&&imageBytes(Mode::Robot36)==153600,"Robot36 image");
+  static_assert(alternate(alternate(Mode::MartinM1))==Mode::MartinM1,"round trip");
+  static_assert(alternate(Mode::MartinM1)==Mode::Robot36&&alternate(Mode::Robot36)==Mode::MartinM1,"mode switches");
+  assert(!valid(static_cast<Mode>(255))&&!height(static_cast<Mode>(255)));
+  std::printf("SSTV mode geometry: default Martin M1, separate Robot 36 and correct image bounds passed.\n");
+}
 void testColor(){
   assert(robot36::rgb565(16,128,128)==0x0000);
   assert(robot36::rgb565(235,128,128)==0xffff);
@@ -156,7 +166,7 @@ void testColor(){
 }
 }
 int main(){
-  testColor();fullFrame(false,0);fullFrame(false,-75);
+  modeGeometry();testColor();fullFrame(false,0);fullFrame(false,-75);
   fullFrame(true,35);fullFrame(true,-35);
   rejectHeader(44,false,false,false,false); // Martin M1 belongs to its separate receiver
   rejectHeader(8,true,false,false,false);  // Invalid parity

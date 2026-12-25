@@ -47,7 +47,7 @@ int main(){
   assert(aprs->command==CommandId::OpenHfAprsDecoder && strcmp(aprs->label,"HF APRS / AX.25")==0);
   const auto* sstv=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderSstv);
   assert(sstv && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderSstv)==11);
-  assert(sstv->command==CommandId::OpenSstvDecoder && strcmp(sstv->label,"SSTV / MARTIN M1")==0);
+  assert(sstv->command==CommandId::OpenSstvDecoder && strcmp(sstv->label,"SSTV / M1 / ROBOT 36")==0);
   const auto* olivia=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderOlivia);
   assert(olivia&&menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderOlivia)==12);
   assert(olivia->command==CommandId::OpenOliviaDecoder&&strcmp(olivia->label,"OLIVIA / CONTESTIA")==0);

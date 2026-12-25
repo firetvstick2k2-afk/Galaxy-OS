@@ -346,4 +346,5 @@ inline constexpr const char* FeldHellFooter = "%u Hz | BFO %+d Hz | Проп. %l
 inline constexpr const char* FeldHellRasterLabel = "Двойной растр | Жёлтый: разрыв";
 inline constexpr const char* FeldHellMenu = "ВРАЩАТЬ: ТОН | НАЖАТЬ: МЕНЮ | ДОЛГО: ВЫХОД";
 inline constexpr const char* FeldHellClear = "ОЧИСТИТЬ РАСТР";
+inline constexpr const char* SstvSwitching = "Смена режима SSTV";
 }

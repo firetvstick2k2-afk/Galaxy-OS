@@ -962,7 +962,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const decoderItems[] = {
     GalaxyLocale::MenuText::BackGerman, GalaxyLocale::MenuText::DecoderFreq, GalaxyLocale::MenuText::CwDecoder, GalaxyLocale::MenuText::RttyDecoder,
-    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31/63/125", "HF APRS / AX.25", "SSTV / MARTIN M1", "OLIVIA / CONTESTIA", "WSPR", "FELD-HELL"
+    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31/63/125", "HF APRS / AX.25", "SSTV / M1 / ROBOT 36", "OLIVIA / CONTESTIA", "WSPR", "FELD-HELL"
   };
   static const char* const rfMonitorItems[] = {
     GalaxyLocale::MenuText::RfWaterfall, GalaxyLocale::MenuText::History, GalaxyLocale::MenuText::BandMonitor, GalaxyLocale::MenuText::BackGerman
