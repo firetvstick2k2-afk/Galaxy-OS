@@ -38,6 +38,7 @@
 #include "../digital/wefax/WefaxUi.h"
 #include "../digital/psk/Psk31Ui.h"
 #include "../digital/aprs/HfAprsUi.h"
+#include "../digital/sstv/SstvUi.h"
 #include "../digital/js8/Js8Ui.h"
 #include <LittleFS.h>
 #include <math.h>
@@ -958,7 +959,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const decoderItems[] = {
     GalaxyLocale::MenuText::BackGerman, GalaxyLocale::MenuText::DecoderFreq, GalaxyLocale::MenuText::CwDecoder, GalaxyLocale::MenuText::RttyDecoder,
-    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31/63/125", "HF APRS / AX.25"
+    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31/63/125", "HF APRS / AX.25", "SSTV / MARTIN M1"
   };
   static const char* const rfMonitorItems[] = {
     GalaxyLocale::MenuText::RfWaterfall, GalaxyLocale::MenuText::History, GalaxyLocale::MenuText::BandMonitor, GalaxyLocale::MenuText::BackGerman
@@ -977,7 +978,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     localizedDecoderCategory(8), localizedDecoderCategory(9),
     localizedDecoderCategory(10), localizedDecoderCategory(11),
     localizedDecoderCategory(12), localizedDecoderCategory(13),
-    localizedDecoderCategory(14), localizedDecoderCategory(15), localizedDecoderCategory(16)
+    localizedDecoderCategory(14), localizedDecoderCategory(15), localizedDecoderCategory(16), localizedDecoderCategory(17)
   };
   static const char* const bfoItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::SetBfo };
   static const char* const patchProfileItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::Standard, GalaxyLocale::ProgramText::Experimental1, GalaxyLocale::ProgramText::Experimental2 };
@@ -1456,7 +1457,7 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
     c.drawString(line,160,88);
     const char* kind=preset.decoder==DecoderKind::CW?"CW":
       preset.decoder==DecoderKind::FT8?"FT8":
-      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":preset.decoder==DecoderKind::PSK63?"PSK63":preset.decoder==DecoderKind::PSK125?"PSK125":preset.decoder==DecoderKind::HFAPRS?"HF APRS":nullptr;
+      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":preset.decoder==DecoderKind::PSK63?"PSK63":preset.decoder==DecoderKind::PSK125?"PSK125":preset.decoder==DecoderKind::HFAPRS?"HF APRS":preset.decoder==DecoderKind::SSTV?"SSTV":nullptr;
     char decoderLabel[64];
     if(kind)snprintf(decoderLabel,sizeof(decoderLabel),GalaxyLocale::ProgramText::PresetDecoderKindFmt,kind);
     const char* decoder=kind?decoderLabel:GalaxyLocale::ProgramText::RxOnly;
@@ -1889,7 +1890,7 @@ void DisplayDriver::setLayout(uint8_t mode) {
 void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConnected,
                            const char* lastInputEvent,uint32_t inputEventCount,
                            StationLogoClient* logoClient, bool menuOpen,
-                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, const CwSession::View* cwView, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView, const VfoAB::View* vfoView, const DualRx::View* dualView, const NativeSpectrum::View* spectrumView, const RttySession::View* rttyView, const NavtexSession::View* navtexView, const WefaxSession::View* wefaxView, const Js8Session::View* js8View, const Psk31Session::View* pskView, const HfAprsSession::View* hfAprsView) {
+                           uint8_t menuPage, uint8_t menuSelection, uint8_t volume, const char* filePath, FileManager::Entry* fileEntries, uint8_t fileCount, uint8_t fileSelection, uint8_t fileMode, uint8_t fileActionSelection, const char* fileSelectedName, const char* fileMessage, bool sliderAdjustmentActive, const char* eibiStation, const char* eibiStatus, bool eibiAvailable, bool eibiDownloading, uint8_t wifiMode, const char* wifiSsid, const char* wifiIp, bool usbLoggingEnabled, const WeatherService::Snapshot* weatherSnapshot, const FrequencyKeypad::View* keypadView, const MoonCalendar::Snapshot* moonSnapshot, const CwSession::View* cwView, uint8_t memorySlot, uint8_t memoryCount, uint16_t scanCount, uint16_t scanCapacity, uint8_t scanState, uint8_t seekState, const ScanService::Point* scanPoints, bool memoryEditActive, const char* memoryEditName, uint8_t memoryEditCursor, FtxDecoderService* ftxService, bool ftxWifiOff, bool ftxUtcSynchronized, const FtxUiState* ftxUiState, bool quickMenuActive, uint8_t quickMenuSelection, bool scanBackSelected, const MemoryService::Entry* memoryEntry, const WifiNoticeView* wifiNotice, const UtcDateTimeEditor::State* dateTimeView, const AtsLayouts::State* layoutState, const ProgrammeMonitors::View* programmeMonitorView, const CwTrainer::View* cwTrainerView, const EiBiOnAir::View* eibiOnAirView, const BandOpeningService::Snapshot* bandMonitorView, uint8_t bandMonitorPage, const RfSweep::View* rfSweepView, const BleAdhocService::View* bleView, const VfoAB::View* vfoView, const DualRx::View* dualView, const NativeSpectrum::View* spectrumView, const RttySession::View* rttyView, const NavtexSession::View* navtexView, const WefaxSession::View* wefaxView, const Js8Session::View* js8View, const Psk31Session::View* pskView, const HfAprsSession::View* hfAprsView, const SstvSession::View* sstvView) {
   if(!ready_)return;
   const uint32_t now=millis();
   uint8_t overlayPage=MiniOsMenu::radioOverlayPage(menuOpen,menuPage,menuSelection,sliderAdjustmentActive,quickMenuActive);
@@ -1916,7 +1917,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
   const bool fastLiveLayout=layout_==AtsLayouts::LiveWaterfallTest;
-  const uint32_t redrawInterval = menuOpen && (menuPage==WefaxSession::kPage||menuPage==Js8Session::kPage||menuPage==Psk31Session::kPage||menuPage==HfAprsSession::kPage) ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (decoderFrequencyCategoryForPage(menuPage)>=0)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen && menuPage==SstvSession::kPage ? 500 : menuOpen && (menuPage==WefaxSession::kPage||menuPage==Js8Session::kPage||menuPage==Psk31Session::kPage||menuPage==HfAprsSession::kPage) ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (decoderFrequencyCategoryForPage(menuPage)>=0)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
   // panel if it is already visible, then redraws the radio once on closing.
@@ -1927,6 +1928,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   if(menuOpen&&menuPage==Js8Session::kPage&&js8View&&!menuStateChanged&&now-lastDrawMs_<150)return;
   if(menuOpen&&menuPage==Psk31Session::kPage&&pskView&&!menuStateChanged&&now-lastDrawMs_<150)return;
   if(menuOpen&&menuPage==HfAprsSession::kPage&&hfAprsView&&!menuStateChanged&&now-lastDrawMs_<150)return;
+  if(menuOpen&&menuPage==SstvSession::kPage&&sstvView&&!menuStateChanged&&now-lastDrawMs_<500)return;
   if(menuOpen&&menuPage==NavtexSession::kPage&&navtexView&&!menuStateChanged&&now-lastDrawMs_<100)return;
   if(menuOpen&&menuPage==RttySession::kPage&&rttyView&&!menuStateChanged&&now-lastDrawMs_<(rttyView->spectrum?33UL:100UL))return;
   if(menuOpen&&menuPage==CwSession::kPage&&cwView&&!menuStateChanged&&now-lastDrawMs_<(cwView->spectrum?33UL:100UL))return;
@@ -2010,6 +2012,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
     if(menuPage==Js8Session::kPage&&js8View){if(useSprite_){Js8Ui::draw(sprite_,*js8View);sprite_.pushSprite(0,0);}else Js8Ui::draw(device_,*js8View);return;}
     if(menuPage==Psk31Session::kPage&&pskView){if(useSprite_){Psk31Ui::draw(sprite_,*pskView);sprite_.pushSprite(0,0);}else Psk31Ui::draw(device_,*pskView);return;}
     if(menuPage==HfAprsSession::kPage&&hfAprsView){if(useSprite_){HfAprsUi::draw(sprite_,*hfAprsView);sprite_.pushSprite(0,0);}else HfAprsUi::draw(device_,*hfAprsView);return;}
+    if(menuPage==SstvSession::kPage&&sstvView){if(useSprite_){SstvUi::draw(sprite_,*sstvView);sprite_.pushSprite(0,0);}else SstvUi::draw(device_,*sstvView);return;}
     if(menuPage==WefaxSession::kPage&&wefaxView){if(useSprite_){WefaxUi::draw(sprite_,*wefaxView);sprite_.pushSprite(0,0);}else WefaxUi::draw(device_,*wefaxView);return;}
     if(menuPage==NavtexSession::kPage&&navtexView){if(useSprite_){NavtexUi::draw(sprite_,*navtexView);sprite_.pushSprite(0,0);}else NavtexUi::draw(device_,*navtexView);return;}
     if(menuPage==RttySession::kPage&&rttyView){if(useSprite_){RttyUi::draw(sprite_,*rttyView);sprite_.pushSprite(0,0);}else RttyUi::draw(device_,*rttyView);return;}

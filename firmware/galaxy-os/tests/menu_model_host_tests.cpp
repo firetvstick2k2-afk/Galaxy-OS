@@ -496,7 +496,7 @@ int main() {
   assert(GermanMenuGlyph::next("\xC3").bytes==1);
   assert(kAboutPage != kWifiInfoPage && kWifiInfoPage > 56);
   assert(findMenuDefinition(MenuId::Main)->entryCount == 22);
-  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 11);
+  assert(findMenuDefinition(MenuId::Decoder)->entryCount == 12);
   const auto* cwEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderCw);
   assert(cwEntry&&isMenuEntryRoutable(*cwEntry)&&strchr(cwEntry->label,'*')==nullptr);
   const auto* rttyEntry=findMenuEntry(MenuId::Decoder, MenuEntryId::DecoderRtty);
@@ -511,6 +511,9 @@ int main() {
   const auto* aprsEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderHfAprs);
   assert(aprsEntry&&isMenuEntryRoutable(*aprsEntry)&&aprsEntry->command==CommandId::OpenHfAprsDecoder&&strchr(aprsEntry->label,'*')==nullptr);
   assert(menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderHfAprs)==10);
+  const auto* sstvEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderSstv);
+  assert(sstvEntry&&isMenuEntryRoutable(*sstvEntry)&&sstvEntry->command==CommandId::OpenSstvDecoder&&strchr(sstvEntry->label,'*')==nullptr);
+  assert(menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderSstv)==11);
   const auto* wxEntry=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderWefax);
   assert(wxEntry&&isMenuEntryRoutable(*wxEntry)&&strchr(wxEntry->label,'*')==nullptr);
 }

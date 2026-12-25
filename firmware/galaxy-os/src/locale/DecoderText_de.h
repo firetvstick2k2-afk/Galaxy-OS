@@ -306,4 +306,15 @@ inline constexpr const char* PskPresetFailed = "PSK VORGABE FEHLER";
 inline constexpr const char* AprsPresetFailed = "HF APRS VORGABE FEHLER";
 inline constexpr const char* AprsBfo = "BFO FEINABSTIMMUNG";
 inline constexpr const char* AprsFooterFmt = "TON %u Hz  SEITE %u/%u  KLICK: MENÜ";
+inline constexpr const char* SstvPresetFailed = "SSTV VORGABE FEHLER";
+inline constexpr const char* SstvChooseSsb = "SSB-FREQUENZ WÄHLEN";
+inline constexpr const char* SstvWaitVis = "WARTE AUF VIS";
+inline constexpr const char* SstvReceiving = "EMPFANG";
+inline constexpr const char* SstvComplete = "VOLLSTÄNDIG";
+inline constexpr const char* SstvPartial = "TEILBILD";
+inline constexpr const char* SstvPause = "EMPFANG PAUSIEREN";
+inline constexpr const char* SstvResume = "EMPFANG FORTSETZEN";
+inline constexpr const char* SstvPaused = "PAUSE";
+inline constexpr const char* SstvBfoHint = "DREHEN: BFO";
+inline constexpr const char* SstvMenuHint = "KLICK: MENÜ";
 }

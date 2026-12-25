@@ -230,3 +230,6 @@ HF APRS / AX.25 empfängt ausschließlich 300-Baud-SSB/USB-Pakete am vorhandenen
 
 ### SSTV (experimenteller Empfangskern)
 Martin M1 (320×256 Farbe) wird im isolierten 6-kHz-Empfangskern für den unveränderten ATS Mini V4 vorbereitet. Noch keine Geräteoberfläche, kein bestätigter Geräteempfang; keine Modifikation oder Sendefunktion vorgesehen. #211 automatische Prüfung ausstehend.
+
+### SSTV Martin M1 Geräteintegration (experimentell)
+SSTV empfängt analoge Martin-M1-Farbbilder (320×256 RGB565) über den vorhandenen 6-kHz-Audioeingang. Bild und Kern nur während Empfang in PSRAM, mit Teilbild-/Vollbildstatus, Fortschritt, BFO und Pause. Sieben HF-Frequenzen nach DARC/ARRL: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB mit Hörvorschau und Frequenzsammlung. Kein TX, keine Hardwareänderung vorgesehen. #211 Bildvektoren grün; #212 Integration wartet auf CI, tatsächlicher V4-Empfang noch zu testen.

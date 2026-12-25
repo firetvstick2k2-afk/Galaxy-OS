@@ -37,14 +37,17 @@ int main(){
       ++total;
     }
   }
-  // HF APRS appended after the previously verified 69 entries.
-  assert(total==70);
+  // SSTV appended after the previously verified 70 entries.
+  assert(total==71);
   const auto* psk=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderPsk31);
   assert(psk && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderPsk31)==9);
   assert(psk->command==CommandId::OpenPsk31Decoder && strcmp(psk->label,"PSK31/63/125")==0);
   const auto* aprs=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderHfAprs);
   assert(aprs && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderHfAprs)==10);
   assert(aprs->command==CommandId::OpenHfAprsDecoder && strcmp(aprs->label,"HF APRS / AX.25")==0);
+  const auto* sstv=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderSstv);
+  assert(sstv && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderSstv)==11);
+  assert(sstv->command==CommandId::OpenSstvDecoder && strcmp(sstv->label,"SSTV / MARTIN M1")==0);
   for(unsigned n=0;n<quickMenuItemCount(true);++n)assert(validUtf8(quickMenuLabel(true,n)));
   for(const char* label:kWifiMenuLabels)assert(validUtf8(label));
   const uint8_t pages[]={kFmStereoPage,kFmRegionPage,kAgcPage,kSoftMutePage,kDirectLayoutPage,10,kUtcOffsetPage,kBluetoothPage,kUsbPortPage,kTcpPortPage,kRdsTextPage};

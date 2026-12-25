@@ -306,4 +306,15 @@ inline constexpr const char* PskPresetFailed = "PSK PRESET FAILED";
 inline constexpr const char* AprsPresetFailed = "HF APRS PRESET FAILED";
 inline constexpr const char* AprsBfo = "BFO FINE TUNING";
 inline constexpr const char* AprsFooterFmt = "TONE %u Hz  PAGE %u/%u  CLICK: MENU";
+inline constexpr const char* SstvPresetFailed = "SSTV PRESET FAILED";
+inline constexpr const char* SstvChooseSsb = "CHOOSE SSB FREQUENCY";
+inline constexpr const char* SstvWaitVis = "WAITING FOR VIS";
+inline constexpr const char* SstvReceiving = "RECEIVING";
+inline constexpr const char* SstvComplete = "COMPLETE";
+inline constexpr const char* SstvPartial = "PARTIAL IMAGE";
+inline constexpr const char* SstvPause = "PAUSE RECEPTION";
+inline constexpr const char* SstvResume = "RESUME RECEPTION";
+inline constexpr const char* SstvPaused = "PAUSED";
+inline constexpr const char* SstvBfoHint = "TURN: BFO";
+inline constexpr const char* SstvMenuHint = "CLICK: MENU";
 }

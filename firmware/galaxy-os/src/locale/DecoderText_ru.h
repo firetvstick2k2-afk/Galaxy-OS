@@ -306,4 +306,15 @@ inline constexpr const char* PskPresetFailed = "ОШИБКА ЧАСТОТЫ PSK"
 inline constexpr const char* AprsPresetFailed = "ОШИБКА ЧАСТОТЫ HF APRS";
 inline constexpr const char* AprsBfo = "ТОЧНАЯ НАСТРОЙКА BFO";
 inline constexpr const char* AprsFooterFmt = "ТОН %u Hz  СТР. %u/%u  НАЖАТИЕ: МЕНЮ";
+inline constexpr const char* SstvPresetFailed = "ОШИБКА ЧАСТОТЫ SSTV";
+inline constexpr const char* SstvChooseSsb = "ВЫБЕРИТЕ ЧАСТОТУ SSB";
+inline constexpr const char* SstvWaitVis = "ОЖИДАНИЕ VIS";
+inline constexpr const char* SstvReceiving = "ПРИЁМ";
+inline constexpr const char* SstvComplete = "ПОЛНОЕ";
+inline constexpr const char* SstvPartial = "ЧАСТИЧНО";
+inline constexpr const char* SstvPause = "ПАУЗА ПРИЁМА";
+inline constexpr const char* SstvResume = "ПРОДОЛЖИТЬ ПРИЁМ";
+inline constexpr const char* SstvPaused = "ПАУЗА";
+inline constexpr const char* SstvBfoHint = "ВРАЩ.: BFO";
+inline constexpr const char* SstvMenuHint = "НАЖАТИЕ: МЕНЮ";
 }

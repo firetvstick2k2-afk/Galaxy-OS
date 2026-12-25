@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS, SSTV };
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
 struct DecoderFrequencyPreset {
@@ -179,6 +179,14 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"HF APRS 30m 10147.6", 10148, RadioModulation::USB, 4, DecoderKind::HFAPRS, -400, 300.0f},
   {"HF APRS 40m AU 7045.2", 7045, RadioModulation::USB, 4, DecoderKind::HFAPRS, 200, 300.0f},
   {"HF APRS 20m AU 14103", 14103, RadioModulation::USB, 4, DecoderKind::HFAPRS, 0, 300.0f},
+  // Analog SSTV calling/activity points: DARC HF and ARRL band plans.
+  {"SSTV 80m EU", 3735, RadioModulation::LSB, 4, DecoderKind::SSTV},
+  {"SSTV 80m US", 3845, RadioModulation::LSB, 4, DecoderKind::SSTV},
+  {"SSTV 40m EU", 7165, RadioModulation::LSB, 4, DecoderKind::SSTV},
+  {"SSTV 40m US", 7171, RadioModulation::LSB, 4, DecoderKind::SSTV},
+  {"SSTV 20m", 14230, RadioModulation::USB, 4, DecoderKind::SSTV},
+  {"SSTV 15m", 21340, RadioModulation::USB, 4, DecoderKind::SSTV},
+  {"SSTV 10m", 28680, RadioModulation::USB, 4, DecoderKind::SSTV},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -186,11 +194,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3},{"SSTV","SSTV",135,7}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88,93};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -247,3 +255,24 @@ constexpr bool uniqueDecoderFrequencyPages(){
   return true;
 }
 static_assert(uniqueDecoderFrequencyPages(),"Frequency categories must have unique UI pages");
+
+inline constexpr uint8_t kSstvFirstPreset=135,kSstvPresetCount=7;
+constexpr bool sstvPresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<18||kDecoderFrequencyPresetCount<142||
+     kDecoderFrequencyCategories[17].firstPreset!=kSstvFirstPreset||
+     kDecoderFrequencyCategories[17].presetCount!=kSstvPresetCount||
+     kDecoderFrequencyCategoryPages[17]!=93)return false;
+  const uint32_t dial[]={3735,3845,7165,7171,14230,21340,28680};
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& p=kDecoderFrequencyPresets[i];
+    const bool member=i>=kSstvFirstPreset&&i<kSstvFirstPreset+kSstvPresetCount;
+    if((p.decoder==DecoderKind::SSTV)!=member)return false;
+    if(member){
+      const uint8_t n=i-kSstvFirstPreset;
+      if(p.frequencyKHz!=dial[n]||p.modulation!=(n<4?RadioModulation::LSB:RadioModulation::USB)||
+         p.bandwidthChoice!=4||p.bfoOffsetHz!=0)return false;
+    }
+  }
+  return true;
+}
+static_assert(sstvPresetInvariant(),"SSTV frequency collection and sideband invariants");
