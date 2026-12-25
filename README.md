@@ -227,3 +227,6 @@ Viel Freude beim Entdecken des Äthers!
 
 ### Experimenteller HF-APRS-Empfänger (Entwicklungsbranch)
 HF APRS / AX.25 empfängt ausschließlich 300-Baud-SSB/USB-Pakete am vorhandenen ATS Mini V4 Audioeingang. CRC-geprüfte AX.25-Adressen und APRS-Rohtext, blätterbare letzte Nachricht, fein einstellbarer Empfangston/BFO; 10.1476 MHz USB sowie regionale australische 7.0452 und 14.103 MHz in Actions (2 s Hörvorschau) und Frequenzsammlung. Keine Positionsauswertung, Sendung oder Netzweiterleitung. Kern-Hosttests #209 bestanden; Geräteintegration #210 wartet auf automatische CI, echte Geräteprüfung offen.
+
+### SSTV (experimenteller Empfangskern)
+Martin M1 (320×256 Farbe) wird im isolierten 6-kHz-Empfangskern für den unveränderten ATS Mini V4 vorbereitet. Noch keine Geräteoberfläche, kein bestätigter Geräteempfang; keine Modifikation oder Sendefunktion vorgesehen. #211 automatische Prüfung ausstehend.

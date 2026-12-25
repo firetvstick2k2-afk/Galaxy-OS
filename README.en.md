@@ -227,3 +227,6 @@ Enjoy exploring the airwaves!
 
 ### Experimental HF APRS receiver (development branch)
 HF APRS / AX.25 receives 300-baud SSB/USB packets only, via the existing ATS Mini V4 audio input. CRC-validated AX.25 addresses and raw APRS text, paged latest frame, adjustable audio centre/BFO; 10.1476 MHz USB plus regional Australian 7.0452 and 14.103 MHz in Actions (2 s audio preview) and the frequency collection. No position decoding, transmission or network forwarding. Core host vectors passed #209; #210 device integration awaits automatic CI and real hardware testing.
+
+### SSTV (experimental receiver core)
+Martin M1 (320×256 colour) is being prepared in an isolated 6 kHz receiver core targeting the unmodified ATS Mini V4. No device interface or proven hardware reception yet; no hardware modification or transmission intended. #211 automatic checks pending.

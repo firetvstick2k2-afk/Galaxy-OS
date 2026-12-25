@@ -227,3 +227,6 @@ Buona esplorazione dell'etere!
 
 ### Ricevitore HF APRS sperimentale (ramo di sviluppo)
 HF APRS / AX.25 riceve esclusivamente pacchetti SSB/USB a 300 baud tramite l'ingresso audio esistente dell'ATS Mini V4. Indirizzi AX.25 e testo APRS validati tramite CRC, ultimo pacchetto a pagine, centro audio e BFO regolabili; 10,1476 MHz USB e le frequenze australiane 7,0452 e 14,103 MHz nel menu Azioni (anteprima audio di 2 s) e nella raccolta frequenze. Nessuna decodifica della posizione, trasmissione o inoltro in rete. Test del nucleo #209 superati; integrazione #210 in attesa della CI automatica e della prova sul dispositivo.
+
+### SSTV (nucleo di ricezione sperimentale)
+Martin M1 (320×256 a colori) è in preparazione in un nucleo isolato a 6 kHz per ATS Mini V4 senza modifiche. Interfaccia e ricezione reale non ancora verificate; nessuna modifica hardware o trasmissione prevista. Verifica automatica #211 in attesa.

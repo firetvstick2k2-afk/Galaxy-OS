@@ -85,6 +85,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/hf_aprs_host_tests.cpp -o "$RUNNER_TEMP/hf-aprs-host"
           "$RUNNER_TEMP/hf-aprs-host"
 
+      - name: Verify isolated SSTV Martin M1 VIS and RGB reception (host only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/sstv_martin_host_tests.cpp -o "$RUNNER_TEMP/sstv-martin-host"
+          "$RUNNER_TEMP/sstv-martin-host"
+
       - name: Check FT8 Original and FFT online/offline vectors (required)
         run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --ft8-regressions
 
