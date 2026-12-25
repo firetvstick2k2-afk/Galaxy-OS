@@ -303,4 +303,7 @@ inline constexpr const char* PskTuneUsb = "ВЫБЕРИТЕ ЧАСТОТУ USB";
 inline constexpr const char* PskTone = "ТОН ПРИЁМА";
 inline constexpr const char* PskToneFooterFmt = "ТОН %u Hz  НАЖАТИЕ: МЕНЮ  ДОЛГО: ВЫХОД";
 inline constexpr const char* PskPresetFailed = "ОШИБКА ЧАСТОТЫ PSK";
+inline constexpr const char* AprsPresetFailed = "ОШИБКА ЧАСТОТЫ HF APRS";
+inline constexpr const char* AprsBfo = "ТОЧНАЯ НАСТРОЙКА BFO";
+inline constexpr const char* AprsFooterFmt = "ТОН %u Hz  СТР. %u/%u  НАЖАТИЕ: МЕНЮ";
 }

@@ -303,4 +303,7 @@ inline constexpr const char* PskTuneUsb = "USB-FREQUENZ WÄHLEN";
 inline constexpr const char* PskTone = "EMPFANGSTON";
 inline constexpr const char* PskToneFooterFmt = "TON %u Hz  KLICK: MENÜ  LANG: ENDE";
 inline constexpr const char* PskPresetFailed = "PSK VORGABE FEHLER";
+inline constexpr const char* AprsPresetFailed = "HF APRS VORGABE FEHLER";
+inline constexpr const char* AprsBfo = "BFO FEINABSTIMMUNG";
+inline constexpr const char* AprsFooterFmt = "TON %u Hz  SEITE %u/%u  KLICK: MENÜ";
 }

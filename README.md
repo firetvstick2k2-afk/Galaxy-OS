@@ -224,3 +224,6 @@ Entwicklung, Ideen und Gerätetests: [firetvstick2k2-afk](https://github.com/fir
 Viel Freude beim Entdecken des Äthers!
 
 </div>
+
+### Experimenteller HF-APRS-Empfänger (Entwicklungsbranch)
+HF APRS / AX.25 empfängt ausschließlich 300-Baud-SSB/USB-Pakete am vorhandenen ATS Mini V4 Audioeingang. CRC-geprüfte AX.25-Adressen und APRS-Rohtext, blätterbare letzte Nachricht, fein einstellbarer Empfangston/BFO; 10.1476 MHz USB sowie regionale australische 7.0452 und 14.103 MHz in Actions (2 s Hörvorschau) und Frequenzsammlung. Keine Positionsauswertung, Sendung oder Netzweiterleitung. Kern-Hosttests #209 bestanden; Geräteintegration #210 wartet auf automatische CI, echte Geräteprüfung offen.

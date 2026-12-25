@@ -4,7 +4,7 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125 };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125, HFAPRS };
 inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
 struct DecoderFrequencyPreset {
@@ -175,6 +175,10 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"PSK125 15m", 21072, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
   {"PSK125 12m", 24917, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
   {"PSK125 10m", 28072, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  // HF 300 Bd, 1600/1800 Hz; decimal dial via established WEFAX BFO convention.
+  {"HF APRS 30m 10147.6", 10148, RadioModulation::USB, 4, DecoderKind::HFAPRS, -400, 300.0f},
+  {"HF APRS 40m AU 7045.2", 7045, RadioModulation::USB, 4, DecoderKind::HFAPRS, 200, 300.0f},
+  {"HF APRS 20m AU 14103", 14103, RadioModulation::USB, 4, DecoderKind::HFAPRS, 0, 300.0f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -182,11 +186,11 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9},{"HF APRS","HF APRS",132,3}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,57,58,59};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,89,90,91,88};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
@@ -201,7 +205,7 @@ constexpr bool psk31PresetInvariant(){
   const float baud[]={31.25f,62.5f,125.0f};
   for(uint8_t n=0;n<3;++n){
     const auto& group=kDecoderFrequencyCategories[13+n];
-    if(group.firstPreset!=first[n]||group.presetCount!=count[n]||kDecoderFrequencyCategoryPages[13+n]!=57+n)return false;
+    if(group.firstPreset!=first[n]||group.presetCount!=count[n]||kDecoderFrequencyCategoryPages[13+n]!=89+n)return false;
     for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
       const auto& preset=kDecoderFrequencyPresets[i];
       const bool member=i>=first[n]&&i<first[n]+count[n];
@@ -212,3 +216,34 @@ constexpr bool psk31PresetInvariant(){
   return true;
 }
 static_assert(psk31PresetInvariant(),"BPSK frequency collections and Actions invariants");
+
+inline constexpr uint8_t kHfAprsFirstPreset=132,kHfAprsPresetCount=3;
+constexpr bool hfAprsPresetInvariant(){
+  if(kDecoderFrequencyCategoryCount<17||kDecoderFrequencyPresetCount<135||
+     kDecoderFrequencyCategories[16].firstPreset!=kHfAprsFirstPreset||
+     kDecoderFrequencyCategories[16].presetCount!=kHfAprsPresetCount||
+     kDecoderFrequencyCategoryPages[16]!=88)return false;
+  const uint32_t dial[]={10147600,7045200,14103000};
+  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+    const auto& p=kDecoderFrequencyPresets[i];
+    const bool member=i>=kHfAprsFirstPreset&&i<kHfAprsFirstPreset+kHfAprsPresetCount;
+    if((p.decoder==DecoderKind::HFAPRS)!=member)return false;
+    if(member&&(p.modulation!=RadioModulation::USB||p.recommendedBaud!=300.0f||
+      p.bandwidthChoice!=4||static_cast<int32_t>(p.frequencyKHz*1000)+p.bfoOffsetHz!=static_cast<int32_t>(dial[i-kHfAprsFirstPreset])))return false;
+  }
+  return true;
+}
+static_assert(hfAprsPresetInvariant(),"HF APRS category and BFO dial invariants");
+
+inline constexpr int8_t decoderFrequencyCategoryForPage(uint8_t page){
+  for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)
+    if(kDecoderFrequencyCategoryPages[i]==page)return static_cast<int8_t>(i);
+  return -1;
+}
+constexpr bool uniqueDecoderFrequencyPages(){
+  for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)
+    for(uint8_t j=i+1;j<kDecoderFrequencyCategoryCount;++j)
+      if(kDecoderFrequencyCategoryPages[i]==kDecoderFrequencyCategoryPages[j])return false;
+  return true;
+}
+static_assert(uniqueDecoderFrequencyPages(),"Frequency categories must have unique UI pages");
