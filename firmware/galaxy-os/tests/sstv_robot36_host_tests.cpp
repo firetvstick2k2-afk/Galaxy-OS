@@ -134,6 +134,10 @@ void rejectHeader(uint8_t code,bool parity,bool missingBreak,bool wrongStart,boo
 }
 void incomplete(bool noSync,bool gap,bool reset,bool wrongSeparator){
   robot36::Receiver receiver;Capture c;
+  // Same one-RGB565-code quantization allowance as the direct full-frame
+  // vectors: integer-Hz conversion and fixed vs floating BT.601 rounding
+  // can land on adjacent codes. Pair count/end/absence remain exact.
+  c.tolerance=1;
   assert(receiver.configure(c.sink()));
   Source src{receiver};src.header();src.line(0);assert(c.starts==1&&c.rows==0&&receiver.receiving());
   src.line(1);assert(c.rows==2&&receiver.receiving());
