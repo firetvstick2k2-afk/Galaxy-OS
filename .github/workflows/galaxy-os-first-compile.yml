@@ -100,6 +100,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/wspr_host_tests.cpp -o "$RUNNER_TEMP/wspr-host"
           "$RUNNER_TEMP/wspr-host"
 
+      - name: Verify isolated Feld-Hell raster receiver (host only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic firmware/galaxy-os/tests/feld_hell_host_tests.cpp -o "$RUNNER_TEMP/feld-hell-host"
+          "$RUNNER_TEMP/feld-hell-host"
+
       - name: Check FT8 Original and FFT online/offline vectors (required)
         run: bash firmware/galaxy-os/tests/run_ftx_host_tests.sh --ft8-regressions
 
