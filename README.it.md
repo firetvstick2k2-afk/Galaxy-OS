@@ -233,3 +233,6 @@ Martin M1 (320×256 a colori) è in preparazione in un nucleo isolato a 6 kHz pe
 
 ### Integrazione SSTV Martin M1 sperimentale
 SSTV riceve immagini analogiche Martin M1 a colori (320×256 RGB565) tramite l'ingresso audio esistente a 6 kHz. Immagine e nucleo in PSRAM solo durante la sessione, stato parziale/completo, avanzamento, BFO e pausa. Sette frequenze HF DARC/ARRL: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB con anteprima audio e raccolta frequenze. Nessuna trasmissione o modifica hardware prevista. Vettori #211 superati; integrazione #212 in attesa della CI e della prova reale V4.
+
+### Olivia / Contestia 8/250 (nucleo di ricezione sperimentale)
+Nucleo RX isolato a 4 kHz per i due protocolli distinti a 8 toni/250 Hz con correzione Walsh e centro audio manuale. Olivia ASCII a 7 bit, Contestia alfabeto ridotto a 6 bit; nessun CRC o trasmissione. Test automatici #213 in attesa; interfaccia e ricezione reale V4 non ancora verificate.

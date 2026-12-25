@@ -233,3 +233,6 @@ Martin M1 (320×256 colour) is being prepared in an isolated 6 kHz receiver core
 
 ### SSTV Martin M1 device integration (experimental)
 SSTV receives analogue Martin M1 colour images (320×256 RGB565) via the existing 6 kHz audio input. Image and core use PSRAM only during the session, with partial/complete status, progress, BFO and pause. Seven DARC/ARRL HF frequencies: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB with audio preview and frequency collection. No TX, no hardware change intended. #211 image vectors passed; #212 integration awaits CI, real V4 reception remains to be tested.
+
+### Olivia / Contestia 8/250 (experimental receiver core)
+Isolated 4 kHz RX core for the two distinct 8-tone/250 Hz protocols with Walsh error correction and manually selected audio centre. Olivia 7-bit ASCII, Contestia reduced 6-bit alphabet; no CRC and no transmission. #213 automatic host verification pending; no device UI or proven V4 reception yet.

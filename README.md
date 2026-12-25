@@ -233,3 +233,6 @@ Martin M1 (320×256 Farbe) wird im isolierten 6-kHz-Empfangskern für den unver�
 
 ### SSTV Martin M1 Geräteintegration (experimentell)
 SSTV empfängt analoge Martin-M1-Farbbilder (320×256 RGB565) über den vorhandenen 6-kHz-Audioeingang. Bild und Kern nur während Empfang in PSRAM, mit Teilbild-/Vollbildstatus, Fortschritt, BFO und Pause. Sieben HF-Frequenzen nach DARC/ARRL: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB mit Hörvorschau und Frequenzsammlung. Kein TX, keine Hardwareänderung vorgesehen. #211 Bildvektoren grün; #212 Integration wartet auf CI, tatsächlicher V4-Empfang noch zu testen.
+
+### Olivia / Contestia 8/250 (experimenteller Empfangskern)
+Isolierter 4-kHz-RX-Kern für beide getrennten 8-Ton-/250-Hz-Protokolle mit Walsh-Fehlerkorrektur und manueller Mittenfrequenz. Olivia 7-bit ASCII, Contestia reduzierter 6-bit-Zeichensatz; kein CRC und kein TX. #213 automatische Hostprüfung ausstehend; noch keine Geräteoberfläche oder bestätigter V4-Empfang.
