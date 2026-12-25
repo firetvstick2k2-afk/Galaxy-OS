@@ -16,6 +16,8 @@
 
 [**Firmware-Downloads**](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases) · [**Funktionsumfang**](#was-kann-galaxy-os) · [**Entwicklung**](#ein-blick-hinter-die-kulissen) · [**danke**](#danksagung)
 
+**Aktuelle Entwicklungs-Testversion #226:** [Vier Sprach-BINs DE · EN · IT · RU mit Prüfsummen](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-226). Die offizielle v1.0 bleibt getrennt; echte Gerätetests stehen aus.
+
 </div>
 
 ---
@@ -112,6 +114,11 @@ Viele interessante Funksignale bestehen nicht aus Sprache, sondern aus Tönen, d
 | **JS8 CALL – ULTRA / JS8 60 (Development, experimentell)** | 4-Sekunden-Zeitfenster gemäß aktuell dokumentierter JS8I-Geometrie |
 | **JS8 CALL – AUTO (Development, neuer Teststand)** | Automatische Erkennung anhand verifizierter Empfangssignale |
 | **PSK31/63/125 (Entwicklung, experimentell)** | Schmalbandige Textnachrichten, BPSK 31,25/62,5/125 Baud, ohne UTC-Zeitfenster |
+| **HF APRS / AX.25 (Entwicklung, experimentell)** | CRC-geprüfte 300-Baud-SSB-Pakete und APRS-Rohtext |
+| **SSTV Martin M1 / Robot 36 (Entwicklung, experimentell)** | Farbbilder (320×256 / 320×240), Fortschritt und manuelles Speichern vollständiger BMPs |
+| **Olivia / Contestia 8/250 (Entwicklung, experimentell)** | Schmalbandige Textnachrichten mit Walsh-Fehlerkorrektur |
+| **WSPR Typ 1 (Entwicklung, experimentell)** | Rufzeichen, Locator und gemeldete Sendeleistung im UTC-Zeitfenster |
+| **Feld-Hell (Entwicklung, experimentell)** | Echtes doppelt dargestelltes Hellschreiber-Raster, keine künstliche Zeichenerkennung |
 
 Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisation. Die Frequenzsammlung unter Programme enthält neben Decoderfrequenzen auch Rundfunk, Baken und weitere Empfangsvorgaben. Eigene Actions-Menüs mit Hörvorschau und Empfangsprotokolle erleichtern den Einstieg. FT4 benötigt eine gültige UTC-Zeit. Die tatsächliche Dekodierung hängt von Empfang, Antenne, Zeitabgleich und Signalqualität ab.
 
@@ -119,7 +126,9 @@ Beide FT8-Varianten bieten einen Offline-Modus mit signalbasierter Synchronisati
 
 **PSK auf dem Entwicklungsbranch:** PSK31 ist in der [Testversion #207](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-207) integriert und in CI einschließlich aller Sprach-BINs geprüft. Die Erweiterung bietet unter Actions die manuelle Moduswahl PSK31, PSK63 oder PSK125 über denselben exklusiven 4-kHz-Empfangsdienst am vorhandenen GPIO11-Audioeingang. Pro Modus stehen zwölf bzw. neun bzw. neun USB-Aktivitäts-/Suchfrequenzen mit Hörvorschau nach zwei Sekunden, Tonwahl (300–1700 Hz, 5-Hz-Schritte), Lautstärke, Text löschen, Reset und Zurück zur Verfügung. Alle Frequenzen sind auch separat in der Frequenzsammlung zu finden; Auswahl dort startet den passenden Modus. Frequenz und passenden PSK-Ton wählen; die erste Ausbaustufe benötigt eine empfangene Präambel. Kein WLAN/UTC-Abgleich nötig, kein FEC/QPSK oder gleichzeitiger Mehrkanalempfang. Alle drei Modi haben die Hostprüfungen und vier Firmware-Kompilierungen in [#208](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-208) bestanden; nur der Upload des separaten SHA256-Manifests scheiterte. Die vier BIN-Digests sind [im Decoder-Fahrplan](docs/DECODER_ROADMAP.md) dokumentiert. Echte Empfangs- und Stabilitätstests am unveränderten ATS Mini V4 stehen noch aus.
 
-**Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.** HF-APRS und SSTV Martin M1 sind experimentell integriert; Olivia/Contestia folgt hier. WSPR und Feld-Hell sind geplant. [Decoder-Fahrplan](docs/DECODER_ROADMAP.md).
+**Galaxy OS empfängt ausschließlich. Es sendet keine Amateurfunk- oder Funknachrichten.** Alle oben genannten experimentellen Decoder sind in der Entwicklungs-Testversion #226 integriert und durch automatisierte Hostprüfungen und vier ESP32-Kompilierungen geprüft. Die echten V4-Empfangs-, Speicher- und Stabilitätstests stehen noch aus; die offizielle Version 1.0 bleibt unverändert. Decoder-Scanner und Detecting-Assistent sind nur Ideen. [Decoder-Fahrplan](docs/DECODER_ROADMAP.md) · [V4-Testmatrix](docs/V4_TESTPLAN.md).
+
+Die neuen Modi haben bekannte HF-Frequenzen in Actions und der Frequenzsammlung, einschließlich elf JS8-USB-Dials (CB 24/25 eingeschlossen). Bei SSTV lassen sich vollständige Bilder auf Wunsch direkt unter `/` als RGB565-BMP speichern (Martin M1 163.906 B, Robot36 153.666 B), mit DBFM-Reserve und Rückleseprüfung. WSPR Typ 1 benötigt genaue UTC, empfängt höchstens einen Kandidaten je 120-s-Fenster und sendet keine Spots. Feld-Hell zeigt ein Doppelraster; FSK-Hell nicht unterstützt. Olivia/Contestia derzeit 8/250. Kein Hardwareumbau vorgesehen. [Details der einzelnen Pakete](docs/DECODER_ROADMAP.md).
 
 ### 🌍 Mehr als Radio
 
@@ -224,30 +233,3 @@ Entwicklung, Ideen und Gerätetests: [firetvstick2k2-afk](https://github.com/fir
 Viel Freude beim Entdecken des Äthers!
 
 </div>
-
-### Experimenteller HF-APRS-Empfänger (Entwicklungsbranch)
-HF APRS / AX.25 empfängt ausschließlich 300-Baud-SSB/USB-Pakete am vorhandenen ATS Mini V4 Audioeingang. CRC-geprüfte AX.25-Adressen und APRS-Rohtext, blätterbare letzte Nachricht, fein einstellbarer Empfangston/BFO; 10.1476 MHz USB sowie regionale australische 7.0452 und 14.103 MHz in Actions (2 s Hörvorschau) und Frequenzsammlung. Keine Positionsauswertung, Sendung oder Netzweiterleitung. Kern-Hosttests #209 bestanden; Geräteintegration #210 wartet auf automatische CI, echte Geräteprüfung offen.
-
-### SSTV (experimenteller Empfangskern)
-Martin M1 (320×256 Farbe) wird im isolierten 6-kHz-Empfangskern für den unveränderten ATS Mini V4 vorbereitet. Noch keine Geräteoberfläche, kein bestätigter Geräteempfang; keine Modifikation oder Sendefunktion vorgesehen. #211 automatische Prüfung ausstehend.
-
-### SSTV Martin M1 Geräteintegration (experimentell)
-SSTV empfängt analoge Martin-M1-Farbbilder (320×256 RGB565) über den vorhandenen 6-kHz-Audioeingang. Bild und Kern nur während Empfang in PSRAM, mit Teilbild-/Vollbildstatus, Fortschritt, BFO und Pause. Sieben HF-Frequenzen nach DARC/ARRL: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB mit Hörvorschau und Frequenzsammlung. Kein TX, keine Hardwareänderung vorgesehen. #211 Bildvektoren grün; #212 Integration grün, tatsächlicher V4-Empfang noch zu testen.
-
-### Olivia / Contestia 8/250 (experimenteller Empfangskern)
-Isolierter 4-kHz-RX-Kern für beide getrennten 8-Ton-/250-Hz-Protokolle mit Walsh-Fehlerkorrektur und manueller Mittenfrequenz. Olivia 7-bit ASCII, Contestia reduzierter 6-bit-Zeichensatz; kein CRC und kein TX. #213 und #214 vollständig grün (isolierter Kern 30.608 Byte, Ringpuffer 2.120 Byte auf Host). Geräteansicht mit Moduswahl, 400–1700 Hz Empfangston (5-Hz-Schritte), BFO (10 Hz), Text, Walsh-Qualität Q und Überlaufzähler; nur USB. 12 Olivia-Aufrufpunkte und 9 Contestia-Suchpunkte in gemeinsam genutzten schmalbandigen Digitalbereichen, keine exklusiven Contestia-Kanäle. Jeweils Actions-Hörvorschau nach 2 s und Frequenzsammlung. Standard-Audiomitte 1500 Hz. Zwei nur aktive Tasks, PSRAM-Kern; WLAN/Lautstärke-Rückgabe. #215 CI und echter V4-Empfang/CPU/Watchdog-Test offen.
-
-### WSPR Typ 1 (experimenteller RX)
-Empfang von Standard-Rufzeichen, vierstelligem Locator und gemeldeter Sendeleistung (dBm), jeweils höchstens eine Nachricht pro 120-s-UTC-Fenster. Genaue UTC erforderlich: bei gültiger Uhr auch offline, andernfalls WLAN-Zeitabgleich oder manuelle UTC-Einstellung vor dem Start. USB-Empfang mit 1500 Hz nomineller Audiomitte, BFO in 10-Hz-Schritten. Zehn veröffentlichte HF-USB-Dials (160–10 m, 60 m regional) in Actions mit 2 s Hörvorschau und Frequenzsammlung. Countdown, Empfangsfortschritt, letzter Empfang mit UTC und Qualitätswert Q (kein SNR in dB), Audiolücken und Uhrsprünge. Nur während des Empfangs PSRAM-Kern; kein TX, kein Spot-Upload. #216/#218 Host-/ESP32-CI grün, #219 UI-CI und tatsächliche V4-Geräteprüfung offen. Noch kein Mehrsignalempfang, keine Typ-2/3-Meldungen und keine WSJT-X-Empfindlichkeitsbehauptung.
-
-### Feld-Hell (experimenteller RX)
-Klassischer Hellschreiber-Empfang mit 245 Halb-Pixeln/s, doppelter Graustufen-Rasteranzeige statt künstlicher Zeichenerkennung. 144 Spalten rollender Verlauf, gelber Trennstrich bei Unterbrechungen. USB, Empfangston 400–1700 Hz (5 Hz), BFO (10 Hz), 14 veröffentlichte bzw. gemeinsame HF-Suchpunkte und EU-Netzfrequenzen in Actions (2 s Hörvorschau) und Frequenzsammlung. Nur während des Empfangs PSRAM-Kern/Rasterpuffer und ein exklusiver Task; ohne TX oder Hardwareänderung vorgesehen. #220 Host- und ESP32-CI grün (isolierter Kern 360 Byte), #221 Geräte-CI und echter V4-Empfang ausstehend. FSK-Hell nicht unterstützt.
-
-### SSTV Robot 36 (zusätzlicher experimenteller Empfangsmodus)
-Im bestehenden SSTV-Menü ist Martin M1 weiterhin Standard. Unter Actions → Modus kann Robot 36 gewählt werden (VIS 8, 320×240 Farbe, etwa 36 s; Darstellung 200×150). Der bisherige Task und Bildspeicher werden vor dem Moduswechsel vollständig freigegeben; jeweils nur der gewählte Empfänger und sein Bildpuffer (Martin 163.840 Byte, Robot 153.600 Byte) im PSRAM. Sieben gemeinsame HF-Frequenzen mit 2 s Hörvorschau und Frequenzsammlung, BFO/Lautstärke und Pause wie bisher. Kein VHF-ISS-Empfang mit dem unveränderten ATS Mini V4, kein TX. #223 beide Kerne, vier Robot36-Testbilder und CI grün (isolierter Robot36-Kern 6.192 Byte), #224 Geräteintegration CI und reale V4-Tests offen.
-
-### SSTV-Bilder speichern (experimentell)
-Nach einem vollständigen Martin-M1- oder Robot36-Empfang: Actions → Bild speichern. Das Bild wird als unveränderte RGB565-BMP-Datei mit 320×256 bzw. 320×240 Pixeln direkt im LittleFS-Hauptverzeichnis / mit SSTV_-Dateinamen abgelegt (163.906 bzw. 153.666 Byte). Ein eindeutiger Dateiname mit UTC-Sekunden bzw. markierter Laufzeit verhindert Überschreiben. Der Empfang pausiert mit gestopptem Worker, während die Datei zeilenweise geschrieben und vollständig per CRC32 zurückgelesen wird; danach automatische Rückkehr zum gewählten Modus. Abbruch löscht nur die eigene temporäre Datei. Der vorhandene StorageBudget schützt 3,5 MiB DBFM-Uploadreserve plus 128 KiB Schreibmarge; bei zu wenig Platz wird nicht gespeichert. Kein automatisches Speichern/Löschen, keine Formatierung oder Partitionsänderung. #224 beide SSTV-Modi vollständig CI-grün; #225 Speicherfunktion und echte V4-Tests ausstehend.
-
-### JS8 in der Frequenzsammlung
-Die elf bestehenden JS8-USB-Dials aus Actions (einschließlich CB 24/25) sind nun auch als eigene JS8-Kategorie in der allgemeinen Frequenzsammlung vorhanden. Auswahl mit Hörvorschau und direktem Start des unveränderten JS8-Empfängers. #226 automatische CI ausstehend; reale JS8-Geräteprüfung offen.

@@ -16,6 +16,8 @@
 
 [**Download firmware**](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases) · [**Funzionalità**](#cosa-può-fare-galaxy-os) · [**Sviluppo**](#dietro-le-quinte) · [**Ringraziamenti**](#ringraziamenti)
 
+**Build di prova attuale #226:** [Quattro BIN DE · EN · IT · RU con checksum](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-226). La v1.0 ufficiale rimane separata; prove reali del dispositivo in attesa.
+
 </div>
 
 ---
@@ -112,6 +114,11 @@ Molti segnali radio interessanti non sono voce, ma toni che trasportano messaggi
 | **JS8 CALL – ULTRA / JS8 60 (sviluppo, sperimentale)** | Finestre di 4 secondi secondo la geometria JS8I documentata |
 | **JS8 CALL – AUTO (sviluppo, nuova fase di test)** | Riconoscimento automatico basato su segnali ricevuti verificati |
 | **PSK31/63/125 (sviluppo, sperimentale)** | Messaggi di testo a banda stretta, BPSK 31,25/62,5/125 baud, senza slot UTC |
+| **HF APRS / AX.25 (sviluppo, sperimentale)** | Pacchetti SSB a 300 baud con CRC e testo APRS grezzo |
+| **SSTV Martin M1 / Robot 36 (sviluppo, sperimentale)** | Immagini a colori (320×256 / 320×240), avanzamento e salvataggio manuale BMP |
+| **Olivia / Contestia 8/250 (sviluppo, sperimentale)** | Testo a banda stretta con correzione Walsh |
+| **WSPR tipo 1 (sviluppo, sperimentale)** | Nominativo, locator e potenza dichiarata nella finestra UTC |
+| **Feld-Hell (sviluppo, sperimentale)** | Raster Hellschreiber reale ripetuto verticalmente, senza OCR artificiale |
 
 Entrambe le varianti FT8 offrono una modalità offline con sincronizzazione basata sul segnale. La Raccolta frequenze sotto Programmi contiene anche radiodiffusione, beacon e altre frequenze di ricezione. Menu Actions dedicati con anteprima audio e registri di ricezione facilitano l'avvio. FT4 richiede un'ora UTC valida. La decodifica effettiva dipende dalla ricezione, dall'antenna, dalla sincronizzazione e dalla qualità del segnale.
 
@@ -119,7 +126,9 @@ Entrambe le varianti FT8 offrono una modalità offline con sincronizzazione basa
 
 **PSK sul ramo di sviluppo:** PSK31 è integrato nella [build di prova #207](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-207) e ha superato la CI per tutte e quattro le lingue. L'estensione offre in Actions la scelta manuale PSK31, PSK63 o PSK125 sullo stesso servizio esclusivo di ricezione a 4 kHz e ingresso GPIO11 esistente. I modi offrono rispettivamente dodici, nove e nove frequenze USB di attività/ricerca con ascolto dopo due secondi, scelta del tono (300–1700 Hz, passi di 5 Hz), volume, cancellazione del testo, reset e indietro. Le categorie separate nella Raccolta frequenze avviano il modo corrispondente. Selezionare frequenza e tono PSK adatto; la prima versione richiede il preambolo. Non servono WLAN o UTC; niente FEC/QPSK né ricezione multicanale simultanea. Tutti e tre i modi hanno superato i test host e le quattro compilazioni nella [build #208](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-208); è fallito soltanto il caricamento del manifest SHA256 separato. I quattro digest BIN sono documentati nel [piano decoder](docs/DECODER_ROADMAP.md). Restano da verificare la ricezione reale e la stabilità su ATS Mini V4 non modificato.
 
-**Galaxy OS è solo ricevitore. Non trasmette messaggi radioamatoriali né altri messaggi radio.** HF-APRS e SSTV Martin M1 sono integrati in forma sperimentale; qui segue Olivia/Contestia. WSPR e Feld-Hell sono pianificati. [Piano decoder](docs/DECODER_ROADMAP.md).
+**Galaxy OS è solo ricevitore. Non trasmette messaggi radioamatoriali né altri messaggi radio.** Tutti i decoder sperimentali sopra elencati sono integrati nella build di prova #226 e hanno superato i test host automatici e quattro compilazioni ESP32. Prove reali V4 di ricezione, memoria e stabilità ancora in attesa; la versione ufficiale 1.0 rimane invariata. Scanner decoder e assistente Detecting sono solo proposte. [Piano decoder](docs/DECODER_ROADMAP.md) · [Matrice test V4](docs/V4_TESTPLAN.md).
+
+Le nuove modalità hanno frequenze HF note in Actions e nella raccolta, incluse undici frequenze USB JS8 (CB 24/25 comprese). Le immagini SSTV complete si possono salvare su richiesta direttamente in `/` come BMP RGB565 (Martin M1 163.906 B, Robot36 153.666 B), con riserva DBFM e verifica di rilettura. WSPR tipo 1 richiede UTC precisa, al massimo un candidato per finestra da 120 s, nessun invio spot. Feld-Hell visualizza un doppio raster; FSK-Hell non supportato. Olivia/Contestia attualmente 8/250. Nessuna modifica hardware prevista. [Dettagli dei pacchetti](docs/DECODER_ROADMAP.md).
 
 ### 🌍 Oltre la radio
 
@@ -224,30 +233,3 @@ Sviluppo, idee e prove dispositivo: [firetvstick2k2-afk](https://github.com/fire
 Buona esplorazione dell'etere!
 
 </div>
-
-### Ricevitore HF APRS sperimentale (ramo di sviluppo)
-HF APRS / AX.25 riceve esclusivamente pacchetti SSB/USB a 300 baud tramite l'ingresso audio esistente dell'ATS Mini V4. Indirizzi AX.25 e testo APRS validati tramite CRC, ultimo pacchetto a pagine, centro audio e BFO regolabili; 10,1476 MHz USB e le frequenze australiane 7,0452 e 14,103 MHz nel menu Azioni (anteprima audio di 2 s) e nella raccolta frequenze. Nessuna decodifica della posizione, trasmissione o inoltro in rete. Test del nucleo #209 superati; integrazione #210 in attesa della CI automatica e della prova sul dispositivo.
-
-### SSTV (nucleo di ricezione sperimentale)
-Martin M1 (320×256 a colori) è in preparazione in un nucleo isolato a 6 kHz per ATS Mini V4 senza modifiche. Interfaccia e ricezione reale non ancora verificate; nessuna modifica hardware o trasmissione prevista. Verifica automatica #211 in attesa.
-
-### Integrazione SSTV Martin M1 sperimentale
-SSTV riceve immagini analogiche Martin M1 a colori (320×256 RGB565) tramite l'ingresso audio esistente a 6 kHz. Immagine e nucleo in PSRAM solo durante la sessione, stato parziale/completo, avanzamento, BFO e pausa. Sette frequenze HF DARC/ARRL: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB con anteprima audio e raccolta frequenze. Nessuna trasmissione o modifica hardware prevista. Vettori #211 superati; integrazione #212 verificata dalla CI, prova reale V4 in attesa.
-
-### Olivia / Contestia 8/250 (nucleo di ricezione sperimentale)
-Nucleo RX isolato a 4 kHz per i due protocolli distinti a 8 toni/250 Hz con correzione Walsh e centro audio manuale. Olivia ASCII a 7 bit, Contestia alfabeto ridotto a 6 bit; nessun CRC o trasmissione. #213 e #214 superati (nucleo 30.608 byte, coda 2.120 byte su host). Interfaccia con modalità, centro audio 400–1700 Hz (5 Hz), BFO (10 Hz), testo, qualità Walsh Q e contatore perdite; solo USB. Dodici punti di chiamata Olivia e nove punti di ricerca Contestia in bande digitali strette condivise, non canali esclusivi. Anteprima audio 2 s in Azioni e raccolta frequenze. Centro audio predefinito 1500 Hz. Due task solo attivi, nucleo in PSRAM, ripristino Wi-Fi/volume. CI #215 e prove reali V4 ancora da verificare.
-
-### WSPR tipo 1 (RX sperimentale)
-Riceve nominativo standard, locator a quattro caratteri e potenza di trasmissione dichiarata (dBm), al massimo un messaggio per finestra UTC di 120 s. Serve UTC precisa: offline con ora valida, altrimenti sincronizzazione Wi-Fi o impostazione UTC manuale prima dell'avvio. USB con centro audio nominale 1500 Hz e BFO a passi di 10 Hz. Dieci frequenze HF USB pubblicate (160–10 m, 60 m regionale) in Azioni con anteprima audio di 2 s e raccolta frequenze. Conto alla rovescia, avanzamento, ultima ricezione UTC, qualità Q (non SNR in dB), perdite audio e salti dell'orologio. Nucleo in PSRAM solo durante la sessione; nessuna trasmissione o invio spot. CI host ed ESP32 #216/#218 superata; CI interfaccia #219 e prove reali V4 in attesa. Nessuna ricezione multisegnale o tipo 2/3 e nessuna garanzia di sensibilità WSJT-X.
-
-### Feld-Hell (RX sperimentale)
-Ricezione OOK Hellschreiber classica a 245 mezzi pixel/s con doppio raster in scala di grigi, senza riconoscimento artificiale dei caratteri. Cronologia di 144 colonne, separatore giallo per le interruzioni. USB, tono 400–1700 Hz (5 Hz), BFO (10 Hz), 14 punti di ricerca HF pubblicati o condivisi e frequenze delle reti europee in Azioni (anteprima audio di 2 s) e raccolta frequenze. Nucleo/raster in PSRAM e un task esclusivo solo durante la sessione; nessuna trasmissione o modifica hardware prevista. CI host ed ESP32 #220 superata (nucleo 360 byte); CI dispositivo #221 e ricezione reale V4 in attesa. FSK-Hell non supportato.
-
-### SSTV Robot 36 (modalità RX sperimentale aggiuntiva)
-Martin M1 rimane la modalità predefinita nel menu SSTV. Seleziona Robot 36 in Azioni → Modalità (VIS 8, 320×240 a colori, circa 36 s; visualizzazione 200×150). Task e immagine precedenti vengono liberati prima del cambio; solo il ricevitore scelto e il buffer immagine (Martin 163.840 byte, Robot 153.600 byte) in PSRAM. Sette frequenze HF condivise con anteprima audio di 2 s e raccolta frequenze; BFO, volume e pausa come prima. Nessuna ricezione VHF ISS sull'ATS Mini V4 senza modifiche, nessuna trasmissione. CI #223 superata per entrambi i nuclei e quattro immagini Robot36 (nucleo isolato 6.192 byte); CI dispositivo #224 e prove reali V4 in attesa.
-
-### Salvataggio immagini SSTV (sperimentale)
-Dopo una ricezione completa Martin M1 o Robot36: Azioni → Salva immagine. L'immagine RGB565 originale viene salvata in BMP 320×256 o 320×240 direttamente nella radice / di LittleFS con nome SSTV_ (163.906 o 153.666 byte). Un nome univoco con secondi UTC o tempo di attività identificato evita sovrascritture. Ricezione arrestata durante scrittura riga per riga e rilettura con verifica CRC32; ripresa automatica della modalità scelta. L'annullamento elimina solo il relativo file temporaneo. StorageBudget protegge 3,5 MiB di riserva DBFM più 128 KiB di margine; niente salvataggio se manca spazio. Nessun salvataggio/cancellazione automatici, formattazione o modifica delle partizioni. CI #224 per entrambe le modalità superata; CI #225 e prove reali V4 in attesa.
-
-### JS8 nella raccolta frequenze
-Tutte le undici frequenze USB JS8 esistenti in Azioni (incluse CB 24/25) sono anche nella categoria JS8 della raccolta condivisa, con anteprima audio e accesso diretto al ricevitore JS8 invariato. CI automatica #226 e verifica reale JS8 in attesa.

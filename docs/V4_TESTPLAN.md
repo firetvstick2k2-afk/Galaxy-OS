@@ -3,9 +3,9 @@
 ## Testbasis und unveränderte Grenzen
 
 - Vier getrennte Sprach-BINs DE/EN/IT/RU, gleiche Funktionen und gemeinsame Dev-Commitbasis; **nur** passende Sprachdatei installieren. Die freigegebene Ausgangsbasis vor neuen Decodern bleibt [#203](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-203), Tag `4677602357ad3ccf64caddbbd3dc24e764d9d1b0`; bisherige offizielle stabile Firmware separat unverändert.
-- Aktuell vollständig CI-geprüft: [#225](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-225) (manuelle SSTV-Bildablage). #226 ergänzt die JS8-Frequenzsammlung und direkte Ablage im Hauptverzeichnis; erst nach grüner CI neue Testbasis.
+- Aktuell vollständig CI-geprüft: [#226](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-226) (JS8-Frequenzsammlung und manuelle SSTV-Bildablage direkt im Hauptverzeichnis).
 - Prüfe SHA256SUMS.txt, richtige Sprache, ausreichend LittleFS-Platz für die jeweilige BIN-Datei und freien Zielslot. DBFM-Prüfung/Fallback verwenden; **keine Änderung an Partitionen, Flashgröße oder Hardware**. Keine automatische Installation.
-- #225 Größen: DE 2685776 Byte, EN 2665888 Byte, IT 2685568 Byte, RU 2708304 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
+- #226 Größen: DE 2686160 Byte, EN 2666224 Byte, IT 2685904 Byte, RU 2708640 Byte. Alle < 3,5 MiB (3670016 Byte), vier SHA256-Digests einschließlich Manifest an CI abgeglichen. Der Slotgrenzwert ersetzt nicht die Prüfung des tatsächlich verfügbaren Speicherplatzes beim Einspielen.
 - Host-Vektoren und vier ESP32-Kompilierungen ersetzen keine realen Funkempfangs-, Audio-, Zeit-, RAM-/Watchdog- oder Flash-Tests. Diese Matrix ist eine manuelle Prüfliste; alle untenstehenden Punkte sind offen, bis ein tatsächlicher V4-Test vorliegt.
 
 ## 1. Erst Grundsystem, dann Funkdecoder
@@ -41,7 +41,7 @@ Die Frequenzen sind empfohlene Suchpunkte bzw. veröffentlichte Dials, keine Dau
 - [ ] Bilddecoder und WSPR einzeln längere Aufnahme; überprüfen, dass PSRAM wieder frei wird; nach Fehler ist Fallback möglich.
 - [ ] Wenn Reset oder starke Audio-/Anzeigefehler: keine weiteren experimentellen Modi freigeben. Gegen #203 vergleichen, konkreten Modus, letzte Bedienhandlung, Uhrzeit und USB-Log/Bild dokumentieren.
 
-## 4. Manuelle SSTV-Bildablage (ab #225 nach grüner CI)
+## 4. Manuelle SSTV-Bildablage (ab #226)
 - [ ] Vollständiges M1-/R36-Bild, Actions → Bild speichern; Fortschritt, /SSTV_-Dateiname, 163906 bzw. 153666 B BMP, Originalfarben/Seitenverhältnis und korrekte vertikale Bildrichtung in unabhängigem BMP-Viewer.
 - [ ] Zweimal speichern, eindeutige Namen, kein Überschreiben; Teilbild darf nicht gespeichert werden. Kein automatisches Speichern bei Empfang.
 - [ ] LittleFS bei wenig Platz: verständlicher Hinweis, 3,5 MiB DBFM-Reserve + Schreibmarge schützen, kein Formatieren/Altdateilöschen. Keine künstliche Speicherfüllung nötig; bei ohnehin knapperem Platz prüfen.

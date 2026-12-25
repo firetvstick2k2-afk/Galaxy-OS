@@ -16,6 +16,8 @@
 
 [**Firmware downloads**](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases) · [**Features**](#what-can-galaxy-os-do) · [**Development**](#behind-the-scenes) · [**Acknowledgements**](#acknowledgements)
 
+**Current development test build #226:** [Four language BINs DE · EN · IT · RU with checksums](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-226). The official v1.0 remains separate; actual hardware tests are pending.
+
 </div>
 
 ---
@@ -112,6 +114,11 @@ Many interesting radio signals consist not of spoken words but tones carrying me
 | **JS8 CALL – ULTRA / JS8 60 (development, experimental)** | 4-second windows according to documented JS8I geometry |
 | **JS8 CALL – AUTO (development, new test stage)** | Automatic recognition based on verified received signals |
 | **PSK31/63/125 (development, experimental)** | Narrowband text messages, BPSK 31.25/62.5/125 baud, no UTC slot |
+| **HF APRS / AX.25 (development, experimental)** | CRC-checked 300-baud SSB packets and raw APRS text |
+| **SSTV Martin M1 / Robot 36 (development, experimental)** | Colour images (320×256 / 320×240), progress and manual full-image BMP saving |
+| **Olivia / Contestia 8/250 (development, experimental)** | Narrowband text with Walsh error correction |
+| **WSPR type 1 (development, experimental)** | Callsign, grid and reported transmit power in a UTC slot |
+| **Feld-Hell (development, experimental)** | Actual vertically repeated Hellschreiber raster, no artificial OCR |
 
 Both FT8 variants offer an offline mode with signal-based synchronization. The Frequency collection under Programmes includes broadcast, beacon and other reception presets in addition to decoder frequencies. Dedicated Actions menus with audio previews and reception logs help users get started. FT4 requires valid UTC time. Actual decoding depends on reception, antenna, time synchronization and signal quality.
 
@@ -119,7 +126,9 @@ Both FT8 variants offer an offline mode with signal-based synchronization. The F
 
 **PSK on the development branch:** PSK31 is integrated in [test build #207](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-207) and passed CI including all four language BINs. The extension adds manual PSK31, PSK63 or PSK125 selection in Actions using the same exclusive 4 kHz receive service and existing GPIO11 audio input. The modes offer twelve, nine and nine USB activity/search frequencies respectively, audio preview after two seconds, tone selection (300–1700 Hz, 5 Hz steps), volume, clear text, reset and back. The separate Frequency collection categories launch the corresponding mode. Select a frequency and appropriate PSK tone; the first version requires a preamble. No WLAN/UTC synchronization, FEC/QPSK or simultaneous multi-channel reception. All three modes passed host checks and four firmware compilations in [#208](https://github.com/firetvstick2k2-afk/Galaxy-OS/releases/tag/galaxy-os-build-208); only the separate SHA256 manifest upload failed. The four BIN digests are documented in the [decoder roadmap](docs/DECODER_ROADMAP.md). Real reception and stability tests on an unmodified ATS Mini V4 remain pending.
 
-**Galaxy OS is receive-only. It does not transmit amateur radio or other radio messages.** HF-APRS and SSTV Martin M1 are experimentally integrated; Olivia/Contestia follows here. WSPR and Feld-Hell are planned. [Decoder roadmap](docs/DECODER_ROADMAP.md).
+**Galaxy OS is receive-only. It does not transmit amateur radio or other radio messages.** All experimental decoders listed above are integrated in development test build #226 and passed automated host checks and four ESP32 compilations. Actual V4 reception, storage and stability tests are pending; the official version 1.0 is unchanged. Decoder scanner and Detecting assistant are proposals only. [Decoder roadmap](docs/DECODER_ROADMAP.md) · [V4 test matrix](docs/V4_TESTPLAN.md).
+
+New modes have known HF presets in Actions and the frequency collection, including eleven JS8 USB dials (CB 24/25 included). Complete SSTV images can be saved on request directly under `/` as RGB565 BMP (Martin M1 163,906 B, Robot36 153,666 B), with DBFM reserve and read-back verification. WSPR type 1 needs accurate UTC, receives at most one candidate per 120 s slot and does not upload spots. Feld-Hell displays a double raster; FSK-Hell is unsupported. Olivia/Contestia currently 8/250. No hardware modification intended. [Package details](docs/DECODER_ROADMAP.md).
 
 ### 🌍 More than radio
 
@@ -224,30 +233,3 @@ Development, ideas and device testing: [firetvstick2k2-afk](https://github.com/f
 Enjoy exploring the airwaves!
 
 </div>
-
-### Experimental HF APRS receiver (development branch)
-HF APRS / AX.25 receives 300-baud SSB/USB packets only, via the existing ATS Mini V4 audio input. CRC-validated AX.25 addresses and raw APRS text, paged latest frame, adjustable audio centre/BFO; 10.1476 MHz USB plus regional Australian 7.0452 and 14.103 MHz in Actions (2 s audio preview) and the frequency collection. No position decoding, transmission or network forwarding. Core host vectors passed #209; #210 device integration awaits automatic CI and real hardware testing.
-
-### SSTV (experimental receiver core)
-Martin M1 (320×256 colour) is being prepared in an isolated 6 kHz receiver core targeting the unmodified ATS Mini V4. No device interface or proven hardware reception yet; no hardware modification or transmission intended. #211 automatic checks pending.
-
-### SSTV Martin M1 device integration (experimental)
-SSTV receives analogue Martin M1 colour images (320×256 RGB565) via the existing 6 kHz audio input. Image and core use PSRAM only during the session, with partial/complete status, progress, BFO and pause. Seven DARC/ARRL HF frequencies: 3735/3845/7165/7171 kHz LSB, 14230/21340/28680 kHz USB with audio preview and frequency collection. No TX, no hardware change intended. #211 image vectors passed; #212 integration passed CI, real V4 reception remains to be tested.
-
-### Olivia / Contestia 8/250 (experimental receiver core)
-Isolated 4 kHz RX core for the two distinct 8-tone/250 Hz protocols with Walsh error correction and manually selected audio centre. Olivia 7-bit ASCII, Contestia reduced 6-bit alphabet; no CRC and no transmission. #213 and #214 fully green (30,608-byte core, 2,120-byte queue on host). Device view with mode, 400–1700 Hz audio centre (5 Hz), BFO (10 Hz), text, Walsh quality Q and overflow count; USB only. Twelve Olivia calling points and nine Contestia shared narrow digital search points, not exclusive Contestia channels. Both Actions 2 s audio preview and frequency collection. Default audio centre 1500 Hz. Two active-only tasks, PSRAM core; Wi-Fi/volume restoration. #215 CI and actual V4 reception/CPU/watchdog testing pending.
-
-### WSPR type 1 (experimental RX)
-Receives a standard callsign, four-character grid and reported transmit power (dBm), at most one message per 120 s UTC slot. Accurate UTC required: offline with valid time, otherwise Wi-Fi time sync or manual UTC setting before starting. USB with nominal 1500 Hz audio centre, 10 Hz BFO steps. Ten published HF USB dials (160–10 m, 60 m regional) in Actions with 2 s audio preview and the frequency collection. Countdown, capture progress, last reception with UTC and quality Q (not SNR in dB), audio gaps and clock jumps. PSRAM core only during the session; no TX or spot uploads. #216/#218 host and ESP32 CI passed; #219 UI CI and actual V4 tests pending. No multi-signal or type 2/3 reception yet, no claim of WSJT-X sensitivity.
-
-### Feld-Hell (experimental RX)
-Classic Hellschreiber OOK reception at 245 half-pixels/s with a vertically repeated grayscale raster, not artificial character recognition. Rolling 144-column history, yellow marker for discontinuities. USB, receive tone 400–1700 Hz (5 Hz), BFO (10 Hz), 14 published or shared HF search points and EU net frequencies in Actions (2 s audio preview) and the frequency collection. PSRAM core/raster and an exclusive task only during the session; no TX or intended hardware change. #220 host and ESP32 CI passed (isolated core 360 bytes), #221 device CI and actual V4 reception pending. No FSK-Hell support.
-
-### SSTV Robot 36 (additional experimental RX mode)
-Martin M1 remains the default in the SSTV menu. Select Robot 36 in Actions → Mode (VIS 8, 320×240 colour, about 36 s; 200×150 display). The previous task and image are retired before changing modes; only the selected receiver and image buffer (Martin 163,840 bytes, Robot 153,600 bytes) use PSRAM. Seven shared HF presets with 2 s audio preview and frequency collection; BFO, volume and pause as before. No VHF ISS reception on the unmodified ATS Mini V4, no TX. #223 both cores, four Robot36 test frames and CI passed (isolated Robot36 core 6,192 bytes); #224 device CI and actual V4 tests pending.
-
-### Saving SSTV images (experimental)
-After a complete Martin M1 or Robot36 reception, select Actions → Save image. The original RGB565 image is saved as a 320×256 or 320×240 BMP directly in the LittleFS root / with an SSTV_ filename (163,906 or 153,666 bytes). A unique name using UTC seconds or marked uptime prevents overwriting. Reception stops while the file is written row by row and read back with CRC32 verification; the selected mode then resumes automatically. Cancellation removes only the transaction's temporary file. The existing StorageBudget protects the 3.5 MiB DBFM upload reserve plus 128 KiB write margin; saving is refused if space is insufficient. No automatic saving/deleting, formatting or partition changes. #224 both modes passed CI; #225 save CI and actual V4 tests pending.
-
-### JS8 in the frequency collection
-All eleven existing JS8 USB dials from Actions (including CB 24/25) also appear in a dedicated JS8 category in the shared collection, with audio preview and direct access to the unchanged JS8 receiver. #226 automated CI pending, actual JS8 hardware tests pending.
