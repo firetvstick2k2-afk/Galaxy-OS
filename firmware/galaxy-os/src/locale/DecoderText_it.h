@@ -292,15 +292,15 @@ inline constexpr const char* CountryCC = "ISOLE COCOS (KEELING)";
 inline constexpr const char* CountryCX = "ISOLA CHRISTMAS";
 
 // PSK31 RX screen
-inline constexpr const char* PskStarting = "AVVIO PSK31";
-inline constexpr const char* PskStopping = "ARRESTO PSK31";
-inline constexpr const char* PskError = "ERRORE PSK31";
-inline constexpr const char* PskFreq = "FREQUENZE PSK31";
-inline constexpr const char* PskActions = "AZIONI PSK31";
-inline constexpr const char* ExitPsk = "ESCI DA PSK31";
-inline constexpr const char* WaitPsk = "ATTESA SEGNALE PSK31...";
+inline constexpr const char* PskStarting = "AVVIO %s";
+inline constexpr const char* PskStopping = "ARRESTO %s";
+inline constexpr const char* PskError = "ERRORE %s";
+inline constexpr const char* PskFreq = "FREQUENZE %s";
+inline constexpr const char* PskActions = "AZIONI %s";
+inline constexpr const char* ExitPsk = "ESCI DA %s";
+inline constexpr const char* WaitPsk = "ATTESA SEGNALE %s...";
 inline constexpr const char* PskTuneUsb = "SCEGLI FREQUENZA USB";
 inline constexpr const char* PskTone = "TONO RICEZIONE";
 inline constexpr const char* PskToneFooterFmt = "TONO %u Hz  CLIC: MENU  LUNGO: ESCI";
-inline constexpr const char* PskPresetFailed = "ERRORE PRESET PSK31";
+inline constexpr const char* PskPresetFailed = "ERRORE PRESET PSK";
 }

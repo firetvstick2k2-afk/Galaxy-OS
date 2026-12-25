@@ -41,7 +41,7 @@ int main(){
   assert(total==69);
   const auto* psk=findMenuEntry(MenuId::Decoder,MenuEntryId::DecoderPsk31);
   assert(psk && menuEntryIndex(MenuId::Decoder,MenuEntryId::DecoderPsk31)==9);
-  assert(psk->command==CommandId::OpenPsk31Decoder && strcmp(psk->label,"PSK31")==0);
+  assert(psk->command==CommandId::OpenPsk31Decoder && strcmp(psk->label,"PSK31/63/125")==0);
   for(unsigned n=0;n<quickMenuItemCount(true);++n)assert(validUtf8(quickMenuLabel(true,n)));
   for(const char* label:kWifiMenuLabels)assert(validUtf8(label));
   const uint8_t pages[]={kFmStereoPage,kFmRegionPage,kAgcPage,kSoftMutePage,kDirectLayoutPage,10,kUtcOffsetPage,kBluetoothPage,kUsbPortPage,kTcpPortPage,kRdsTextPage};

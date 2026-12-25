@@ -957,7 +957,7 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
   };
   static const char* const decoderItems[] = {
     GalaxyLocale::MenuText::BackGerman, GalaxyLocale::MenuText::DecoderFreq, GalaxyLocale::MenuText::CwDecoder, GalaxyLocale::MenuText::RttyDecoder,
-    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31"
+    "FT8 ORIGINAL", "FT8 FFT", "NAVTEX", "WEFAX", "JS8 NORMAL", "PSK31/63/125"
   };
   static const char* const rfMonitorItems[] = {
     GalaxyLocale::MenuText::RfWaterfall, GalaxyLocale::MenuText::History, GalaxyLocale::MenuText::BandMonitor, GalaxyLocale::MenuText::BackGerman
@@ -975,7 +975,8 @@ void drawMenu(Canvas& canvas, uint8_t page, uint8_t selection, uint8_t volume, u
     localizedDecoderCategory(6), localizedDecoderCategory(7),
     localizedDecoderCategory(8), localizedDecoderCategory(9),
     localizedDecoderCategory(10), localizedDecoderCategory(11),
-    localizedDecoderCategory(12), localizedDecoderCategory(13)
+    localizedDecoderCategory(12), localizedDecoderCategory(13),
+    localizedDecoderCategory(14), localizedDecoderCategory(15)
   };
   static const char* const bfoItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::SetBfo };
   static const char* const patchProfileItems[] = { GalaxyLocale::MenuText::BackTitle, GalaxyLocale::MenuText::Standard, GalaxyLocale::ProgramText::Experimental1, GalaxyLocale::ProgramText::Experimental2 };
@@ -1454,7 +1455,7 @@ void drawDecoderFrequencyPage(Canvas& c,uint8_t category,uint8_t selection) {
     c.drawString(line,160,88);
     const char* kind=preset.decoder==DecoderKind::CW?"CW":
       preset.decoder==DecoderKind::FT8?"FT8":
-      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":nullptr;
+      preset.decoder==DecoderKind::FT4?"FT4":preset.decoder==DecoderKind::RTTY?"RTTY":preset.decoder==DecoderKind::NAVTEX?"NAVTEX":preset.decoder==DecoderKind::WEFAX?"WEFAX":preset.decoder==DecoderKind::PSK31?"PSK31":preset.decoder==DecoderKind::PSK63?"PSK63":preset.decoder==DecoderKind::PSK125?"PSK125":nullptr;
     char decoderLabel[64];
     if(kind)snprintf(decoderLabel,sizeof(decoderLabel),GalaxyLocale::ProgramText::PresetDecoderKindFmt,kind);
     const char* decoder=kind?decoderLabel:GalaxyLocale::ProgramText::RxOnly;
@@ -1914,7 +1915,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
   // keeps the selection frame visually attached to the active row.
   const bool liveWaterfallLayout=layout_==AtsLayouts::Waterfall||layout_==AtsLayouts::NeonBars;
   const bool fastLiveLayout=layout_==AtsLayouts::LiveWaterfallTest;
-  const uint32_t redrawInterval = menuOpen && (menuPage==WefaxSession::kPage||menuPage==Js8Session::kPage||menuPage==Psk31Session::kPage) ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56||menuPage==57)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
+  const uint32_t redrawInterval = menuOpen && (menuPage==WefaxSession::kPage||menuPage==Js8Session::kPage||menuPage==Psk31Session::kPage) ? 150 : menuOpen && menuPage==NavtexSession::kPage ? 100 : menuOpen && menuPage==RttySession::kPage && rttyView ? (rttyView->spectrum?33:100) : menuOpen && menuPage==CwSession::kPage && cwView ? (cwView->spectrum?33:100) : menuOpen ? ((menuPage==21 || menuPage==23 || menuPage==24 || menuPage==28 || menuPage==29 || menuPage==41 || menuPage==42) ? 100 : ((menuPage==6 || menuPage==19 || menuPage==22 || menuPage==26 || menuPage==43 || menuPage==44 || menuPage==45 || (menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56||menuPage==57||menuPage==58||menuPage==59)) ? 20 : 500)) : (fastLiveLayout ? 30 : liveWaterfallLayout ? 120 : 40);
   // A static overlay does not need the underlying layout drawn every 40 ms.
   // Changes are composed as one frame; direct-render fallback only updates the
   // panel if it is already visible, then redraws the radio once on closing.
@@ -2002,7 +2003,7 @@ void DisplayDriver::render(const RadioSnapshot& s,bool radioReady,bool wifiConne
       else drawUtcDateTime(device_,*dateTimeView);
       return;
     }
-    if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56||menuPage==57){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
+    if(menuPage==30||menuPage==31||menuPage==32||menuPage==33||menuPage==34||menuPage==35||menuPage==36||menuPage==37||menuPage==38||menuPage==39||menuPage==40||menuPage==55||menuPage==56||menuPage==57||menuPage==58||menuPage==59){int8_t category=-1;for(uint8_t i=0;i<kDecoderFrequencyCategoryCount;++i)if(kDecoderFrequencyCategoryPages[i]==menuPage){category=static_cast<int8_t>(i);break;}if(category>=0){if(useSprite_){sprite_.fillSprite(BLACK);drawDecoderFrequencyPage(sprite_,static_cast<uint8_t>(category),menuSelection);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawDecoderFrequencyPage(device_,static_cast<uint8_t>(category),menuSelection);}return;}}
     if(menuPage==22 || menuPage==23 || menuPage==24 || menuPage==29){if(useSprite_){sprite_.fillSprite(BLACK);drawRadioUtilityPage(sprite_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);sprite_.pushSprite(0,0);}else{device_.fillScreen(BLACK);drawRadioUtilityPage(device_,menuPage,menuSelection,s,memorySlot,memoryCount,memoryEditActive,memoryEditName,memoryEditCursor,scanCount,scanCapacity,scanState,seekState,scanPoints,scanBackSelected,memoryEntry);}return;}
     if(menuPage==Js8Session::kPage&&js8View){if(useSprite_){Js8Ui::draw(sprite_,*js8View);sprite_.pushSprite(0,0);}else Js8Ui::draw(device_,*js8View);return;}
     if(menuPage==Psk31Session::kPage&&pskView){if(useSprite_){Psk31Ui::draw(sprite_,*pskView);sprite_.pushSprite(0,0);}else Psk31Ui::draw(device_,*pskView);return;}

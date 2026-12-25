@@ -5,7 +5,7 @@
 #include "../../locale/DecoderText.h"
 
 namespace Psk31Session {
-constexpr uint8_t kPage=86,kActionCount=7;
+constexpr uint8_t kPage=86,kActionCount=8;
 enum class Stage:uint8_t{Idle,Starting,Active,Closing,Error};
 struct View {
   Stage stage=Stage::Idle;
@@ -13,23 +13,28 @@ struct View {
   uint8_t action=0,preset=0,volume=0;
   uint32_t frequency=0;
   uint16_t tone=1000,level=0;
+  psk31::Mode mode=psk31::Mode::Bpsk31;
   float errorHz=0;
   const char* text="";
   const char* error="";
 };
-inline uint8_t presetCount(){
-  uint8_t n=0;for(const auto& p:kDecoderFrequencyPresets)if(p.decoder==DecoderKind::PSK31)++n;return n;
+inline constexpr DecoderKind kindForMode(psk31::Mode mode){
+  return mode==psk31::Mode::Bpsk125?DecoderKind::PSK125:mode==psk31::Mode::Bpsk63?DecoderKind::PSK63:DecoderKind::PSK31;
 }
-inline const DecoderFrequencyPreset* presetAt(uint8_t wanted){
-  for(const auto& p:kDecoderFrequencyPresets)if(p.decoder==DecoderKind::PSK31){if(!wanted)return &p;--wanted;}
+inline uint8_t presetCount(psk31::Mode mode){
+  uint8_t n=0;for(const auto& p:kDecoderFrequencyPresets)if(p.decoder==kindForMode(mode))++n;return n;
+}
+inline const DecoderFrequencyPreset* presetAt(uint8_t wanted,psk31::Mode mode){
+  for(const auto& p:kDecoderFrequencyPresets)if(p.decoder==kindForMode(mode)){if(!wanted)return &p;--wanted;}
   return nullptr;
 }
 
 class Controller {
 public:
   bool active()const{return stage_!=Stage::Idle;}
-  bool begin(RadioCore& radio,uint32_t now){
-    if(active()||!radio.isReady())return false;
+  bool begin(RadioCore& radio,uint32_t now,psk31::Mode mode=psk31::Mode::Bpsk31){
+    if(active()||!radio.isReady()||!psk31::validMode(mode))return false;
+    startMode_=mode;
     stage_=Stage::Starting;startAt_=now;volumeBefore_=radio.volume();volumeChanged_=false;
     actions_=editing_=presets_=closing_=false;action_=preset_=0;
     previewValid_=previewPending_=previewActive_=false;applyKind_=ApplyKind::None;
@@ -41,7 +46,7 @@ public:
     v.busy=applyKind_!=ApplyKind::None;v.previewPending=previewPending_;
     v.previewLive=previewActive_&&!previewPending_&&applyKind_==ApplyKind::None;
     v.action=action_;v.preset=preset_;v.volume=radio.volume();v.frequency=radio.snapshot().frequencyKHz;
-    v.tone=service.tone();v.level=service.level();v.errorHz=service.errorHz();v.text=service.text();v.error=error_;
+    v.tone=service.tone();v.mode=stage_==Stage::Starting?startMode_:service.mode();v.level=service.level();v.errorHz=service.errorHz();v.text=service.text();v.error=error_;
     return v;
   }
   void close(RadioCore& radio,Psk31Service& service){
@@ -56,7 +61,7 @@ public:
     if(stage_==Stage::Starting){
       if(now-startAt_>=10000){fail(ErrAudioWifi,service);return false;}
       if(!resourcesReady||!wifiOff)return false;
-      if(!service.enter(wifiOff,!isUsb(radio))){fail(ErrAudioInput,service);return false;}
+      if(!service.enter(wifiOff,!isUsb(radio),startMode_)){fail(ErrAudioInput,service);return false;}
       stage_=Stage::Active;return false;
     }
     service.update(now);
@@ -103,12 +108,15 @@ public:
       if(previewActive_&&!radio.setAudioOutputState(false,true)){
         error_=ErrPreviewMute;startRestore(radio,service);return;
       }
-      preset_=wrap(preset_,delta,presetCount()+1);
-      previewPending_=preset_<presetCount();previewAt_=now;return;
+      preset_=wrap(preset_,delta,presetCount(service.mode())+1);
+      previewPending_=preset_<presetCount(service.mode());previewAt_=now;return;
     }
     if(editing_){
-      if(action_==1)adjustTone(service,delta);
-      else if(action_==2){
+      if(action_==1){
+        const auto mode=static_cast<psk31::Mode>(wrap(static_cast<uint8_t>(service.mode()),delta,3));
+        if(service.setMode(mode))error_="";
+      }else if(action_==2)adjustTone(service,delta);
+      else if(action_==3){
         const int next=constrain(static_cast<int>(radio.volume())+delta,0,63);
         if(radio.setVolume(next))volumeChanged_=true;
       }
@@ -123,7 +131,7 @@ public:
     if(!actions_){actions_=true;editing_=false;action_=0;return;}
     if(presets_){
       previewPending_=false;
-      if(preset_>=presetCount()){startRestore(radio,service);return;}
+      if(preset_>=presetCount(service.mode())){startRestore(radio,service);return;}
       if(previewActive_&&appliedPreset_==preset_){
         if(!radio.restoreAudioOutputState(original_.audio)){error_=ErrAudioRestore;startRestore(radio,service);return;}
         finishPreset(radio,service);
@@ -136,19 +144,20 @@ public:
         if(!ManualTuning::captureState(radio,original_)){error_=ErrRadioState;return;}
         service.setPaused(true);
         previewValid_=true;previewActive_=false;previewPending_=true;previewAt_=now;presets_=true;preset_=0;
-        for(uint8_t i=0;i<presetCount();++i)
-          if(presetAt(i)->frequencyKHz==(isUsb(radio)?radio.snapshot().frequencyKHz:14070)){preset_=i;break;}
+        for(uint8_t i=0;i<presetCount(service.mode());++i)
+          if(presetAt(i,service.mode())->frequencyKHz==(isUsb(radio)?radio.snapshot().frequencyKHz:service.mode()==psk31::Mode::Bpsk31?14070:14072)){preset_=i;break;}
         break;
-      case 1:case 2:editing_=true;break;
-      case 3:service.clearText();break;
-      case 4:service.resetDecoder();break;
-      case 5:actions_=false;break;
-      case 6:close(radio,service);break;
+      case 1:case 2:case 3:editing_=true;break;
+      case 4:service.clearText();break;
+      case 5:service.resetDecoder();break;
+      case 6:actions_=false;break;
+      case 7:close(radio,service);break;
     }
   }
 private:
   enum class ApplyKind:uint8_t{None,Preview,Commit,Restore};
   Stage stage_=Stage::Idle;ApplyKind applyKind_=ApplyKind::None;
+  psk31::Mode startMode_=psk31::Mode::Bpsk31;
   bool actions_=false,editing_=false,presets_=false,closing_=false,volumeChanged_=false;
   bool previewValid_=false,previewPending_=false,previewActive_=false;
   uint8_t action_=0,preset_=0,appliedPreset_=0,volumeBefore_=0;
@@ -182,7 +191,7 @@ private:
   }
   void beginPreset(RadioCore& radio,Psk31Service& service,bool commit){
     using namespace GalaxyLocale::DecoderText;
-    const auto* preset=presetAt(preset_);
+    const auto* preset=presetAt(preset_,service.mode());
     if(!preset||!previewValid_){error_=PskPresetFailed;return;}
     auto target=ManualTuning::broadbandPreset(radio,preset->modulation,preset->frequencyKHz);
     target.bandwidth=preset->bandwidthChoice;

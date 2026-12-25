@@ -963,19 +963,19 @@ bool psk31StartAllowed(){
   return programmeMonitorAllowed()&&!pskDecoder.running()&&!manualRadioOwned()&&!rfSweep.ownsRadio()&&
     !cwTrainer.active()&&!webReceiver.busy()&&!eibi.downloading()&&!eibiDownloadPending&&pendingTuneDelta==0;
 }
-bool startPsk31Session(){
+bool startPsk31Session(psk31::Mode mode){
   if(!psk31StartAllowed())return false;
   if(!suspendWifiForDecoder("PSK31 start"))return false;
   if(fmAudioFft.active())fmAudioFft.exit();
   networkWorkers.requestStopAll();
-  if(!pskSession.begin(radio,millis())){restoreWifiAfterDecoder();return false;}
+  if(!pskSession.begin(radio,millis(),mode)){restoreWifiAfterDecoder();return false;}
   menuOpen=true;menuPage=Psk31Session::kPage;menuSelection=0;return true;
 }
 bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Original) {
   if(js8Session.active()||pskSession.active()||pskDecoder.running())return false;
   if (presetIndex >= kDecoderFrequencyPresetCount) return false;
   const DecoderFrequencyPreset& preset = kDecoderFrequencyPresets[presetIndex];
-  if(preset.decoder==DecoderKind::PSK31&&!psk31StartAllowed()){
+  if(isPskDecoderKind(preset.decoder)&&!psk31StartAllowed()){
     restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;pendingDecoderPreview=-1;return false;
   }
   if((preset.decoder==DecoderKind::CW||preset.decoder==DecoderKind::RTTY||preset.decoder==DecoderKind::NAVTEX||preset.decoder==DecoderKind::WEFAX)&&(ftxDecoder.active()||cwSession.active()||rttySession.active()||navtexSession.active()||wefaxSession.active()||webReceiver.busy()))return false;
@@ -1001,10 +1001,11 @@ bool startDecoderPreset(uint8_t presetIndex, FtxEngine engine = FtxEngine::Origi
     lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
     BootDiagnostics::printf("[DECODER] preset=%s kind=WEFAX queued",preset.label);return true;
   }
-  if(preset.decoder==DecoderKind::PSK31){
-    if(!startPsk31Session()){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
+  if(isPskDecoderKind(preset.decoder)){
+    const auto pskMode=psk31::modeForBaud(preset.recommendedBaud);
+    if(!startPsk31Session(pskMode)){restoreDecoderPresetRadioState();lastDecoderPreviewSelection=-1;return false;}
     lastDecoderPreviewSelection=-1;commitDecoderPresetRadioState();
-    BootDiagnostics::printf("[DECODER] preset=%s kind=PSK31 queued",preset.label);return true;
+    BootDiagnostics::printf("[DECODER] preset=%s kind=%s queued",preset.label,psk31::modeLabel(pskMode));return true;
   }
   if (preset.decoder == DecoderKind::FT8) {
     const bool offlineSignalSync = engine == FtxEngine::Experimental ?
@@ -2127,7 +2128,7 @@ void loop() {
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderNavtex){startNavtexSession(currentNavtexPreset());}
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderWefax){startWefaxSession();}
           else if(entry->id==MiniOsMenu::MenuEntryId::DecoderJs8){startJs8Session();}
-          else if(entry->id==MiniOsMenu::MenuEntryId::DecoderPsk31){startPsk31Session();}
+          else if(entry->id==MiniOsMenu::MenuEntryId::DecoderPsk31){startPsk31Session(psk31::Mode::Bpsk31);}
           else if (ft8) {
             // Existing two FT8 start paths remain unchanged.
             const FtxEngine selectedEngine=entry->id==MiniOsMenu::MenuEntryId::DecoderFt8Original?FtxEngine::Original:FtxEngine::Experimental;

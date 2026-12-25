@@ -4,7 +4,8 @@
 
 // Fixed receiver presets. SI4735 AM/SSB tuning is expressed in whole kHz;
 // decimal-kHz carriers are rounded to the nearest receiver kHz.
-enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31 };
+enum class DecoderKind : uint8_t { None, CW, FT8, FT4, RTTY, NAVTEX, WEFAX, PSK31, PSK63, PSK125 };
+inline constexpr bool isPskDecoderKind(DecoderKind kind){return kind==DecoderKind::PSK31||kind==DecoderKind::PSK63||kind==DecoderKind::PSK125;}
 
 struct DecoderFrequencyPreset {
   const char* label;
@@ -155,6 +156,25 @@ static constexpr DecoderFrequencyPreset kDecoderFrequencyPresets[] = {
   {"PSK31 15m", 21070, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
   {"PSK31 12m", 24920, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
   {"PSK31 10m", 28120, RadioModulation::USB, 4, DecoderKind::PSK31, 0, 31.25f},
+  // PSK63/125 search points in EPC PSK activity ranges, beyond each first 2 kHz.
+  {"PSK63 160m", 1840, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 80m", 3582, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 40m", 7042, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 30m", 10142, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 20m", 14072, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 17m", 18097, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 15m", 21072, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 12m", 24917, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK63 10m", 28072, RadioModulation::USB, 4, DecoderKind::PSK63, 0, 62.5f},
+  {"PSK125 160m", 1840, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 80m", 3582, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 40m", 7042, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 30m", 10142, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 20m", 14072, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 17m", 18097, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 15m", 21072, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 12m", 24917, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
+  {"PSK125 10m", 28072, RadioModulation::USB, 4, DecoderKind::PSK125, 0, 125.0f},
 };
 struct DecoderFrequencyCategory { const char* name; const char* nameDe; uint8_t firstPreset; uint8_t presetCount; };
 static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
@@ -162,28 +182,33 @@ static constexpr DecoderFrequencyCategory kDecoderFrequencyCategories[] = {
   {"DWD / Pinneberg","DWD / Pinneberg",32,9},{"NCDXF Beacons","NCDXF-Baken",41,5},
   {"Time Signals","Zeitzeichen",46,6},{"Shortwave Broadcast","Kurzwellen-Rundfunk",52,8},
   {"SSB QSO","SSB-QSO",60,7},{"Signal / Data","Signal / Datenfunk",67,14},
-  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12}
+  {"CB","CB-Funk",81,2},{"WEFAX","WEFAX",83,16},{"NAVTEX","NAVTEX",99,3},{"PSK31","PSK31",102,12},{"PSK63","PSK63",114,9},{"PSK125","PSK125",123,9}
 };
 static constexpr uint8_t kDecoderFrequencyCategoryCount =
   sizeof(kDecoderFrequencyCategories)/sizeof(kDecoderFrequencyCategories[0]);
-static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,57};
+static constexpr uint8_t kDecoderFrequencyCategoryPages[] = {30,31,32,33,34,35,36,37,38,39,40,55,56,57,58,59};
 static constexpr uint8_t kDecoderFrequencyPresetCount =
   sizeof(kDecoderFrequencyPresets) / sizeof(kDecoderFrequencyPresets[0]);
 
-// Keep the new collection aligned with its Actions list. The original 102
-// preset IDs and 13 category/page IDs precede the appended PSK31 entries.
-inline constexpr uint8_t kPsk31PresetCount=12;
+// Preserve the original 102 entries plus the 12 established PSK31 presets.
+// The next two complete categories share the existing exclusive PSK service.
+inline constexpr uint8_t kPsk31PresetCount=12,kPsk63PresetCount=9,kPsk125PresetCount=9;
 constexpr bool psk31PresetInvariant(){
-  if(kDecoderFrequencyCategoryCount<14||kDecoderFrequencyPresetCount<114||
+  if(kDecoderFrequencyCategoryCount<16||kDecoderFrequencyPresetCount<132||
      sizeof(kDecoderFrequencyCategoryPages)/sizeof(kDecoderFrequencyCategoryPages[0])!=kDecoderFrequencyCategoryCount)return false;
-  const auto& group=kDecoderFrequencyCategories[13];
-  if(group.firstPreset!=102||group.presetCount!=kPsk31PresetCount||kDecoderFrequencyCategoryPages[13]!=57)return false;
-  for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
-    const auto& preset=kDecoderFrequencyPresets[i];
-    const bool pskEntry=i>=102&&i<102+kPsk31PresetCount;
-    if((preset.decoder==DecoderKind::PSK31)!=pskEntry)return false;
-    if(pskEntry&&(preset.modulation!=RadioModulation::USB||preset.recommendedBaud!=31.25f||preset.bandwidthChoice!=4))return false;
+  const uint8_t first[]={102,114,123},count[]={12,9,9};
+  const DecoderKind kind[]={DecoderKind::PSK31,DecoderKind::PSK63,DecoderKind::PSK125};
+  const float baud[]={31.25f,62.5f,125.0f};
+  for(uint8_t n=0;n<3;++n){
+    const auto& group=kDecoderFrequencyCategories[13+n];
+    if(group.firstPreset!=first[n]||group.presetCount!=count[n]||kDecoderFrequencyCategoryPages[13+n]!=57+n)return false;
+    for(uint8_t i=0;i<kDecoderFrequencyPresetCount;++i){
+      const auto& preset=kDecoderFrequencyPresets[i];
+      const bool member=i>=first[n]&&i<first[n]+count[n];
+      if((preset.decoder==kind[n])!=member)return false;
+      if(member&&(preset.modulation!=RadioModulation::USB||preset.recommendedBaud!=baud[n]||preset.bandwidthChoice!=4))return false;
+    }
   }
   return true;
 }
-static_assert(psk31PresetInvariant(),"PSK31 frequency collection and Actions invariants");
+static_assert(psk31PresetInvariant(),"BPSK frequency collections and Actions invariants");

@@ -6,6 +6,14 @@
 
 namespace psk31 {
 
+// Binary PSK modes only. No FEC, QPSK or simultaneous multi-decoding.
+enum class Mode:uint8_t { Bpsk31=0,Bpsk63=1,Bpsk125=2 };
+inline constexpr bool validMode(Mode m){return static_cast<uint8_t>(m)<=2;}
+inline constexpr unsigned samplesPerSymbol(Mode m){return m==Mode::Bpsk125?32:m==Mode::Bpsk63?64:128;}
+inline constexpr float baudRate(Mode m){return 4000.0f/static_cast<float>(samplesPerSymbol(m));}
+inline constexpr const char* modeLabel(Mode m){return m==Mode::Bpsk125?"PSK125":m==Mode::Bpsk63?"PSK63":"PSK31";}
+inline constexpr Mode modeForBaud(float baud){return baud==125.0f?Mode::Bpsk125:baud==62.5f?Mode::Bpsk63:Mode::Bpsk31;}
+
 // ASCII mapping from joaquimorg/ham_decoder (MIT, see notice adjacent).
 // Pinned revision 13c8934b52e93728ee01f5efc85ce015f6fbdd2f.
 // Numerical representation of the Varicode protocol's published codewords.
@@ -59,9 +67,9 @@ private:
   bool discard_=false;
 };
 
-// Fixed-storage, single-channel BPSK31 RX. No Arduino, hardware, allocation,
+// Fixed-storage, selectable single-channel BPSK31/63/125 RX. No Arduino, hardware, allocation,
 // transmission, callbacks into existing decoder cores or real-time scheduling.
-// 4 kHz samples, 128 samples/symbol. A tone is selected manually by the caller;
+// 4 kHz samples; 128/64/32 samples/symbol. A tone is selected manually by the caller;
 // differential frequency tracking is limited to offsets within +/- baud/4.
 // First implementation acquires on the standard alternating preamble; fixed
 // nominal symbol clock after acquisition. Real receiver testing is required.
@@ -72,18 +80,20 @@ public:
   static constexpr float kBaud=31.25f;
   using CharSink=void (*)(void*,char);
 
-  bool configure(float tone, CharSink sink, void* context) {
-    if (!std::isfinite(tone) || tone<300.0f || tone>1700.0f || !sink)
+  bool configure(float tone, CharSink sink, void* context, Mode mode=Mode::Bpsk31) {
+    if (!std::isfinite(tone) || tone<300.0f || tone>1700.0f || !sink || !validMode(mode))
       return false;
     *this=Decoder{};
     tone_=tone; sink_=sink; context_=context;
+    mode_=mode; symbolSamples_=samplesPerSymbol(mode); blockSamples_=symbolSamples_/kPhases;
     const float a=2.0f*kPi*tone/static_cast<float>(kSampleRate);
     stepI_=std::cos(a); stepQ_=-std::sin(a);
     return true;
   }
-  void reset() { if (sink_) configure(tone_,sink_,context_); }
+  void reset() { if (sink_) configure(tone_,sink_,context_,mode_); }
+  Mode mode()const{return mode_;}
   bool locked() const { return locked_; }
-  float frequencyErrorHz() const { return locked_ ? phaseError_*kBaud/(2.0f*kPi) : 0.0f; }
+  float frequencyErrorHz() const { return locked_ ? phaseError_*baudRate(mode_)/(2.0f*kPi) : 0.0f; }
 
   // Raw 12-bit ADC counts from the caller (int16_t storage); removes DC.
   void consume(const int16_t* samples, size_t count) {
@@ -95,9 +105,9 @@ public:
       block_.i+=a*oscI_; block_.q+=a*oscQ_; block_.p+=a*a;
       const float nextI=oscI_*stepI_-oscQ_*stepQ_;
       oscQ_=oscI_*stepQ_+oscQ_*stepI_; oscI_=nextI;
-      if (++samplesInBlock_==kBlock) {
+      if (++samplesInBlock_==blockSamples_) {
         samplesInBlock_=0;
-        // Bound numerical oscillator drift once per 4 ms block.
+        // Bound numerical oscillator drift at each timing block.
         const float norm=std::sqrt(oscI_*oscI_+oscQ_*oscQ_);
         if (norm>0.0f) { oscI_/=norm; oscQ_/=norm; }
         blockComplete();
@@ -107,7 +117,7 @@ public:
 
 private:
   static constexpr float kPi=3.14159265358979323846f;
-  static constexpr unsigned kPhases=8, kBlock=kSamplesPerSymbol/kPhases;
+  static constexpr unsigned kPhases=8;
   struct IQP { float i=0,q=0,p=0; };
   struct Candidate {
     float i=0,q=0, energy=0, err=0;
@@ -116,7 +126,7 @@ private:
   };
 
   void blockComplete() {
-    // At every 16 input samples, the ring holds a full symbol of baseband.
+    // Every 16/8/4 input samples, the ring holds a full symbol of baseband.
     // Recompute the sum from 8 blocks to avoid long-run cancellation drift.
     ring_[position_]=block_; block_={};
     const unsigned phase=position_;
@@ -126,7 +136,7 @@ private:
     IQP z{};
     for (const auto& b:ring_) { z.i+=b.i; z.q+=b.q; z.p+=b.p; }
     const float energy=z.i*z.i+z.q*z.q;
-    const float coherence=z.p>1e-7f ? energy/(z.p*kSamplesPerSymbol) : 0.0f;
+    const float coherence=z.p>1e-7f ? energy/(z.p*symbolSamples_) : 0.0f;
     Candidate& c=candidates_[phase];
     if (locked_) {
       if (phase==selected_) decodeSymbol(z,coherence,c);
@@ -200,11 +210,13 @@ private:
   Candidate candidates_[kPhases]{};
   VaricodeRx varicode_{};
   unsigned position_=0,filled_=0,samplesInBlock_=0,selected_=0,bad_=0,ones_=0;
+  unsigned symbolSamples_=128,blockSamples_=16;
+  Mode mode_=Mode::Bpsk31;
   float tone_=1000,dc_=0,oscI_=1,oscQ_=0,stepI_=0,stepQ_=-1,phaseError_=0;
   bool haveDc_=false,locked_=false;
   CharSink sink_=nullptr;
   void* context_=nullptr;
 };
 
-static_assert(sizeof(Decoder)<1024,"PSK31 core must remain bounded below 1 KiB");
+static_assert(sizeof(Decoder)<1024,"BPSK core must remain bounded below 1 KiB");
 } // namespace psk31

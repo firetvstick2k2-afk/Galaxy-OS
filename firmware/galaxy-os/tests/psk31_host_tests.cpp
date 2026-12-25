@@ -58,12 +58,12 @@ struct Source {
     phase+=2*pi*tone/4000.0;
     if(phase>=2*pi) phase-=2*pi;
   }
-  void signal(const std::string& message,double tone,double amplitude,double noise,double dc) {
+  void signal(const std::string& message,double tone,double amplitude,double noise,double dc,unsigned symbolSamples=128) {
     double sign=1;
     for(char bit:message) {
       // Cosine-shaped 180-degree reversal, constant phase for logical one.
-      for(unsigned n=0;n<128;++n) {
-        const double shape=bit=='0'?std::cos(pi*(n+0.5)/128.0):1.0;
+      for(unsigned n=0;n<symbolSamples;++n) {
+        const double shape=bit=='0'?std::cos(pi*(n+0.5)/symbolSamples):1.0;
         sample(tone,sign*shape,amplitude,noise,dc);
       }
       if(bit=='0') sign=-sign;
@@ -119,6 +119,48 @@ static void squelch() {
   feed(rx,src.data);
   assert(out=="CQ TEST 123\n" && !rx.locked());
 }
+static void verifyNewMode(psk31::Mode mode,unsigned samples,double offset) {
+  // Independent symbol-length values from the protocol specification.
+  assert(psk31::samplesPerSymbol(mode)==samples);
+  std::string out;
+  Decoder rx;
+  assert(rx.configure(1000,collect,&out,mode));
+  assert(rx.mode()==mode);
+  // Check no noise or steady carrier is decoded while awaiting preamble.
+  Source src;
+  for(unsigned i=0;i<8000;++i)src.sample(1000,0,0,250,1950);
+  feed(rx,src.data);
+  assert(!rx.locked()&&out.empty());
+  src.data.clear();src.signal(std::string(80,'1'),1000,500,40,2048,samples);
+  feed(rx,src.data);
+  assert(!rx.locked()&&out.empty());
+  src.data.clear();
+  for(unsigned i=0;i<37;++i)src.sample(1000+offset,0,0,60,1720);
+  src.signal(frame(),1000+offset,500,60,1720,samples);
+  feed(rx,src.data);
+  if(out!="CQ TEST 123\n")std::cerr<<psk31::modeLabel(mode)<<" decoded ["<<out<<"] at offset "<<offset<<" Hz\n";
+  assert(out=="CQ TEST 123\n"&&!rx.locked());
+  out.clear();rx.reset();assert(rx.mode()==mode);
+  src.data.clear();src.signal(frame(),1000-offset,500,45,2300,samples);
+  feed(rx,src.data);
+  assert(out=="CQ TEST 123\n"&&!rx.locked());
+}
+static void switchModeTests(){
+  Decoder rx;std::string out;
+  const psk31::Mode modes[]={psk31::Mode::Bpsk31,psk31::Mode::Bpsk63,psk31::Mode::Bpsk125,psk31::Mode::Bpsk31};
+  const unsigned samples[]={128,64,32,128};
+  for(unsigned i=0;i<4;++i){
+    assert(rx.configure(1000,collect,&out,modes[i]));
+    assert(!rx.locked()&&rx.mode()==modes[i]);
+    assert(!rx.configure(1000,collect,&out,static_cast<psk31::Mode>(255)));
+    assert(rx.mode()==modes[i]);
+    Source src;src.signal(frame(),1000,480,45,2048,samples[i]);
+    feed(rx,src.data);assert(out=="CQ TEST 123\n"&&!rx.locked());out.clear();
+    // Leave partial reception state to verify the next reconfigure discards it.
+    src.data.clear();src.signal(std::string(48,'0'),1000,480,0,2048,samples[i]);
+    feed(rx,src.data);assert(rx.locked()&&out.empty());
+  }
+}
 int main() {
   parserTests();
   receive(1000,0,2048,0);
@@ -126,5 +168,9 @@ int main() {
   receive(1003,70,2300,83);
   receive(997,70,2000,111);
   squelch();
+  verifyNewMode(psk31::Mode::Bpsk63,64,6);
+  verifyNewMode(psk31::Mode::Bpsk125,32,12);
+  switchModeTests();
   std::cout<<"PSK31 host vectors: Varicode ASCII, malformed delimiters, cosine-shaped BPSK31, chunk boundaries, +/-3 Hz offsets, DC/noise, silence/carrier squelch and reset passed. Core "<<sizeof(Decoder)<<" bytes.\n";
+  std::cout<<"PSK63/125 host vectors: 64/32 samples per symbol, +/-6/12 Hz offsets, DC/noise, silence/carrier squelch, reset and 31/63/125/31 mode switching passed.\n";
 }

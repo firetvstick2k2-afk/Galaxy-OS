@@ -4,16 +4,16 @@
 #include <cstring>
 #include <cmath>
 
-bool Psk31Service::enter(bool wifiOff,bool paused){
+bool Psk31Service::enter(bool wifiOff,bool paused,psk31::Mode mode){
 #if defined(LILYGO_SI473X)
-  (void)wifiOff;(void)paused;return false; // GPIO11 is SPI MOSI on that profile.
+  (void)wifiOff;(void)paused;(void)mode;return false; // GPIO11 is SPI MOSI on that profile.
 #else
-  if(!wifiOff||running()||active()||!retire())return false;
+  if(!wifiOff||!psk31::validMode(mode)||running()||active()||!retire())return false;
   lock_=xSemaphoreCreateMutex();if(!lock_)return false;
-  tone_=1000;paused_=paused;text_[0]=shown_[0]=0;level_=shownLevel_=0;
+  tone_=1000;mode_=mode;paused_=paused;text_[0]=shown_[0]=0;level_=shownLevel_=0;
   shownLock_=false;shownErrorHz_=0;lastUi_=0;dc_=2048;
   epoch_.store(0);gaps_.store(0);
-  if(!decoder_.configure(tone_,receiveChar,this)){retire();return false;}
+  if(!decoder_.configure(tone_,receiveChar,this,mode_)){retire();return false;}
   pinMode(11,INPUT);
   active_.store(true);running_.store(true);
   if(xTaskCreatePinnedToCore(taskEntry,"psk31-rx",4096,this,3,nullptr,0)!=pdPASS){
@@ -88,8 +88,16 @@ void Psk31Service::task(){
 }
 bool Psk31Service::setTone(uint16_t hz){
   if(!active()||!lock_||hz<300||hz>1700||xSemaphoreTake(lock_,pdMS_TO_TICKS(20))!=pdTRUE)return false;
-  tone_=hz;decoder_.configure(tone_,receiveChar,this);epoch_.fetch_add(1);
+  tone_=hz;decoder_.configure(tone_,receiveChar,this,mode_);epoch_.fetch_add(1);
   shownLock_=false;shownErrorHz_=0;xSemaphoreGive(lock_);return true;
+}
+bool Psk31Service::setMode(psk31::Mode mode){
+  if(!active()||!lock_||!psk31::validMode(mode)||xSemaphoreTake(lock_,pdMS_TO_TICKS(20))!=pdTRUE)return false;
+  if(mode_!=mode){
+    mode_=mode;decoder_.configure(tone_,receiveChar,this,mode_);
+    epoch_.fetch_add(1);text_[0]=shown_[0]=0;shownLock_=false;shownErrorHz_=0;
+  }
+  xSemaphoreGive(lock_);return true;
 }
 void Psk31Service::setPaused(bool paused){
   if(!active()||!lock_||xSemaphoreTake(lock_,portMAX_DELAY)!=pdTRUE)return;

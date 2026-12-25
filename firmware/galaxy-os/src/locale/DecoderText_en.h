@@ -292,15 +292,15 @@ inline constexpr const char* CountryCC = "COCOS ISLANDS";
 inline constexpr const char* CountryCX = "CHRISTMAS ISLAND";
 
 // PSK31 RX screen
-inline constexpr const char* PskStarting = "PSK31 STARTING";
-inline constexpr const char* PskStopping = "PSK31 STOPPING";
-inline constexpr const char* PskError = "PSK31 ERROR";
-inline constexpr const char* PskFreq = "PSK31 FREQUENCIES";
-inline constexpr const char* PskActions = "PSK31 ACTIONS";
-inline constexpr const char* ExitPsk = "EXIT PSK31";
-inline constexpr const char* WaitPsk = "WAITING FOR PSK31 SIGNAL...";
+inline constexpr const char* PskStarting = "%s STARTING";
+inline constexpr const char* PskStopping = "%s STOPPING";
+inline constexpr const char* PskError = "%s ERROR";
+inline constexpr const char* PskFreq = "%s FREQUENCIES";
+inline constexpr const char* PskActions = "%s ACTIONS";
+inline constexpr const char* ExitPsk = "EXIT %s";
+inline constexpr const char* WaitPsk = "WAITING FOR %s SIGNAL...";
 inline constexpr const char* PskTuneUsb = "SELECT USB FREQUENCY";
 inline constexpr const char* PskTone = "RECEIVE TONE";
 inline constexpr const char* PskToneFooterFmt = "TONE %u Hz  CLICK: MENU  HOLD: EXIT";
-inline constexpr const char* PskPresetFailed = "PSK31 PRESET FAILED";
+inline constexpr const char* PskPresetFailed = "PSK PRESET FAILED";
 }
