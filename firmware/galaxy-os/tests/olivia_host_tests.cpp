@@ -1,4 +1,5 @@
 #include "../src/digital/olivia/OliviaDecoder.h"
+#include "../src/digital/olivia/OliviaSampleQueue.h"
 #include <cassert>
 #include <cstdio>
 #include <cmath>
@@ -142,6 +143,25 @@ void falseSignal(olivia::Receiver& rx,Capture& c,bool ct){
 }
 }
 int main(){
+  // Repeated wraparound, FIFO content and generation markers, full queue
+  // rejects the newest block without modifying any unread samples.
+  olivia::SampleQueue queue;olivia::SampleBlock block{},out{};
+  assert(!queue.pop(out));
+  for(uint32_t round=0;round<128;++round){
+    const uint32_t first=round*olivia::SampleQueue::kCapacity;
+    for(uint32_t i=0;i<olivia::SampleQueue::kCapacity;++i){
+      block.epoch=first+i;
+      for(size_t j=0;j<olivia::SampleBlock::kSamples;++j)block.samples[j]=static_cast<int16_t>(block.epoch+j);
+      assert(queue.push(block));
+    }
+    block.epoch=0xffffffffu;assert(!queue.push(block));
+    for(uint32_t i=0;i<olivia::SampleQueue::kCapacity;++i){
+      assert(queue.pop(out)&&out.epoch==first+i);
+      for(size_t j=0;j<olivia::SampleBlock::kSamples;++j)assert(out.samples[j]==static_cast<int16_t>(out.epoch+j));
+    }
+    assert(!queue.pop(out));
+  }
+  std::printf("Olivia ADC queue host vectors: FIFO, repeated wrap, epoch markers and non-overwriting overflow passed. Queue %zu bytes.\n",sizeof(olivia::SampleQueue));
   fecVectors(false);fecVectors(true);
   assert(olivia::printable(olivia::Mode::Contestia,59)==' '&&olivia::printable(olivia::Mode::Contestia,60)=='\n');
   assert(!olivia::printable(olivia::Mode::Contestia,61)&&!olivia::printable(olivia::Mode::Olivia,0));
